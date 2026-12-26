@@ -12,3 +12,5 @@
 - PeerJS's free public server only introduces the players. There is no relay, so networks that block direct connections will fail to join.
 - `?lag=100` delays everything that device sends by 100 ms, to try a worse connection.
 - `?peer=localhost:9000` uses a local PeerServer (`npx peerjs --port 9000`) for testing.
+
+- The icon is Rootbound's Ketapang at maximum potential with its 36 seeds, drawn with Rootbound's own art code. `favicon.png` is a simpler version for browser tabs.
