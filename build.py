@@ -6,5 +6,7 @@ r = Path(__file__).parent
 page = (r / "src/index.src.html").read_text()
 page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])
 page = page.replace("/*ATLAS*/", (r / "src/sprites.json").read_text())
+page = page.replace("/*ZOO*/", (r / "src/animals.json").read_text())
+page = page.replace("/*ANIMALS*/", base64.b64encode((r / "src/animals.webp").read_bytes()).decode())
 page = page.replace("/*SPRITES*/", base64.b64encode((r / "src/sprites.webp").read_bytes()).decode())
 (r / "index.html").write_text(page)
