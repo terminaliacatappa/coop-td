@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Co-op tower defense prototype</title>
-<meta name="theme-color" content="#5f8f3e">
+<meta name="theme-color" content="#2b2233">
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest?v=2">
@@ -14,7 +14,7 @@
 :root{--ink:#2b2233;--paper:#fff6df;--sun:#ffc93c;--grass:#5f8f3e;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--grass);color:var(--ink);font:700 16px/1.35 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #stage{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button,input{font:inherit;color:inherit;border:0}
@@ -24,6 +24,9 @@ button:disabled{opacity:.5;cursor:default}
 [hidden]{display:none!important}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--ink);color:var(--paper)}
 .bar button{color:var(--ink)}
+/* The bars, not blank strips, fill the space around the notch and the home indicator. */
+#app #top{padding-top:calc(5px + env(safe-area-inset-top))}
+#app #bot{padding-bottom:max(5px,calc(env(safe-area-inset-bottom) - 12px))}
 .num{font:400 20px/1 "Lilita One",Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .num small{font:700 13px/1 Nunito,sans-serif;opacity:.8;margin-right:4px}
 .grow{flex:1}
@@ -41,8 +44,8 @@ button:disabled{opacity:.5;cursor:default}
 #go{padding:8px 10px;background:var(--sun);font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
 #spd{position:absolute;left:8px;top:4px;z-index:2;min-width:52px;padding:4px 10px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}
 #spd:disabled{opacity:1;background:rgba(43,34,51,.9);color:var(--paper);min-height:36px}
-#lag{position:absolute;left:68px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:min(250px,calc(100% - 172px));z-index:2}
-#mini{inset:4px 8px auto auto;width:88px;height:auto;z-index:1;border:2px solid var(--ink);border-radius:8px;cursor:pointer}
+#lag{position:absolute;left:68px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:min(250px,calc(100% - 156px));z-index:2}
+#mini{inset:4px 8px auto auto;width:72px;height:auto;z-index:1;border:2px solid var(--ink);border-radius:8px;cursor:pointer}
 #cv{cursor:grab}
 #lag .row{display:flex;justify-content:space-between;gap:14px}
 #lag b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -97,8 +100,9 @@ const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), n
 /* The ground is measured flat, W by H. The camera looks at it from an angle, so depth is drawn at K of its real size. */
 const K=.6;
 /* The map, in units as drawn on screen. The lane runs through these corners, mostly sideways because the sprites only face left and right.
+   The shape matches an iPhone in portrait, so zooming out fills the screen. Keep the lane out of the top right corner, where the overview sits.
    home = the banyan it ends at, site = where the humans come from. */
-const MAP={w:1200,h:1400,lane:[[-40,400],[330,400],[330,180],[1080,180],[1080,350],[600,350],[600,520],[1080,520],[1080,740],[130,740],[130,910],[640,910],[640,1080],[130,1080],[130,1280],[1080,1280],[1080,1060],[905,1060]],home:[850,1048],site:[48,372]};
+const MAP={w:1000,h:1680,lane:[[-40,250],[690,250],[690,420],[130,420],[130,590],[870,590],[870,790],[420,790],[420,960],[870,960],[870,1160],[130,1160],[130,1330],[870,1330],[870,1500],[560,1500]],home:[505,1488],site:[48,222]};
 const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
 const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
@@ -183,7 +187,7 @@ function step(){S.t+=TICK;if(S.over)return;
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-5-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-6-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -301,17 +305,16 @@ const im=new Image();im.src='data:image/webp;base64,/*SPRITES*/';
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
-/* The view may go a little past the map's edges, so the corners can be moved clear of the buttons and the overview. */
-const PAD=[20,104,20,30];
-function hold(c,view,size,a,b){const lo=-a/cam.z,hi=size+b/cam.z,h=view/2/cam.z;return hi-lo<=2*h?(lo+hi)/2:Math.max(lo+h,Math.min(hi-h,c))}
+/* The view stops at the map's edges. A direction in which the whole map fits is centred. */
+function hold(c,view,size){const h=view/2/cam.z;return size<=2*h?size/2:Math.max(h,Math.min(size-h,c))}
 function look(){if(mode==='menu'||$('top').hidden){sc=Math.max(vw/W,vh/MAP.h);ox=(vw-W*sc)/2;oy=(vh-MAP.h*sc)/2;return}   // behind the menu: fill the screen
-  cam.z=Math.max(zFit,Math.min(zMax,cam.z));const n=Math.max(0,Math.min(1,(W*cam.z-vw)/80));cam.x=hold(cam.x,vw,W,PAD[0]*n,PAD[2]*n);cam.y=hold(cam.y,vh,MAP.h,PAD[1],PAD[3]);sc=cam.z;ox=vw/2-cam.x*sc;oy=vh/2-cam.y*sc}
+  cam.z=Math.max(zFit,Math.min(zMax,cam.z));cam.x=hold(cam.x,vw,W);cam.y=hold(cam.y,vh,MAP.h);sc=cam.z;ox=vw/2-cam.x*sc;oy=vh/2-cam.y*sc}
 /* Move by dx, dy pixels and zoom by f, keeping the ground under px, py where it is. */
 function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMax,cam.z*f)),X=px-vw/2,Y=py-vh/2;
   cam.x+=X/cam.z-X/z-dx/z;cam.y+=Y/cam.z-Y/z-dy/z;cam.z=z;look()}
 const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
 /* A game opens on the whole map, then moves in on the humans' end of the lane. */
-function opening(){const to={x:290,y:470,z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+function opening(){const to={x:290,y:450,z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0;
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
@@ -327,7 +330,8 @@ const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
 const DECO=[['b_human',SITE[0],SITE[1]*K],['b_plant',HOME[0],HOME[1]*K]];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
-  const far=cam.z<=zFit*1.01;zFit=Math.min(vw/W,(vh-80)/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
+  /* Zoomed out, a phone held upright is filled edge to edge; a wide screen shows the whole map. */
+  const far=cam.z<=zFit*1.01;zFit=(vh>vw?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
 const BG=1.6;
 function lane(g,rows){g.lineJoin='round';for(const[w,c,dy]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;g.beginPath();path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}}
@@ -338,7 +342,7 @@ function paint(){bg=document.createElement('canvas');bg.width=W*BG;bg.height=MAP
   g.lineCap='round';lane(g,[[LANE*2+8,'#5f8a36',0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
-function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=cam.z<=zFit*1.02||$('top').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
+function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('top').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
   mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle='#5f8a36';mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
   if(t-leak<1500&&Math.floor(t/200)%2)dot(MAP.home[0],MAP.home[1],110,'#c8281e');dot(MAP.home[0],MAP.home[1],48,'#2b2233');dot(MAP.home[0],MAP.home[1],34,'#bfe07a');
