@@ -7,6 +7,7 @@
 - `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` decides which base a tap selects.
 
 - The host's browser runs the game. Guests connect straight to it over WebRTC, up to 4 players.
+- Host and Join both lead to a lobby listing who is in. The host taps Start. Late joiners with the code go straight into the running game. A player who drops and returns keeps their colour.
 - PeerJS's free public server only introduces the players. There is no relay, so networks that block direct connections will fail to join.
 - `?lag=100` delays everything that device sends by 100 ms, to try a worse connection.
 - `?peer=localhost:9000` uses a local PeerServer (`npx peerjs --port 9000`) for testing.
