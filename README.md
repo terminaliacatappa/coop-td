@@ -4,7 +4,7 @@
 
 - Plants, humans and buildings are baked from [Rootbound](https://github.com/terminaliacatappa/rootbound)'s own battle drawing code into `src/sprites.webp`, with `src/sprites.json` listing each frame as x, y, width, height, anchor x, anchor y at 2 px per map unit.
 - The map is measured as flat ground and drawn squashed by `K` to look angled. Only plant bases collide.
-- `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` and `choose()` decide what a tap selects.
+- `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` decides which base a tap selects.
 
 - The host's browser runs the game. Guests connect straight to it over WebRTC, up to 4 players.
 - PeerJS's free public server only introduces the players. There is no relay, so networks that block direct connections will fail to join.
