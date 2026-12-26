@@ -26,7 +26,11 @@ button:disabled{opacity:.5;cursor:default}
 .bar button{color:var(--ink)}
 /* The bars, not blank strips, fill the space around the notch and the home indicator. */
 #app #top{padding-top:calc(5px + env(safe-area-inset-top))}
-#app #bot{padding-bottom:max(5px,calc(env(safe-area-inset-bottom) - 12px))}
+#app #bot{padding-bottom:max(5px,env(safe-area-inset-bottom));touch-action:none}
+/* On phones, swiping up from the very bottom belongs to the system: Safari's tabs or the home indicator. Keep the plants clear of it.
+   Safari reports no safe area while its own bar is showing, hence the fixed minimum. */
+@media(pointer:coarse){#app #bot{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}}
+@media(pointer:coarse) and (orientation:portrait){#app #bot{padding-bottom:max(34px,calc(env(safe-area-inset-bottom) + 12px))}}
 .num{font:400 20px/1 "Lilita One",Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .num small{font:700 13px/1 Nunito,sans-serif;opacity:.8;margin-right:4px}
 .grow{flex:1}
