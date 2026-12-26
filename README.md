@@ -13,4 +13,4 @@
 - `?lag=100` delays everything that device sends by 100 ms, to try a worse connection.
 - `?peer=localhost:9000` uses a local PeerServer (`npx peerjs --port 9000`) for testing.
 
-- The icon is Rootbound's Ketapang at maximum potential with its 36 seeds, drawn with Rootbound's own art code. `favicon.png` is a simpler version for browser tabs.
+- The icon is Rootbound's Ketapang at maximum potential inside its shield, drawn with Rootbound's own art code. `favicon.png` is a simpler version for browser tabs. Raise the `?v=` numbers when the icon changes, so browsers fetch the new one.
