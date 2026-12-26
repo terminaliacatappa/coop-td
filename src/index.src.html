@@ -14,7 +14,7 @@
 :root{--ink:#2b2233;--paper:#fff6df;--sun:#ffc93c;--grass:#5f8f3e;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--grass);color:var(--ink);font:700 16px/1.35 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--ink)}
 #stage{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button,input{font:inherit;color:inherit;border:0}
@@ -24,13 +24,14 @@ button:disabled{opacity:.5;cursor:default}
 [hidden]{display:none!important}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--ink);color:var(--paper)}
 .bar button{color:var(--ink)}
-/* The bars, not blank strips, fill the space around the notch and the home indicator. */
-#app #top{padding-top:calc(5px + env(safe-area-inset-top))}
-#app #bot{padding-bottom:max(5px,env(safe-area-inset-bottom));touch-action:none}
-/* On phones, swiping up from the very bottom belongs to the system: Safari's tabs or the home indicator. Keep the plants clear of it.
-   Safari reports no safe area while its own bar is showing, hence the fixed minimum. */
-@media(pointer:coarse){#app #bot{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}}
-@media(pointer:coarse) and (orientation:portrait){#app #bot{padding-bottom:max(34px,calc(env(safe-area-inset-bottom) + 12px))}}
+/* On phones, swiping up from the very bottom belongs to the system: Safari's tabs or the home indicator. The plants sit above
+   that zone, and it holds game info with nothing to tap. Safari reports no safe area while its own bar is showing, hence the fixed minimum. */
+#bot{touch-action:none}
+#info{display:flex;justify-content:space-between;gap:8px;padding:5px 14px 0;height:34px;background:var(--ink);color:var(--paper);touch-action:none}
+#next{min-width:92px;text-align:right}
+#next.soon{color:var(--sun)}
+@media(pointer:coarse){#info{padding-top:8px;height:max(52px,calc(env(safe-area-inset-bottom) + 30px))}}
+@media(pointer:coarse) and (orientation:landscape){#info{padding-top:5px;height:calc(env(safe-area-inset-bottom) + 30px)}}
 .num{font:400 20px/1 "Lilita One",Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .num small{font:700 13px/1 Nunito,sans-serif;opacity:.8;margin-right:4px}
 .grow{flex:1}
@@ -46,9 +47,13 @@ button:disabled{opacity:.5;cursor:default}
 #sel b{display:block;font:400 17px/1.1 "Lilita One",Nunito,sans-serif}
 #sUp{background:var(--sun)}
 #go{padding:8px 10px;background:var(--sun);font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
-#spd{position:absolute;left:8px;top:4px;z-index:2;min-width:52px;padding:4px 10px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}
+#tools{position:absolute;left:8px;top:4px;z-index:2;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 94px);pointer-events:none}
+#tools>*{pointer-events:auto}
+#quit{padding:8px 12px}
+#spd{min-width:52px;padding:4px 10px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}
 #spd:disabled{opacity:1;background:rgba(43,34,51,.9);color:var(--paper);min-height:36px}
-#lag{position:absolute;left:68px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:min(250px,calc(100% - 156px));z-index:2}
+#lag{min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;}
+#lag.full{position:absolute;left:0;top:50px;width:250px}
 #mini{inset:4px 8px auto auto;width:72px;height:auto;z-index:1;border:2px solid var(--ink);border-radius:8px;cursor:pointer}
 #cv{cursor:grab}
 #lag .row{display:flex;justify-content:space-between;gap:14px}
@@ -56,8 +61,8 @@ button:disabled{opacity:.5;cursor:default}
 #lag svg{display:block;width:100%;height:34px;margin-top:4px}
 #toast{width:max-content;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;max-width:92%}
 #toast.on{opacity:1}
-#veil{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:20px;overflow:auto}
-.panel{width:min(340px,100%);display:grid;gap:12px;text-align:center}
+#veil{position:absolute;inset:0;z-index:3;display:flex;padding:20px;overflow:auto}
+.panel{margin:auto;width:min(340px,100%);display:grid;gap:12px;text-align:center}
 .panel h1{margin:0 0 8px;font:400 clamp(40px,12vw,56px)/.95 "Lilita One",Nunito,sans-serif;color:var(--paper);text-shadow:0 4px 0 var(--ink),0 0 14px rgba(43,34,51,.5)}
 .panel button{min-height:58px;font:400 25px/1 "Lilita One",Nunito,sans-serif;box-shadow:0 5px 0 var(--ink)}
 .panel button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
@@ -72,27 +77,22 @@ button:disabled{opacity:.5;cursor:default}
 #who li.in{border:2px solid var(--ink);background:#fff;color:var(--ink);font-size:18px}
 #who li.in::before{background:var(--c);border-color:var(--ink)}
 #who small{margin-left:auto;font-size:14px}
+#rushL{display:flex;align-items:center;gap:12px;text-align:left;font-size:14px;line-height:1.3;cursor:pointer}
+#rushL b{display:block;font-size:17px}
+#rush{flex:none;width:30px;height:30px;margin:0;accent-color:var(--ink)}
 #inp{width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;text-align:center;font:400 34px/1 "Lilita One",monospace;letter-spacing:6px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
-@media(max-width:480px){.bar{gap:7px;padding:5px 8px}.num{font-size:18px}.num small{font-size:12px}}
+@media(max-width:480px){.bar{gap:7px;padding:5px 8px}#info{padding-left:12px;padding-right:12px}.num{font-size:18px}.num small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <div id="app">
-  <div class="bar" id="top" hidden>
-    <span class="num"><small>Lives</small><span id="lives">20</span></span>
-    <span class="num"><small>Gold</small><span id="gold">0</span></span>
-    <span class="num"><small>Wave</small><span id="wave">0</span></span>
-    <span class="grow"></span>
-    <span class="num" id="room"></span>
-    <button id="quit">Menu</button>
-  </div>
   <div id="stage"><canvas id="cv"></canvas>
-    <button id="spd" hidden></button>
-    <button id="lag" hidden aria-label="Lag details"></button>
+    <div id="tools" hidden><button id="quit">Menu</button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
   </div>
   <div class="bar" id="bot" hidden><div id="pal"></div><div id="sel" hidden><span id="sName"></span><button id="sUp"></button><button id="sSell"></button></div><button id="go">Wave 1</button></div>
+  <div id="info" hidden><span class="num"><small>Lives</small><span id="lives"></span></span><span class="num"><small>Gold</small><span id="gold"></span></span><span class="num"><small>Wave</small><span id="wave"></span></span><span class="num" id="next"></span></div>
 </div>
 <script>/*PEERJS*/</script>
 <script>
@@ -120,6 +120,8 @@ const PLANT=[
   {n:'Ketapang',a:'t_ketapang',cost:240,r:36,up:130,dmg:36,cd:1.5,slam:1,c:'#d9542b',d:'slams everything around it'}];
 /* Difficulty: every human's health is multiplied by the entry for the number of players here when the wave starts. */
 const HARD=[1,2,3,4],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave
+/* Real seconds between a cleared wave and the next one starting by itself. The first wave waits for the button. */
+const BREAK=30;
 const START=250,SPEEDS=[1,2,3];  // gold each player begins with; what the host's speed button steps through
 const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>PLANT[t.k].up*Math.pow(1.08,t.l-1);
 const upCost=t=>Math.round(PLANT[t.k].cost*.8*t.l/5)*5;
@@ -155,15 +157,20 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
 
 /* ---------- simulation (solo player or host only) ---------- */
 let S=null;
+/* Non-stop waves, the host's choice before the game: a new wave every BREAK seconds, cleared or not. */
+let rush=false;
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,nid:1,towers:[],en:[],queue:[],hits:[],shots:[]}}
+function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,nid:1,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[]}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
-function sendWave(){if(S.over||S.queue.length||S.en.length)return;const n=++S.wave;S.hard=HARD[crowd()-1];let t=S.t+.3;
+/* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
+const canSend=()=>!S.over&&!S.queue.length&&(S.rush||!S.en.length);
+function sendWave(){if(S.over||!S.rush&&!canSend())return;const n=++S.wave;S.next=S.rush?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
   const pool=[0,0];if(n>1)pool.push(1);if(n>2)pool.push(2);if(n>3)pool.push(3);if(n>4)pool.push(4);
-  const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];S.queue.push({t,k});t+=k===4?1.2:Math.max(.35,.8-n*.02)}
-  if(n%5===0)for(let i=0;i<n/5;i++){S.queue.push({t:t+=1.5,k:5})}}
+  const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=k===4?1.2:Math.max(.35,.8-n*.02)}
+  if(n%5===0)for(let i=0;i<n/5;i++){q.push({t:t+=1.5,k:5})}
+  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*S.hard*Math.pow(GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};
   const no=blocked(x,y,k,S.towers)||(S.gold[p]<PLANT[k].cost?'Not enough gold':'');if(no)return{no};
   S.gold[p]-=PLANT[k].cost;const t={id:S.nid++,p,k,l:1,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};S.towers.push(t);return{t}}
@@ -174,7 +181,7 @@ function act(p,id,what){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return
   else if(what==='up'){if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
   return''}
 function step(){S.t+=TICK;if(S.over)return;
-  while(S.queue.length&&S.queue[0].t<=S.t){const{k}=S.queue.shift(),hp=KIND[k].hp*S.hard*Math.pow(GROW,S.wave-1);S.en.push({id:S.nid++,k,d:0,hp,max:hp})}
+  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp}=S.queue.shift();S.en.push({id:S.nid++,k,w,d:0,hp,max:hp})}
   for(const e of S.en){e.d+=KIND[e.k].sp*TICK;e.at=at(e.d)}
   for(const t of S.towers){t.cd-=TICK;if(t.cd>0)continue;const P=PLANT[t.k],r=reach(t),dmg=P.dmg*power(t.l);
     const near=S.en.filter(e=>e.hp>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>P.big?b.max-a.max||b.d-a.d:b.d-a.d);
@@ -184,14 +191,15 @@ function step(){S.t+=TICK;if(S.over)return;
   S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;
     if(h.splash){for(const e of S.en)if(Math.hypot(e.at[0]-h.e.at[0],e.at[1]-h.e.at[1])<=h.splash)e.hp-=h.dmg}else h.e.hp-=h.dmg;return false});
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
-  const busy=S.queue.length||S.en.length;if(S.busy&&!busy&&S.lives)pay(30+S.wave*3);S.busy=!!busy;
+  const was=S.open.length;if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);return false});
+  if(!S.rush&&was&&!S.open.length)S.next=BREAK;
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
 
 /* ---------- networking ---------- */
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-6-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-7-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -213,7 +221,6 @@ function fromGuest(l,m){
   if(!S)return;   // still in the lobby
   if(m.k==='place'){const r=place(l.pid,m.x,m.y,m.t);send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do);if(no)send(l,{k:'no',no});shareTowers()}
-  else if(m.k==='wave')sendWave();
   else if(m.k==='again'&&S.over)restart();
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
@@ -225,7 +232,7 @@ function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);tr
   else if(mode==='guest')bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.'):join(code,now()+90000)}
 /* The host keeps the list of who is here and sends it to everyone whenever it changes. */
 let here=[];
-function shareLobby(){here=[0,...links.map(l=>l.pid)].sort();for(const l of links)send(l,{k:'lobby',who:here});drawLobby()}
+function shareLobby(){here=[0,...links.map(l=>l.pid)].sort();for(const l of links)send(l,{k:'lobby',who:here,rush});drawLobby()}
 function startGame(){on=true;S=newGame();acc=0;for(const l of links)send(l,{k:'start'});close();play()}
 
 function host(tries=0){stop();mode='host';me=0;const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
@@ -253,7 +260,7 @@ function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset()
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
   if(m.k==='hi'){me=m.pid&3;V.towers=unpack(m.towers);here=[0,me];l.ready();if(m.on){on=true;close();play()}else lobby()}
-  else if(m.k==='lobby'){if(Array.isArray(m.who))here=m.who.map(p=>p&3);drawLobby()}
+  else if(m.k==='lobby'){if(Array.isArray(m.who))here=m.who.map(p=>p&3);rush=!!m.rush;drawLobby()}
   else if(m.k==='start'){on=true;close();play()}
   else if(m.k==='full')lost('That game is full.');
   else if(m.k==='towers')V.towers=unpack(m.towers);
@@ -261,6 +268,7 @@ function fromHost(l,m){
   else if(m.k==='no')toast(String(m.no));
   else if(m.k==='s')V.push(m);
   else if(m.k==='bye')drop(l,true)}
+const pace=()=>rush?'Non-stop waves: a new one every '+BREAK+' seconds.':'Waves come '+BREAK+' seconds after the last one is cleared.';
 function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();ghost=null;from=null;fingers.clear();sel=0;V.reset()}
 function restart(){S={...newGame(),nid:S.nid};shareTowers();if($('veil').dataset.is==='over')close()}
@@ -277,20 +285,23 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,
       for(const e of B.e){const o=was.get(e[0]);en.push({id:e[0],k:e[1],d:o?o[2]+(e[2]-o[2])*f:e[2],f:e[3]/100})}}
     else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:KIND[e[1]].sp*(A.v||1)*x),f:e[3]/100})}
     const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
-    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,speed:n.v||1,cur:n.c,eyes:n.m}}};
+    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 let localShots=[];
+const left=()=>S.next===null?0:Math.ceil(S.next);   // seconds until the next wave, 0 when nothing is counting
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
   return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+KIND[e.k].sp*x,f:Math.max(0,e.hp/e.max)})),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,
-    busy:!!(S.queue.length||S.en.length),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
+    busy:S.queue.length+S.en.length,next:left(),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
 let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastEye=0,lastRate=now(),netShots=[];
 function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(n-lastT>2000)for(const l of links)l.last=n;   // this device was asleep, so the silence was ours, not theirs
   lastT=n;
+  /* Alone, the countdown waits while the page is hidden. Non-stop waves count in game time, or a higher speed would make them easier. */
+  if(S&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
   if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
-      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length||S.en.length?1:0,h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100))])};
+      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100))])};
       for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
       netShots=[]}}
   if(mode==='guest'&&on&&links[0]&&n-lastEye>=200){lastEye=n;fast(links[0],{k:'cam',c:eye()})}
@@ -311,14 +322,14 @@ const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=nu
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
 /* The view stops at the map's edges. A direction in which the whole map fits is centred. */
 function hold(c,view,size){const h=view/2/cam.z;return size<=2*h?size/2:Math.max(h,Math.min(size-h,c))}
-function look(){if(mode==='menu'||$('top').hidden){sc=Math.max(vw/W,vh/MAP.h);ox=(vw-W*sc)/2;oy=(vh-MAP.h*sc)/2;return}   // behind the menu: fill the screen
+function look(){if(mode==='menu'||$('bot').hidden){sc=Math.max(vw/W,vh/MAP.h);ox=(vw-W*sc)/2;oy=(vh-MAP.h*sc)/2;return}   // behind the menu: fill the screen
   cam.z=Math.max(zFit,Math.min(zMax,cam.z));cam.x=hold(cam.x,vw,W);cam.y=hold(cam.y,vh,MAP.h);sc=cam.z;ox=vw/2-cam.x*sc;oy=vh/2-cam.y*sc}
 /* Move by dx, dy pixels and zoom by f, keeping the ground under px, py where it is. */
 function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMax,cam.z*f)),X=px-vw/2,Y=py-vh/2;
   cam.x+=X/cam.z-X/z-dx/z;cam.y+=Y/cam.z-Y/z-dy/z;cam.z=z;look()}
 const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
 /* A game opens on the whole map, then moves in on the humans' end of the lane. */
-function opening(){const to={x:290,y:450,z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+function opening(){told=false;const to={x:290,y:450,z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0;
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
@@ -346,7 +357,7 @@ function paint(){bg=document.createElement('canvas');bg.width=W*BG;bg.height=MAP
   g.lineCap='round';lane(g,[[LANE*2+8,'#5f8a36',0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
-function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('top').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
+function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
   mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle='#5f8a36';mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
   if(t-leak<1500&&Math.floor(t/200)%2)dot(MAP.home[0],MAP.home[1],110,'#c8281e');dot(MAP.home[0],MAP.home[1],48,'#2b2233');dot(MAP.home[0],MAP.home[1],34,'#bfe07a');
@@ -400,9 +411,12 @@ const owed=()=>[...V.pend.values()].reduce((n,p)=>n+PLANT[p.k].cost,0);
 const why=v=>blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<PLANT[pick].cost?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 /* Only the host (or a solo player) can change speed. Guests see it when it is not normal. */
-function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('top').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
+function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
 $('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to};
-function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);put('go',v.busy?'Wave '+v.wave:'Start '+(v.wave+1));$('go').disabled=!!v.busy||!!v.over;
+let told=false;
+function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
+  put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
+  if(v.next&&v.wave===1&&!told){told=true;toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
   PLANT.forEach((P,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&i===pick);b.classList.toggle('poor',v.gold-owed()<P.cost)});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
   const is=$('veil').dataset.is;if(v.over&&!is)over(v.wave);else if(!v.over&&is==='over')close()}
@@ -461,13 +475,15 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const jump=e=>{const b=mini.getBoundingClientRect();trip=null;glide.x=glide.y=0;cam.x=(e.clientX-b.left)/b.width*W;cam.y=(e.clientY-b.top)/b.height*MAP.h;look()};
 mini.addEventListener('pointerdown',e=>{if(e.button)return;try{mini.setPointerCapture(e.pointerId)}catch{}jump(e)});
 mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))jump(e)});
-$('go').onclick=()=>mode==='guest'?send(links[0],{k:'wave'}):S&&sendWave();
-$('quit').onclick=menu;
+$('go').onclick=()=>{if(mode!=='guest'&&S&&canSend())sendWave()};
+/* Menu sits next to buttons used mid-game, so leaving asks first. The game carries on meanwhile. */
+$('quit').onclick=()=>{if($('veil').dataset.is)return;show('quit','<div class="card"><p id="msg"></p></div><button class="main" id="mK">Keep playing</button><button class="small" id="mB">Leave</button>');
+  $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;$('mB').onclick=menu};
 
 /* ---------- lag panel ---------- */
 let full=false;$('lag').onclick=()=>{full=!full;lagUI()};
 const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
-function lagUI(){const el=$('lag');el.hidden=!links.length||$('top').hidden;if(el.hidden)return;let h='';if(!full){el.textContent=links.map(l=>(mode==='host'?NAME[l.pid]+' ':'Ping ')+(l.rtt.length?Math.round(med(l.rtt.slice(-10)))+' ms':'…')).join(', ')+(mode==='guest'&&V.confirm!==null?', tower '+Math.round(V.confirm)+' ms':'')+' ▾';return}const row=(a,b)=>h+='<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+function lagUI(){const el=$('lag');el.hidden=mode==='solo'||mode==='menu'||$('bot').hidden;el.classList.toggle('full',full);if(el.hidden)return;let h='';if(!full){el.textContent=code+' '+links.map(l=>(mode==='host'?NAME[l.pid]+' ':'Ping ')+(l.rtt.length?Math.round(med(l.rtt.slice(-10)))+' ms':'…')).join(', ')+(mode==='guest'&&V.confirm!==null?', tower '+Math.round(V.confirm)+' ms':'')+' ▾';return}const row=(a,b)=>h+='<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';row('Join code',code);
   for(const l of links){const r=l.rtt.length?l.rtt:null;const who=mode==='host'?NAME[l.pid]+' ping':'Ping to host';row(who,r?Math.round(med(r.slice(-10)))+' ms':'…');
     if(r){row('Worst, last 30 s',Math.round(Math.max(...r))+' ms');const top=Math.max(100,...r);h+='<svg viewBox="0 0 59 34" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#ffc93c" stroke-width="2" vector-effect="non-scaling-stroke" points="'+r.map((x,i)=>(60-r.length+i)+','+(33-x/top*31).toFixed(1)).join(' ')+'"/></svg>'}
     row('Lost packets',(l.lost+l.done?(l.lost/(l.lost+l.done)*100).toFixed(1):'0.0')+'%');row('Connection',l.route||'…');
@@ -478,20 +494,25 @@ function lagUI(){const el=$('lag');el.hidden=!links.length||$('top').hidden;if(e
 let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 function show(is,html){const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
-function bars(on){if(!on)$('spd').hidden=true;$('top').hidden=$('bot').hidden=!on;resize();lagUI()}
-function showRoom(){$('room').textContent=mode==='solo'?'':code}
-function play(){bars(true);showRoom();opening();awake();toast('Drag plants from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.',5000)}
-function menu(){stop();mode='menu';bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');
-  $('mS').onclick=()=>{stop();mode='solo';me=0;S=newGame();close();play()};$('mH').onclick=()=>host();$('mJ').onclick=()=>ask()}
+function bars(on){if(!on)$('spd').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
+function play(){bars(true);opening();awake();toast('Drag plants from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.',5000)}
+/* The switch for non-stop waves, shown to whoever runs the game */
+const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path</span></label>';
+function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
+function solo(){show('solo','<div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();$('mB').onclick=menu;
+  $('mP').onclick=()=>{stop();mode='solo';me=0;S=newGame();close();play()}}
+function menu(){stop();rush=false;mode='menu';bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');
+  $('mS').onclick=solo;$('mH').onclick=()=>host();$('mJ').onclick=()=>ask()}
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=menu}
 function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?join(c):host();$('mB').onclick=menu}
 const url=()=>location.href.split('#')[0]+'#'+code;
 function lobby(){bars(false);awake();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><ul id="who"></ul><p id="msg"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'')+'<button class="small" id="mL">Share link</button><button class="small" id="mB">Leave</button>');
-  $('code').textContent=code;$('mB').onclick=menu;if(h)$('mP').onclick=startGame;drawLobby();
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><ul id="who"></ul>'+(h?SW:'<p id="pace"></p>')+'<p id="msg"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'')+'<button class="small" id="mL">Share link</button><button class="small" id="mB">Leave</button>');
+  $('code').textContent=code;$('mB').onclick=menu;if(h){$('mP').onclick=startGame;wire(shareLobby)}drawLobby();
   $('mL').onclick=async()=>{try{if(navigator.share&&touch)await navigator.share({title:'Join my game',url:url()});else{await navigator.clipboard.writeText(url());toast('Link copied')}}catch(e){if(e.name!=='AbortError')toast('Copy failed. Share the code instead.')}}}
 function drawLobby(){if($('veil').dataset.is!=='lobby')return;
   $('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p),tag=[p===me&&'you',p===0&&'host'].filter(Boolean).join(', ');return'<li class="'+(i?'in':'')+'" style="--c:'+COL[p]+'">'+(i?n+(tag?' <small>'+tag+'</small>':''):'Open spot')+'</li>'}).join('');
+  if(mode==='guest')put('pace',pace());
   put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c);else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
