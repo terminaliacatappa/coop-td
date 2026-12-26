@@ -41,11 +41,13 @@ button:disabled{opacity:.5;cursor:default}
 #go{padding:8px 10px;background:var(--sun);font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
 #spd{position:absolute;left:8px;top:4px;z-index:2;min-width:52px;padding:4px 10px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}
 #spd:disabled{opacity:1;background:rgba(43,34,51,.9);color:var(--paper);min-height:36px}
-#lag{position:absolute;right:8px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:250px;z-index:2}
+#lag{position:absolute;left:68px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:min(250px,calc(100% - 172px));z-index:2}
+#mini{inset:4px 8px auto auto;width:88px;height:auto;z-index:1;border:2px solid var(--ink);border-radius:8px;cursor:pointer}
+#cv{cursor:grab}
 #lag .row{display:flex;justify-content:space-between;gap:14px}
 #lag b{font-variant-numeric:tabular-nums;white-space:nowrap}
 #lag svg{display:block;width:100%;height:34px;margin-top:4px}
-#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;max-width:92%}
+#toast{width:max-content;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;max-width:92%}
 #toast.on{opacity:1}
 #veil{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:20px;overflow:auto}
 .panel{width:min(340px,100%);display:grid;gap:12px;text-align:center}
@@ -79,6 +81,7 @@ button:disabled{opacity:.5;cursor:default}
   <div id="stage"><canvas id="cv"></canvas>
     <button id="spd" hidden></button>
     <button id="lag" hidden aria-label="Lag details"></button>
+    <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
   </div>
@@ -92,7 +95,11 @@ const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), n
 
 /* ---------- tuning ---------- */
 /* The ground is measured flat, W by H. The camera looks at it from an angle, so depth is drawn at K of its real size. */
-const K=.6,W=600,H=1566,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
+const K=.6;
+/* The map, in units as drawn on screen. The lane runs through these corners, mostly sideways because the sprites only face left and right.
+   home = the banyan it ends at, site = where the humans come from. */
+const MAP={w:1200,h:1400,lane:[[-40,400],[330,400],[330,180],[1080,180],[1080,350],[600,350],[600,520],[1080,520],[1080,740],[130,740],[130,910],[640,910],[640,1080],[130,1080],[130,1280],[1080,1280],[1080,1060],[905,1060]],home:[850,1048],site:[48,372]};
+const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
 const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
 /* r = ground the base takes, up = range, cd = seconds between attacks. Damage grows 1.6x and range 1.08x per level. */
@@ -115,12 +122,12 @@ const KIND=[
   {a:'h_builder',sp:62,hp:95,pay:10,w:28,lose:1},{a:'h_chainsaw',sp:88,hp:75,pay:9,w:28,lose:1},
   {a:'h_luggage',sp:50,hp:210,pay:18,w:32,lose:2},{a:'h_dozer',sp:36,hp:550,pay:90,w:60,lose:5}];
 
-/* ---------- lane: rows run sideways because the sprites only face left and right ---------- */
-const path=[];{const ys=[150,320,490,660,830].map(y=>y/K),q=52,L=95,E=505,h=Math.PI/2;let p=[-40,ys[0]];path.push(p);
+/* ---------- lane: straight stretches with rounded corners ---------- */
+const path=[];{const P=MAP.lane.map(([x,y])=>[x,y/K]),q=52,dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]};let p=P[0];path.push(p);
   const line=(x,y)=>{const n=Math.ceil(Math.hypot(x-p[0],y-p[1])/6),o=p;for(let i=1;i<=n;i++)path.push(p=[o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n])};
-  const arc=(x,y,a,b)=>{for(let i=1;i<=10;i++){const t=a+(b-a)*i/10;path.push(p=[x+Math.cos(t)*q,y+Math.sin(t)*q])}};
-  ys.forEach((y,i)=>{if(i===4)return line(W+40,y);const right=i%2===0,x=right?E:L,d=right?1:-1,n=ys[i+1];
-    line(x-d*q,y);arc(x-d*q,y+q,-h,right?0:-2*h);line(x,n-q);arc(x-d*q,n-q,right?0:2*h,h)})}
+  for(let i=1;i<P.length-1;i++){const[x,y]=P[i],a=dir(P[i-1],P[i]),b=dir(P[i],P[i+1]);line(x-a[0]*q,y-a[1]*q);
+    const c=[x+(b[0]-a[0])*q,y+(b[1]-a[1])*q];for(let j=1;j<=10;j++){const t=Math.PI/2*j/10,u=Math.cos(t)*q,v=Math.sin(t)*q;path.push(p=[c[0]-b[0]*u+a[0]*v,c[1]-b[1]*u+a[1]*v])}}
+  line(...P[P.length-1])}
 const cum=[0],face=[1];for(let i=1;i<path.length;i++){const dx=path[i][0]-path[i-1][0];cum.push(cum[i-1]+Math.hypot(dx,path[i][1]-path[i-1][1]));face.push(Math.abs(dx)>1?Math.sign(dx):face[i-1])}
 const LEN=cum[cum.length-1];
 function seg(d){let a=0,b=cum.length-1;while(b-a>1){const m=a+b>>1;cum[m]<=d?a=m:b=m}return a}
@@ -129,7 +136,7 @@ function at(d){d=Math.max(0,Math.min(LEN,d));const a=seg(d),b=a+1,f=(d-cum[a])/(
 function laneDist(x,y){let m=1e9;for(let i=1;i<path.length;i++){const[ax,ay]=path[i-1],[bx,by]=path[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
   const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
 /* The two buildings: x, y, base size */
-const HOME=[540,1330,42],SITE=[48,203,0];
+const HOME=[MAP.home[0],MAP.home[1]/K,42],SITE=[MAP.site[0],MAP.site[1]/K,0];
 /* No grid: only bases collide, on the ground. Leaves may overlap. */
 function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
@@ -176,7 +183,7 @@ function step(){S.t+=TICK;if(S.over)return;
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-4-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-5-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -185,7 +192,7 @@ const later=f=>FAKE?setTimeout(f,FAKE):f();
 function send(l,m){later(()=>{try{l.conn.open&&l.conn.send(m)}catch{}})}
 /* Unreliable: positions and pings. A lost one is skipped rather than holding up the next. */
 function fast(l,m){later(()=>{try{if(l.f&&l.f.readyState==='open'){if(l.f.bufferedAmount<60000)l.f.send(JSON.stringify(m))}else if(l.conn.open)l.conn.send(m)}catch{}})}
-function link(conn,pid){const l={conn,pid,f:null,rtt:[],sent:new Map(),seq:0,lost:0,done:0,last:now(),route:'',snaps:0,rate:0,cur:null};
+function link(conn,pid){const l={conn,pid,f:null,rtt:[],sent:new Map(),seq:0,lost:0,done:0,last:now(),route:'',snaps:0,rate:0,cur:null,cam:null};
   const f=conn.peerConnection.createDataChannel('fast',{negotiated:true,id:200,ordered:false,maxRetransmits:0});
   f.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}hear(l,m)};l.f=f;
   conn.on('data',m=>hear(l,m));return l}
@@ -200,7 +207,8 @@ function fromGuest(l,m){
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do);if(no)send(l,{k:'no',no});shareTowers()}
   else if(m.k==='wave')sendWave();
   else if(m.k==='again'&&S.over)restart();
-  else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null}
+  else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
+  else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
 const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l]), unpack=a=>a.map(([id,p,x,y,k,l])=>({id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0))}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
@@ -246,7 +254,7 @@ function fromHost(l,m){
   else if(m.k==='s')V.push(m);
   else if(m.k==='bye')drop(l,true)}
 function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
-  const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();ghost=null;sel=0;V.reset()}
+  const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();ghost=null;from=null;fingers.clear();sel=0;V.reset()}
 function restart(){S={...newGame(),nid:S.nid};shareTowers();if($('veil').dataset.is==='over')close()}
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
@@ -261,22 +269,23 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,
       for(const e of B.e){const o=was.get(e[0]);en.push({id:e[0],k:e[1],d:o?o[2]+(e[2]-o[2])*f:e[2],f:e[3]/100})}}
     else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:KIND[e[1]].sp*(A.v||1)*x),f:e[3]/100})}
     const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
-    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,speed:n.v||1,cur:n.c}}};
+    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,speed:n.v||1,cur:n.c,eyes:n.m}}};
 let localShots=[];
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
   return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+KIND[e.k].sp*x,f:Math.max(0,e.hp/e.max)})),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,
-    busy:!!(S.queue.length||S.en.length),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur])}}
+    busy:!!(S.queue.length||S.en.length),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
-let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastRate=now(),netShots=[];
+let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastEye=0,lastRate=now(),netShots=[];
 function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(n-lastT>2000)for(const l of links)l.last=n;   // this device was asleep, so the silence was ours, not theirs
   lastT=n;
   if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
       const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length||S.en.length?1:0,h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100))])};
-      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);fast(l,{...base,g:S.gold[l.pid],c})}
+      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
       netShots=[]}}
+  if(mode==='guest'&&on&&links[0]&&n-lastEye>=200){lastEye=n;fast(links[0],{k:'cam',c:eye()})}
   if(links.length&&n-lastPing>=500){lastPing=n;for(const l of links){for(const[k,t]of l.sent)if(n-t>3000){l.sent.delete(k);l.lost++}
       const q=++l.seq;l.sent.set(q,n);fast(l,{k:'ping',n:q});
       if(mode==='host'&&n-l.last>20000)drop(l)}}
@@ -290,21 +299,56 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 const ART=/*ATLAS*/;   // name -> frames of [x,y,w,h,anchorX,anchorY], 2 px per map unit
 const im=new Image();im.src='data:image/webp;base64,/*SPRITES*/';
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
+/* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
+const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
+/* The view may go a little past the map's edges, so the corners can be moved clear of the buttons and the overview. */
+const PAD=[20,104,20,30];
+function hold(c,view,size,a,b){const lo=-a/cam.z,hi=size+b/cam.z,h=view/2/cam.z;return hi-lo<=2*h?(lo+hi)/2:Math.max(lo+h,Math.min(hi-h,c))}
+function look(){if(mode==='menu'||$('top').hidden){sc=Math.max(vw/W,vh/MAP.h);ox=(vw-W*sc)/2;oy=(vh-MAP.h*sc)/2;return}   // behind the menu: fill the screen
+  cam.z=Math.max(zFit,Math.min(zMax,cam.z));const n=Math.max(0,Math.min(1,(W*cam.z-vw)/80));cam.x=hold(cam.x,vw,W,PAD[0]*n,PAD[2]*n);cam.y=hold(cam.y,vh,MAP.h,PAD[1],PAD[3]);sc=cam.z;ox=vw/2-cam.x*sc;oy=vh/2-cam.y*sc}
+/* Move by dx, dy pixels and zoom by f, keeping the ground under px, py where it is. */
+function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMax,cam.z*f)),X=px-vw/2,Y=py-vh/2;
+  cam.x+=X/cam.z-X/z-dx/z;cam.y+=Y/cam.z-Y/z-dy/z;cam.z=z;look()}
+const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
+/* A game opens on the whole map, then moves in on the humans' end of the lane. */
+function opening(){const to={x:290,y:470,z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
+let lastF=0;
+function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
+  if(trip){const k=Math.max(0,Math.min(1,(t-trip.t)/900)),e=k*k*(3-2*k),{from:a,to:b}=trip;cam.z=a.z*Math.pow(b.z/a.z,e);
+    const m=b.z===a.z?e:(1-a.z/cam.z)/(1-a.z/b.z);cam.x=a.x+(b.x-a.x)*m;cam.y=a.y+(b.y-a.y)*m;if(k===1)trip=null;look()}
+  if(!fingers.size&&(glide.x||glide.y)){shift(glide.x*dt,glide.y*dt);const f=Math.exp(-dt/220);glide.x*=f;glide.y*=f;if(Math.hypot(glide.x,glide.y)<.02)glide.x=glide.y=0}
+  /* Carrying a plant to the edge scrolls the map, after a moment so that lifting it off the bar doesn't. */
+  if(from&&from.drag){const b=cv.getBoundingClientRect(),x=from.e.clientX-b.left,y=from.e.clientY-b.top,up=from.e.pointerType==='touch'?LIFT:0;
+    const dx=x<38?1:x>vw-38?-1:0,dy=y-up<34?1:y>vh-28&&y<vh?-1:0;
+    if(dx||dy){edge+=dt;const v=Math.min(1,Math.max(0,edge-300)/500)*.55*dt;if(v)shift(dx*v,dy*v)}else edge=0;
+    point(from.e)}}
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
 const DECO=[['b_human',SITE[0],SITE[1]*K],['b_plant',HOME[0],HOME[1]*K]];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
-  sc=Math.min(vw/W,vh/(H*K));ox=(vw-W*sc)/2;oy=(vh-H*K*sc)/2;cv.width=vw*dpr;cv.height=vh*dpr;
-  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const g=bg.getContext('2d'),X0=-ox/sc,XW=vw/sc,Y0=-oy/sc,YH=vh/sc;g.scale(dpr,dpr);
-  g.fillStyle='#7fae4c';g.fillRect(0,0,vw,vh);g.translate(ox,oy);g.scale(sc,sc);
+  const far=cam.z<=zFit*1.01;zFit=Math.min(vw/W,(vh-80)/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
+/* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
+const BG=1.6;
+function lane(g,rows){g.lineJoin='round';for(const[w,c,dy]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;g.beginPath();path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}}
+function paint(){bg=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle='#7fae4c';g.fillRect(0,0,W,MAP.h);
   let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
-  for(let i=0;i<26;i++){g.fillStyle=i%2?'#8cba57':'#76a545';g.beginPath();g.ellipse(X0+rnd()*XW,Y0+rnd()*YH,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
-  for(let i=0;i<260;i++){const x=X0+rnd()*XW,y=Y0+rnd()*YH;g.strokeStyle=i%2?'#6a9a3c':'#a2cc6c';g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}
-  g.lineJoin='round';const end=path[path.length-1][1];
-  for(const[w,c,dy]of[[LANE*2+8,'#5f8a36',0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]]){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;
-    g.beginPath();g.moveTo(X0-50,path[0][1]);path.forEach(p=>g.lineTo(...p));g.lineTo(X0+XW+50,end);g.stroke();g.restore()}}
+  for(let i=0;i<80;i++){g.fillStyle=i%2?'#8cba57':'#76a545';g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
+  for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=i%2?'#6a9a3c':'#a2cc6c';g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}
+  g.lineCap='round';lane(g,[[LANE*2+8,'#5f8a36',0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
+/* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
+const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
+function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=cam.z<=zFit*1.02||$('top').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
+  mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle='#5f8a36';mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
+  const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
+  if(t-leak<1500&&Math.floor(t/200)%2)dot(MAP.home[0],MAP.home[1],110,'#c8281e');dot(MAP.home[0],MAP.home[1],48,'#2b2233');dot(MAP.home[0],MAP.home[1],34,'#bfe07a');
+  for(const o of v.towers)dot(o.x,o.y*K,22,mode==='solo'?'#24401a':COL[o.p]);
+  for(const e of v.en){const r=e.k===5?38:24;dot(e.x,e.y,r+8,'#fff6df');dot(e.x,e.y,r,'#c8281e')}
+  const view=(a,c,w)=>{mx.strokeStyle=c;mx.lineWidth=w;const x=Math.max(6,a[0]),y=Math.max(6,a[1]);mx.strokeRect(x,y,Math.min(W-6,a[0]+a[2])-x,Math.min(MAP.h-6,a[1]+a[3])-y)};
+  for(const[p,...a]of v.eyes||[])if(p!==me)view(a,COL[p&3],14);view(eye(),'#fff',16)}
 /* From here on, drawing uses map units with y already squashed by K. */
-function spr(name,x,y,f=0,m=1,z=1,sway=0){const F=ART[name],q=F[f%F.length];cx.save();cx.translate(x,y);if(sway)cx.transform(1,0,sway,1,0,0);cx.scale(m*z/2,z/2);cx.drawImage(im,q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()}
+function spr(name,x,y,f=0,m=1,z=1,sway=0){const F=ART[name],q=F[f%F.length],X=ox+x*sc,Y=oy+y*sc,far=q[2]*z*sc;if(X<-far||X>vw+far||Y<-20||Y>vh+q[3]*z*sc)return;   // off screen
+  cx.save();cx.translate(x,y);if(sway)cx.transform(1,0,sway,1,0,0);cx.scale(m*z/2,z/2);cx.drawImage(im,q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()}
 function oval(x,y,r,fill,line,w=2.5){cx.beginPath();cx.ellipse(x,y,r,r*K,0,0,7);if(fill){cx.fillStyle=fill;cx.fill()}if(line){cx.strokeStyle=line;cx.lineWidth=w;cx.stroke()}}
 const size=t=>1+.1*(t.l-1);
 const aim=new Map(),swing=new Map(),fade=new Map();
@@ -315,7 +359,7 @@ function disc(x,y,r,c){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()
 /* Where a plant's picture is, in map units */
 function pic(t){const[,,w,h,ax,ay]=ART[PLANT[t.k].a][0],z=size(t)/2;return[t.x-ax*z,t.y*K-ay*z,t.x+(w-ax)*z,t.y*K+(h-ay)*z]}
 let ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],marks=new Map(),cur=null;
-function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);cx.drawImage(bg,0,0);const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy);
+function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle='#4d7431';cx.fillRect(0,0,cv.width,cv.height);const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy);cx.drawImage(bg,0,0,W,MAP.h);
   const v=mode==='guest'?V.view():S?localView():null;cur=v;const L=DECO.map(([a,x,y])=>[y,()=>spr(a,x,y,0,a==='b_human'?-1:1)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o])),E=new Map(v.en.map(e=>[e.id,e]));
@@ -343,7 +387,7 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   if(ghost&&!v.over){const no=why(v),{x,y}=ghost,P=PLANT[pick];oval(x,y*K,P.up,no?'rgba(200,40,30,.16)':'rgba(255,246,223,.28)');
     for(const o of v.towers)if(Math.hypot(o.x-x,o.y-y)<150)oval(o.x,o.y*K,PLANT[o.k].r,null,'rgba(255,246,223,.9)');
     oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1}
-  panel(v,me1);hud(v)}
+  panel(v,me1);hud(v);overview(v,t)}
 const owed=()=>[...V.pend.values()].reduce((n,p)=>n+PLANT[p.k].cost,0);
 const why=v=>blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<PLANT[pick].cost?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
@@ -351,7 +395,7 @@ const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('top').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
 $('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to};
 function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);put('go',v.busy?'Wave '+v.wave:'Start '+(v.wave+1));$('go').disabled=!!v.busy||!!v.over;
-  PLANT.forEach((P,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',i===pick);b.classList.toggle('poor',v.gold-owed()<P.cost)});
+  PLANT.forEach((P,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&i===pick);b.classList.toggle('poor',v.gold-owed()<P.cost)});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
   const is=$('veil').dataset.is;if(v.over&&!is)over(v.wave);else if(!v.over&&is==='over')close()}
 
@@ -367,39 +411,48 @@ function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold')}
 function doAct(what){if(!sel)return;if(mode==='guest')send(links[0],{k:'act',id:sel,do:what});else{const no=act(0,sel,what);if(no)toast(no);else shareTowers()}if(what==='sell')sel=0}
 $('sUp').onclick=()=>doAct('up');$('sSell').onclick=()=>doAct('sell');
-addEventListener('keydown',e=>{if(e.key==='Escape'){sel=0;ghost=null}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){sel=0;drop1()}});
 
-/* ---------- input: a tap on a base chooses, a drag or a hold places ---------- */
-let touch=matchMedia('(pointer:coarse)').matches,down=false,from=null,held=0,lastCur=0;
+/* ---------- carrying a plant off the bar: the only way to place one ---------- */
+const LIFT=56;   // a carried plant floats this far above a finger, so the finger doesn't hide it
+let touch=matchMedia('(pointer:coarse)').matches,from=null,edge=0,lastCur=0;
 function where(e,lift){const b=cv.getBoundingClientRect();return toW(e.clientX-b.left,e.clientY-b.top-lift)}
-function point(e){const[x,y]=where(e,e.pointerType==='touch'?56:0);
-  ghost=x>-30&&x<W+30&&y>-30&&y<H+30?{x,y}:null;if(ghost&&e.pointerType!=='touch'&&down===false&&under(x,y,6))ghost=null;
-  if(mode==='guest'&&now()-lastCur>60){lastCur=now();tellCur()}}
+function point(e){const[x,y]=where(e,e.pointerType==='touch'?LIFT:0);ghost=x>-30&&x<W+30&&y>-30&&y<H+30?{x,y}:null;if(mode==='guest'&&now()-lastCur>60){lastCur=now();tellCur()}}
 function tellCur(){if(mode==='guest'&&links[0])fast(links[0],ghost?{k:'cur',x:Math.round(ghost.x),y:Math.round(ghost.y)}:{k:'cur'})}
 function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no)toast(no);
   else if(mode==='guest'){const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
   else{const r=place(0,x,y,pick);if(r.no)toast(r.no);else shareTowers()}}
-function begin(e,card){if(mode==='menu'||down!==false||!cur||e.button)return false;touch=e.pointerType==='touch';down=e.pointerId;from={x:e.clientX,y:e.clientY,drag:false,card};return true}
-function drag(){if(from&&!from.drag){from.drag=true;sel=0}}
-function moved(e){if(mode==='menu'||!cur)return;if(down===false){if(e.pointerType!=='touch'&&!from)point(e);return}if(e.pointerId!==down)return;from.e=e;
-  if(!from.drag&&Math.hypot(e.clientX-from.x,e.clientY-from.y)>10){clearTimeout(held);drag()}if(from.drag)point(e)}
-function ended(e){if(e.pointerId!==down)return;clearTimeout(held);const f=from;down=false;from=null;
-  if(f.drag){point(e);
-    /* Let go back on the plant bar: nothing is placed. */
-    if(e.clientY<cv.getBoundingClientRect().bottom)put1()}
-  else if(!f.card&&cur){const[x,y]=where(e,0),mouse=e.pointerType!=='touch',t=under(x,y,mouse?6:22/sc),had=sel;sel=t?t.id:0;ghost=null;
-    if(!t&&mouse){if(had)return;ghost={x,y};put1()}
-    else if(!t&&!had)toast('Drag on the grass to place '+PLANT[pick].n)}
-  if(e.pointerType==='touch'||f.card){ghost=null;tellCur()}}
-const cancel=()=>{clearTimeout(held);down=false;from=null;ghost=null;tellCur()};
-cv.addEventListener('pointerdown',e=>{if(!begin(e))return;try{cv.setPointerCapture(e.pointerId)}catch{}from.e=e;
-  if(touch){ghost=null;held=setTimeout(()=>{if(from){drag();point(from.e)}},260)}});
-/* A plant can also be dragged straight off the bar. */
-$('pal').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const i=[...$('pal').children].indexOf(b);
-  if(i!==pick||!from)toast(PLANT[i].n+': '+PLANT[i].d);pick=i;sel=0;if(begin(e,true))try{$('pal').setPointerCapture(e.pointerId)}catch{}});
-$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!e.detail){pick=[...$('pal').children].indexOf(b);toast(PLANT[pick].n+': '+PLANT[pick].d)}});
-for(const el of[cv,$('pal')]){el.addEventListener('pointermove',moved);el.addEventListener('pointerup',ended);el.addEventListener('pointercancel',cancel)}
-cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&down===false){ghost=null;tellCur()}});
+function drop1(){from=null;ghost=null;tellCur()}
+const about=i=>toast(PLANT[i].n+': '+PLANT[i].d+'. Drag it onto the map.',2600);
+$('pal').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||from||!cur||mode==='menu'||e.button)return;
+  touch=e.pointerType==='touch';pick=[...$('pal').children].indexOf(b);sel=0;edge=0;from={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,e};try{$('pal').setPointerCapture(e.pointerId)}catch{}});
+$('pal').addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;from.e=e;if(Math.hypot(e.clientX-from.x,e.clientY-from.y)>10)from.drag=true;if(from.drag&&cur)point(e)});
+$('pal').addEventListener('pointerup',e=>{if(!from||e.pointerId!==from.id)return;
+  if(!from.drag)about(pick);
+  else{point(e);if(e.clientY<cv.getBoundingClientRect().bottom)put1()}   // let go back on the bar: nothing is placed
+  drop1()});
+$('pal').addEventListener('pointercancel',e=>{if(from&&e.pointerId===from.id)drop1()});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!e.detail)about([...$('pal').children].indexOf(b))});
+
+/* ---------- the map: drag to look around, pinch or wheel to zoom, tap a base to choose that plant ---------- */
+const fingers=new Map();let tap=null,lastMove=0;
+const grip=()=>{const a=[...fingers.values()],n=a.length,x=a.reduce((s,p)=>s+p[0],0)/n,y=a.reduce((s,p)=>s+p[1],0)/n;return{x,y,r:n>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0}};
+const spot=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+cv.addEventListener('pointerdown',e=>{if(mode==='menu'||!cur||e.button||fingers.size>1)return;touch=e.pointerType==='touch';try{cv.setPointerCapture(e.pointerId)}catch{}
+  tap=fingers.size||Math.hypot(glide.x,glide.y)>.15?null:{x:e.clientX,y:e.clientY};glide.x=glide.y=0;trip=null;fingers.set(e.pointerId,spot(e));lastMove=now()});
+cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;
+  if(tap){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=10)return;tap=null;fingers.set(e.pointerId,spot(e));lastMove=now();return}
+  const a=grip();fingers.set(e.pointerId,spot(e));const b=grip(),dx=b.x-a.x,dy=b.y-a.y,t=now(),dt=Math.max(1,t-lastMove);lastMove=t;
+  shift(dx,dy,a.r>20&&b.r>20?b.r/a.r:1,a.x,a.y);
+  if(fingers.size>1)glide.x=glide.y=0;else{const w=Math.min(1,dt/40);glide.x+=(dx/dt-glide.x)*w;glide.y+=(dy/dt-glide.y)*w}});
+function letGo(e,ok){if(!fingers.delete(e.pointerId))return;if(now()-lastMove>60)glide.x=glide.y=0;
+  if(tap&&ok&&cur){const[x,y]=where(e,0),t=under(x,y,e.pointerType==='touch'?22/sc:6/sc);sel=t?t.id:0}tap=null;lastMove=now()}
+cv.addEventListener('pointerup',e=>letGo(e,true));cv.addEventListener('pointercancel',e=>letGo(e,false));
+cv.addEventListener('wheel',e=>{e.preventDefault();if(mode==='menu'||!cur)return;glide.x=glide.y=0;const d=e.deltaY*(e.deltaMode?30:1);shift(0,0,Math.exp(-Math.max(-120,Math.min(120,d))*(e.ctrlKey?.01:.002)),...spot(e))},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+const jump=e=>{const b=mini.getBoundingClientRect();trip=null;glide.x=glide.y=0;cam.x=(e.clientX-b.left)/b.width*W;cam.y=(e.clientY-b.top)/b.height*MAP.h;look()};
+mini.addEventListener('pointerdown',e=>{if(e.button)return;try{mini.setPointerCapture(e.pointerId)}catch{}jump(e)});
+mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))jump(e)});
 $('go').onclick=()=>mode==='guest'?send(links[0],{k:'wave'}):S&&sendWave();
 $('quit').onclick=menu;
 
@@ -414,12 +467,12 @@ function lagUI(){const el=$('lag');el.hidden=!links.length||$('top').hidden;if(e
   if(FAKE)row('Added on purpose',FAKE+' ms');el.innerHTML=h}
 
 /* ---------- menu and dialogs ---------- */
-let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1800)}
+let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 function show(is,html){const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){if(!on)$('spd').hidden=true;$('top').hidden=$('bot').hidden=!on;resize();lagUI()}
 function showRoom(){$('room').textContent=mode==='solo'?'':code}
-function play(){bars(true);showRoom();awake();toast('Drag a plant onto the grass')}
+function play(){bars(true);showRoom();opening();awake();toast('Drag plants from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.',5000)}
 function menu(){stop();mode='menu';bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');
   $('mS').onclick=()=>{stop();mode='solo';me=0;S=newGame();close();play()};$('mH').onclick=()=>host();$('mJ').onclick=()=>ask()}
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=menu}
@@ -441,6 +494,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,LEN,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},get LENS(){return LEN}};
+window.TD={get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,LEN,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
 }
 </script></body></html>

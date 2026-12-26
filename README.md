@@ -4,6 +4,8 @@
 
 - Plants, humans and buildings are baked from [Rootbound](https://github.com/terminaliacatappa/rootbound)'s own battle drawing code into `src/sprites.webp`, with `src/sprites.json` listing each frame as x, y, width, height, anchor x, anchor y at 2 px per map unit.
 - The map is measured as flat ground and drawn squashed by `K` to look angled. Only plant bases collide.
+- `MAP` holds the map's size, the lane's corners, and where the site office and banyan stand. Everything else, the overview included, follows from it.
+- Each player has their own camera (`cam`): drag the ground to move, pinch or wheel to zoom. Plants are placed only by dragging them off the bar; holding one at the screen's edge scrolls. Players' views are shared so the overview can show them.
 - `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` decides which base a tap selects.
 
 - Each player has their own gold and every kill pays everyone in full. Lives are shared. `HARD` multiplies the humans' health by the number of players when each wave starts; `GROW` is the growth per wave, `START` the opening gold, `SPEEDS` the host's speed steps.
