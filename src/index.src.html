@@ -80,6 +80,20 @@ button:disabled{opacity:.5;cursor:default}
 #mine{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;text-align:left}
 #mine .team{grid-column:1/-1;height:32px;justify-content:space-between}
 #mine .team img{height:32px;flex-basis:32px}
+.stg{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 12px;text-align:left;font-size:14px;line-height:1.25}
+.stg b{display:block;font:400 20px/1.1 "Lilita One",Nunito,sans-serif}
+.stg svg{width:34px;height:57px;border:2px solid var(--ink);border-radius:7px}
+.stg p{grid-column:1/-1}
+.card .stg{padding:8px 0;border-block:2px dashed rgba(43,34,51,.3)}
+#maps{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow-y:auto;overscroll-behavior:contain;min-height:130px}
+#maps button{min-height:0;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;text-align:left;font:800 15px/1.15 Nunito,sans-serif;background:#fff;border:2px solid rgba(43,34,51,.3);box-shadow:none}
+#maps button:active{transform:none}
+#maps svg{width:52px;height:87px;border:2px solid var(--ink);border-radius:8px}
+#maps b{display:block;font:400 26px/1 "Lilita One",Nunito,sans-serif}
+#maps small{display:block;margin-top:4px;font:700 12px/1.2 Nunito,sans-serif}
+#maps button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
+#maps button[aria-disabled=true]{background:transparent;border-style:dashed}
+#maps button[aria-disabled=true] svg{filter:grayscale(1);opacity:.45}
 /* The plants scroll inside the card, so the message and Done stay in view. */
 .panel.wide{width:min(420px,100%);max-height:100%;grid-template-rows:minmax(0,1fr) auto}
 .panel.wide .card{padding:12px;grid-template-rows:auto minmax(0,1fr) auto}
@@ -132,10 +146,29 @@ const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), n
 /* ---------- tuning ---------- */
 /* The ground is measured flat, W by H. The camera looks at it from an angle, so depth is drawn at K of its real size. */
 const K=.6;
-/* The map, in units as drawn on screen. The lane runs through these corners, mostly sideways because the sprites only face left and right.
-   The shape matches an iPhone in portrait, so zooming out fills the screen. Keep the lane out of the top right corner, where the overview sits.
-   home = the banyan it ends at, site = where the humans come from. */
-const MAP={w:1000,h:1680,lane:[[-40,250],[690,250],[690,420],[130,420],[130,590],[870,590],[870,790],[420,790],[420,960],[870,960],[870,1160],[130,1160],[130,1330],[870,1330],[870,1500],[560,1500]],home:[505,1488],site:[48,222]};
+/* Every map's size, in units as drawn on screen. The shape matches an iPhone in portrait, so zooming out fills the screen. */
+const MAP={w:1000,h:1680};
+/* The stages, in the order they unlock. Clearing one opens the next. Add new ones at the end: progress is saved as the highest stage cleared.
+   waves  how many to hold out to clear it. The last one always brings a bulldozer.
+   hp     every human's health is multiplied by this, on top of HARD and GROW
+   early  how many waves sooner the tougher kinds of human turn up
+   ground colours: ground, light patch, dark patch, dark grass, light grass, edge of the lane
+   lane   runs through these corners, mostly sideways because the sprites only face left and right. It may start at the left or right edge.
+          Keep it out of the top right corner, where the overview sits.
+   home   the banyan it ends at. site = where the humans come from. */
+const STAGES=[
+  {n:'Forest Edge',waves:10,hp:.85,early:0,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],
+   lane:[[-40,250],[690,250],[690,420],[130,420],[130,590],[870,590],[870,790],[420,790],[420,960],[870,960],[870,1160],[130,1160],[130,1330],[870,1330],[870,1500],[560,1500]],home:[505,1488],site:[48,222]},
+  {n:'Old Orchard',waves:10,hp:.85,early:1,ground:['#a9a94a','#b8b757','#9c9c42','#8a8a36','#d0cf78','#7d7a34'],
+   lane:[[-40,330],[560,330],[560,560],[180,560],[180,800],[820,800],[820,1040],[300,1040],[300,1290],[840,1290],[840,1480],[520,1480]],home:[465,1468],site:[48,302]},
+  {n:'Switchback Hill',waves:12,hp:.85,early:1,ground:['#5f9a5c','#6ba868','#568f54','#487d47','#8cc486','#3f6f40'],
+   lane:[[-40,1500],[860,1500],[860,1280],[150,1280],[150,1070],[860,1070],[860,860],[150,860],[150,640],[700,640],[700,420],[340,420]],home:[285,408],site:[48,1472]},
+  {n:'Peat Swamp',waves:12,hp:.95,early:2,ground:['#5b8a78','#679886','#52806e','#457060','#86b5a2','#3a6152'],
+   lane:[[-40,240],[620,240],[620,520],[880,520],[880,1480],[130,1480],[130,720],[640,720],[640,1220],[440,1220]],home:[385,1208],site:[48,212]},
+  {n:'Limestone Pass',waves:15,hp:.75,early:3,ground:['#9aa58c','#a8b39a','#8e9980','#7c886f','#c3ccb4','#6b7560'],
+   lane:[[1040,1480],[160,1480],[160,1190],[840,1190],[840,900],[330,900],[330,600],[660,600]],home:[715,588],site:[952,1452]},
+  {n:'Last Grove',waves:15,hp:.8,early:4,ground:['#7d7796','#8a84a4','#726c8a','#625c7a','#a9a2c2','#544e6b'],
+   lane:[[-40,300],[430,300],[430,600],[860,600],[860,890],[480,890],[480,1170],[140,1170],[140,1460],[560,1460]],home:[615,1448],site:[48,272]}];
 const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
 const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
@@ -210,20 +243,22 @@ const speedOf=(k,held)=>KIND[k].sp*(1-held/100);
 function boostAt(x,y,list,t){let m=0;for(const b of list){const B=PLANT[b.k].boost;if(B&&b!==t&&B[b.l-1]>m&&Math.hypot(b.x-x,b.y-y)<=reach(b))m=B[b.l-1]}return m}
 
 /* ---------- lane: straight stretches with rounded corners ---------- */
-const path=[];{const P=MAP.lane.map(([x,y])=>[x,y/K]),q=52,dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]};let p=P[0];path.push(p);
+const path=[],cum=[],face=[],HOME=[0,0,42],SITE=[0,0,0];   // the two buildings: x, y, base size
+let stage=0,M=null,LEN=0;   // the stage being played, counted from 1, its row in STAGES, and its lane's length
+function layout(n){stage=n;M=STAGES[n-1];path.length=cum.length=face.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;
+  const P=M.lane.map(([x,y])=>[x,y/K]),q=52,dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]};let p=P[0];path.push(p);
   const line=(x,y)=>{const n=Math.ceil(Math.hypot(x-p[0],y-p[1])/6),o=p;for(let i=1;i<=n;i++)path.push(p=[o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n])};
   for(let i=1;i<P.length-1;i++){const[x,y]=P[i],a=dir(P[i-1],P[i]),b=dir(P[i],P[i+1]);line(x-a[0]*q,y-a[1]*q);
     const c=[x+(b[0]-a[0])*q,y+(b[1]-a[1])*q];for(let j=1;j<=10;j++){const t=Math.PI/2*j/10,u=Math.cos(t)*q,v=Math.sin(t)*q;path.push(p=[c[0]-b[0]*u+a[0]*v,c[1]-b[1]*u+a[1]*v])}}
-  line(...P[P.length-1])}
-const cum=[0],face=[1];for(let i=1;i<path.length;i++){const dx=path[i][0]-path[i-1][0];cum.push(cum[i-1]+Math.hypot(dx,path[i][1]-path[i-1][1]));face.push(Math.abs(dx)>1?Math.sign(dx):face[i-1])}
-const LEN=cum[cum.length-1];
+  line(...P[P.length-1]);cum.push(0);face.push(Math.sign(P[1][0]-P[0][0]));
+  for(let i=1;i<path.length;i++){const dx=path[i][0]-path[i-1][0];cum.push(cum[i-1]+Math.hypot(dx,path[i][1]-path[i-1][1]));face.push(Math.abs(dx)>1?Math.sign(dx):face[i-1])}
+  LEN=cum[cum.length-1]}
+layout(1);
 function seg(d){let a=0,b=cum.length-1;while(b-a>1){const m=a+b>>1;cum[m]<=d?a=m:b=m}return a}
 function at(d){d=Math.max(0,Math.min(LEN,d));const a=seg(d),b=a+1,f=(d-cum[a])/(cum[b]-cum[a]||1);
   return[path[a][0]+(path[b][0]-path[a][0])*f,path[a][1]+(path[b][1]-path[a][1])*f]}
 function laneDist(x,y){let m=1e9;for(let i=1;i<path.length;i++){const[ax,ay]=path[i-1],[bx,by]=path[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
   const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
-/* The two buildings: x, y, base size */
-const HOME=[MAP.home[0],MAP.home[1]/K,42],SITE=[MAP.site[0],MAP.site[1]/K,0];
 /* No grid: only bases collide, on the ground. Leaves may overlap. */
 function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
@@ -233,7 +268,7 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
   return''}
 
 /* ---------- simulation (solo player or host only) ---------- */
-let S=null;
+let S=null,nid=1;   // nid: the next plant's or human's number, never reused, so leftovers of the last game can't be mistaken for this one's
 /* Non-stop waves, the host's choice before the game: a new wave every BREAK seconds, cleared or not. */
 let rush=false;
 /* team is this device's own, remembered between games by the plants' picture names. crew[p] is player p's team, as the host has it.
@@ -243,18 +278,20 @@ try{team=clean(JSON.parse(localStorage.coopTdTeam).map(a=>PLANT.findIndex(P=>P.a
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,nid:1,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[]}}
+function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[]}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
-const canSend=()=>!S.over&&!S.queue.length&&(S.rush||!S.en.length);
-function sendWave(){if(S.over||!S.rush&&!canSend())return;const n=++S.wave;S.next=S.rush?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
-  const pool=[0,0];if(n>1)pool.push(1);if(n>2)pool.push(2);if(n>3)pool.push(3);if(n>4)pool.push(4);
+/* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
+const canSend=()=>!S.over&&!S.queue.length&&(S.rush||!S.en.length)&&more();
+const more=()=>S.free||S.wave<M.waves;
+function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.wave,m=n+M.early;S.next=S.rush&&more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
+  const pool=[0,0];if(m>1)pool.push(1);if(m>2)pool.push(2);if(m>3)pool.push(3);if(m>4)pool.push(4);
   const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=k===4?1.2:Math.max(.35,.8-n*.02)}
-  if(n%5===0)for(let i=0;i<n/5;i++){q.push({t:t+=1.5,k:5})}
-  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*S.hard*Math.pow(GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
+  if(n%5===0||n===M.waves)for(let i=0;i<n/5;i++){q.push({t:t+=1.5,k:5})}
+  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const no=blocked(x,y,k,S.towers)||(S.gold[p]<PLANT[k].cost?'Not enough gold':'');if(no)return{no};
-  S.gold[p]-=PLANT[k].cost;const t={id:S.nid++,p,k,l:1,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};S.towers.push(t);S.lock[p]=true;return{t}}
+  S.gold[p]-=PLANT[k].cost;const t={id:nid++,p,k,l:1,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===0&&!links.some(l=>l.pid===t.p));
 function act(p,id,what){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That plant belongs to '+NAME[t.p];
@@ -265,7 +302,7 @@ function struck(e,h){e.hp-=h.dmg;const T=KIND[e.k].tough?TOUGH:{stun:1,slow:1};
   if(h.slow){const s=h.slow[0]*T.slow;if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+h.slow[1]}}
   if(h.stun&&S.t>=(e.calm||0)){e.stunT=S.t+h.stun*T.stun;e.calm=e.stunT+CALM}}
 function step(){S.t+=TICK;if(S.over)return;
-  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp}=S.queue.shift();S.en.push({id:S.nid++,k,w,d:0,hp,max:hp})}
+  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp}=S.queue.shift();S.en.push({id:nid++,k,w,d:0,hp,max:hp})}
   for(const e of S.en){e.d+=speedOf(e.k,held(e))*TICK;e.at=at(e.d)}
   for(const t of S.towers){t.cd-=TICK;if(t.cd>0)continue;const P=PLANT[t.k],r=reach(t),dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,S.towers,t)/100);
     const near=S.en.filter(e=>e.hp>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>P.big?b.max-a.max||b.d-a.d:b.d-a.d);
@@ -280,14 +317,37 @@ function step(){S.t+=TICK;if(S.over)return;
     for(const e of h.on||S.en.filter(e=>Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r))struck(e,h);return false});
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
   const was=S.open.length;if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);return false});
-  if(!S.rush&&was&&!S.open.length)S.next=BREAK;
+  if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
+
+/* ---------- progress: the highest stage cleared, kept in this browser ---------- */
+const TRY=Q.has('unlock');   // ?unlock opens every stage for trying them out, and saves nothing
+let done=0,fresh=0,want=1;   // fresh: the stage this game just opened. want: the stage the host picked, though a teammate may hold it back.
+try{done=Math.max(0,+localStorage.coopTdStage|0)}catch{}if(TRY)done=STAGES.length;
+const opens=d=>Math.max(1,Math.min(STAGES.length,(d|0)+1));   // the last stage someone who cleared d stages may play
+function record(n){if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;try{if(!TRY)localStorage.coopTdStage=n}catch{}}
+/* prog[p] is how many stages player p has cleared. A team plays only what everyone in it has unlocked. */
+let prog=[0,0,0,0];
+const team4=()=>mode==='host'||mode==='guest'?here:[0];
+const upTo=p=>opens(p===me?done:prog[p]);
+const cap=()=>Math.min(...team4().map(upTo));
+const held4=()=>{const a=team4(),c=cap(),low=a.filter(p=>upTo(p)===c);return low.length<a.length?low:[]};   // who holds the others back
+const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+const whoIs=a=>list(a.map(p=>p===me?'you':NAME[p]).sort((x,y)=>(x==='you')-(y==='you')));
+const has=a=>a.length===1&&a[0]!==me?' has':' have';
+function holdMsg(){const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+cap()+', so that is the furthest you can play together. Clear it and the next one opens.'}
+function setStage(n){n=Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;layout(n);if(bg)paint()}
+const fit=()=>setStage(Math.min(want,cap()));
+/* Everyone in the game when a stage is won gets it, and so does a player whose connection dropped and who comes back to this room. */
+const owedWin=new Map(),leftBy=new Set();
+function victory(){record(stage);want=Math.min(STAGES.length,stage+1);for(const w of seats.keys())if(!leftBy.has(w))owedWin.set(w,Math.max(owedWin.get(w)|0,stage));
+  for(const l of links){prog[l.pid]=Math.max(prog[l.pid],stage);send(l,{k:'won',stage})}}
 
 /* ---------- networking ---------- */
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-12-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-13-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -305,12 +365,12 @@ function hear(l,m){if(!m||typeof m!=='object'||!links.includes(l))return;l.last=
   if(m.k==='pong'){const t=l.sent.get(m.n);if(t!==undefined){l.sent.delete(m.n);l.done++;l.rtt.push(now()-t);if(l.rtt.length>60)l.rtt.shift()}return}
   mode==='host'?fromGuest(l,m):fromHost(l,m)}
 function fromGuest(l,m){
-  if(m.k==='bye')return drop(l);
+  if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
   if(m.k==='team'){if(!S||!S.lock[l.pid])crew[l.pid]=clean(m.t);return shareLobby()}
   if(!S)return;   // still in the lobby
   if(m.k==='place'){const was=S.lock[l.pid],r=place(l.pid,m.x,m.y,m.t);if(S.lock[l.pid]!==was)shareLobby();send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do);if(no)send(l,{k:'no',no});shareTowers()}
-  else if(m.k==='again'&&S.over)restart();
+  else if(m.k==='again'&&S.over&&!S.won)restart();
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
 const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l]), unpack=a=>a.map(([id,p,x,y,k,l])=>({id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0))}));
@@ -321,10 +381,13 @@ function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);tr
   else if(mode==='guest')bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.'):join(code,now()+90000)}
 /* The host keeps the list of who is here and sends it to everyone whenever it changes. */
 let here=[];
-function shareLobby(){here=[0,...links.map(l=>l.pid)].sort();for(const l of links)send(l,{k:'lobby',who:here,rush,crew,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam()}
-function startGame(){on=true;S=newGame();acc=0;for(const l of links)send(l,{k:'start'});close();play()}
+function shareLobby(){here=[0,...links.map(l=>l.pid)].sort();prog[0]=done;if(!on)fit();for(const l of links)send(l,{k:'lobby',who:here,rush,crew,stage,prog,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages()}
+function startGame(){on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage});if(mode==='host')shareLobby();close();play()}
+/* From a running or finished game back to choosing a stage, with everyone still connected */
+function toLobby(){if(mode==='solo'){stop();mode='menu';bars(false);return solo()}
+  S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}shareLobby();lobby()}
 
-function host(tries=0){stop();mode='host';me=0;crew=[team,null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+function host(tries=0){stop();mode='host';me=0;here=[0];fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
   waiting('Opening a room…');
   peer=newPeer(PRE+code);let opened=false,wait=1000;
   const giveUp=setTimeout(()=>{if(g===gen&&!opened)lost('Could not reach the matchmaking service. Check your internet and try again.')},15000);
@@ -335,36 +398,41 @@ function host(tries=0){stop();mode='host';me=0;crew=[team,null,null,null];const 
   peer.on('disconnected',()=>{if(g!==gen)return;setTimeout(()=>{if(g===gen&&peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},wait);wait=Math.min(wait*2,15000)});
   peer.on('connection',c=>{c.on('open',()=>{if(g!==gen)return c.close();
     const who=String(c.metadata&&c.metadata.me||'').slice(0,20),old=who&&links.find(l=>l.who===who);
+    const got=Math.max(+(c.metadata&&c.metadata.done)|0,owedWin.get(who)|0);
+    if(on&&opens(got)<stage){toast('Someone could not join: they have not unlocked stage '+stage+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
     if(old){links.splice(links.indexOf(old),1);try{old.conn.close()}catch{}}
     const free=[1,2,3].filter(p=>!links.some(l=>l.pid===p)),kept=[...seats.values()],pid=free.includes(seats.get(who))?seats.get(who):free.find(p=>!kept.includes(p))??free[0];
     if(!pid){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
     /* Someone returning to plants already down keeps the team they had. */
     if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.metadata.team);if(S)S.lock[pid]=false}
-    if(who)seats.set(who,pid);const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
-    send(l,{k:'hi',pid,on,towers:on?pack():[]});toast(NAME[pid]+(old?' is back':' joined'));shareLobby()})})}
+    if(who)seats.set(who,pid);leftBy.delete(who);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
+    send(l,{k:'hi',pid,on,stage,done:owedWin.get(who)|0,towers:on?pack():[]});toast(NAME[pid]+(old?' is back':' joined'));shareLobby()})})}
 function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
   const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
   setTimeout(()=>fail('Could not connect. One of the networks may be blocking direct connections. Try both devices on the same Wi-Fi, or switch one to mobile data.'),20000);
   peer=newPeer();
   peer.on('error',e=>fail(e.type==='peer-unavailable'?'No open game with code '+c+'. Check the code, and that the host still has the game open.':e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.'));
-  peer.on('open',()=>{if(g!==gen||links.length)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team}});
+  peer.on('open',()=>{if(g!==gen||links.length)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team,done}});
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
-  if(m.k==='hi'){me=m.pid&3;V.towers=unpack(m.towers);here=[0,me];l.ready();if(m.on){on=true;close();play()}else lobby()}
-  else if(m.k==='lobby'){if(Array.isArray(m.who))here=m.who.map(p=>p&3);rush=!!m.rush;
+  if(m.k==='hi'){me=m.pid&3;V.towers=unpack(m.towers);here=[0,me];record(m.done|0);setStage(m.stage);l.ready();if(m.on){on=true;close();play()}else lobby()}
+  else if(m.k==='lobby'){if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);rush=!!m.rush;
     if(Array.isArray(m.crew))crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);V.lock=!!m.lock;
     if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else crew[me]=team;drawLobby();drawTeam()}
-  else if(m.k==='start'){on=true;close();play()}
+  else if(m.k==='start'){on=true;fresh=0;sel=0;setStage(m.stage);V.reset();close();play()}
+  else if(m.k==='room'){on=false;sel=0;drop1();V.reset();lobby()}
+  else if(m.k==='won')record(m.stage|0);
+  else if(m.k==='locked')lost('That game is on stage '+(m.stage|0)+', and you have unlocked up to stage '+(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
   else if(m.k==='full')lost('That game is full.');
   else if(m.k==='towers')V.towers=unpack(m.towers);
   else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no)}}
   else if(m.k==='no')toast(String(m.no));
-  else if(m.k==='s')V.push(m);
+  else if(m.k==='s'){if(on)V.push(m)}
   else if(m.k==='bye')drop(l,true)}
 const pace=()=>rush?'Non-stop waves: a new one every '+BREAK+' seconds.':'Waves come '+BREAK+' seconds after the last one is cleared.';
 function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();ghost=null;from=null;fingers.clear();sel=0;V.reset()}
-function restart(){S={...newGame(),nid:S.nid};shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
+function restart(){fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
 const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,
@@ -378,11 +446,11 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:fals
       for(const e of B.e){const o=was.get(e[0]);en.push({id:e[0],k:e[1],d:o?o[2]+(e[2]-o[2])*f:e[2],f:e[3]/100,held:e[4]|0})}}
     else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:speedOf(e[1],e[4]|0)*(A.v||1)*x),f:e[3]/100,held:e[4]|0})}
     const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
-    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
+    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 let localShots=[];
 const left=()=>S.next===null?0:Math.ceil(S.next);   // seconds until the next wave, 0 when nothing is counting
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
-  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e)})),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,
+  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e)})),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
     busy:S.queue.length+S.en.length,next:left(),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
@@ -392,9 +460,9 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   lastT=n;
   /* Alone, the countdown waits while the page is hidden. Non-stop waves count in game time, or a higher speed would make them easier. */
   if(S&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
-  if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
+  if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
-      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...(held(e)?[held(e)]:[])])};
+      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...(held(e)?[held(e)]:[])])};
       for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
       netShots=[]}}
   if(mode==='guest'&&on&&links[0]&&n-lastEye>=200){lastEye=n;fast(links[0],{k:'cam',c:eye()})}
@@ -422,7 +490,7 @@ function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMa
   cam.x+=X/cam.z-X/z-dx/z;cam.y+=Y/cam.z-Y/z-dy/z;cam.z=z;look()}
 const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
 /* A game opens on the whole map, then moves in on the humans' end of the lane. */
-function opening(){told=false;const to={x:290,y:450,z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+function opening(){told=false;const[ex,ey]=M.lane[0],to={x:ex<W/2?290:W-290,y:ey+(ey<MAP.h/2?200:-200),z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0;
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
@@ -436,24 +504,24 @@ function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
     point(from.e)}}
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
-const DECO=[['b_human',SITE[0],SITE[1]*K],['b_plant',HOME[0],HOME[1]*K]];
+const deco=()=>[['b_human',SITE[0],SITE[1]*K,-face[0]],['b_plant',HOME[0],HOME[1]*K,1]];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
   /* Zoomed out, a phone held upright is filled edge to edge; a wide screen shows the whole map. */
   const far=cam.z<=zFit*1.01;zFit=(vh>vw?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
 const BG=1.6;
 function lane(g,rows){g.lineJoin='round';for(const[w,c,dy]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;g.beginPath();path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}}
-function paint(){bg=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle='#7fae4c';g.fillRect(0,0,W,MAP.h);
+function paint(){const C=M.ground;bg||=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle=C[0];g.fillRect(0,0,W,MAP.h);
   let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
-  for(let i=0;i<80;i++){g.fillStyle=i%2?'#8cba57':'#76a545';g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
-  for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=i%2?'#6a9a3c':'#a2cc6c';g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}
-  g.lineCap='round';lane(g,[[LANE*2+8,'#5f8a36',0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
+  for(let i=0;i<80;i++){g.fillStyle=i%2?C[1]:C[2];g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
+  for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=i%2?C[3]:C[4];g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}
+  g.lineCap='round';lane(g,[[LANE*2+8,C[5],0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
 function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
-  mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle='#5f8a36';mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
+  mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[5];mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
-  if(t-leak<1500&&Math.floor(t/200)%2)dot(MAP.home[0],MAP.home[1],110,'#c8281e');dot(MAP.home[0],MAP.home[1],48,'#2b2233');dot(MAP.home[0],MAP.home[1],34,'#bfe07a');
+  if(t-leak<1500&&Math.floor(t/200)%2)dot(M.home[0],M.home[1],110,'#c8281e');dot(M.home[0],M.home[1],48,'#2b2233');dot(M.home[0],M.home[1],34,'#bfe07a');
   for(const o of v.towers)dot(o.x,o.y*K,22,mode==='solo'?'#24401a':COL[o.p]);
   for(const e of v.en){const r=e.k===5?38:24;dot(e.x,e.y,r+8,'#fff6df');dot(e.x,e.y,r,'#c8281e')}
   const view=(a,c,w)=>{mx.strokeStyle=c;mx.lineWidth=w;const x=Math.max(6,a[0]),y=Math.max(6,a[1]);mx.strokeRect(x,y,Math.min(W-6,a[0]+a[2])-x,Math.min(MAP.h-6,a[1]+a[3])-y)};
@@ -491,8 +559,8 @@ function showHit(P,r,o,to,no){const all=P.hit==='around';oval(o.x,o.y*K,r,no?'rg
     if(P.hit==='one'){oval(x,y*K,13,null,'#2b2233',5);oval(x,y*K,13,null,'#ffc93c',2.5);disc(x,y*K,3,'#ffc93c');continue}
     area(P,r,o,x,y);cx.fillStyle='rgba(255,201,60,.4)';cx.fill();cx.strokeStyle='#ffc93c';cx.lineWidth=2.5;cx.lineJoin='round';cx.stroke()}}
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],marks=new Map(),cur=null;
-function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle='#4d7431';cx.fillRect(0,0,cv.width,cv.height);const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy);cx.drawImage(bg,0,0,W,MAP.h);
-  const v=mode==='guest'?V.view():S?localView():null;cur=v;const L=DECO.map(([a,x,y])=>[y,()=>spr(a,x,y,0,a==='b_human'?-1:1)]);
+function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy);cx.drawImage(bg,0,0,W,MAP.h);
+  const v=mode==='guest'?V.view():S?localView():null;cur=v;const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o])),E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(Math.min(LEN-1,e.d))]}
@@ -542,13 +610,13 @@ const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
 $('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to};
 let told=false;
-function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
+function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
   if(v.next&&v.wave===1&&!told){told=true;toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
   $('swap').hidden=v.over||fixed();
   team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<PLANT[k].cost)});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
-  const is=$('veil').dataset.is;if(v.over&&!is)over(v.wave);else if(!v.over&&is==='over')close()}
+  const is=$('veil').dataset.is;if(v.over&&!is)over(v);else if(!v.over&&is==='over')close()}
 
 /* ---------- choosing a plant that is already on the map ---------- */
 let mug=[];   // each plant's picture for buttons and lists
@@ -612,8 +680,8 @@ mini.addEventListener('pointerdown',e=>{if(e.button)return;try{mini.setPointerCa
 mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))jump(e)});
 $('go').onclick=()=>{if(mode!=='guest'&&S&&canSend())sendWave()};
 /* Menu sits next to buttons used mid-game, so leaving asks first. The game carries on meanwhile. */
-$('quit').onclick=()=>{if($('veil').dataset.is)return;show('quit','<div class="card"><p id="msg"></p></div><button class="main" id="mK">Keep playing</button><button class="small" id="mB">Leave</button>');
-  $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;$('mB').onclick=menu};
+$('quit').onclick=()=>{if($('veil').dataset.is)return;const own=mode!=='guest';show('quit','<div class="card"><p id="msg"></p></div><button class="main" id="mK">Keep playing</button>'+(own?'<button class="small" id="mC">Choose stage</button>':'')+'<button class="small" id="mB">Leave</button>');
+  $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;if(own)$('mC').onclick=toLobby;$('mB').onclick=menu};
 
 /* ---------- lag panel ---------- */
 let full=false;$('lag').onclick=()=>{full=!full;lagUI()};
@@ -630,14 +698,31 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){bars(true);opening();awake();toast('Drag plants from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.',5000)}
+function play(){bars(true);opening();awake();toast('Stage '+stage+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag plants from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
 /* The switch for non-stop waves, shown to whoever runs the game */
 const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path</span></label>';
 function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
-function solo(){show('solo','<div class="card" id="mine"></div><div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();drawMine();$('mB').onclick=menu;
-  $('mP').onclick=()=>{stop();mode='solo';me=0;crew=[team,null,null,null];S=newGame();close();play()}}
+function solo(){me=0;fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();drawMine();drawStage();$('mB').onclick=menu;
+  $('mP').onclick=()=>{stop();mode='solo';me=0;crew=[team,null,null,null];startGame()}}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Change team</button>'+strip(team);$('mine').querySelector('button').onclick=()=>choose(solo)}
+
+/* ---------- choosing a stage ---------- */
+const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/><polyline points="'+q.lane.join(' ')+'" fill="none" stroke="'+q.ground[5]+'" stroke-width="112" stroke-linejoin="round"/><polyline points="'+q.lane.join(' ')+'" fill="none" stroke="#edd3a0" stroke-width="76" stroke-linejoin="round"/><circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
+/* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
+function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
+  b.innerHTML=mapPic(M)+'<span><b>Stage '+stage+'</b>'+M.n+'<br>'+M.waves+' waves</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo)}
+function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
+  $('maps').innerHTML=STAGES.map((q,i)=>'<button>'+mapPic(q)+'<span><b>'+(i+1)+'</b>'+q.n+'<small></small></span></button>').join('');
+  $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=[...$('maps').children].indexOf(b)+1;
+    if(n>upTo(me))return put('msg','Clear stage '+(n-1)+' to unlock this one.');
+    if(n>cap())return put('msg',holdMsg());
+    want=n;if(mode==='host')shareLobby();else{fit();drawStages()}back()};
+  put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').children[stage-1];on.scrollIntoView({block:'nearest'})}
+function drawStages(){if($('veil').dataset.is!=='stage')return;
+  [...$('maps').children].forEach((b,i)=>{const n=i+1,mine=n<=upTo(me),ok=n<=cap(),low=team4().filter(p=>upTo(p)<n);b.setAttribute('aria-pressed',n===stage);b.setAttribute('aria-disabled',!ok);
+    const t=ok?STAGES[i].waves+' waves'+(n<=done?', cleared':''):mine?'Locked for '+whoIs(low):'Locked',s=b.querySelector('small');if(s.textContent!==t)s.textContent=t})}
 
 /* ---------- choosing a team ---------- */
 const fixed=()=>mode==='guest'?V.lock||V.pend.size>0:!!S&&!!S.lock[me];
@@ -660,29 +745,37 @@ function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length
   for(const b of $('tiles').children){const k=+b.dataset.k,who=mates.filter(p=>crew[p].includes(k));b.setAttribute('aria-pressed',team.includes(k));
     b.lastChild.innerHTML=who.map(p=>'<i style="--c:'+COL[p]+'" role="img" aria-label="'+NAME[p]+' has it"></i>').join('')}}
 $('swap').onclick=()=>{if(!$('veil').dataset.is&&!fixed())choose(close)};
-function menu(){stop();rush=false;mode='menu';bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');
-  $('mS').onclick=solo;$('mH').onclick=()=>host();$('mJ').onclick=()=>ask()}
+function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');
+  $('mS').onclick=()=>{want=opens(done);solo()};$('mH').onclick=()=>{want=opens(done);host()};$('mJ').onclick=()=>ask()}
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=menu}
 function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?join(c):host();$('mB').onclick=menu}
-const url=()=>location.href.split('#')[0]+'#'+code;
+const url=()=>{const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><ul id="who"></ul>'+(h?SW:'<p id="pace"></p>')+'<p id="msg"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?SW:'<p id="pace"></p>')+'<p id="msg"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
   $('code').textContent=code;$('mB').onclick=menu;if(h){$('mP').onclick=startGame;wire(shareLobby)}drawLobby();
   $('mL').onclick=async()=>{try{if(navigator.share&&touch)await navigator.share({title:'Join my game',url:url()});else{await navigator.clipboard.writeText(url());toast('Link copied')}}catch(e){if(e.name!=='AbortError')toast('Copy failed. Share the code instead.')}}}
-function drawLobby(){if($('veil').dataset.is!=='lobby')return;
+function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
   $('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p),tag=[p===me&&'you',p===0&&'host'].filter(Boolean).join(', ');return'<li class="'+(i?'in':'')+'" style="--c:'+COL[p]+'">'+(i?n+(tag?' <small>'+tag+'</small>':'')+(p===me?'<button class="pickb">Change team</button>':'')+(crew[p]?strip(crew[p]):''):'Open spot')+'</li>'}).join('');
   const c=$('who').querySelector('button');if(c)c.onclick=()=>choose(lobby);
   if(mode==='guest')put('pace',pace());
   put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c);else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
-function over(w){show('over','<h1>Overrun</h1><div class="card"><p id="msg"></p></div><button class="main" id="mA">Play again</button><button class="small" id="mB">Menu</button>');$('msg').textContent='The humans got through on wave '+w+'.';
-  $('mA').onclick=()=>mode==='guest'?send(links[0],{k:'again'}):restart();$('mB').onclick=menu}
+function over(v){const own=mode!=='guest',won=v.won;if(won)record(stage);
+  show('over','<h1>'+(won?'Stage clear!':'Overrun')+'</h1><div class="card"><p id="msg"></p></div>'+
+    (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
+    (own?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">Leave</button>'));
+  $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?' Stage '+fresh+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage.':'')+(own?'':' Waiting for the host to choose what is next.')
+    :'The humans got through on wave '+v.wave+(v.wave>M.waves?', past the '+M.waves+' you needed.':' of '+M.waves+'.');
+  if(won&&own){$('mN').onclick=()=>stage<STAGES.length&&stage>=cap()?toLobby():startGame();   // someone who joined after the win may not have the next stage yet
+    $('mE').onclick=()=>{S.over=S.won=false;S.free=true;S.next=BREAK;close()}}
+  if(!won)$('mA').onclick=()=>own?restart():send(links[0],{k:'again'});
+  if(own)$('mC').onclick=toLobby;$('mB').onclick=menu}
 async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,LEN,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
+window.TD={get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
 }
 </script></body></html>
