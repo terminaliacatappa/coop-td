@@ -39,14 +39,14 @@ button:disabled{opacity:.5;cursor:default}
 #pal button{flex:1;padding:2px 0;display:grid;justify-items:center;align-content:end;font-size:13px;line-height:1;touch-action:none}
 #pal button[aria-pressed=true]{background:var(--sun)}
 #pal button.poor{opacity:.55}
-#pal canvas{position:static;width:36px;height:36px;touch-action:none;pointer-events:none}
+#pal canvas{position:static;width:min(36px,100%);height:36px;touch-action:none;pointer-events:none}
 #pal,#sel{height:56px}
 #sel{flex:1;display:flex;gap:4px;align-items:stretch}
 #sName{flex:1;align-self:center;font-size:13px;line-height:1.2}
 #sel button{padding:4px 9px;font-size:14px;line-height:1.15}
 #sel b{display:block;font:400 17px/1.1 "Lilita One",Nunito,sans-serif}
 #sUp{background:var(--sun)}
-#go{padding:8px 10px;background:var(--sun);font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
+#go{padding:8px;background:var(--sun);font:400 17px/1.1 "Lilita One",Nunito,sans-serif;width:58px}
 #tools{position:absolute;left:8px;top:4px;z-index:2;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 94px);pointer-events:none}
 #tools>*{pointer-events:auto}
 #quit{padding:8px 12px}
@@ -115,15 +115,20 @@ const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow'
    burst   flies to where that human will be and hits everyone within `blast` of the landing point
    column  hits everyone in a strip `wide` across, from the plant out to its range, towards that human
    cone    hits everyone within its range in a wedge of `arc` degrees, towards that human
-   around  hits everyone within its range */
-const HIT={one:'Single target',burst:'Ranged AoE',column:'Column AoE',cone:'Cone AoE',around:'AoE'};
+   around  hits everyone within its range
+   `many` lets one and burst strike that many targets per attack. With fewer humans about, the spare shots aren't thrown.
+   Burst spreads its bombs: each goes to the frontmost human the others won't already hit. Where two still overlap, both hurt. */
+const HIT={one:'Single target',burst:'Ranged AoE',column:'Column AoE',cone:'Cone AoE',around:'AoE'},MULTI={one:'Multi single target',burst:'Multi-target AoE'};
+const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
 /* r = ground the base takes, up = range, cd = seconds between attacks. Damage grows 1.6x and range 1.08x per level. */
 const PLANT=[
   {n:'Lemongrass',a:'t_lemon',cost:40,r:15,up:125,dmg:8,cd:.5,hit:'one',c:'#d9f06a',d:'cheap and quick'},
   {n:'Bougainvillea',a:'t_bougain',cost:70,r:19,up:140,dmg:11,cd:.9,hit:'cone',arc:60,c:'#ff3fa4',d:'fans petals out in front of it'},
-  {n:'Rambutan',a:'t_rambutan',cost:90,r:19,up:150,dmg:15,cd:.8,hit:'column',wide:50,c:'#e0342e',d:'fires straight through a line of humans'},
+  {n:'Rambutan',a:'t_rambutan',cost:90,r:19,up:150,dmg:11,cd:.8,hit:'one',many:3,c:'#e0342e',d:'throws at three humans at once'},
   {n:'Coconut',a:'t_coconut',cost:110,r:16,up:230,dmg:46,cd:1.6,hit:'one',big:1,c:'#8a5a34',d:'long range, aims at the toughest'},
+  {n:'Angsana',a:'t_angsana',cost:130,r:24,up:170,dmg:26,cd:1.1,hit:'column',wide:50,c:'#d8c46a',d:'spins pods straight through a line of humans'},
   {n:'Durian',a:'t_durian',cost:150,r:25,up:165,dmg:34,cd:1.8,hit:'burst',blast:75,c:'#8a9a3a',d:'lobs a bomb that bursts where it lands'},
+  {n:'Cempedak',a:'t_cempedak',cost:200,r:27,up:160,dmg:34,cd:2,hit:'burst',many:3,blast:45,c:'#d9b83a',d:'lobs three bombs at separate targets'},
   {n:'Ketapang',a:'t_ketapang',cost:240,r:36,up:130,dmg:36,cd:1.5,hit:'around',c:'#d9542b',d:'slams everything in its range'}];
 /* Seconds from attack to damage */
 const wait=P=>P.hit==='burst'?.35:.12;
@@ -199,11 +204,11 @@ function step(){S.t+=TICK;if(S.over)return;
   for(const t of S.towers){t.cd-=TICK;if(t.cd>0)continue;const P=PLANT[t.k],r=reach(t),dmg=P.dmg*power(t.l);
     const near=S.en.filter(e=>e.hp>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>P.big?b.max-a.max||b.d-a.d:b.d-a.d);
     if(!near.length){t.cd=0;continue}t.cd=P.cd;
-    const e=near[0],h={t:S.t+wait(P),dmg};let[x,y]=e.at;
-    if(P.hit==='one')h.on=[e];
-    else if(P.hit==='burst'){[x,y]=at(e.d+KIND[e.k].sp*wait(P));Object.assign(h,{x,y,r:P.blast})}
-    else h.on=S.en.filter(o=>inside(P,r,t,x,y,...o.at));
-    S.hits.push(h);S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}
+    const strike=(e,x,y,area)=>{S.hits.push({t:S.t+wait(P),dmg,...area});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])},n=P.many||1;
+    if(P.hit==='one')for(const e of near.slice(0,n))strike(e,...e.at,{on:[e]});
+    else if(P.hit==='burst'){const land=[];for(const e of near){const[x,y]=at(e.d+KIND[e.k].sp*wait(P));if(land.some(l=>Math.hypot(l[0]-x,l[1]-y)<=P.blast))continue;
+      land.push([x,y]);strike(e,x,y,{x,y,r:P.blast});if(land.length===n)break}}
+    else{const e=near[0];strike(e,...e.at,{on:S.en.filter(o=>inside(P,r,t,...e.at,...o.at))})}}
   S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;
     for(const e of h.on||S.en.filter(e=>Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r))e.hp-=h.dmg;return false});
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
@@ -215,7 +220,7 @@ function step(){S.t+=TICK;if(S.over)return;
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-8-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-9-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -399,13 +404,14 @@ function area(P,r,o,ax,ay){cx.beginPath();if(P.hit==='around'||P.hit==='burst'){
   if(P.hit==='column'){const w=P.wide/2;to(0,-w);to(r,-w);to(r,w);to(0,w)}
   else{const h=P.arc*Math.PI/360;to(0,0);for(let i=-8;i<=8;i++)to(r*Math.cos(h*i/8),r*Math.sin(h*i/8))}
   cx.closePath()}
-/* The lane point nearest to a spot */
-function nearLane(o){let m=1e9,b=path[0];for(const p of path){const d=Math.hypot(p[0]-o.x,p[1]-o.y);if(d<m&&p[0]>0){m=d;b=p}}return b}
+/* Where a plant that hasn't attacked yet would strike: the lane point nearest to it, and for several targets the next ones along the lane */
+function likely(P,r,o){let m=1e9,b=0;path.forEach((p,i)=>{const d=Math.hypot(p[0]-o.x,p[1]-o.y);if(d<m&&p[0]>0){m=d;b=i}});
+  const out=[],gap=P.hit==='burst'?P.blast*1.7:45;for(const k of[0,1,-1,2,-2,3,-3]){const p=at(cum[b]+k*gap);if(out.length<(P.many||1)&&Math.hypot(p[0]-o.x,p[1]-o.y)<=r)out.push(p)}return out}
 /* A plant's range, and inside it the area one attack covers: towards its last target, or the nearest bit of lane if it has none. */
 function showHit(P,r,o,to,no){const all=P.hit==='around';oval(o.x,o.y*K,r,no?'rgba(200,40,30,.16)':all?'rgba(255,201,60,.34)':'rgba(255,246,223,.2)',no?null:all?'#ffc93c':'rgba(255,246,223,.6)',all?2.5:1.5);
-  if(no||all)return;const[x,y]=to||nearLane(o);if(Math.hypot(x-o.x,y-o.y)>r*1.15)return;
-  if(P.hit==='one'){oval(x,y*K,13,null,'#2b2233',5);oval(x,y*K,13,null,'#ffc93c',2.5);disc(x,y*K,3,'#ffc93c');return}
-  area(P,r,o,x,y);cx.fillStyle='rgba(255,201,60,.4)';cx.fill();cx.strokeStyle='#ffc93c';cx.lineWidth=2.5;cx.lineJoin='round';cx.stroke()}
+  if(no||all)return;for(const[x,y]of to||likely(P,r,o)){if(Math.hypot(x-o.x,y-o.y)>r*1.15)continue;
+    if(P.hit==='one'){oval(x,y*K,13,null,'#2b2233',5);oval(x,y*K,13,null,'#ffc93c',2.5);disc(x,y*K,3,'#ffc93c');continue}
+    area(P,r,o,x,y);cx.fillStyle='rgba(255,201,60,.4)';cx.fill();cx.strokeStyle='#ffc93c';cx.lineWidth=2.5;cx.lineJoin='round';cx.stroke()}}
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],marks=new Map(),cur=null;
 function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle='#4d7431';cx.fillRect(0,0,cv.width,cv.height);const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy);cx.drawImage(bg,0,0,W,MAP.h);
   const v=mode==='guest'?V.view():S?localView():null;cur=v;const L=DECO.map(([a,x,y])=>[y,()=>spr(a,x,y,0,a==='b_human'?-1:1)]);
@@ -413,7 +419,7 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   const T=new Map(v.towers.map(o=>[o.id,o])),E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(Math.min(LEN-1,e.d))]}
   for(const[a,b,x,y]of v.shots){const o=T.get(a);if(!o)continue;swing.set(a,t);const P=PLANT[o.k],r=reach(o),ms=wait(P)*1000/v.speed;
-    if(Math.abs(x-o.x)>6)aim.set(a,x<o.x?-1:1);aimed.set(a,[x,y]);
+    if(Math.abs(x-o.x)>6)aim.set(a,x<o.x?-1:1);const was=aimed.get(a);was&&was.t===t?was.push([x,y]):aimed.set(a,Object.assign([[x,y]],{t}));
     const top=o.y*K-ART[P.a][0][5]*.32,throwTo=(bx,by,more)=>fly.push({x:o.x,y:top,bx,by:by*K-20,t,ms,c:P.c,...more});
     if(P.hit==='around')pops.push({x:o.x,y:o.y*K,t,r:20,to:r,c:'255,214,150'});
     else if(P.hit==='burst')throwTo(x,y,{by:y*K,up:60,big:1.5,blast:P.blast});
@@ -461,14 +467,14 @@ function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.
   const is=$('veil').dataset.is;if(v.over&&!is)over(v.wave);else if(!v.over&&is==='over')close()}
 
 /* ---------- choosing a plant that is already on the map ---------- */
-im.onload=()=>{$('pal').innerHTML=PLANT.map(P=>'<button aria-label="'+P.n+', '+HIT[P.hit]+', '+P.cost+' gold"><canvas width="80" height="80"></canvas>'+P.cost+'</button>').join('');
+im.onload=()=>{$('pal').innerHTML=PLANT.map(P=>'<button aria-label="'+P.n+', '+typeOf(P)+', '+P.cost+' gold"><canvas width="80" height="80"></canvas>'+P.cost+'</button>').join('');
   PLANT.forEach((P,i)=>{const q=ART[P.a][0],f=78/Math.max(q[2],q[3]);$('pal').children[i].firstChild.getContext('2d').drawImage(im,q[0],q[1],q[2],q[3],40-q[2]*f/2,79-q[3]*f,q[2]*f,q[3]*f)})};
 /* The plant whose base is at this spot, or the nearest one within a fingertip. Leaves never count, and bases never overlap, so a tap means one plant. */
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;return}
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=t.l>=TOP,html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br>'+HIT[PLANT[t.k].hit]+'<br>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l);$('sUp').hidden=$('sSell').hidden=!mine;
+  html($('sName'),PLANT[t.k].n+'<br>'+typeOf(PLANT[t.k])+'<br>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l);$('sUp').hidden=$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold')}
 function doAct(what){if(!sel)return;if(mode==='guest')send(links[0],{k:'act',id:sel,do:what});else{const no=act(0,sel,what);if(no)toast(no);else shareTowers()}if(what==='sell')sel=0}
 $('sUp').onclick=()=>doAct('up');$('sSell').onclick=()=>doAct('sell');
@@ -484,7 +490,7 @@ function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;i
   else if(mode==='guest'){const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
   else{const r=place(0,x,y,pick);if(r.no)toast(r.no);else shareTowers()}}
 function drop1(){from=null;ghost=null;tellCur()}
-const kindOf=i=>PLANT[i].n+', '+HIT[PLANT[i].hit]+': '+PLANT[i].d;
+const kindOf=i=>PLANT[i].n+', '+typeOf(PLANT[i])+': '+PLANT[i].d;
 const about=i=>toast(kindOf(i)+'. Drag it onto the map.',3200);
 $('pal').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||from||!cur||mode==='menu'||e.button)return;
   touch=e.pointerType==='touch';pick=[...$('pal').children].indexOf(b);sel=0;edge=0;from={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,e};try{$('pal').setPointerCapture(e.pointerId)}catch{}});
