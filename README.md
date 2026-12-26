@@ -10,6 +10,9 @@
 - Each plant's `hit` in `PLANT` sets how it attacks: `one` (single target), `burst` (ranged AoE, size `blast`), `column` (`wide`), `cone` (`arc` in degrees) or `around` (everything in range). Add `many` to `one` or `burst` to strike that many targets per attack. Damage, the preview while placing and the attack effects all follow from it. A new plant only needs a row there and its picture.
 - `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` decides which base a tap selects.
 
+- `TEAM` is how many different plants a player brings into a game. Players choose in the lobby (or on Solo's start screen), see each other's teams, and can still change until their own first plant is down, which is also how late joiners choose. The host checks every placement against the player's team. The last team is kept in the browser under `coopTdTeam`, by the plants' picture names. Someone who never chose gets the first `TEAM` rows of `PLANT`, so add new plants at the end; the bar sorts by cost.
+- Raise the number in `PRE` whenever the network messages or the order of `PLANT` change, so an old cached page can't join a new game.
+
 - Each player has their own gold and every kill pays everyone in full. Lives are shared. `HARD` multiplies the humans' health by the number of players when each wave starts; `GROW` is the growth per wave, `START` the opening gold, `SPEEDS` the host's speed steps.
 - The host's browser runs the game. Guests connect straight to it over WebRTC, up to 4 players.
 - Host and Join both lead to a lobby listing who is in. The host taps Start. Late joiners with the code go straight into the running game. A player who drops and returns keeps their colour.
