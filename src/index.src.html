@@ -35,6 +35,8 @@ button:disabled{opacity:.5;cursor:default}
 #sel b{display:block;font:400 17px/1.1 "Lilita One",Nunito,sans-serif}
 #sUp{background:var(--sun)}
 #go{padding:8px 10px;background:var(--sun);font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
+#spd{position:absolute;left:8px;top:4px;z-index:2;min-width:52px;padding:4px 10px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}
+#spd:disabled{opacity:1;background:rgba(43,34,51,.9);color:var(--paper);min-height:36px}
 #lag{position:absolute;right:8px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:250px;z-index:2}
 #lag .row{display:flex;justify-content:space-between;gap:14px}
 #lag b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -71,6 +73,7 @@ button:disabled{opacity:.5;cursor:default}
     <button id="quit">Menu</button>
   </div>
   <div id="stage"><canvas id="cv"></canvas>
+    <button id="spd" hidden></button>
     <button id="lag" hidden aria-label="Lag details"></button>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
@@ -96,6 +99,9 @@ const PLANT=[
   {n:'Coconut',a:'t_coconut',cost:110,r:16,up:230,dmg:46,cd:1.6,big:1,c:'#8a5a34',d:'long range, aims at the toughest'},
   {n:'Durian',a:'t_durian',cost:150,r:25,up:165,dmg:34,cd:1.8,splash:75,c:'#8a9a3a',d:'bombs a wide area'},
   {n:'Ketapang',a:'t_ketapang',cost:240,r:36,up:130,dmg:36,cd:1.5,slam:1,c:'#d9542b',d:'slams everything around it'}];
+/* Difficulty: every human's health is multiplied by the entry for the number of players here when the wave starts. */
+const HARD=[1,2,3,4],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave
+const START=250,SPEEDS=[1,2,3];  // gold each player begins with; what the host's speed button steps through
 const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>PLANT[t.k].up*Math.pow(1.08,t.l-1);
 const upCost=t=>Math.round(PLANT[t.k].cost*.8*t.l/5)*5;
 const sellFor=t=>{let c=PLANT[t.k].cost;for(let l=1;l<t.l;l++)c+=upCost({k:t.k,l});return Math.floor(c*.7)};
@@ -130,22 +136,26 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
 
 /* ---------- simulation (solo player or host only) ---------- */
 let S=null;
-function newGame(){return{t:0,gold:250,lives:20,wave:0,over:false,nid:1,towers:[],en:[],queue:[],hits:[],shots:[]}}
-function sendWave(){if(S.over||S.queue.length||S.en.length)return;const n=++S.wave;let t=S.t+.3;
+/* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
+   earned is what one player has been paid so far; someone who joins late starts with that much. */
+const crowd=()=>1+links.length;
+function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,nid:1,towers:[],en:[],queue:[],hits:[],shots:[]}}
+function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
+function sendWave(){if(S.over||S.queue.length||S.en.length)return;const n=++S.wave;S.hard=HARD[crowd()-1];let t=S.t+.3;
   const pool=[0,0];if(n>1)pool.push(1);if(n>2)pool.push(2);if(n>3)pool.push(3);if(n>4)pool.push(4);
   const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];S.queue.push({t,k});t+=k===4?1.2:Math.max(.35,.8-n*.02)}
   if(n%5===0)for(let i=0;i<n/5;i++){S.queue.push({t:t+=1.5,k:5})}}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};
-  const no=blocked(x,y,k,S.towers)||(S.gold<PLANT[k].cost?'Not enough gold':'');if(no)return{no};
-  S.gold-=PLANT[k].cost;const t={id:S.nid++,p,k,l:1,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};S.towers.push(t);return{t}}
+  const no=blocked(x,y,k,S.towers)||(S.gold[p]<PLANT[k].cost?'Not enough gold':'');if(no)return{no};
+  S.gold[p]-=PLANT[k].cost;const t={id:S.nid++,p,k,l:1,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};S.towers.push(t);return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===0&&!links.some(l=>l.pid===t.p));
 function act(p,id,what){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That plant belongs to '+NAME[t.p];
-  if(what==='sell'){S.gold+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
-  else if(what==='up'){if(t.l>=TOP)return'Already at the top level';if(S.gold<upCost(t))return'Not enough gold';S.gold-=upCost(t);t.l++}
+  if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
+  else if(what==='up'){if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
   return''}
 function step(){S.t+=TICK;if(S.over)return;
-  while(S.queue.length&&S.queue[0].t<=S.t){const{k}=S.queue.shift(),hp=KIND[k].hp*Math.pow(1.2,S.wave-1);S.en.push({id:S.nid++,k,d:0,hp,max:hp})}
+  while(S.queue.length&&S.queue[0].t<=S.t){const{k}=S.queue.shift(),hp=KIND[k].hp*S.hard*Math.pow(GROW,S.wave-1);S.en.push({id:S.nid++,k,d:0,hp,max:hp})}
   for(const e of S.en){e.d+=KIND[e.k].sp*TICK;e.at=at(e.d)}
   for(const t of S.towers){t.cd-=TICK;if(t.cd>0)continue;const P=PLANT[t.k],r=reach(t),dmg=P.dmg*power(t.l);
     const near=S.en.filter(e=>e.hp>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>P.big?b.max-a.max||b.d-a.d:b.d-a.d);
@@ -154,14 +164,15 @@ function step(){S.t+=TICK;if(S.over)return;
     for(const e of near.slice(0,P.many||1))S.shots.push([t.id,e.id])}
   S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;
     if(h.splash){for(const e of S.en)if(Math.hypot(e.at[0]-h.e.at[0],e.at[1]-h.e.at[1])<=h.splash)e.hp-=h.dmg}else h.e.hp-=h.dmg;return false});
-  S.en=S.en.filter(e=>{if(e.hp<=0){S.gold+=KIND[e.k].pay;return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
-  const busy=S.queue.length||S.en.length;if(S.busy&&!busy&&S.lives)S.gold+=30+S.wave*3;S.busy=!!busy;
+  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
+  const busy=S.queue.length||S.en.length;if(S.busy&&!busy&&S.lives)pay(30+S.wave*3);S.busy=!!busy;
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
 
 /* ---------- networking ---------- */
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
-const ME=Math.random().toString(36).slice(2);   // lets the host give a returning player their old colour back
-const PRE='samsara-coop-td-3-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+/* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
+let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
+const PRE='samsara-coop-td-4-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -211,7 +222,7 @@ function host(tries=0){stop();mode='host';me=0;const g=gen;code=Array.from({leng
     if(old){links.splice(links.indexOf(old),1);try{old.conn.close()}catch{}}
     const free=[1,2,3].filter(p=>!links.some(l=>l.pid===p)),kept=[...seats.values()],pid=free.includes(seats.get(who))?seats.get(who):free.find(p=>!kept.includes(p))??free[0];
     if(!pid){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
-    if(who)seats.set(who,pid);const l=link(c,pid);l.who=who;links.push(l);c.on('close',()=>drop(l));
+    if(who)seats.set(who,pid);const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
     send(l,{k:'hi',pid,on,towers:on?pack():[]});toast(NAME[pid]+(old?' is back':' joined'));shareLobby()})})}
 function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
   const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
@@ -232,8 +243,7 @@ function fromHost(l,m){
   else if(m.k==='bye')drop(l,true)}
 function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();ghost=null;sel=0;V.reset()}
-/* The clock and ids carry on from the last run, because guests ignore updates older than the ones they have. */
-function restart(){S={...newGame(),t:S.t,nid:S.nid};shareTowers();if($('veil').dataset.is==='over')close()}
+function restart(){S={...newGame(),nid:S.nid};shareTowers();if($('veil').dataset.is==='over')close()}
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
 const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,
@@ -245,12 +255,12 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,
     const A=a[i],B=a[i+1],en=[];
     if(B){const f=Math.max(0,Math.min(1,(rt-A.t)/(B.t-A.t))),was=new Map(A.e.map(e=>[e[0],e]));
       for(const e of B.e){const o=was.get(e[0]);en.push({id:e[0],k:e[1],d:o?o[2]+(e[2]-o[2])*f:e[2],f:e[3]/100})}}
-    else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:KIND[e[1]].sp*x),f:e[3]/100})}
+    else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:KIND[e[1]].sp*(A.v||1)*x),f:e[3]/100})}
     const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
-    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,cur:n.c}}};
+    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,speed:n.v||1,cur:n.c}}};
 let localShots=[];
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
-  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+KIND[e.k].sp*x,f:Math.max(0,e.hp/e.max)})),shots:sh,towers:S.towers,gold:S.gold,lives:S.lives,wave:S.wave,over:S.over,
+  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+KIND[e.k].sp*x,f:Math.max(0,e.hp/e.max)})),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,
     busy:!!(S.queue.length||S.en.length),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur])}}
 
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
@@ -258,10 +268,10 @@ let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastRate=now(),netShots=[];
 function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(n-lastT>2000)for(const l of links)l.last=n;   // this device was asleep, so the silence was ours, not theirs
   lastT=n;
-  if(S&&(mode==='solo'||mode==='host')){acc+=dt;while(acc>=TICK){acc-=TICK;step();if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
+  if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
-      const base={k:'s',t:+S.t.toFixed(3),g:S.gold,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length||S.en.length?1:0,h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100))])};
-      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);fast(l,{...base,c})}
+      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length||S.en.length?1:0,h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100))])};
+      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);fast(l,{...base,g:S.gold[l.pid],c})}
       netShots=[]}}
   if(links.length&&n-lastPing>=500){lastPing=n;for(const l of links){for(const[k,t]of l.sent)if(n-t>3000){l.sent.delete(k);l.lost++}
       const q=++l.seq;l.sent.set(q,n);fast(l,{k:'ping',n:q});
@@ -277,7 +287,8 @@ const ART=/*ATLAS*/;   // name -> frames of [x,y,w,h,anchorX,anchorY], 2 px per 
 const im=new Image();im.src='data:image/webp;base64,/*SPRITES*/';
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
-const DECO=[['s_sakura',555,250],['s_bamboo',572,430],['s_azalea',30,300],['s_nestfern',570,330],['s_momiji',30,640],['s_kaduk',30,470],['s_moss',565,620],['s_kaduk',250,95],['s_moss',390,100],['s_momiji',480,108],['b_human',SITE[0],SITE[1]*K],['b_plant',HOME[0],HOME[1]*K]];
+/* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
+const DECO=[['b_human',SITE[0],SITE[1]*K],['b_plant',HOME[0],HOME[1]*K]];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
   sc=Math.min(vw/W,vh/(H*K));ox=(vw-W*sc)/2;oy=(vh-H*K*sc)/2;cv.width=vw*dpr;cv.height=vh*dpr;
   bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const g=bg.getContext('2d'),X0=-ox/sc,XW=vw/sc,Y0=-oy/sc,YH=vh/sc;g.scale(dpr,dpr);
@@ -305,11 +316,11 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o])),E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(Math.min(LEN-1,e.d))]}
-  for(const[a,b]of v.shots){const o=T.get(a),e=E.get(b);if(!o||!e)continue;swing.set(a,t);const P=PLANT[o.k],p=at(e.d+KIND[e.k].sp*.12);
+  for(const[a,b]of v.shots){const o=T.get(a),e=E.get(b);if(!o||!e)continue;swing.set(a,t);const P=PLANT[o.k],p=at(e.d+KIND[e.k].sp*.12*v.speed);
     if(Math.abs(p[0]-o.x)>6)aim.set(a,p[0]<o.x?-1:1);
     if(P.slam)pops.push({x:o.x,y:o.y*K,t,r:20,to:reach(o),c:'255,214,150'});else fly.push({x:o.x,y:o.y*K-(ART[P.a][0][5]*.32),bx:p[0],by:p[1]*K-20,t,c:P.c,splash:P.splash})}
   for(const[id,e]of seen)if(!E.has(id)&&e.d<LEN-15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
-  for(const e of v.en)L.push([e.y,()=>{oval(e.x,e.y,KIND[e.k].w*.55,'rgba(60,40,10,.25)');spr(KIND[e.k].a,e.x,e.y,Math.floor(t/65+e.id),e.m)}]);
+  for(const e of v.en)L.push([e.y,()=>{oval(e.x,e.y,KIND[e.k].w*.55,'rgba(60,40,10,.25)');spr(KIND[e.k].a,e.x,e.y,Math.floor(t*v.speed/65+e.id),e.m)}]);
   /* A plant turns see-through while a human walks behind it. */
   for(const o of v.towers){const B=pic(o),hid=v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
     base(o);if(o.id!==sel)L.push([o.y*K,()=>{cx.globalAlpha=a;plant(o,t);cx.globalAlpha=1}])}
@@ -332,7 +343,10 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
 const owed=()=>[...V.pend.values()].reduce((n,p)=>n+PLANT[p.k].cost,0);
 const why=v=>blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<PLANT[pick].cost?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
-function hud(v){put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);put('go',v.busy?'Wave '+v.wave:'Start '+(v.wave+1));$('go').disabled=!!v.busy||!!v.over;
+/* Only the host (or a solo player) can change speed. Guests see it when it is not normal. */
+function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('top').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
+$('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to};
+function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);put('go',v.busy?'Wave '+v.wave:'Start '+(v.wave+1));$('go').disabled=!!v.busy||!!v.over;
   PLANT.forEach((P,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',i===pick);b.classList.toggle('poor',v.gold-owed()<P.cost)});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
   const is=$('veil').dataset.is;if(v.over&&!is)over(v.wave);else if(!v.over&&is==='over')close()}
@@ -399,7 +413,7 @@ function lagUI(){const el=$('lag');el.hidden=!links.length||$('top').hidden;if(e
 let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1800)}
 function show(is,html){const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
-function bars(on){$('top').hidden=$('bot').hidden=!on;resize();lagUI()}
+function bars(on){if(!on)$('spd').hidden=true;$('top').hidden=$('bot').hidden=!on;resize();lagUI()}
 function showRoom(){$('room').textContent=mode==='solo'?'':code}
 function play(){bars(true);showRoom();awake();toast('Drag a plant onto the grass')}
 function menu(){stop();mode='menu';bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');

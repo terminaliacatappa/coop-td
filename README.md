@@ -6,6 +6,7 @@
 - The map is measured as flat ground and drawn squashed by `K` to look angled. Only plant bases collide.
 - `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` decides which base a tap selects.
 
+- Each player has their own gold and every kill pays everyone in full. Lives are shared. `HARD` multiplies the humans' health by the number of players when each wave starts; `GROW` is the growth per wave, `START` the opening gold, `SPEEDS` the host's speed steps.
 - The host's browser runs the game. Guests connect straight to it over WebRTC, up to 4 players.
 - Host and Join both lead to a lobby listing who is in. The host taps Start. Late joiners with the code go straight into the running game. A player who drops and returns keeps their colour.
 - PeerJS's free public server only introduces the players. There is no relay, so networks that block direct connections will fail to join.
