@@ -157,7 +157,15 @@ const PLANT=[
   {n:'Angsana',a:'t_angsana',cost:130,r:24,up:170,dmg:26,cd:1.1,hit:'column',wide:50,c:'#d8c46a',d:'spins pods straight through a line of humans'},
   {n:'Durian',a:'t_durian',cost:150,r:25,up:165,dmg:34,cd:1.8,hit:'burst',blast:75,c:'#8a9a3a',d:'lobs a bomb that bursts where it lands'},
   {n:'Cempedak',a:'t_cempedak',cost:200,r:27,up:160,dmg:34,cd:2,hit:'burst',many:3,blast:45,c:'#d9b83a',d:'lobs three bombs at separate targets'},
-  {n:'Ketapang',a:'t_ketapang',cost:240,r:36,up:130,dmg:36,cd:1.5,hit:'around',c:'#d9542b',d:'slams everything in its range'}];
+  {n:'Ketapang',a:'t_ketapang',cost:240,r:36,up:130,dmg:36,cd:1.5,hit:'around',c:'#d9542b',d:'slams everything in its range'},
+  {n:'Bamboo',a:'t_bamboo',cost:60,r:15,up:145,dmg:10,cd:.9,hit:'column',wide:34,c:'#9bd05a',d:'jabs a long pole through a line'},
+  {n:'Fishtail Palm',a:'t_fishtail',cost:80,r:17,up:200,dmg:15,cd:.9,hit:'one',c:'#e2542f',d:'flicks itchy fruit a long way'},
+  {n:'Banana',a:'t_banana',cost:85,r:16,up:110,dmg:20,cd:1,hit:'cone',arc:120,c:'#8edb63',d:'fans a wide, short sweep of leaves'},
+  {n:'Mangosteen',a:'t_mangosteen',cost:100,r:18,up:155,dmg:22,cd:1.1,hit:'burst',blast:50,c:'#7b2f5e',d:'lobs fruit that splashes a small area'},
+  {n:'Rattan',a:'t_rattan',cost:120,r:17,up:115,dmg:18,cd:.7,hit:'one',many:3,c:'#a8894a',d:'whips three humans close by'},
+  {n:'Ramin',a:'t_ramin',cost:170,r:30,up:120,dmg:24,cd:.9,hit:'around',c:'#4fae58',d:'sweeps everything close to it, quickly'},
+  {n:'Camphor',a:'t_camphor',cost:260,r:24,up:300,dmg:66,cd:1.8,hit:'column',wide:44,c:'#e8c070',d:'spins seeds through a very long line'},
+  {n:'Tualang',a:'t_tualang',cost:300,r:34,up:210,dmg:34,cd:1.1,hit:'one',many:4,c:'#f2b52a',d:'sends its wild bees after four humans'}];
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* A team is a list of PLANT numbers, cheapest first. Anything unusable becomes the first TEAM plants, so add new plants at the end of PLANT. */
@@ -257,7 +265,7 @@ function step(){S.t+=TICK;if(S.over)return;
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-10-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-11-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
