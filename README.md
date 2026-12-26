@@ -7,6 +7,7 @@
 - `MAP` (shaped like an iPhone in portrait, so zooming out fills the screen) holds the map's size, the lane's corners, and where the site office and banyan stand. Everything else, the overview included, follows from it.
 - Each player has their own camera (`cam`): drag the ground to move, pinch or wheel to zoom. Plants are placed only by dragging them off the bar; holding one at the screen's edge scrolls. Players' views are shared so the overview can show them.
 - `BREAK` is the countdown to the next wave. It runs in real seconds on the host, whatever the game speed. With non-stop waves (`rush`, picked by the host in the lobby) a wave comes every `BREAK` seconds of game time, cleared or not. Only the host sends waves. The strip under the plants lies in the iPhone's swipe zone, so it only shows info.
+- Each plant's `hit` in `PLANT` sets how it attacks: `one` (single target), `burst` (ranged AoE, size `blast`), `column` (`wide`), `cone` (`arc` in degrees) or `around` (everything in range). Damage, the preview while placing and the attack effects all follow from it. A new plant only needs a row there and its picture.
 - `PLANT` and `KIND` near the top hold all the costs, damage and human stats. `under()` decides which base a tap selects.
 
 - Each player has their own gold and every kill pays everyone in full. Lives are shared. `HARD` multiplies the humans' health by the number of players when each wave starts; `GROW` is the growth per wave, `START` the opening gold, `SPEEDS` the host's speed steps.
