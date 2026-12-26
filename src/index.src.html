@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Co-op tower defense prototype</title>
+<meta name="theme-color" content="#5f8f3e">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2233;--paper:#fff6df;--sun:#ffc93c;--grass:#5f8f3e;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--grass);color:var(--ink);font:700 16px/1.35 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer;touch-action:manipulation;min-height:44px;border-radius:12px;padding:8px 16px;background:var(--paper)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--ink);color:var(--paper)}
+.bar button{color:var(--ink)}
+.num{font:400 20px/1 "Lilita One",Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font:700 13px/1 Nunito,sans-serif;opacity:.8;margin-right:4px}
+.grow{flex:1}
+#hint{flex:1;font-size:14px;line-height:1.25}
+#go{background:var(--sun);font:400 19px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
+#lag{position:absolute;right:8px;top:4px;min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;max-width:250px;z-index:2}
+#lag .row{display:flex;justify-content:space-between;gap:14px}
+#lag b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#lag svg{display:block;width:100%;height:34px;margin-top:4px}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;max-width:92%}
+#toast.on{opacity:1}
+#veil{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:20px;overflow:auto}
+.panel{width:min(340px,100%);display:grid;gap:12px;text-align:center}
+.panel h1{margin:0 0 8px;font:400 clamp(40px,12vw,56px)/.95 "Lilita One",Nunito,sans-serif;color:var(--paper);text-shadow:0 4px 0 var(--ink),0 0 14px rgba(43,34,51,.5)}
+.panel button{min-height:58px;font:400 25px/1 "Lilita One",Nunito,sans-serif;box-shadow:0 5px 0 var(--ink)}
+.panel button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.panel button.main{background:var(--sun)}
+.panel button.small{min-height:46px;font-size:18px}
+.card{background:var(--paper);border-radius:14px;padding:16px;display:grid;gap:12px;box-shadow:0 5px 0 var(--ink)}
+.card p{margin:0}
+#code{font:400 56px/1 "Lilita One",monospace;letter-spacing:6px;margin-right:-6px;-webkit-user-select:text;user-select:text}
+#inp{width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;text-align:center;font:400 34px/1 "Lilita One",monospace;letter-spacing:6px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+@media(max-width:480px){.bar{gap:7px;padding:5px 8px}.num{font-size:18px}.num small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style></head><body>
+<div id="app">
+  <div class="bar" id="top" hidden>
+    <span class="num"><small>Lives</small><span id="lives">20</span></span>
+    <span class="num"><small>Gold</small><span id="gold">0</span></span>
+    <span class="num"><small>Wave</small><span id="wave">0</span></span>
+    <span class="grow"></span>
+    <span class="num" id="room"></span>
+    <button id="quit">Menu</button>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas>
+    <button id="lag" hidden aria-label="Lag details"></button>
+    <div id="toast" role="status"></div>
+    <div id="veil"></div>
+  </div>
+  <div class="bar" id="bot" hidden><span id="hint"></span><button id="go">Send wave 1</button></div>
+</div>
+<script>/*PEERJS*/</script>
+<script>
+{
+'use strict';
+const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), now=()=>performance.now();
+
+/* ---------- tuning ---------- */
+const W=600,H=900,LANE=26,R=22,RANGE=125,COST=50,DMG=10,COOL=.5,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
+const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
+const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
+const KIND=[{r:15,sp:75,hp:40,pay:6,c:'#54365f'},{r:11,sp:130,hp:24,pay:5,c:'#b3372f'},{r:21,sp:48,hp:170,pay:18,c:'#2c4a57'}];
+
+/* ---------- lane: straight rows joined by half circles ---------- */
+const path=[];{const ys=[110,280,450,620,790],r=85,L=130,E=470;
+  ys.forEach((y,i)=>{const right=i%2===0,a=i?(right?L:E):-30,b=i<4?(right?E:L):W+30;
+    for(let k=0;k<=40;k++)path.push([a+(b-a)*k/40,y]);
+    if(i<4)for(let k=1;k<24;k++){const t=Math.PI*k/24;path.push([b+(right?1:-1)*Math.sin(t)*r,y+r-Math.cos(t)*r])}})}
+const cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+const LEN=cum[cum.length-1];
+function at(d){let a=0,b=cum.length-1;d=Math.max(0,Math.min(LEN,d));while(b-a>1){const m=a+b>>1;cum[m]<=d?a=m:b=m}
+  const f=(d-cum[a])/(cum[b]-cum[a]||1);return[path[a][0]+(path[b][0]-path[a][0])*f,path[a][1]+(path[b][1]-path[a][1])*f]}
+function laneDist(x,y){let m=1e9;for(let i=1;i<path.length;i++){const[ax,ay]=path[i-1],[bx,by]=path[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
+  const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
+/* No grid: a spot is legal if the tower's own circle touches neither the lane, the edge nor another tower. */
+function blocked(x,y,list){
+  if(!(x>=R&&x<=W-R&&y>=R&&y<=H-R))return'Off the map';
+  if(laneDist(x,y)<LANE+R)return'Too close to the lane';
+  for(const t of list)if(Math.hypot(t.x-x,t.y-y)<R*2)return'Overlaps another tower';
+  return''}
+
+/* ---------- simulation (solo player or host only) ---------- */
+let S=null;
+function newGame(){return{t:0,gold:250,lives:20,wave:0,over:false,nid:1,towers:[],en:[],queue:[],hits:[],shots:[]}}
+function sendWave(){if(S.over||S.queue.length||S.en.length)return;const n=++S.wave;let t=S.t+.3;
+  const N=8+n*2;for(let i=0;i<N;i++){const k=n>=4&&i%6===5?2:n>=2&&i%3===2?1:0;S.queue.push({t,k});t+=k===2?1.1:Math.max(.32,.75-n*.02)}}
+function place(p,x,y){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y))return{no:'Bad spot'};
+  const no=blocked(x,y,S.towers)||(S.gold<COST?'Not enough gold':'');if(no)return{no};
+  S.gold-=COST;const t={id:S.nid++,p,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};S.towers.push(t);return{t}}
+function step(){S.t+=TICK;if(S.over)return;
+  while(S.queue.length&&S.queue[0].t<=S.t){const{k}=S.queue.shift(),hp=KIND[k].hp*Math.pow(1.2,S.wave-1);S.en.push({id:S.nid++,k,d:0,hp,max:hp})}
+  for(const e of S.en)e.d+=KIND[e.k].sp*TICK;
+  for(const t of S.towers){t.cd-=TICK;if(t.cd>0)continue;let best=null;
+    for(const e of S.en)if(e.hp>0&&(!best||e.d>best.d)){const[x,y]=at(e.d);if(Math.hypot(x-t.x,y-t.y)<=RANGE)best=e}
+    if(best){t.cd=COOL;S.hits.push({t:S.t+.12,e:best});S.shots.push([t.id,best.id])}else t.cd=0}
+  S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;h.e.hp-=DMG;return false});
+  S.en=S.en.filter(e=>{if(e.hp<=0){S.gold+=KIND[e.k].pay;return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-1);return false}return true});
+  const busy=S.queue.length||S.en.length;if(S.busy&&!busy&&S.lives)S.gold+=30;S.busy=!!busy;
+  if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
+
+/* ---------- networking ---------- */
+let mode='menu',me=0,peer=null,code='',links=[],gen=0;   // links: host has one per guest, a guest has one (the host)
+const PRE='samsara-coop-td-1-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
+  const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
+  return id?new Peer(id,o):new Peer(o)}
+const later=f=>FAKE?setTimeout(f,FAKE):f();
+/* Reliable, ordered: tower placement, waves, joins. */
+function send(l,m){later(()=>{try{l.conn.open&&l.conn.send(m)}catch{}})}
+/* Unreliable: positions and pings. A lost one is skipped rather than holding up the next. */
+function fast(l,m){later(()=>{try{if(l.f&&l.f.readyState==='open'){if(l.f.bufferedAmount<60000)l.f.send(JSON.stringify(m))}else if(l.conn.open)l.conn.send(m)}catch{}})}
+function link(conn,pid){const l={conn,pid,f:null,rtt:[],sent:new Map(),seq:0,lost:0,done:0,last:now(),route:'',snaps:0,rate:0,cur:null};
+  const f=conn.peerConnection.createDataChannel('fast',{negotiated:true,id:200,ordered:false,maxRetransmits:0});
+  f.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}hear(l,m)};l.f=f;
+  conn.on('data',m=>hear(l,m));return l}
+function hear(l,m){if(!m||typeof m!=='object'||!links.includes(l))return;l.last=now();
+  if(m.k==='ping')return fast(l,{k:'pong',n:m.n});
+  if(m.k==='pong'){const t=l.sent.get(m.n);if(t!==undefined){l.sent.delete(m.n);l.done++;l.rtt.push(now()-t);if(l.rtt.length>60)l.rtt.shift()}return}
+  mode==='host'?fromGuest(l,m):fromHost(l,m)}
+function fromGuest(l,m){
+  if(m.k==='place'){const r=place(l.pid,m.x,m.y);send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
+  else if(m.k==='wave')sendWave();
+  else if(m.k==='again'&&S.over)restart();
+  else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
+  else if(m.k==='bye')drop(l)}
+const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y]), unpack=a=>a.map(([id,p,x,y])=>({id,p:p&3,x,y}));
+function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
+function drop(l){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
+  if(mode==='host'){toast(NAME[l.pid]+' left');showRoom()}
+  else if(mode==='guest')lost('The connection to the host was lost.')}
+
+function host(tries=0){stop();mode='host';me=0;S=newGame();const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+  waiting('Opening a room…');
+  peer=newPeer(PRE+code);let opened=false,wait=1000;
+  const giveUp=setTimeout(()=>{if(g===gen&&!opened)lost('Could not reach the matchmaking service. Check your internet and try again.')},15000);
+  peer.on('open',()=>{if(g!==gen)return;clearTimeout(giveUp);wait=1000;if(!opened){opened=true;lobby()}});
+  peer.on('error',e=>{if(g!==gen)return;if(e.type==='unavailable-id'&&!opened&&tries<5){clearTimeout(giveUp);return host(tries+1)}
+    if(!opened&&/network|server|socket|browser/.test(e.type)){clearTimeout(giveUp);lost(e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.')}});
+  /* Phones drop this socket when you switch apps to share the code. Players already in are unaffected; reopen it so others can join. */
+  peer.on('disconnected',()=>{if(g!==gen)return;setTimeout(()=>{if(g===gen&&peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},wait);wait=Math.min(wait*2,15000)});
+  peer.on('connection',c=>{c.on('open',()=>{if(g!==gen)return c.close();
+    const used=links.map(l=>l.pid),pid=[1,2,3].find(p=>!used.includes(p));
+    if(!pid){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
+    const l=link(c,pid);links.push(l);c.on('close',()=>drop(l));
+    send(l,{k:'hi',pid,towers:pack()});if($('veil').dataset.is==='lobby')close();toast(NAME[pid]+' joined');showRoom()})})}
+function join(c){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting('Connecting to '+c+'…');let ok=false;
+  const fail=m=>{if(g===gen&&!ok)lost(m)};
+  setTimeout(()=>fail('Could not connect. One of the networks may be blocking direct connections. Try both devices on the same Wi-Fi, or switch one to mobile data.'),20000);
+  peer=newPeer();
+  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No open game with code '+c+'. Check the code, and that the host still has the game open.':e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.'));
+  peer.on('open',()=>{if(g!==gen||links.length)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json'});
+    conn.on('open',()=>{if(g!==gen)return;const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
+function fromHost(l,m){
+  if(m.k==='hi'){me=m.pid&3;V.towers=unpack(m.towers);l.ready();close();play()}
+  else if(m.k==='full')lost('That game is full.');
+  else if(m.k==='towers')V.towers=unpack(m.towers);
+  else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no)}}
+  else if(m.k==='s')V.push(m);
+  else if(m.k==='bye'){drop(l)}}
+function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
+  const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;ghost=null;V.reset()}
+function restart(){S=newGame();shareTowers();if($('veil').dataset.is==='over')close()}
+
+/* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
+const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,
+  reset(){this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null},
+  push(m){const l=links[0],r=now();l.snaps++;const d=r-m.t*1000;this.off=this.off===null?d:Math.min(this.off+.2,d);
+    if(d-this.off>3000||this.off-d>3000)this.off=d;
+    const a=this.snaps;if(a.length&&m.t<=a[a.length-1].t)return;m.played=false;a.push(m);while(a.length>40)a.shift()},
+  view(){const a=this.snaps;if(!a.length)return null;const rt=(now()-this.off-DELAY)/1000;let i=a.length-1;while(i>0&&a[i].t>rt)i--;
+    const A=a[i],B=a[i+1],en=[];
+    if(B){const f=Math.max(0,Math.min(1,(rt-A.t)/(B.t-A.t))),was=new Map(A.e.map(e=>[e[0],e]));
+      for(const e of B.e){const o=was.get(e[0]);en.push({id:e[0],k:e[1],d:o?o[2]+(e[2]-o[2])*f:e[2],f:e[3]/100})}}
+    else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:KIND[e[1]].sp*x),f:e[3]/100})}
+    const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
+    const n=a[a.length-1];return{en,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:n.o,busy:n.b,cur:n.c}}};
+let localShots=[];
+function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
+  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+KIND[e.k].sp*x,f:Math.max(0,e.hp/e.max)})),shots:sh,towers:S.towers,gold:S.gold,lives:S.lives,wave:S.wave,over:S.over,
+    busy:!!(S.queue.length||S.en.length),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur])}}
+
+/* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
+let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastRate=now(),netShots=[];
+function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);lastT=n;
+  if(S&&(mode==='solo'||mode==='host')){acc+=dt;while(acc>=TICK){acc-=TICK;step();if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
+    if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
+      const base={k:'s',t:+S.t.toFixed(3),g:S.gold,l:S.lives,w:S.wave,o:S.over?1:0,b:S.queue.length||S.en.length?1:0,h:netShots,e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100))])};
+      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);fast(l,{...base,c})}
+      netShots=[]}}
+  if(links.length&&n-lastPing>=500){lastPing=n;for(const l of links){for(const[k,t]of l.sent)if(n-t>3000){l.sent.delete(k);l.lost++}
+      const q=++l.seq;l.sent.set(q,n);fast(l,{k:'ping',n:q});
+      if(mode==='host'&&n-l.last>20000)drop(l)}}
+  if(n-lastRate>=1000){for(const l of links){l.rate=l.snaps*1000/(n-lastRate);l.snaps=0;if(!l.route)route(l)}lastRate=n;lagUI()}}
+async function route(l){try{const st=await l.conn.peerConnection.getStats();let id;st.forEach(s=>{if(s.type==='transport'&&s.selectedCandidatePairId)id=s.selectedCandidatePairId});
+  let p=id&&st.get(id);if(!p)st.forEach(s=>{if(s.type==='candidate-pair'&&s.state==='succeeded'&&(s.nominated||s.selected))p=s});
+  if(p){const a=st.get(p.localCandidateId),b=st.get(p.remoteCandidateId);l.route=[a,b].some(c=>c&&c.candidateType==='relay')?'Relayed':'Direct'}}catch{}}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'])));w.onmessage=pump;w.onerror=()=>setInterval(pump,16)}catch{setInterval(pump,16)}
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,flip=false,bg=null;
+/* Wide screens show the same map turned on its side, so a phone and a laptop can share a game. */
+const toS=(x,y)=>flip?[ox+y*sc,oy+x*sc]:[ox+x*sc,oy+y*sc], toW=(x,y)=>flip?[(y-oy)/sc,(x-ox)/sc]:[(x-ox)/sc,(y-oy)/sc];
+function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);flip=vw>vh;
+  const mw=flip?H:W,mh=flip?W:H;sc=Math.min(vw/mw,vh/mh);ox=(vw-mw*sc)/2;oy=(vh-mh*sc)/2;cv.width=vw*dpr;cv.height=vh*dpr;
+  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const g=bg.getContext('2d');g.scale(dpr,dpr);
+  g.fillStyle='#5f8f3e';g.fillRect(0,0,vw,vh);g.fillStyle='#7fb34f';g.fillRect(ox,oy,mw*sc,mh*sc);
+  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<260;i++){const x=rnd()*W,y=rnd()*H,[a,c]=toS(x,y),q=(3+rnd()*5)*sc;g.strokeStyle=rnd()<.5?'#6ea141':'#95c764';g.lineWidth=2*sc;g.beginPath();g.moveTo(a-q,c-q);g.lineTo(a,c);g.lineTo(a+q*.7,c-q*1.3);g.stroke()}
+  g.save();g.beginPath();g.rect(ox,oy,mw*sc,mh*sc);g.clip();g.lineJoin='round';g.lineCap='butt';
+  for(const[w,c]of[[LANE*2+8,'#5a7f38'],[LANE*2,'#e8c988'],[LANE*2-16,'#f0d79f']]){g.lineWidth=w*sc;g.strokeStyle=c;g.beginPath();path.forEach((p,i)=>{const q=toS(...p);i?g.lineTo(...q):g.moveTo(...q)});g.stroke()}
+  for(let i=0;i<110;i++){const[x,y]=at(rnd()*LEN),[a,c]=toS(x+(rnd()-.5)*34,y+(rnd()-.5)*34);g.fillStyle='#d8b36d';g.beginPath();g.arc(a,c,(1.5+rnd()*2.5)*sc,0,7);g.fill()}
+  g.restore()}
+function disc(x,y,r,c){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+const aim=new Map();
+function tower(x,y,p,a=0){const[X,Y]=toS(x,y),r=R*sc;disc(X,Y+3*sc,r,'rgba(43,34,51,.35)');disc(X,Y,r,'#2b2233');disc(X,Y,r*.86,'#d9c7a3');disc(X,Y,r*.62,COL[p]);
+  cx.save();cx.translate(X,Y);cx.rotate(a);cx.fillStyle='#2b2233';cx.fillRect(0,-r*.24,r*.98,r*.48);cx.restore();disc(X,Y,r*.36,'#2b2233');disc(X-r*.1,Y-r*.1,r*.14,'#fff6df')}
+function bug(e,t){const k=KIND[e.k],[x,y]=toS(...at(e.d)),[nx,ny]=toS(...at(Math.min(LEN,e.d+4))),r=k.r*sc,a=Math.atan2(ny-y,nx-x),w=Math.sin(t/60+e.id)*.35;
+  cx.save();cx.translate(x,y);cx.rotate(a);cx.strokeStyle='#2b2233';cx.lineWidth=Math.max(1.5,r*.16);cx.beginPath();
+  for(const s of[-1,1])for(let i=-1;i<2;i++){cx.moveTo(i*r*.45,0);cx.lineTo(i*r*.6+w*s*(i?1:-1)*r*.5,s*r*1.25)}cx.stroke();
+  cx.fillStyle='#2b2233';cx.beginPath();cx.arc(r*.75,0,r*.48,0,7);cx.fill();
+  cx.fillStyle=k.c;cx.beginPath();cx.ellipse(-r*.1,0,r,r*.82,0,0,7);cx.fill();cx.beginPath();cx.moveTo(-r*1.05,0);cx.lineTo(r*.7,0);cx.stroke();
+  cx.fillStyle='#fff6df';for(const s of[-1,1]){cx.beginPath();cx.arc(r*.95,s*r*.22,r*.14,0,7);cx.fill()}cx.restore();
+  if(e.f<1){const W2=r*2;cx.fillStyle='#2b2233';cx.fillRect(x-r-1,y-r*1.7-1,W2+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(x-r,y-r*1.7,W2*e.f,4)}}
+let ghost=null,seen=new Map(),pops=[],fly=[],marks=new Map(),cur=null;
+function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);cx.drawImage(bg,0,0);cx.setTransform(dpr,0,0,dpr,0,0);
+  const v=mode==='guest'?V.view():S?localView():null;cur=v;if(!v){seen.clear();return}
+  const T=new Map(v.towers.map(o=>[o.id,o])),E=new Map(v.en.map(e=>[e.id,e]));
+  for(const[a,b]of v.shots){const o=T.get(a),e=E.get(b);if(o&&e){const p=at(e.d+KIND[e.k].sp*.12);const[x1,y1]=toS(o.x,o.y),[x2,y2]=toS(...p);aim.set(a,Math.atan2(y2-y1,x2-x1));fly.push({a:[o.x,o.y],b:p,t,p:o.p})}}
+  for(const[id,e]of seen)if(!E.has(id)&&e.d<LEN-15)pops.push({at:at(e.d),t,r:KIND[e.k].r});seen=E;
+  for(const e of v.en)bug(e,t);
+  for(const o of v.towers)tower(o.x,o.y,o.p,aim.get(o.id)??-Math.PI/2);
+  /* Placed here, not yet confirmed by the host: faded with a ring. */
+  for(const p of V.pend.values()){cx.globalAlpha=.55;tower(p.x,p.y,me,-Math.PI/2);cx.globalAlpha=1;const[x,y]=toS(p.x,p.y);cx.strokeStyle='#fff6df';cx.lineWidth=3;cx.beginPath();cx.arc(x,y,R*sc+4,t/120,t/120+4);cx.stroke()}
+  fly=fly.filter(f=>{const k=(t-f.t)/120;if(k>1)return false;const[x,y]=toS(f.a[0]+(f.b[0]-f.a[0])*k,f.a[1]+(f.b[1]-f.a[1])*k);disc(x,y,6*sc,'#2b2233');disc(x,y,4*sc,COL[f.p]);return true});
+  pops=pops.filter(p=>{const k=(t-p.t)/260;if(k>1)return false;const[x,y]=toS(...p.at);cx.strokeStyle='rgba(255,246,223,'+(1-k)+')';cx.lineWidth=5*sc*(1-k);cx.beginPath();cx.arc(x,y,(p.r+k*16)*sc,0,7);cx.stroke();return true});
+  /* Where the other players are pointing */
+  const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p);let m=marks.get(p);if(!m)marks.set(p,m={x,y});m.x+=(x-m.x)*.35;m.y+=(y-m.y)*.35;const[X,Y]=toS(m.x,m.y);cx.strokeStyle=COL[p&3];cx.lineWidth=3;cx.setLineDash([7,5]);cx.beginPath();cx.arc(X,Y,R*sc,0,7);cx.stroke();cx.setLineDash([]);disc(X,Y,4,COL[p&3])}
+  for(const p of marks.keys())if(!live.has(p))marks.delete(p);
+  if(ghost&&!v.over){const no=why(v);const[X,Y]=toS(ghost.x,ghost.y);disc(X,Y,RANGE*sc,no?'rgba(200,40,30,.16)':'rgba(255,246,223,.28)');cx.globalAlpha=.75;tower(ghost.x,ghost.y,me,-Math.PI/2);cx.globalAlpha=1;
+    if(no){cx.strokeStyle='#c8281e';cx.lineWidth=4;cx.beginPath();cx.arc(X,Y,R*sc,0,7);cx.stroke()}}
+  hud(v)}
+const why=v=>blocked(ghost.x,ghost.y,[...v.towers,...V.pend.values()])||(v.gold-V.pend.size*COST<COST?'Not enough gold':'');
+const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
+function hud(v){put('lives',v.lives);put('gold',v.gold);put('wave',v.wave);put('go',v.busy?'Wave '+v.wave+' coming':'Send wave '+(v.wave+1));$('go').disabled=!!v.busy||!!v.over;
+  const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;
+  put('hint',quiet?'Waiting for the host. Their game may be in the background.':v.towers.length<3?(touch?'Drag on the grass and let go to place a tower. ':'Click the grass to place a tower. ')+COST+' gold each.':'Towers cost '+COST+' gold.');
+  const is=$('veil').dataset.is;if(v.over&&!is)over(v.wave);else if(!v.over&&is==='over')close()}
+
+/* ---------- input ---------- */
+let touch=matchMedia('(pointer:coarse)').matches,down=false,lastCur=0;
+function point(e){const b=cv.getBoundingClientRect(),lift=e.pointerType==='touch'?56:0;const[x,y]=toW(e.clientX-b.left,e.clientY-b.top-lift);
+  ghost=x>-R&&x<W+R&&y>-R&&y<H+R?{x,y}:null;if(mode==='guest'&&now()-lastCur>60){lastCur=now();tellCur()}}
+function tellCur(){if(mode==='guest'&&links[0])fast(links[0],ghost?{k:'cur',x:Math.round(ghost.x),y:Math.round(ghost.y)}:{k:'cur'})}
+cv.addEventListener('pointerdown',e=>{if(mode==='menu'||down||!cur||e.button)return;touch=e.pointerType==='touch';down=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch{}point(e)});
+cv.addEventListener('pointermove',e=>{if(mode==='menu'||!cur)return;if(e.pointerType==='touch'?e.pointerId===down:down===false||e.pointerId===down)point(e)});
+cv.addEventListener('pointerup',e=>{if(e.pointerId!==down)return;down=false;point(e);
+  if(ghost&&cur&&!cur.over){const no=why(cur),{x,y}=ghost;if(no)toast(no);
+    else if(mode==='guest'){const rid=V.rid++;V.pend.set(rid,{x,y,at:now()});send(links[0],{k:'place',rid,x,y})}
+    else{const r=place(0,x,y);if(r.no)toast(r.no);else shareTowers()}}
+  if(e.pointerType==='touch'){ghost=null;tellCur()}});
+const cancel=()=>{down=false;ghost=null;tellCur()};cv.addEventListener('pointercancel',cancel);cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&down===false)cancel()});
+$('go').onclick=()=>mode==='guest'?send(links[0],{k:'wave'}):S&&sendWave();
+$('quit').onclick=menu;
+
+/* ---------- lag panel ---------- */
+let full=false;$('lag').onclick=()=>{full=!full;lagUI()};
+const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
+function lagUI(){const el=$('lag');el.hidden=!links.length||$('top').hidden;if(el.hidden)return;let h='';if(!full){el.textContent=links.map(l=>(mode==='host'?NAME[l.pid]+' ping ':'Ping ')+(l.rtt.length?Math.round(med(l.rtt.slice(-10)))+' ms':'…')).join(', ')+(mode==='guest'&&V.confirm!==null?', tower '+Math.round(V.confirm)+' ms':'')+' ▾';return}const row=(a,b)=>h+='<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+  for(const l of links){const r=l.rtt.length?l.rtt:null;const who=mode==='host'?NAME[l.pid]+' ping':'Ping to host';row(who,r?Math.round(med(r.slice(-10)))+' ms':'…');
+    if(r){row('Worst, last 30 s',Math.round(Math.max(...r))+' ms');const top=Math.max(100,...r);h+='<svg viewBox="0 0 59 34" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#ffc93c" stroke-width="2" vector-effect="non-scaling-stroke" points="'+r.map((x,i)=>(60-r.length+i)+','+(33-x/top*31).toFixed(1)).join(' ')+'"/></svg>'}
+    row('Lost packets',(l.lost+l.done?(l.lost/(l.lost+l.done)*100).toFixed(1):'0.0')+'%');row('Connection',l.route||'…');
+    if(mode==='guest'){row('Updates',Math.round(l.rate)+' / s');row('Last tower confirmed',V.confirm===null?'none yet':Math.round(V.confirm)+' ms')}}
+  if(FAKE)row('Added on purpose',FAKE+' ms');el.innerHTML=h}
+
+/* ---------- menu and dialogs ---------- */
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1800)}
+function show(is,html){const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
+function close(){$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
+function bars(on){$('top').hidden=$('bot').hidden=!on;resize();lagUI()}
+function showRoom(){$('room').textContent=mode==='solo'?'':code}
+function play(){bars(true);showRoom();awake()}
+function menu(){stop();mode='menu';bars(false);show('menu','<h1>Tower Defense</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button>');
+  $('mS').onclick=()=>{stop();mode='solo';me=0;S=newGame();close();play()};$('mH').onclick=()=>host();$('mJ').onclick=()=>ask()}
+function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=menu}
+function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?join(c):host();$('mB').onclick=menu}
+const url=()=>location.href.split('#')[0]+'#'+code;
+function lobby(){play();show('lobby','<div class="card"><p>Join code</p><div id="code"></div><p>Waiting for a player. Keep this page open.</p></div><button class="main small" id="mL">Share link</button><button class="small" id="mP">Start without them</button><button class="small" id="mB">Cancel</button>');
+  $('code').textContent=code;$('mB').onclick=menu;$('mP').onclick=close;
+  $('mL').onclick=async()=>{try{if(navigator.share&&touch)await navigator.share({title:'Join my game',url:url()});else{await navigator.clipboard.writeText(url());toast('Link copied')}}catch(e){if(e.name!=='AbortError')toast('Copy failed. Share the code instead.')}}}
+function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
+  const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c);else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
+function over(w){show('over','<h1>Overrun</h1><div class="card"><p id="msg"></p></div><button class="main" id="mA">Play again</button><button class="small" id="mB">Menu</button>');$('msg').textContent='The bugs got through on wave '+w+'.';
+  $('mA').onclick=()=>mode==='guest'?send(links[0],{k:'again'}):restart();$('mB').onclick=menu}
+async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
+addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
+new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
+const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
+window.TD={get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,LEN,step,sendWave,place,laneDist,W,H,R,LANE};
+}
+</script></body></html>
