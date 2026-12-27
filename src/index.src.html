@@ -1690,13 +1690,21 @@ const planted=k=>{sound(PLANT[k].pet?'pet':'plant',0,.8);cry(PLANT[k].a,.7,.2)};
 function drop1(){from=null;ghost=null;tellCur()}
 const kindOf=i=>PLANT[i].n+', '+spoken(PLANT[i])+': '+PLANT[i].d;
 const about=i=>toast(kindOf(i)+(PLANT[i].pet?'. Drag its home onto the map.':'. Drag it onto the map.'),3200);
+/* Phones now and then never tell the page that a finger was lifted, for instance when a swipe turns into one of their own gestures.
+   A carried plant would then block the bar for good, and a lost finger the map. So whatever is still held is let go when
+   a new first finger comes down, when no finger is left on the screen, and when the page goes out of sight. */
+const letAllGo=()=>{if(from)drop1();fingers.clear();tap=null};
+addEventListener('pointerdown',e=>{if(e.isPrimary&&(from||fingers.size))letAllGo()},true);
+const noneLeft=e=>{if(e.touches.length)return;const f=from,ids=[...fingers.keys()];if(f||ids.length)setTimeout(()=>{if(f&&from===f)drop1();for(const i of ids)fingers.delete(i)},100)};   // the normal end of a touch may still be on its way
+for(const n of['touchend','touchcancel'])addEventListener(n,noneLeft,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)letAllGo()});
 $('pal').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||from||!cur||mode==='menu'||e.button)return;
   touch=e.pointerType==='touch';pick=team[[...$('pal').children].indexOf(b)];sel=0;edge=0;from={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,e};try{$('pal').setPointerCapture(e.pointerId)}catch{}});
 $('pal').addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;from.e=e;if(Math.hypot(e.clientX-from.x,e.clientY-from.y)>10&&!from.drag){from.drag=true;toast(kindOf(pick),2600)}if(from.drag&&cur)point(e)});
 $('pal').addEventListener('pointerup',e=>{if(!from||e.pointerId!==from.id)return;
-  if(!from.drag)about(pick);
-  else{point(e);if(e.clientY<cv.getBoundingClientRect().bottom)put1()}   // let go back on the bar: nothing is placed
-  drop1()});
+  try{if(!from.drag)about(pick);
+    else{point(e);if(e.clientY<cv.getBoundingClientRect().bottom)put1()}}   // let go back on the bar: nothing is placed
+  finally{drop1()}});   // whatever goes wrong, the hand is empty again
 $('pal').addEventListener('pointercancel',e=>{if(from&&e.pointerId===from.id)drop1()});
 $('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!e.detail)about(team[[...$('pal').children].indexOf(b)])});
 
