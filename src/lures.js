@@ -29,7 +29,7 @@ const FOOD={
     oval(c,-11,-3,6,5,'#fff3dc');oval(c,-11,-3,2.8,2.2,'#d9b28c');line(c,'rgba(255,225,210,.75)',1.9,'M1 -9q6 3 5 9M10 -8q5 3 4 7')}}};
 const KINDS={fruit:['papaya','bananas','mangosteens','melon'],meat:['drumstick','fish','satay','steak']};
 /* Who eats what and takes it with which limb, by the family names of groupOf(). Any family not named here is a dark paw after fruit. */
-const DINER={Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak']},COAT={paw:[['#d98b45','#a85f27'],['#8f8a82','#5f5a55'],['#c9a26a','#7a5a32']],hand:[['#5d4536','#c99a7c'],['#33333c','#6f6a72'],['#b0733c','#e2b48f']],web:[['#8a664a','#5f4431'],['#6b5242','#48362b']],beak:[['#2c2a35','#f4dfa4'],['#2c2a35','#f7c564']],shade:[['#3b3340','#2b2233']]};
+const DINER={Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak'],Pangolins:['meat','dig']},COAT={paw:[['#d98b45','#a85f27'],['#8f8a82','#5f5a55'],['#c9a26a','#7a5a32']],hand:[['#5d4536','#c99a7c'],['#33333c','#6f6a72'],['#b0733c','#e2b48f']],web:[['#8a664a','#5f4431'],['#6b5242','#48362b']],dig:[['#a08e70','#6a5b48']],beak:[['#2c2a35','#f4dfa4'],['#2c2a35','#f7c564']],shade:[['#3b3340','#2b2233']]};
 /* Lays out one piece of food per animal. guests is a list of [family, rarity colour]. */
 function laid(guests){const many=guests.length>1,used={},pick=k=>{const a=KINDS[k];used[k]=(used[k]??(Math.random()*4|0))+1;return a[used[k]%4]};
   return{many,guests:guests.map(([family,glow],i)=>{const[k,limb]=DINER[family]||['fruit','shade'],coat=COAT[limb],row=i%2,n=Math.ceil(guests.length/2),j=(i>>1)-(n-1)/2;
@@ -44,7 +44,7 @@ function leaf(c,bob){c.save();c.translate(120,204+bob);oval(c,0,16,104,20,'rgba(
 function eyes(c,g,u){if(g.limb==='beak'&&reachAt(g,u)>0)return;   // its head is out of the bushes by then, eyes and all
   const o=on(u,.25+g.wait,.42+g.wait)*(1-Math.max(0,1-Math.abs(u-.78-g.wait)/.06));if(o<=0)return;c.save();c.translate(g.ex,g.ey);c.scale(g.e,g.e);
   for(const d of[-1,1]){const x=d*9;const h=c.createRadialGradient(x,0,1,x,0,17);h.addColorStop(0,tone(g.glow,.55*o));h.addColorStop(1,tone(g.glow,0));c.fillStyle=h;c.fillRect(x-17,-17,34,34);
-    oval(c,x,0,6,5.5*o,g.glow,d*.2);if(['hand','web','beak'].includes(g.limb)){oval(c,x,0,2.9,2.9*o,'#1a1418')}else oval(c,x,0,1.5,4.6*o,'#1a1418');oval(c,x-1.7,-1.7*o,1.1,1.1*o,'#fff')}c.restore()}
+    oval(c,x,0,6,5.5*o,g.glow,d*.2);if(['hand','web','beak','dig'].includes(g.limb)){oval(c,x,0,2.9,2.9*o,'#1a1418')}else oval(c,x,0,1.5,4.6*o,'#1a1418');oval(c,x-1.7,-1.7*o,1.1,1.1*o,'#fff')}c.restore()}
 /* From the bushes to the food and back. at = how far along, 0 at the bushes and 1 at the food. */
 const reachAt=(g,u)=>{const v=u-.95-g.wait;return v<0?0:v<.22?soft(v/.22):v<.32?1:1-soft(on(v,.32,.62))},took=(g,u)=>u-.95-g.wait>.24;
 /* Limbs start out in the shade of the bushes. An animal on its own is big enough to use both, one from each side of its face. */

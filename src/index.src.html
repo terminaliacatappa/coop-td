@@ -319,6 +319,8 @@ const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
    hex    [percent, seconds] more damage taken from every later hit, whoever it comes from. It also marks them, see called().
    haste  percent faster attacks for other units in its range, by level. The strongest counts, like boost.
    gum    seconds a burst stays on the ground as a puddle. It hurts each human once and slows them for as long as they wade in it.
+   scorch [share of its damage a second, seconds] that everyone it hits burns for
+   stink  [share of its damage a second, seconds] that its smell stays on everyone it hits
    burn   [percent of full health a second, plus so much, seconds]. The strongest counts, and hotter fire replaces it.
    A human with `tough` (the bulldozer) is stunned for 40% as long and slowed half as much, and loses an eighth of any share of full health. */
 const CALM=2.5,TOUGH={stun:.4,slow:.5,share:.125};
@@ -398,7 +400,13 @@ const PLANT=[
   {n:'Pied Hornbill',a:'a_pied',tier:'epic',cost:200,r:16,up:175,dmg:52,cd:2,v:200,hit:'burst',aim:'Crowd',blast:56,drops:3,kin:'Hornbills',pet:'bomb',run:220,c:'#f4dfa4',d:'flies out over the path and drops three figs on the thickest crowds before it lands again'},
   {n:'White-handed Gibbon',a:'a_gibbon',tier:'epic',cost:220,r:17,up:165,dmg:22,cd:2.4,v:300,hit:'around',blast:125,haste:[15,22,30],pet:'sing',run:170,air:.5,arch:44,c:'#ffe08a',d:'swings into a tree and sings at the top of its voice: it hurts human ears, and trees and animals in its range attack faster, teammates\' too'},
   {n:'Rhinoceros Hornbill',a:'a_rhino',tier:'mythic',cost:380,r:22,up:180,dmg:155,cd:1.6,hit:'column',aim:'Crowd',wide:74,kin:'Hornbills',pet:'swoop',run:330,c:'#ff9d3c',d:'swoops through a whole line of humans with its great bill, turns, and does it again on the way back'},
-  {n:'Berembang',a:'t_berembang',tier:'mythic',cost:440,r:32,up:300,dmg:40,cd:2,v:260,hit:'around',stun:1.4,every:7,charm:1,c:'#eaff7a',d:'the mangrove where fireflies gather. They swarm over its whole range, and every few seconds they all light up at once and humans stop to stare'}];
+  {n:'Berembang',a:'t_berembang',tier:'mythic',cost:440,r:32,up:300,dmg:40,cd:2,v:260,hit:'around',stun:1.4,every:7,charm:1,c:'#eaff7a',d:'the mangrove where fireflies gather. They swarm over its whole range, and every few seconds they all light up at once and humans stop to stare'},
+  {n:'Sunda Pangolin',a:'a_pangolin',tier:'rare',cost:140,r:16,up:150,dmg:38,cd:1.3,v:520,hit:'column',aim:'Crowd',wide:36,long:130,slow:[25,1.2],kin:'Pangolins',pet:'gas',front:1,run:150,c:'#f08aa0',d:'rolls up to the path in a ball, then shoots out its long, sticky tongue at a whole line of humans, which slows them'},
+  {n:'Fishing Cat',a:'a_fishing',tier:'epic',cost:240,r:18,up:160,dmg:72,cd:.9,hit:'burst',aim:'Crowd',blast:64,slow:[30,1.8],stubborn:1,pet:'flop',run:190,air:.5,arch:52,c:'#8fd0e6',d:'dives into the crowd as if it were a river, and everyone it splashes trudges on slowly in wet shoes'},
+  {n:'Malayan Tiger',a:'a_tiger',tier:'mythic',cost:580,r:27,up:180,dmg:600,cd:1.6,hit:'one',aim:'Toughest',blast:130,stun:1.5,every:9,stubborn:1,pet:'stalk',run:150,air:.36,arch:40,c:'#ff9d3c',d:'roars, and everyone around it freezes. Then it pounces on the toughest human in its range, again and again, and only goes home when nobody is left'},
+  {n:'Petai',a:'t_petai',tier:'epic',cost:380,r:25,up:340,dmg:62,cd:2,v:480,hit:'cone',aim:'Crowd',arc:50,stink:[.22,3],c:'#a5d95a',d:'flings its stink beans out in a wide fan. The smell clings to humans and goes on hurting them'},
+  {n:'Flame of the Forest',a:'t_flame',tier:'epic',cost:280,r:29,up:380,dmg:44,cd:2.4,v:420,hit:'burst',aim:'Crowd',blast:64,gum:3,scorch:[.3,2.5],c:'#ff6a2e',d:'drops a carpet of blazing petals on the path that burns for a while, and sets whoever walks into it on fire'},
+  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'}];
 /* Awakening: what a Rare gains at full potential, on top of its levels: a trick no Epic or Mythic has, so Rares keep a place in late stages. By picture name.
    n, d   the trick's name and what it says about it. dmg = share of damage added besides. A Rare without a row here just doesn't awaken.
    The rest is the trick itself. grown() puts the row on the unit as `trick` once it has woken, and everything looks there:
@@ -418,6 +426,7 @@ const PLANT=[
    bubble   [share of a hit's damage, size, seconds humans are blown back] when its gum dries up. Each human is only blown back once, or they'd never get past
    skip     [how many more humans a pebble skips on to, how close they must be, share of its damage]
    slip     seconds a human it runs through lies on the ground, once per human
+   bowl     share of its damage that everyone it rolls through takes, once on the way out and once on the way back
    grow     [share more damage for every human that falls in its range, most humans that count] */
 const WAKE={
   a_kampung:{n:'Stray friends',d:'two strays move in and hunt along with it',dmg:.1,pals:2,share:.5},
@@ -436,10 +445,11 @@ const WAKE={
   t_jelutong:{n:'Bubble gum',d:'as its gum dries it blows a bubble that pops, hurts, and throws each human back once',dmg:.15,bubble:[.8,60,.5]},
   a_smallclaw:{n:'Skipping stones',d:'its pebbles skip on to three more humans close by',dmg:.15,skip:[3,95,.7]},
   a_otter:{n:'Wet paws',d:'leaves the path so slippery that whoever it runs through falls over, once each',dmg:.1,slip:.9},
+  a_pangolin:{n:'Bowling ball',d:'after every lick it curls up again and rolls right through the humans in front of it, and back',dmg:.1,bowl:.6},
   t_saga:{n:'Lucky red seeds',d:'grows stronger with every human that falls in its range, for as long as it stands',dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* What every player owns from the start, by picture name. No Merchants among them. Also the team of anyone who hasn't chosen one. */
@@ -608,7 +618,9 @@ const loadout=i=>clean(save.loads[i].map(kOf).filter(k=>k>=0&&owned(k)&&!tripOf(
 const LEVELS={
   low:[{dmg:.08},{dmg:.08},{cd:.9},{fx:1.25,or:.08},{dmg:.08},{cost:.9},{fx:1.5,or:.08}],
   high:[{up:.1},{dmg:.1},{up:.1},{fx:1.25,or:.1},{dmg:.1,cd:.85},{fx:1.5,or:.1},{dmg:.25}]};
-const levelsOf=P=>LEVELS[P.tier==='mythic'||P.tier==='apo'?'high':'low'];
+/* A unit that reaches the whole map anyway gets damage where others get range */
+LEVELS.far=LEVELS.high.map(L=>L.up?{dmg:L.up}:L);
+const levelsOf=P=>LEVELS[P.up>=H?'far':P.tier==='mythic'||P.tier==='apo'?'high':'low'];
 const EFFECT=['slow','stun','boost','haste','hex','loot','luck','rent'],hasEffect=P=>EFFECT.some(e=>P[e]);
 function levelText(P,L){const pc=x=>Math.round(x*100)+'%',a=[];if(L.dmg)a.push('+'+pc(L.dmg)+' damage');if(L.up)a.push('+'+pc(L.up)+' range');if(L.cd)a.push('attacks '+pc(1/L.cd-1)+' faster');if(L.cost)a.push('costs '+pc(1-L.cost)+' less gold');
   if(L.fx)a.push(hasEffect(P)?(P.loot||P.luck||P.rent?'earns ':'effect ')+pc(L.fx-1)+(P.loot||P.luck||P.rent?' more':' stronger')+(L.fx>1.3?' in total':''):'+'+pc(L.or)+' damage');const t=a.join(', ');return t[0].toUpperCase()+t.slice(1)}
@@ -748,9 +760,10 @@ function swarm(t,near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)
    bomb    flies over the humans, lets go of `drops` bombs one after the other, and lands at home
    swoop   flies through a line of humans to the end of its range and back, and hits them both times
    sing    sits in a tree in its range, or at home, and hurts everyone within `blast` of where it sits
+   stalk   roars every `every` seconds, which stops everyone within `blast`, and leaps from one human to the next for as long as there are any
    god     see ascend()
    swing   sits on a plant near the humans and throws from up there */
-const POSE={sit:0,run:1,hit:2,rest:3,air:4,carry:5};
+const POSE={sit:0,run:1,hit:2,rest:3,air:4,carry:5,roar:6};
 function settle(t){Object.assign(t,{px:t.x,py:t.y,z:0,ox:t.x,oy:t.y,oz:0,pose:0,m:1,met:[],prey:0,nap:0,busy:0,out:0,on:0,fly:null,dash:null,perch:0,quiet:0,trip:null,next:S.t+2,wave:0,got:0,god:null})}
 /* One step towards x, y. True once there. */
 function walk(t,x,y,v,pose=POSE.run){const dx=x-t.px,dy=y-t.py,l=Math.hypot(dx,dy),s=v*TICK;if(l<=s){t.px=x;t.py=y;return true}
@@ -909,10 +922,18 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(!home){if(back(P.run*.5)){t.cd=P.cd;idle()}return}if(!near.length||t.cd>0)return idle();
     /* Aims at where the human will be, and runs on past it */
     const meet=e=>at(e.d+speedOf(e.k,held(e))*away(e)/P.run),e=best(meet,(q,p)=>inside(P,r,t,...q,...p)),[x,y]=meet(e),l=Math.hypot(x-t.x,y-t.y)||1;t.m=x<t.x?-1:1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,left:r,hit:new Set()};return}
-  if(P.pet==='gas'){const e=near.find(e=>e.id===t.prey&&called(t,e)>=called(t,near[0]))||(near.length?best(e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.long/2):null);t.prey=e?e.id:0;if(!e){if(back(P.run))idle();return}
+  if(P.pet==='stalk'){if(!near.length){t.quiet+=TICK;if(t.quiet<1.5&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
+    t.quiet=0;if(S.t>=t.next&&near.some(e=>away(e)<=P.blast*.8&&S.t>=(e.calm||0))){t.next=S.t+P.every;t.busy=S.t+.6;t.pose=POSE.roar;S.hits.push({t:S.t+.15,dmg:0,stun:P.stun,x:t.px,y:t.py,r:P.blast});S.shots.push([t.id,-8,Math.round(t.px),Math.round(t.py)]);return}
+    if(t.cd>0)return void(t.pose=POSE.sit);const e=near[0],[x,y]=at(e.d+speedOf(e.k,held(e))*P.air);
+    spring(t,x,y,0,P,()=>{t.cd=P.cd;const o=e.hp>0&&away(e)<50?e:S.en.filter(e=>e.hp>0&&away(e)<50).sort((a,b)=>away(a)-away(b))[0];if(o)claw(o);t.busy=S.t+.3});return}
+  if(P.pet==='gas'){const c=t.dash;
+    if(c){const v=c.back?-1:1;t.px+=c.x*v*P.run*2*TICK;t.py+=c.y*v*P.run*2*TICK;c.gone+=v*P.run*2*TICK;t.pose=POSE.run;t.m=c.x*v<0?-1:1;const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide*.7);
+      for(const e of on)c.hit.add(e.id);if(on.length){S.hits.push({t:S.t,dmg:dmg*T.bowl,on});S.shots.push([t.id,-9,Math.round(t.px),Math.round(t.py)])}
+      if(!c.back&&(c.gone>=P.long||t.px<10||t.px>W-10||t.py<30||t.py>H-10)){c.back=1;c.hit.clear()}if(c.back&&c.gone<=0)t.dash=null;return}
+    const e=near.find(e=>e.id===t.prey&&called(t,e)>=called(t,near[0]))||(near.length?best(e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.long/2):null);t.prey=e?e.id:0;if(!e){if(back(P.run))idle();return}
     if(away(e)>P.long*.55){walk(t,...e.at,P.run);return}t.pose=POSE.sit;if(t.cd>0)return;t.cd=P.cd;t.prey=0;t.busy=S.t+.45;t.pose=POSE.hit;t.m=e.at[0]<t.px===!P.front?1:-1;
     const[x,y]=e.at;const choir=T.chorus?S.towers.filter(o=>o!==t&&CATS.includes(PLANT[o.k].a)&&Math.hypot(o.x-t.x,o.y-t.y)<=r).slice(0,4):[];for(const o of choir){o.nap=0;S.shots.push([o.id,-6,Math.round(o.px),Math.round(o.py),e.at[0]<o.px?-1:1])}
-    S.hits.push({t:S.t+WIND,dmg:dmg*(1+(T.chorus||0)*choir.length),stun:P.stun,hex:P.hex,P,r:P.long,o:{x:t.px,y:t.py},x,y,met:new Set(),stink:T.stink&&[dmg*T.stink[0],T.stink[1],T.stink[2]]});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)]);return}
+    S.hits.push({t:S.t+WIND,dmg:dmg*(1+(T.chorus||0)*choir.length),stun:P.stun,slow:P.slow,hex:P.hex,P,r:P.long,o:{x:t.px,y:t.py},x,y,met:new Set(),stink:T.stink&&[dmg*T.stink[0],T.stink[1],T.stink[2]]});if(T.bowl){const l=away(e)||1;t.dash={x:(x-t.px)/l,y:(y-t.py)/l,gone:0,hit:new Set()}}S.shots.push([t.id,e.id,Math.round(x),Math.round(y)]);return}
   if(P.pet==='cross'){const c=t.dash;
     if(c){if(!c.over){if(!walk(t,c.mx,c.my,P.run))return;c.over=1;S.hits.push({t:S.t,till:S.t+P.omen,dmg,hex:P.hex,x:c.mx,y:c.my,r:P.blast,met:new Set()});S.shots.push([t.id,-1,Math.round(c.mx),Math.round(c.my)])}
       if(walk(t,c.x,c.y,P.run)){t.dash=null;t.cd=P.cd;t.pose=POSE.sit;t.busy=S.t+.3}return}
@@ -954,7 +975,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     const A=AIM[t.o],near=S.en.filter(e=>(P.hit==='one'?life(e):e.hp)>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||togo(a.d)-togo(b.d));
     if(!near.length){t.cd=0;continue}t.cd=P.cd;
     let stun=P.stun||0;if(P.every){if(S.t<(t.rest||0))stun=0;else t.rest=S.t+P.every}
-    const far=(x,y)=>Math.hypot(x-t.x,y-t.y),strike=(e,x,y,after,area)=>{S.hits.push({t:S.t+after,by:t.id,dmg,stun,slow:P.slow,hex:P.hex,itch:T.itch,ko:T.ko,...area});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])},n=P.many||1;
+    const far=(x,y)=>Math.hypot(x-t.x,y-t.y),strike=(e,x,y,after,area)=>{S.hits.push({t:S.t+after,by:t.id,dmg,stun,slow:P.slow,hex:P.hex,itch:T.itch,ko:T.ko,burn:P.scorch&&[0,dmg*P.scorch[0],P.scorch[1]],stink:P.stink&&[dmg*P.stink[0],P.stink[1],0],...area});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])},n=P.many||1;
     /* Where a human will be when a shot fired now arrives */
     const lead=e=>{let q=e.at;for(let i=0;i<2;i++)q=at(e.d+speedOf(e.k,held(e))*air(P,far(...q)));return q};
     if(P.hit==='one')for(const e of near.slice(0,n)){const tie=T.tie&&near.length>1?{on:near.slice(0,n),f:T.tie[0],s:T.tie[1]}:null;e.due=(e.due||0)+dmg;strike(e,...e.at,air(P,far(...e.at)),{on:[e],due:true,tie})}
@@ -1005,7 +1026,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-26-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-27-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -1269,7 +1290,7 @@ const spotOf=t=>cur&&cur.pets&&cur.pets.get(t.id)||{x:t.x,y:t.y,z:0,pose:0,m:1};
 const atHome=(t,p)=>Math.hypot(p.x-t.x,p.y-t.y)<2&&!p.z;
 function animal(t,time){const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POSE.hit?facing(t):p.m,run=2+Math.floor(time*(cur?cur.speed:1)/75+t.id)%4;
   if(!h)oval(p.x,y,p.z?9:12,'rgba(60,40,10,'+(p.z?.16:.25)+')');
-  const f=p.pose===POSE.run||p.pose===POSE.carry?run:p.pose===POSE.hit?6:p.pose===POSE.air?7:p.pose===POSE.rest?8:Math.sin(time/700+t.id*2)>.55?1:0;
+  const f=p.pose===POSE.run||p.pose===POSE.carry?run:p.pose===POSE.hit?6:p.pose===POSE.air?7:p.pose===POSE.rest?8:p.pose===POSE.roar?9:Math.sin(time/700+t.id*2)>.55?1:0;
   /* The rest of the otter family follows where the first one ran */
   if(P.pet==='stream'){let q=trails.get(t.id);if(h||!q)trails.set(t.id,q=[]);if(!h){const l=q[0];if(!l||Math.hypot(l[0]-p.x,l[1]-p.y)>3)q.unshift([p.x,p.y,m]);q.length=Math.min(q.length,60);
       for(const[i,w]of[[3,.72],[2,.86],[1,.94]]){let left=i*30,a=[p.x,p.y],b=null;for(const o of q){const s=Math.hypot(o[0]-a[0],o[1]-a[1]);if(s>=left){b=o;break}left-=s;a=o}if(b){oval(b[0],b[1]*K,10*w,'rgba(60,40,10,.25)');spr(P.a,b[0],b[1]*K,2+(run+i)%4,b[2],z*w)}}}}
@@ -1278,7 +1299,7 @@ function animal(t,time){const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=s
 function heart(x,y,r){cx.beginPath();cx.moveTo(x,y+r);cx.bezierCurveTo(x-r*1.9,y-r*.3,x-r*.9,y-r*1.5,x,y-r*.45);cx.bezierCurveTo(x+r*.9,y-r*1.5,x+r*1.9,y-r*.3,x,y+r);cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ff6f91';cx.fill()}
 /* The ring of golden light around an awakened unit's base */
 function glory(o,t){const r=PLANT[o.k].r+3,y=o.y*K;oval(o.x,y,r,null,'rgba(43,34,51,.55)',4);oval(o.x,y,r,null,'#ffd447',2.2);for(let i=0;i<3;i++){const a=t/900+i*2.094,X=o.x+Math.cos(a)*r,Y=y+Math.sin(a)*r*K,q=2.6+Math.sin(t/180+i*2)*.9;cx.fillStyle='#fffdf0';cx.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?q*.45:q*1.7;cx.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}cx.fill()}}
-function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p]);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
+function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p]);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
 function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
 /* The mark of a boosted plant: an arrow up, beside its base */
@@ -1377,6 +1398,13 @@ function cutout(n,w,h,f){const c=document.createElement('canvas'),d=document.cre
   cutout('note2',20,20,g=>{ln(g,'#ffd0dc',2,[-4.4,5],[-4.4,-6],[5.4,-7.4],[5.4,3.6]);el(g,-6.6,5.4,3,2.4,'#ffd0dc',-.3);el(g,3.2,4,3,2.4,'#ffd0dc',-.3)});
   cutout('feather',18,8,g=>{poly(g,'#3a3744',[-7,0],[-2,-2.8],[5,-2],[7.4,0],[5,2],[-2,2.4]);ln(g,'#fbf7ee',.9,[-7,0],[7,0])});
   cutout('splash',12,12,g=>{el(g,0,1.4,3,3,'#8fd0e6');poly(g,'#8fd0e6',[-2.6,0],[0,-5],[2.6,0]);el(g,-1,1,1,1.3,'#e8f8ff')});
+  cutout('log',46,18,g=>{g.fillStyle='#5d4335';g.beginPath();g.roundRect(-20,-6.4,38,12.8,4);g.fill();for(const y of[-3.4,.4,3.6])ln(g,'#3d2b22',1,[-15,y],[-3,y+.5],[11,y-.3]);ln(g,'#8a6a56',1.2,[-16,-5],[10,-5]);el(g,17.6,0,4.2,6.4,'#d9a765');el(g,17.6,0,2.8,4.3,'#c08a48');el(g,17.6,0,1.3,2,'#e8c083')});
+  cutout('splint',16,6,g=>{poly(g,'#c08a48',[-7,.6],[-2,-2],[7,-.4],[1,1.8])});
+  cutout('bean',12,10,g=>{el(g,0,0,4.4,3.5,'#8fc63d');el(g,-1.2,-1.1,1.7,1,'#d2f08c')});
+  cutout('podP',12,34,g=>{g.strokeStyle='#7cb52e';g.lineWidth=5.6;g.beginPath();g.moveTo(1,-14);g.quadraticCurveTo(-4,0,2,14);g.stroke();for(let i=-2;i<3;i++)el(g,i*i*.7-1.6,i*5.4,2.2,1.9,'#b4e362')});
+  cutout('flameF',26,26,g=>{ring(5,(a,i)=>{el(g,Math.cos(a)*6.4,Math.sin(a)*6.4,4.6,3.2,i?'#e8391f':'#ffe3c0',a);el(g,Math.cos(a)*7.4,Math.sin(a)*7.4,2.6,1.5,i?'#ff8a3c':'#e8391f',a)});el(g,0,0,2.4,2.4,'#ffd447')});
+  cutout('petalF',11,9,g=>{el(g,0,0,4.2,2.8,'#ff5a2a');el(g,.8,-.4,2.4,1.3,'#ffc24a')});
+  cutout('fish',24,14,g=>{poly(g,'#4f7f9c',[-5,0],[-10.4,-4.6],[-9.4,0],[-10.4,4.6]);el(g,1,0,7.6,4.2,'#6fa3bd');el(g,1.6,1.6,6,2.2,'#dbe9ee');el(g,5.6,-1,1,1,'#1d2730')});
   cutout('gum',22,22,g=>{el(g,0,0,9,9,'#ff8fbd');el(g,1.4,1.8,6.6,6.2,'#ff7aae');el(g,-3.2,-3.6,2.8,2.1,'#ffe3ef',-.5)});
   cutout('strand',14,8,g=>{ln(g,'#ff8fbd',2.6,[-5,1],[0,-1.6],[5,1.2]);el(g,-5,1,1.9,1.7,'#ff8fbd');el(g,5,1.2,1.5,1.4,'#ffb3d0')});
   cutout('saga',10,9,g=>{el(g,0,0,3.7,3.2,'#e3222e');el(g,-1.1,-1.1,1.1,.8,'#ffb0a8')});
@@ -1452,6 +1480,12 @@ const LOOK={
   a_rhino:{hit(x,y,q){bit('bonk',x,y-24,{ms:300,z:1.25,grow:1,rot:rand(-.4,.4)});spray('feather',2,x,y-16,60,{vh:60,g:120,ms:800});spray('puff',3,x,y,90,{vh:8,g:0,spin:0,rot:0})}},
   a_gibbon:{go(o,P,r,x,y,t,v){const Y=o.y*K,T=r/P.v/v;for(let i=0;i<3;i++)pops.push({x:o.x,y:Y,t:t+i*130/v,ms:T*1000+160,r:12,to:r,c:i%2?'255,208,220':'255,224,138'});
     for(let i=0;i<12;i++){const d=i*Math.PI/6+rand(-.2,.2),q=r*rand(.7,.95);bit(i%2?'note':'note2',o.x,Y,{t:t+(i%3)*130/v,ms:T*1000+420,h:(o.z||0)+30,vx:Math.cos(d)*q/T,vy:Math.sin(d)*q*K/T,stop:T,vh:-(o.z||0)/T*.8+10,rot:rand(-.3,.3),z:rand(.9,1.25)})}}},
+  a_pangolin:{go(o,P,r,x,y,t,v){const l=Math.hypot(x-o.x,y-o.y)||1;bits.push({x:0,y:0,t,ms:440/v,z:1,lick:[o.x+(x<o.x?-1:1)*18,o.y*K-16,o.x+(x-o.x)/l*r,(o.y+(y-o.y)/l*r)*K-8]})}},
+  a_fishing:{hit(x,y,q){wash(x,y,q.P.blast,'120,200,235');spray('splash',14,x,y,135,{h:6,z:1.3});spray('drop',8,x,y,90,{h:10});bit('fish',x,y-10,{vx:q.m*46,vh:170,g:420,spin:q.m*9,ms:800,z:1.15})}},
+  a_tiger:{hit(x,y,q){claws(x,y-24,q,4,46,4,'#fff0d0');claws(x,y-24,{...q,m:-q.m},3,40,3.4,'#ff9d3c');bit('bonk',x,y-26,{ms:260,z:1.1,grow:1});spray('puff',6,x,y,110,{vh:8,g:0,spin:0,rot:0})}},
+  t_petai:{go(o,P,r,x,y,t,v){const top=ART[P.a][0][5]/2*size(o)*.62;fan(o,P,r,x,y,t,v,['gas'],10,top*.7,{swell:1,spin:0});fan(o,P,r,x,y,t,v,['bean','bean','bean','podP'],20,top,{spin:7})}},
+  t_flame:{a:'flameF',spin:.9,up:70,z:1.3,from:.6,hit(x,y,q){const v=cur?.speed||1;wash(x,y,q.P.blast,'255,120,40');bits.push({x,y,t:now(),ms:q.P.gum*1000/v,z:1,omen:q.P.blast,blaze:rand(1,7)});spray('petalF',12,x,y,125,{h:6,z:1.2})}},
+  t_chengal:{a:'log',spin:.9,up:90,z:1.7,from:.75,hit(x,y,q){wash(x,y,44,'255,220,160');bits.push({x,y,t:now(),ms:900,z:1,crack:46});bit('bonk',x,y-24,{ms:340,z:1.6,grow:1});spray('splint',9,x,y,150,{h:12,z:1.2});spray('puff',6,x,y,110,{vh:12,g:0,spin:0,rot:0,z:1.2})}},
   a_silver:{go(o,P,r,x,y,t,v){fan(o,P,r,x,y,t,v,['gas'],11,13,{swell:1,spin:0});fan(o,P,r*.6,x,y,t+110/v,v,['gas'],6,13,{swell:1,spin:0})}},
   a_kampung:{hit(x,y,q){claws(x,y-22,q,3,18,2.2,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_singapura:{hit(x,y,q){claws(x,y-22,q,1,30,3.4,'#ffe14d');claws(x,y-22,{...q,m:-q.m},1,30,3.4,'#ffe14d')}},
@@ -1477,16 +1511,20 @@ function drawShots(E,t){
     if(b.cord){cord(b,E,k);cx.globalAlpha=1;return true}
     if(b.line){const{n,long,w,c,m}=b.line,z=b.z,q=Math.min(1,k*3);cx.globalAlpha=1-k;cx.lineCap='round';for(const[W,C]of[[w+2.4,'#2b2233'],[w,c]])for(let i=0;i<n;i++){const X=b.x+(i-(n-1)/2)*6.5*z+long*.28*m*z,Y=b.y-long/2*z;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X-long*.56*m*z*q,Y+long*z*q);cx.lineWidth=W*z;cx.strokeStyle=C;cx.stroke()}}
     else if(b.glow!==undefined){const h=b.h+b.vh*u,x=b.x+b.vx*u+Math.sin(s*5+b.glow)*5,y=b.y+b.vy*u-h+Math.cos(s*6+b.glow)*4,w=.65+.35*Math.sin(s*14+b.glow*3),q=cx.globalAlpha;cx.globalAlpha=q*.4*w;disc(x,y,7*b.z,'#d8f23c');cx.globalAlpha=q;disc(x,y,2.7*b.z,'#5a6a1a');disc(x,y,1.8*b.z,'#fdffd0')}
+    /* The pangolin's tongue: out in a flash, then back */
+    else if(b.lick){const[x,y,X,Y]=b.lick,q=k<.3?Math.sin(k/.3*Math.PI/2):k<.5?1:Math.max(0,1-(k-.5)/.45),a=x+(X-x)*q,c=y+(Y-y)*q;cx.globalAlpha=1;cx.lineCap='round';for(const[w,s]of[[8.4,'#2b2233'],[5.6,'#f08aa0'],[1.8,'#ffd0da']]){cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo((x+a)/2,(y+c)/2-10*q+Math.sin(k*20)*3,a,c);cx.lineWidth=w;cx.strokeStyle=s;cx.stroke()}disc(a,c,5.6,'#2b2233');disc(a,c,4.2,'#f08aa0')}
     /* The swing of a branch, a bright arc that runs round its cone */
     else if(b.sweep){const{x,y,r,a,h,m}=b.sweep,A=a-h*m,B=A+2*h*m*Math.min(1,k*1.8),C=A+2*h*m*Math.max(0,k*1.8-.7);cx.globalAlpha=1-k*k;cx.lineCap='round';for(const[w,c]of[[13,'rgba(43,34,51,.55)'],[9,'#fff1cf']]){cx.beginPath();for(let i=0;i<=16;i++){const q=C+(B-C)*i/16;cx.lineTo(x+Math.cos(q)*r,(y+Math.sin(q)*r)*K-14)}cx.lineWidth=w;cx.strokeStyle=c;cx.stroke()}}
     else if(b.say){cx.font='400 '+17*b.z+'px "Lilita One",sans-serif';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#2b2233';cx.fillStyle='#ffc93c';cx.strokeText(b.say,b.x,b.y-k*22);cx.fillText(b.say,b.x,b.y-k*22)}
     else if(b.crack){cx.strokeStyle='rgba(90,60,25,.8)';cx.lineWidth=2.6;cx.lineCap='round';cx.beginPath();for(let i=0;i<7;i++){const a=i*.9+b.t%6,R=b.crack*(i%2?.7:1),q=(r,d)=>[b.x+Math.cos(a+d)*r*R,b.y+Math.sin(a+d)*r*R*K];cx.moveTo(...q(.15,0));cx.lineTo(...q(.45,.16));cx.lineTo(...q(.7,-.1));cx.lineTo(...q(1,.08))}cx.stroke()}
     else{const h=Math.max(0,b.h+b.vh*u-b.g*u*u/2);stamp(b.a,b.x+b.vx*u,b.y+b.vy*u-h,b.rot+b.spin*u,b.z*(b.swell?.35+.9*k:b.grow?.6+.5*Math.min(1,k*4):1))}
     cx.globalAlpha=1;return true})}
-/* The unlucky spots black cats leave on the path and the Jelutong's gum, under everybody */
+/* The unlucky spots black cats leave on the path, the Jelutong's gum and the Flame of the Forest's petals, under everybody */
 function omens(t){for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*12)*Math.min(1,(1-k)*6);
   if(b.gum){const blob=(z,c,dy)=>{cx.beginPath();for(let i=0;i<=40;i++){const a=i*Math.PI/20,q=R*z*Math.min(1,.5+k*14)*(.93+.07*Math.sin(a*5+b.gum));cx.lineTo(b.x+Math.cos(a)*q,b.y+dy+Math.sin(a)*q*K)}cx.fillStyle=c;cx.fill()};
     blob(1,'rgba(168,52,104,.75)',2);blob(.95,'rgba(255,143,189,.9)',0);for(const[u,w,z]of[[-.45,-.3,.13],[.3,-.5,.09],[.5,.2,.12],[-.15,.4,.08]])oval(b.x+u*R,b.y+w*R*K,R*z*(1+.25*Math.sin(t/160+u*9)),'#ffd3e4');cx.globalAlpha=1;continue}
+  /* Blazing petals */
+  if(b.blaze){oval(b.x,b.y,R,'rgba(120,30,10,.35)','rgba(255,150,60,.8)',2);for(let i=0;i<26;i++){const a=i*2.4+b.blaze,q=R*Math.sqrt((i+.5)/26)*.94,x=b.x+Math.cos(a)*q,y=b.y+Math.sin(a)*q*K;if(i%3)stamp('petalF',x,y,a,1.1);else{const h=9+4*Math.sin(t/90+i*2);for(const[w,c,z]of[[5,'#e8391f',1],[3.4,'#ff9d2e',.75],[1.8,'#ffe58a',.45]]){cx.fillStyle=c;cx.beginPath();cx.moveTo(x-w,y);cx.quadraticCurveTo(x-w,y-h*z*.6,x+Math.sin(t/70+i)*2,y-h*z*1.5);cx.quadraticCurveTo(x+w,y-h*z*.6,x+w,y);cx.quadraticCurveTo(x,y+w*.6,x-w,y);cx.fill()}}}cx.globalAlpha=1;continue}
   oval(b.x,b.y,R*(.96+.04*Math.sin(t/220)),'rgba(52,36,82,.42)','rgba(160,130,225,.85)',2);
   cx.strokeStyle='#d9c6ff';cx.lineWidth=2.4;cx.lineCap='round';cx.beginPath();for(const m of[-1,1]){cx.moveTo(b.x-m*R*.4,b.y-R*.4*K);cx.lineTo(b.x+m*R*.4,b.y+R*.4*K)}cx.stroke();cx.globalAlpha=1}}
 /* ---------- how awakened Rares' tricks look. Orders from the host carry a number below -1 in place of a human ---------- */
@@ -1496,6 +1534,8 @@ const TRICK={
   '-4'(o,P,x,y){bits.push({x:x-24,y:y-92,t:now(),ms:1700,z:1.2,say:'+1 life'});spray('white',7,x,y-40,60,{h:20});wash(x,y,70,'150,220,110',{ms:700})},
   '-5'(o,P,x,y){bits.push({x:x-14,y:y-46,t:now(),ms:900,z:1.05,say:'K.O.!'});bit('bonk',x,y-26,{ms:320,z:1.2,grow:1})},
   '-6'(o,P,x,y,m,t,v){for(let i=0;i<3;i++)bit('yowl',x+m*12,y-18,{t:t+i*90/v,ms:420,vx:m*75,rot:m<0?Math.PI:0,z:1.1,swell:1})},   // a cat joins the Siamese
+  '-8'(o,P,x,y,m,t,v){for(let i=0;i<4;i++)pops.push({x,y,t:t+i*110/v,ms:480/v,r:16,to:P.blast,c:i%2?'255,157,60':'255,240,208'});const p=spotOf(o);for(let i=0;i<3;i++)bit('yowl',x+p.m*22,y-34,{t:t+i*90/v,ms:420,vx:p.m*90,rot:p.m<0?Math.PI:0,z:1.7,swell:1});bits.push({x:x-24,y:y-74,t,ms:900,z:1.25,say:'ROAR!'})},   // the tiger
+  '-9'(o,P,x,y){bit('bonk',x,y-16,{ms:240,z:.9,grow:1,rot:rand(-.4,.4)});spray('puff',2,x,y,70,{vh:8,g:0,spin:0,rot:0})},   // the pangolin rolls through someone
   '-7'(o,P,x,y){wash(x,y,P.trick.bubble[1],'255,143,189',{ms:420});bit('gum',x,y-14,{ms:260,z:3.4,swell:1});spray('strand',9,x,y-10,130,{h:10})}};   // the bubble pops
 /* The Banded Langur throws what its tree throws, if that is something it can hold. */
 function borrowed(P,p,list){const o=P.trick?.host&&p.z&&list.find(o=>!PLANT[o.k].pet&&Math.hypot(o.x-p.x,o.y-p.y)<3);if(!o||!(LOOK[PLANT[o.k].a].a||LOOK[PLANT[o.k].a].fly))return P;return{...P,a:PLANT[o.k].a,blast:30}}
@@ -1787,7 +1827,7 @@ function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll"><p>'+P.d[0].toUpperCase()+P.d.slice(1)+'.</p>'+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
-    '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>Damage at level 1, 2, 3</small>'+[1,2,3].map(at).join(', ')+'</div></div>'+
+    '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',R.up>=H?'Whole map':R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>Damage at level 1, 2, 3</small>'+[1,2,3].map(at).join(', ')+'</div></div>'+
     '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+
     '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d[0].toUpperCase()+P.wake.d.slice(1)+'. Also +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 

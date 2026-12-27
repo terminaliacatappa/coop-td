@@ -1,5 +1,5 @@
 /* Draws the animals and this game's own trees for coop-td as layered paper shapes, matching the plants and humans. Facing right, feet at 0,0, 1 unit = 1 map unit.
-   Frames: 0 sit, 1 sit (tail and head moved), 2-5 run, 6 strike, 7 leap, 8 rest (cats asleep, monkeys eating). */
+   Frames: 9 the tiger's roar, 0 sit, 1 sit (tail and head moved), 2-5 run, 6 strike, 7 leap, 8 rest (cats asleep, monkeys eating). */
 const PX=2;
 function paper(c,k=1){c.shadowColor='rgba(70,45,15,.33)';c.shadowOffsetX=1.1*k;c.shadowOffsetY=1.6*k;c.shadowBlur=1.8*k}
 function flat(c){c.shadowColor='transparent';c.shadowBlur=c.shadowOffsetX=c.shadowOffsetY=0}
@@ -19,13 +19,17 @@ const CATS={
  calico:{z:1.03,fat:1.08,ear:1,coat:'#fbf4e6',dark:'#3a3238',belly:'#fffdf7',eye:'#d9a02a',mark:'patch',tail:'long',lucky:1},
  clouded:{z:1.36,fat:.98,ear:.86,coat:'#d9b27c',dark:'#54391f',belly:'#fff1d8',eye:'#c9a13a',mark:'cloud',tail:'thick'},
  siamese:{z:.98,fat:.84,ear:1.3,coat:'#f3e6cf',dark:'#5a4034',belly:'#fbf3e2',eye:'#4f9fe0',mark:'point',tail:'long',big:1.12},
+ fishing:{z:1.26,fat:1.14,ear:.82,coat:'#a39775',dark:'#3b3226',belly:'#efe6cf',eye:'#a9b04a',mark:'rows',tail:'thick',stub:.68},
+ tiger:{z:1.72,fat:1.06,ear:.72,coat:'#ea8a2c',dark:'#2b1d18',belly:'#fff6e6',eye:'#d9b13a',mark:'tiger',tail:'thick'},
  black:{z:1.02,fat:.92,ear:1.12,coat:'#3a3542',dark:'#241f2b',belly:'#4d4658',eye:'#ffd23f',mark:'plain',tail:'long',big:1.2}};
 /* The awakened Kampung Cat's strays, thinner and smaller */
 Object.assign(CATS,{stray1:{z:.94,fat:.85,ear:1.1,coat:'#e39a4c',dark:'#b8692a',belly:'#fbe6c8',eye:'#7fae3a',mark:'tabby',tail:'kink'},stray2:{z:.94,fat:.85,ear:1.1,coat:'#4a4550',dark:'#2f2b36',belly:'#fffaf0',eye:'#d9b32a',mark:'plain',tail:'kink'}});
+const WILD=['spots','cloud','rows','tiger'];   // the wild cats: dark ears with a pale spot, and no socks
 const GINGER='#e8873a';
 function catHead(g,C,x,y,o){g.save();g.translate(x,y);g.rotate(o.tilt||0);const e=C.ear,shut=o.shut;paper(g,PX);
-  for(const s of[-1,1]){poly(g,[[s*8.4,-2.5],[s*7.6-(s>0?0:.6),-7.5-6.2*e],[s*1.6,-7]],C.mark==='spots'||C.mark==='cloud'||C.mark==='point'?C.dark:C.mark==='patch'?(s<0?GINGER:C.dark):C.coat)}
-  flat(g);for(const s of[-1,1])poly(g,[[s*7,-5],[s*6.8,-7-4*e],[s*3.2,-7]],C.mark==='spots'||C.mark==='cloud'?'#fff3dc':C.mark==='point'?'#b98a78':'#e9a99a');
+  if(C.mark==='tiger')for(const s of[-1,1]){el(g,s*6.6,-7,3.9,3.9,0,C.dark);el(g,s*6.6,-7,1.9,1.8,0,'#fff')}
+  else for(const s of[-1,1]){poly(g,[[s*8.4,-2.5],[s*7.6-(s>0?0:.6),-7.5-6.2*e],[s*1.6,-7]],WILD.includes(C.mark)||C.mark==='point'?C.dark:C.mark==='patch'?(s<0?GINGER:C.dark):C.coat)}
+  flat(g);if(C.mark!=='tiger')for(const s of[-1,1])poly(g,[[s*7,-5],[s*6.8,-7-4*e],[s*3.2,-7]],WILD.includes(C.mark)?'#fff3dc':C.mark==='point'?'#b98a78':'#e9a99a');
   paper(g,PX);el(g,0,0,10,8.6,0,C.coat);
   clipTo(g,()=>g.ellipse(0,0,10,8.6,0,0,7),()=>{
     if(C.mark==='tabby'){for(const s of[-3.2,0,3.2])limb(g,[[s,-9],[s*.8,-5]],1.5,C.dark);for(const s of[-1,1]){limb(g,[[s*10,-.6],[s*7,0]],1.2,C.dark);limb(g,[[s*10,2.6],[s*7,2.4]],1.2,C.dark)}}
@@ -33,6 +37,8 @@ function catHead(g,C,x,y,o){g.save();g.translate(x,y);g.rotate(o.tilt||0);const 
     if(C.mark==='tick')limb(g,[[-2,-9],[0,-6],[2,-9]],1.3,C.dark);
     if(C.mark==='spots'){for(const s of[-1,1]){limb(g,[[s*2.2,-9],[s*2.6,-3.4]],1.5,C.dark);limb(g,[[s*2.2,-9],[s*2.2,-4]],.7,'#fff3dc');limb(g,[[s*10,.4],[s*6.6,1]],1.1,C.dark);el(g,s*3.4,-1.6,3,2.4,0,'#fff3dc')}}
     if(C.mark==='cloud'){for(const s of[-1,1]){limb(g,[[s*2.4,-9],[s*2.8,-4]],1.6,C.dark);limb(g,[[s*10,-.4],[s*6.6,.6]],1.3,C.dark);limb(g,[[s*9.6,3.4],[s*6.4,3.4]],1.1,C.dark);el(g,s*3.4,-1.8,2.8,2,0,'#fff1d8')}el(g,0,-6.8,.9,1.2,0,C.dark)}
+    if(C.mark==='rows'){for(const s of[-4.4,-1.6,1.6,4.4])limb(g,[[s,-9],[s*.8,-3.6]],1.2,C.dark);for(const s of[-1,1]){limb(g,[[s*10,-.8],[s*6.8,.4]],1.2,C.dark);limb(g,[[s*10,2.8],[s*6.8,2.8]],1.1,C.dark);el(g,s*3.4+.6,-1.4,2.9,2.2,0,'#efe6cf')}}
+    if(C.mark==='tiger'){for(const s of[-1,1]){el(g,s*8.4,3.4,4.4,5,0,C.belly);el(g,s*3.8+.8,-2.6,3,2.4,0,C.belly);limb(g,[[s*1.4,-9],[s*3.8,-6]],1.5,C.dark);limb(g,[[s*5.4,-8],[s*6.2,-4.6]],1.4,C.dark);limb(g,[[s*10,-1.6],[s*6.6,-.4]],1.5,C.dark);limb(g,[[s*10,1.6],[s*6.8,2]],1.4,C.dark);limb(g,[[s*9.6,5],[s*6.4,4.6]],1.3,C.dark)}limb(g,[[-1.8,-6.6],[0,-5.8],[1.8,-6.6]],1.3,C.dark);limb(g,[[-1.3,-4.6],[0,-4],[1.3,-4.6]],1,C.dark)}
     if(C.mark==='point'){el(g,1.4,1.6,7.4,6.8,0,'#a58569');el(g,1.6,2,5.8,5.8,0,C.dark)}
     if(C.mark!=='point')el(g,1.6,5,5.6,4.2,0,C.belly)});
   const b=C.big||1;for(const s of[-3.4,5]){if(shut)limb(g,[[s-1.7,.1],[s,1.5],[s+1.7,.1]],1.1,'#2b2018');
@@ -47,17 +53,20 @@ function catBody(g,C,x,y,a,b,r){paper(g,PX);el(g,x,y,a,b,r,C.coat);clipTo(g,()=>
   if(C.mark==='tick'){g.globalAlpha=.45;el(g,0,-b,a*.8,b*.4,0,C.dark)}
   if(C.mark==='point'){g.globalAlpha=.4;el(g,0,-b,a*.9,b*.45,0,'#b8977a');g.globalAlpha=1}
   if(C.mark==='cloud')for(const[u,v,q]of[[-.68,-.2,1],[-.3,-.52,1.05],[.12,-.2,1.12],[.5,-.55,.95],[-.22,.28,.8],[.62,.08,.8]]){el(g,u*a,v*b,q*3.1,q*2.5,.35,C.dark);el(g,u*a+.7,v*b+.35,q*2.1,q*1.5,.35,'#b98a52')}
+  if(C.mark==='rows'){for(const[v,n,o]of[[-.72,4,0],[-.36,5,.1],[.02,5,-.06],[.38,4,.04]])for(let i=0;i<n;i++){const u=(i-(n-1)/2)*.36+o;el(g,u*a,v*b,2.1,1.15,.1,C.dark)}}
+  if(C.mark==='tiger')for(let i=-3;i<4;i++){const u=i*a*.27+.6;poly(g,[[u-1.7,-b-1],[u+1.1,-b-1],[u+.9,-b*.3],[u-.4,b*.34],[u-.9,-b*.3]],C.dark);if(i%2)poly(g,[[u+1.2,b*.8],[u+2.6,b*.8],[u+1.6,b*.1]],C.dark)}
   if(C.mark==='spots')for(const[u,v,q]of[[-.7,-.3,1.7],[-.4,-.65,1.6],[-.42,.05,1.8],[-.08,-.4,1.9],[.2,-.72,1.6],[.28,-.05,1.8],[.58,-.45,1.7],[-.1,.35,1.4],[.62,.12,1.4]])el(g,u*a,v*b,q*1.25,q*.95,.3,C.dark)})}
-function tail(g,C,p){paper(g,PX);const w=C.tail==='thick'?4.2:C.fat>1.2?3.9:3.1;limb(g,p,w,C.coat);flat(g);
-  const q=p[p.length-1],m=p[p.length-2];if(C.mark==='point')limb(g,p,w,C.dark);else limb(g,[[q[0]+(m[0]-q[0])*.12,q[1]+(m[1]-q[1])*.12],q],w,C.dark);if(C.tail==='kink')paper(g,PX),limb(g,[q,[q[0]+2.6,q[1]+.6]],w*.95,C.dark),flat(g)}
-const paw=(g,C,p,w,far)=>{paper(g,PX);limb(g,p,w,far?C.dark2||C.coat:C.coat);flat(g);const q=p[p.length-1];el(g,q[0]+.8,q[1]-.2,w*.62,w*.46,0,C.mark==='point'?C.dark:C.mark==='spots'||C.mark==='tick'||C.mark==='cloud'?C.coat:C.belly)};
+function tail(g,C,p){if(C.stub)p=p.map(q=>[p[0][0]+(q[0]-p[0][0])*C.stub,p[0][1]+(q[1]-p[0][1])*C.stub]);paper(g,PX);const w=C.tail==='thick'?4.2:C.fat>1.2?3.9:3.1;limb(g,p,w,C.coat);flat(g);
+  const q=p[p.length-1],m=p[p.length-2];if(C.mark==='point')limb(g,p,w,C.dark);else limb(g,[[q[0]+(m[0]-q[0])*.12,q[1]+(m[1]-q[1])*.12],q],w,C.dark);if(C.mark==='tiger'||C.mark==='rows'){const B=(u,i)=>p.length===4?(1-u)**3*p[0][i]+3*u*(1-u)**2*p[1][i]+3*u*u*(1-u)*p[2][i]+u**3*p[3][i]:(1-u)**2*p[0][i]+2*u*(1-u)*p[1][i]+u*u*p[2][i];g.lineCap='butt';for(const u of[.3,.5,.7]){const x=B(u,0),y=B(u,1),X=B(u+.07,0),Y=B(u+.07,1);g.strokeStyle=C.dark;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}}
+  if(C.tail==='kink')paper(g,PX),limb(g,[q,[q[0]+2.6,q[1]+.6]],w*.95,C.dark),flat(g)}
+const paw=(g,C,p,w,far)=>{paper(g,PX);limb(g,p,w,far?C.dark2||C.coat:C.coat);flat(g);const q=p[p.length-1];el(g,q[0]+.8,q[1]-.2,w*.62,w*.46,0,C.mark==='point'?C.dark:C.mark==='tick'||WILD.includes(C.mark)?C.coat:C.belly)};
 const collar=(g,x,y)=>{flat(g);limb(g,[[x-6,y-.6],[x,y+2],[x+6,y-.6]],2.4,'#d8352c');el(g,x+1,y+2.6,2.3,2.3,0,'#ffc93c');el(g,x+1,y+3.3,.7,.7,0,'#7a4d12')};
 function cat(g,k,f){const C=CATS[k],F=C.fat,z=C.z;g.scale(z,z);
   if(f<2){const s=f?1:-1;tail(g,C,f?[[-9*F,-3],[-19*F,-1],[-19*F,-9],[-15*F,-15]]:[[-9*F,-3],[-20*F,0],[-21*F,-6],[-20*F,-12]]);
     catBody(g,C,-2.5,-8.5,9.2*F,9.4+F,-.35);paw(g,C,[[4,-9],[5.4,-1.6]],3.9);if(!C.lucky||!f)paw(g,C,[[7.4,-9],[8.6,-1.6]],3.9);
     paper(g,PX);el(g,-4.5*F,-3.9,6.2*F,4.3,0,C.coat);flat(g);el(g,.4,-1.4,3.4,1.7,0,C.belly);if(C.lucky)collar(g,5.4,-12.8);catHead(g,C,6.2,-20.4,{tilt:f?.1:0});if(C.lucky&&f)paw(g,C,[[8.6,-10],[15.6,-12],[16.4,-20.5]],3.9);return}
-  /* The Siamese throws its head back and yowls */
-  if(f===6&&k==='siamese'){tail(g,C,[[-9*F,-3],[-19*F,-2],[-22*F,-12],[-17*F,-20]]);catBody(g,C,-2.5,-8.8,9.2*F,9.8+F,-.35);paw(g,C,[[4,-9],[5.4,-1.6]],3.9);paw(g,C,[[7.4,-9],[8.6,-1.6]],3.9);paper(g,PX);el(g,-4.5*F,-3.9,6.2*F,4.3,0,C.coat);catHead(g,C,7,-21.6,{tilt:-.42,shut:1,open:1});return}
+  /* The Siamese throws its head back and yowls, and so does the tiger, in a frame of its own, to roar */
+  if(f===6&&k==='siamese'||f===9){tail(g,C,[[-9*F,-3],[-19*F,-2],[-22*F,-12],[-17*F,-20]]);catBody(g,C,-2.5,-8.8,9.2*F,9.8+F,-.35);paw(g,C,[[4,-9],[5.4,-1.6]],3.9);paw(g,C,[[7.4,-9],[8.6,-1.6]],3.9);paper(g,PX);el(g,-4.5*F,-3.9,6.2*F,4.3,0,C.coat);catHead(g,C,7,-21.6,{tilt:-.42,shut:1,open:1});return}
   if(f===8){paper(g,PX);el(g,-1,-6.2,13.5*(.7+.3*F),6.6*(.6+.4*F),0,C.coat);catBody(g,C,-1,-6.2,13.5*(.7+.3*F),6.6*(.6+.4*F),0);catHead(g,C,8.5*(.8+.2*F),-7.6,{shut:1,tilt:.22});
     tail(g,C,[[-12*F,-3],[-13,0],[-2,1],[6,-1.2]]);return}
   const strike=f===6,leap=f===7,r=strike?-.5:leap?-.3:[-.07,0,.07,0][f-2],by=strike?-13:leap?-13:[-12.5,-11.5,-12,-11.5][f-2],L=12.5*(.75+.25*F),B=6.3*F;
@@ -307,3 +316,70 @@ function berembang(g,a){const sway=y=>-y*.04*a,at=(x,y)=>[x+sway(y),y],B='#75655
   for(const[x,y]of[[-54,-58],[-6,-74],[46,-60],[20,-82]]){const q=at(x,y);paper(g,PX*.4);for(let i=0;i<6;i++){const r=i*Math.PI/3;poly(g,[[q[0]+Math.cos(r-.4)*2.6,q[1]+Math.sin(r-.4)*2.4],[q[0]+Math.cos(r)*6.4,q[1]+Math.sin(r)*5.6],[q[0]+Math.cos(r+.4)*2.6,q[1]+Math.sin(r+.4)*2.4]],'#b6cf5a')}el(g,q[0],q[1],3.4,3.1,0,'#5c9a4e');flat(g);el(g,q[0],q[1],.7,.7,0,'#f1e6b0')}
   for(const[x,y]of[[-58,-70],[-33,-84],[-22,-66],[-4,-98],[6,-70],[30,-92],[44,-78],[57,-74],[-46,-48],[16,-112],[-12,-54],[40,-52]]){const q=at(x,y),r=1+a*.9;flat(g);g.globalAlpha=.32+.2*a;el(g,q[0],q[1],4.6*r,4.6*r,0,'#eaff7a');g.globalAlpha=1;el(g,q[0],q[1],1.5*r,1.5*r,0,'#fbffd0')}
 }
+
+/* ---------- the Sunda Pangolin: overlapping scales from brow to tail tip, a pale pointed face, big digging claws. It travels rolled up: frames 2-5 and 7 are a ball. ---------- */
+const PLATE=['#8b7a5f','#a08e70','#756650'],HIDE='#e3bfa6';
+/* Scales over whatever shape is clipped, in rows from the tail end to the head, each tip pointing back */
+function scales(g,x0,x1,y0,y1,z=1){let n=0;for(let x=x0;x<=x1;x+=4.1*z,n++)for(let y=y0-(n%2)*2.3*z;y<=y1;y+=4.6*z){const c=PLATE[(n*2+Math.round(y))%3<0?1:Math.abs(n*2+Math.round(y/3))%3];g.fillStyle='#4f4435';g.beginPath();g.moveTo(x+3.4*z,y-2.8*z);g.quadraticCurveTo(x-1.8*z,y-2.6*z,x-3.2*z,y);g.quadraticCurveTo(x-1.8*z,y+2.6*z,x+3.4*z,y+2.8*z);g.fill();g.fillStyle=c;g.beginPath();g.moveTo(x+3.6*z,y-2.2*z);g.quadraticCurveTo(x-1.2*z,y-2*z,x-2.3*z,y);g.quadraticCurveTo(x-1.2*z,y+2*z,x+3.6*z,y+2.2*z);g.fill();limb(g,[[x-1*z,y],[x+2.6*z,y]],.6*z,'rgba(255,240,205,.35)')}}
+function pangolin(g,f){g.scale(1.12,1.12);
+  const face=(x,y,o={})=>{g.save();g.translate(x,y);g.rotate(o.tilt||0);paper(g,PX);g.fillStyle=HIDE;g.beginPath();g.moveTo(-5,-5.4);g.quadraticCurveTo(5,-6,14,1.4);g.quadraticCurveTo(15.6,3.6,13,4);g.quadraticCurveTo(4,6,-5,5.4);g.fill();flat(g);el(g,-3.4,.8,1.5,2.5,.2,'#c4937c');el(g,13.6,2.4,1.5,1.3,0,'#7d4e44');
+    paper(g,PX);g.save();g.beginPath();g.moveTo(-9,-7);g.quadraticCurveTo(1,-8.4,7.4,-2.6);g.quadraticCurveTo(0,-2.6,-4,2);g.lineTo(-9,6);g.closePath();g.fillStyle=PLATE[0];g.fill();g.clip();flat(g);scales(g,-8,7,-8,4,.72);g.restore();flat(g);
+    if(o.shut)limb(g,[[3,-.6],[4.6,.4],[6.2,-.2]],1,'#2b2018');else{el(g,4.6,-.4,1.7,1.8,0,'#1f1712');el(g,5.2,-1,.6,.6,0,'#fff')}
+    if(o.lick)limb(g,[[13,3.6],[18,4.6],[22,3.4]],1.7,'#f08aa0');else limb(g,[[7,3.8],[10,4.2],[12.4,3.6]],.7,'#7d4e44');g.restore()},
+  claw=(x,y)=>{for(const d of[0,1.7,3.4])limb(g,[[x+d,y-1],[x+d+2,y+.2]],1.1,'#f3e6cc')},
+  leg=(x,y,X,c)=>{paper(g,PX);limb(g,[[x,y],[X,-2]],5,c);flat(g);claw(X,-1)};
+  if(f>=2&&f<=5||f===7){const a=(f===7?.4:f-2)*Math.PI/2;g.translate(0,-11.6);g.rotate(a);paper(g,PX);el(g,0,0,12,11.6,0,PLATE[0]);clipTo(g,()=>g.ellipse(0,0,12,11.6,0,0,7),()=>{for(const[R,n]of[[11.4,15],[7.9,11],[4.4,7]])for(let i=0;i<n;i++){g.save();g.rotate(i*6.2832/n+R);g.translate(0,-R);g.rotate(Math.PI*.12);const z=.95;g.fillStyle='#4f4435';g.beginPath();g.moveTo(-3.4*z,3.6);g.quadraticCurveTo(-3*z,-2.6,3.6*z,-2.8);g.quadraticCurveTo(4*z,2,-3.4*z,3.6);g.fill();g.fillStyle=PLATE[(i+n)%3];g.beginPath();g.moveTo(-2.6*z,2.8);g.quadraticCurveTo(-2.2*z,-1.8,3*z,-2.1);g.quadraticCurveTo(3.2*z,1.6,-2.6*z,2.8);g.fill();g.restore()}});
+    /* Tail tip tucked over the nose */
+    paper(g,PX*.6);limb(g,[[10,-4],[7,3],[-1,3.4]],4.6,PLATE[1]);flat(g);for(const u of[0,.33,.66])limb(g,[[9.4-u*8,-1+u*5],[8-u*8,1.6+u*3]],1,'#4f4435');el(g,-1.6,1.4,2.6,2,.3,HIDE);return}
+  if(f===8){paper(g,PX);g.save();g.beginPath();g.ellipse(-1,-8,13.5,8.4,0,0,7);g.fillStyle=PLATE[0];g.fill();g.clip();flat(g);scales(g,-14,14,-16,2);g.restore();face(9,-5.4,{shut:1,tilt:.3});paper(g,PX);g.save();limb(g,[[-13,-5],[-6,1],[8,-.6]],5,PLATE[1]);flat(g);for(let i=0;i<6;i++)limb(g,[[-9+i*2.9,-3.2+Math.min(i,3)*.7],[-10+i*2.9,.4+Math.min(i,3)*.3]],.9,'#4f4435');g.restore();return}
+  /* On its hind legs, front paws held together, the thick tail stretched out behind to balance */
+  const n=f===1?1:0,up=f===6?-1.5:0;paper(g,PX);g.save();g.beginPath();g.moveTo(-6,-15);g.quadraticCurveTo(-17,-11,-26,-3-n*2);g.quadraticCurveTo(-29,-.6-n*2,-25,-.4-n);g.quadraticCurveTo(-14,-1.6,-3,-3);g.closePath();g.fillStyle=PLATE[0];g.fill();g.clip();flat(g);scales(g,-28,0,-16,1,.9);g.restore();
+  leg(-4,-6,-5,'#6a5b48');leg(5,-10,8+n,HIDE);paper(g,PX);el(g,3.4,-9.4+up,9,6.6,-.32,HIDE);
+  paper(g,PX);g.save();g.beginPath();g.ellipse(-.4,-13+up,12.2,8.6,-.3,0,7);g.fillStyle=PLATE[0];g.fill();g.clip();flat(g);scales(g,-14,14,-24,-2);g.restore();
+  leg(0,-6,1,'#8b7a5f');leg(9,-10,12-n*2,HIDE);face(13,-18+up+n*.8,{tilt:f===6?.16:n?.2:.05,lick:f===6})}
+/* A termite mound, its larder */
+function mound(g){paper(g,PX);g.fillStyle='#9c6a42';g.beginPath();g.moveTo(-15,4);g.quadraticCurveTo(-11,-3,-8,-7);g.quadraticCurveTo(-5,-15,-1,-8);g.quadraticCurveTo(3,-13,6,-6);g.quadraticCurveTo(12,-3,15,4);g.quadraticCurveTo(0,8,-15,4);g.fill();flat(g);limb(g,[[-10,2],[-6,-5],[-4,-9]],1.8,'#b98556');limb(g,[[4,1],[4,-5],[5,-5]],1.6,'#b98556');for(const[x,y,w]of[[-3,-2,1.9],[4,1.4,1.7],[-8,2.6,1.5],[9,1.6,1.3]])el(g,x,y,w,w*.85,0,'#4a2c1a');for(const[x,y]of[[-1,3.6],[12,4],[-12,4.6],[6,4.8]]){el(g,x,y,1.1,.8,0,'#f1dfb8');el(g,x+1.4,y,.7,.6,0,'#7a3d1c')}}
+
+/* ---------- the Petai: feathery layers like a rain tree's but taller, twisted pods in hanging bunches, and flower heads like bulbs on long strings. Foot at 0,0. ---------- */
+function petai(g,a){const sway=y=>-y*.05*a,at=(x,y)=>[x+sway(y),y],B='#97826c',L='#b7a48d';
+  paper(g,PX);for(const[x,w]of[[-13,5],[13,5]])limb(g,[at(x<0?-3:3,-14),[x*.6,-4],[x,-.6]],w,B);
+  paper(g,PX);poly(g,[[-7.4,0],at(-5,-20),at(-4.2,-74),at(4.2,-74),at(5,-20),[7.4,0]],B);flat(g);poly(g,[[-4.4,-1],at(-3,-22),at(-2.4,-72),at(-.4,-72),at(-.8,-22),[-1.4,-1]],L);for(const y of[-14,-30,-46,-60])limb(g,[at(1,y),at(4,y-1.6)],1,'#75624f');
+  paper(g,PX);for(const[x,y,X,Y,w]of[[-2,-56,-42,-84,4.4],[2,-60,43,-86,4.4],[-1,-68,-24,-108,4],[1,-70,25,-110,4],[0,-70,0,-116,3.8]])limb(g,[at(x,y),at((x+X)*.55,(y+Y)*.5+4),at(X,Y)],w,B);
+  /* The hanging things, half behind the leaves */
+  const pods=(x,y,z,n)=>{const q=at(x,y);for(let i=0;i<n;i++){const d=(i-(n-1)/2)*5.6*z,l=27*z-Math.abs(d)*.5,X=q[0]+d*1.35+a*3,Y=q[1]+l;paper(g,PX*.6);limb(g,[[q[0]+d*.3,q[1]],[q[0]+d*1.5,q[1]+l*.5],[X,Y]],4.2*z,i%2?'#7cb52e':'#94cc3c');flat(g);for(let j=1;j<6;j++){const u=j/6,bx=(1-u)**2*(q[0]+d*.3)+2*u*(1-u)*(q[0]+d*1.5)+u*u*X,by=(1-u)**2*q[1]+2*u*(1-u)*(q[1]+l*.5)+u*u*Y;el(g,bx,by,1.75*z,1.5*z,0,i%2?'#a5d95a':'#c4ec78')}}},
+  bulb=(x,y,l)=>{const q=at(x,y),X=q[0]+a*3,Y=q[1]+l;flat(g);limb(g,[q,[X,Y]],1.1,'#6d7a35');paper(g,PX*.5);el(g,X,Y+5.4,3.9,4.8,0,'#d99a35');flat(g);for(const[u,v]of[[-1.6,4],[1.4,4.4],[-.4,6.6],[1.8,7.4],[-2,7.6]])el(g,X+u,Y+v,.6,.6,0,'#fbe08a');el(g,X,Y+.6,3.5,1.7,0,'#fff8e6')};
+  const pad=(x,y,w,h,c,v)=>{const q=at(x,y);paper(g,PX);g.fillStyle=c;g.beginPath();const n=Math.round(w/4);g.moveTo(q[0]-w,q[1]);g.quadraticCurveTo(q[0]-w*.6,q[1]-h*1.5,q[0],q[1]-h*1.5);g.quadraticCurveTo(q[0]+w*.6,q[1]-h*1.5,q[0]+w,q[1]);for(let i=0;i<n;i++){const u=q[0]+w-(i+.5)*2*w/n,e=q[0]+w-(i+1)*2*w/n;g.quadraticCurveTo(u,q[1]+h*(1.1-.5*Math.abs(u-q[0])/w),e,q[1]+h*.25*(1-Math.abs(e-q[0])/w))}g.fill();flat(g);
+    /* Little feathers: a rib with leaflets */
+    for(let i=0;i<n;i++){const u=((i+.5)/n*2-1),X=q[0]+u*w*.82,Y=q[1]-h*(.75-.5*u*u)+(i%2)*h*.4;limb(g,[[X-4.4,Y+1.4],[X,Y-.6],[X+4.4,Y+1.4]],.8,v);for(const d of[-3.2,-1.6,0,1.6,3.2])limb(g,[[X+d,Y],[X+d*1.12,Y+2.8]],.8,v)}};
+  pad(-42,-80,25,9,'#4c8a35','#8cc75a');pad(43,-82,25,9,'#4c8a35','#8cc75a');pad(0,-88,30,10,'#4c8a35','#8cc75a');
+  pods(-46,-76,1,3);pods(38,-78,1.04,4);pods(-14,-82,.96,3);bulb(-30,-77,21);bulb(57,-78,16);bulb(18,-80,26);bulb(-60,-76,13);
+  pad(-24,-101,27,10,'#5a9c3e','#a5da6c');pad(26,-103,27,10,'#5a9c3e','#a5da6c');pad(1,-117,25,9.5,'#6bb04a','#bfe887')}
+
+/* ---------- the Flame of the Forest: a grey trunk, a wide low umbrella more flower than leaf, long dark pods, petals on the ground. Foot at 0,0. ---------- */
+function flame(g,a){const sway=y=>-y*.035*a,at=(x,y)=>[x+sway(y),y],B='#a08c7c',L='#c0ae9e';
+  flat(g);for(const[x,y,c]of[[-30,0,'#e8391f'],[-22,4,'#ff7a2e'],[-14,2,'#e8391f'],[17,4,'#ff7a2e'],[25,1,'#e8391f'],[34,3,'#e8391f'],[8,5,'#ff5a2a'],[-38,3,'#ff5a2a']])el(g,x,y,2.7,1.5,x*.1,c);
+  paper(g,PX);for(const[x,w]of[[-19,6],[19,6],[-9,6],[10,6]])limb(g,[at(x<0?-4:4,-13),[x*.6,-4],[x,-.6]],w,B);
+  paper(g,PX);poly(g,[[-9.4,0],at(-6.4,-16),at(-6,-40),at(6,-40),at(6.4,-16),[9.4,0]],B);flat(g);poly(g,[[-5,-1],at(-3.8,-18),at(-3.4,-39),at(-.6,-39),at(-1,-18),[-1.6,-1]],L);
+  paper(g,PX);for(const[x,y,X,Y,w]of[[-3,-36,-60,-72,5.6],[3,-36,61,-74,5.6],[-2,-38,-32,-84,5.2],[2,-38,33,-86,5.2],[0,-38,1,-90,5],[-24,-56,-44,-80,3.4],[25,-57,46,-82,3.4]])limb(g,[at(x,y),at((x+X)*.5+(X<0?-4:4),(y+Y)*.5+6),at(X,Y)],w,B);
+  for(const[x,y,w,h]of[[-60,-74,22,9],[62,-76,22,9],[-32,-80,24,10],[33,-82,24,10],[0,-83,26,11]]){paper(g,PX);el(g,...at(x,y),w,h,0,'#467f35')}
+  flat(g);for(let i=0;i<26;i++){const x=-76+i*6.1,q=at(x,-70+Math.abs(x)*.02-(i%3)*3);for(const d of[-1,1])limb(g,[q,[q[0]+d*3.6,q[1]+3]],1,'#86c25a')}
+  for(const[x,y,l]of[[-52,-68,17],[-20,-72,18],[44,-70,18],[16,-73,15]]){const q=at(x,y);paper(g,PX*.5);limb(g,[q,[q[0]+4,q[1]+l*.5],[q[0]+1,q[1]+l]],3,'#5a3323')}
+  for(const[x,y,w,h,c]of[[-62,-82,21,9,'#c92a1a'],[64,-84,21,9,'#c92a1a'],[-36,-90,25,11,'#d9331d'],[37,-92,25,11,'#d9331d'],[0,-94,28,12,'#d9331d'],[-50,-94,17,8,'#ec4a22'],[52,-96,17,8,'#ec4a22'],[-19,-103,23,9.5,'#ec4a22'],[21,-104,23,9.5,'#ec4a22']]){paper(g,PX);el(g,...at(x,y),w,h,0,c)}
+  /* Single flowers: four red petals and one white, streaked one */
+  for(let i=0;i<38;i++){const u=((i*.618)%1)*2-1,x=u*74,y=-77-((i*.37)%1)*36*(1-u*u*.6),q=at(x,y),z=i%3?1:1.25;paper(g,PX*.3);for(let j=0;j<5;j++){const d=j*1.257+i;el(g,q[0]+Math.cos(d)*2.9*z,q[1]+Math.sin(d)*2.5*z,2.3*z,1.6*z,d,j===i%5?'#ffe9d0':i%2?'#ff6a2e':'#ff8a3c')}flat(g);el(g,q[0],q[1],1*z,.9*z,0,'#ffd447')}
+  for(const[x,y]of[[-70,-76],[-26,-84],[12,-86],[50,-84],[72,-80],[-46,-84],[30,-96],[-8,-108]]){const q=at(x,y);for(const d of[-1,1]){limb(g,[q,[q[0]+d*6,q[1]+1.6]],1,'#5f9c3f');for(let i=1;i<4;i++)limb(g,[[q[0]+d*i*2,q[1]-1.4],[q[0]+d*i*2,q[1]+2.8]],.9,'#7dba55')}}}
+
+/* ---------- the Chengal: the giant of the forest. Buttresses, dark bark flaking off a pale trunk, a high dome of dark, drooping leaves, acorn-like seeds, and felled logs at its foot. Foot at 0,0. ---------- */
+function log(g,x,y,z=1,r=0){g.save();g.translate(x,y);g.rotate(r);g.scale(z,z);paper(g,PX);g.fillStyle='#5d4335';g.beginPath();g.roundRect(-17,-5.4,33,10.8,3);g.fill();flat(g);for(const v of[-2.8,.4,3])limb(g,[[-13,v],[-2,v+.4],[11,v-.3]],.9,'#3d2b22');limb(g,[[-14,-4.2],[9,-4.2]],.9,'#8a6a56');paper(g,PX*.5);el(g,16,0,3.8,5.5,0,'#d9a765');flat(g);el(g,16,0,2.5,3.7,0,'#c08a48');el(g,16,0,1.2,1.8,0,'#e8c083');g.restore()}
+function chengal(g,a){const sway=y=>-y*.045*a,at=(x,y)=>[x+sway(y),y],B='#5a463b',L='#8d7363',D='#382a23';
+  /* Buttresses */
+  for(const[x,h,c]of[[-25,30,'#4c3a31'],[25,28,'#4c3a31'],[-13,38,B],[14,36,B]]){paper(g,PX);g.fillStyle=c;g.beginPath();g.moveTo(x<0?-5:5,-h);g.quadraticCurveTo(x*.4,-8,x,.6);g.lineTo(x*.2,1.6);g.lineTo(0,-6);g.fill()}
+  paper(g,PX);poly(g,[[-9.6,1],at(-7.4,-34),at(-6,-122),at(6,-122),at(7.4,-34),[9.6,1]],B);flat(g);poly(g,[[-5.6,-2],at(-4.6,-36),at(-3.8,-120),at(-1.4,-120),at(-1.8,-36),[-2.4,-2]],'#6f584b');
+  /* Bark coming away in long flakes */
+  for(const[x,y,h]of[[-3.4,-20,12],[3.2,-34,14],[-1.4,-52,13],[4,-66,12],[-4,-78,12],[1,-92,13],[4.2,-104,10],[-2.4,-108,9],[5,-14,11]]){const q=at(x,y);poly(g,[[q[0]-1.5,q[1]],[q[0]-1.1,q[1]-h],[q[0]+1.3,q[1]-h+1.6],[q[0]+1.8,q[1]+1]],L);limb(g,[[q[0]+1.8,q[1]+1],[q[0]+1.3,q[1]-h+2]],.9,D)}
+  paper(g,PX);for(const[x,X,Y,w]of[[-2,-36,-134,5],[2,37,-136,5],[-1,-19,-152,4.6],[1,20,-154,4.6],[0,0,-160,4.4]])limb(g,[at(x,-108),at((x+X)*.5,-122),at(X,Y)],w,B);
+  const drop=(x,y,z,c,v)=>{const q=at(x,y);for(const d of[-.75,.75,-.35,.35,0]){g.save();g.translate(...q);g.rotate(Math.PI/2-d);g.scale(z,z);paper(g,PX*.35);poly(g,[[0,-.8],[4,-2.9],[9,-2],[14,0],[9,2],[4,2.9],[0,.8]],c);flat(g);limb(g,[[1,0],[12,0]],.6,v);g.restore()}};
+  for(const[x,y,w,h,c]of[[-40,-134,20,13,'#1f4a30'],[41,-136,20,13,'#1f4a30'],[-15,-137,22,13,'#1f4a30'],[17,-138,22,13,'#1f4a30'],[-27,-152,20,13,'#2a5e3b'],[29,-154,20,13,'#2a5e3b'],[0,-158,23,14,'#2a5e3b'],[-13,-169,17,10,'#367549'],[15,-170,17,10,'#367549']]){paper(g,PX);el(g,...at(x,y),w,h,0,c)}
+  for(const[x,y,l]of[[-52,-133,0],[-40,-128,0],[-27,-131,0],[-10,-130,0],[6,-131,0],[23,-131,0],[38,-130,0],[52,-135,0],[-38,-148,1],[-20,-149,1],[-2,-149,1],[18,-151,1],[38,-151,1],[-20,-165,2],[-3,-167,2],[15,-168,2]])drop(x,y,l?.86:.95,['#2f6d43','#408654','#57a066'][l],l===2?'#9fd693':'#7dbb7c');
+  for(const[x,y]of[[-46,-120],[-17,-121],[14,-122],[45,-122]]){const q=at(x,y);flat(g);limb(g,[[q[0],q[1]-6],q],1,D);paper(g,PX*.5);el(g,q[0],q[1]+3.2,2.7,4,0,'#8d9a3c');flat(g);el(g,q[0],q[1]+.4,3,1.8,0,'#5a3f28')}
+  log(g,-24,3,.8,-.05);log(g,-13,5.4,.86,.04);if(a<.4)log(g,24,4,.86,.1);else if(a<.8)log(g,30,-26,1.05,-.6)}
