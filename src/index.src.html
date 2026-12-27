@@ -80,6 +80,13 @@ button:disabled{opacity:.5;cursor:default}
 #code{font:400 56px/1 "Lilita One",monospace;letter-spacing:6px;margin-right:-6px;-webkit-user-select:text;user-select:text}
 #swap{position:absolute;left:8px;bottom:8px;z-index:2}
 #swap:not([hidden])~#toast{bottom:62px}
+/* Orders for the selected unit, along the bottom of the map */
+#aims{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:6px 8px;background:var(--ink);color:var(--paper);border-radius:12px 12px 0 0}
+#aims p{margin:0 4px 5px;font-size:14px;line-height:1.2}
+#aimB{display:flex;gap:4px;max-width:520px}
+#aimB button{flex:1 1 auto;padding:0 4px;color:var(--ink);font-weight:800;font-size:14px}
+#aimB button[aria-pressed=true]{background:var(--sun)}
+#aims:not([hidden])~#toast{bottom:92px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .team{display:flex;gap:2px;height:28px}
 .team img{flex:0 1 28px;height:28px;object-fit:contain}
@@ -140,6 +147,7 @@ button:disabled{opacity:.5;cursor:default}
     <div id="tools" hidden><button id="quit">Menu</button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
+    <div id="aims" hidden><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
   </div>
@@ -188,7 +196,7 @@ const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow'
    cone    hits everyone within its range in a wedge of `arc` degrees, towards that human
    around  hits everyone within its range
    `many` lets one and burst strike that many targets per attack. With fewer humans about, the spare shots aren't thrown.
-   Burst spreads its bombs: each goes to the frontmost human the others won't already hit. Where two still overlap, both hurt. */
+   Burst spreads its bombs: each goes to a human the others won't already hit. Where two still overlap, both hurt. */
 const HIT={one:'Single',burst:'Splash',column:'Column',cone:'Cone',around:'Aura'},MULTI={one:'Multi',burst:'Multi-splash'};
 const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
 /* Effects a plant can have on top of its attack, following Rootbound's rules: they never add up, only the strongest counts.
@@ -200,7 +208,17 @@ const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
    A human with `tough` (the bulldozer) is stunned for 40% as long and slowed half as much. */
 const CALM=2.5,TOUGH={stun:.4,slow:.5};
 /* Classes: what a unit brings besides damage, shown as badges. One that only does damage has none, so the others stand out. */
-const CLASS=[['Merchant',P=>P.loot],['Charmer',P=>P.pet==='lure'],['Stunner',P=>P.stun&&P.pet!=='lure'],['Slower',P=>P.slow],['Booster',P=>P.boost],['Hexer',P=>P.hex],['Hunter',P=>P.big]];
+const CLASS=[['Merchant',P=>P.loot],['Charmer',P=>P.pet==='lure'],['Stunner',P=>P.stun&&P.pet!=='lure'],['Slower',P=>P.slow],['Booster',P=>P.boost],['Hexer',P=>P.hex],['Hunter',P=>P.aim==='Toughest']];
+/* Whom a unit goes for. `aim` on its row is its instinct, First if it has none. Its owner can order another by tapping the unit.
+   by sorts the humans in range. Ties, and Crowd before swarm() has counted, go to the one furthest along. */
+const life=e=>e.hp-(e.due||0);   // what is left of a human once the shots already flying at it land
+const AIM=[{n:'First',say:'the human closest to escaping',by:()=>0},{n:'Last',say:'the human furthest from escaping',by:(a,b)=>a.d-b.d},
+  {n:'Toughest',say:'the strongest human',by:(a,b)=>b.max-a.max},{n:'Weakest',say:'the human easiest to finish off',by:(a,b)=>life(a)-life(b)},
+  {n:'Crowd',say:'where it hits the most humans',by:()=>0,crowd:1}];
+const instinct=P=>Math.max(0,AIM.findIndex(a=>a.n===P.aim));
+/* The orders a unit takes, as AIM numbers. None for one that hits everything in range anyway, or is too `stubborn` to listen: then nothing
+   about orders is shown. Crowd is only for units that can hit several humans with one shot. */
+const ordersOf=P=>P.hit==='around'||P.stubborn?[]:AIM.map((_,i)=>i).filter(i=>!AIM[i].crowd||P.hit!=='one');
 const classOf=P=>CLASS.filter(([,f])=>f(P)).map(([n])=>n);
 /* r = ground the base takes, up = range, cd = seconds between attacks, v = how fast its shot travels, in map units a second.
    Damage grows 1.6x and range 1.08x per level. What each attack looks like is in LOOK.
@@ -208,29 +226,30 @@ const classOf=P=>CLASS.filter(([,f])=>f(P)).map(([n])=>n);
 const PLANT=[
   {n:'Fishtail Palm',a:'t_fishtail',cost:160,r:17,up:430,dmg:45,cd:1.5,v:900,hit:'one',c:'#e2542f',d:'flicks strings of itchy red fruit very far'},
   {n:'Rambutan',a:'t_rambutan',cost:180,r:19,up:270,dmg:27,cd:1.3,v:700,hit:'one',many:3,c:'#e0342e',d:'throws hairy fruit at three humans at once'},
-  {n:'Mangosteen',a:'t_mangosteen',cost:200,r:18,up:290,dmg:47,cd:1.6,v:650,hit:'burst',blast:58,c:'#7b2f5e',d:'lobs fruit that splits open and splashes a small area'},
-  {n:'Coconut',a:'t_coconut',cost:240,r:16,up:560,dmg:150,cd:2.6,v:1000,hit:'one',big:1,c:'#8a5a34',d:'hurls coconuts at the toughest human, almost anywhere'},
-  {n:'Angsana',a:'t_angsana',cost:260,r:24,up:340,dmg:62,cd:1.7,v:650,hit:'column',wide:54,c:'#d8c46a',d:'spins round winged pods straight through a line of humans'},
+  {n:'Mangosteen',a:'t_mangosteen',cost:200,r:18,up:290,dmg:47,cd:1.6,v:650,hit:'burst',aim:'Crowd',blast:58,c:'#7b2f5e',d:'lobs fruit that splits open and splashes a small area'},
+  {n:'Coconut',a:'t_coconut',cost:240,r:16,up:560,dmg:150,cd:2.6,v:1000,hit:'one',aim:'Toughest',c:'#8a5a34',d:'hurls coconuts at the toughest human, almost anywhere'},
+  {n:'Angsana',a:'t_angsana',cost:260,r:24,up:340,dmg:62,cd:1.7,v:650,hit:'column',aim:'Crowd',wide:54,c:'#d8c46a',d:'spins round winged pods straight through a line of humans'},
   {n:'Bungor',a:'t_bungor',cost:260,r:20,up:200,dmg:34,cd:2,v:420,hit:'around',boost:[25,40,55],c:'#b77be0',d:'scatters blossom that makes trees and animals in its range hit harder, teammates\' too'},
-  {n:'Durian',a:'t_durian',cost:300,r:25,up:300,dmg:125,cd:2.6,v:560,hit:'burst',blast:88,c:'#8a9a3a',d:'lobs a huge spiky fruit that bursts where it lands'},
+  {n:'Durian',a:'t_durian',cost:300,r:25,up:300,dmg:125,cd:2.6,v:560,hit:'burst',aim:'Crowd',blast:88,c:'#8a9a3a',d:'lobs a huge spiky fruit that bursts where it lands'},
   {n:'Ramin',a:'t_ramin',cost:320,r:30,up:185,dmg:48,cd:1.5,v:520,hit:'around',c:'#8a6a4c',d:'drives roots up through the ground all around it'},
-  {n:'Cempedak',a:'t_cempedak',cost:380,r:27,up:310,dmg:88,cd:2.7,v:560,hit:'burst',many:3,blast:54,c:'#d9b83a',d:'lobs three heavy fruits at separate targets'},
-  {n:'Sea Poison Tree',a:'t_seapoison',cost:400,r:27,up:380,dmg:200,cd:3.8,v:440,hit:'column',wide:60,stun:1.2,c:'#7f9a4a',d:'rolls a heavy box fruit that stuns everyone in its way'},
+  {n:'Cempedak',a:'t_cempedak',cost:380,r:27,up:310,dmg:88,cd:2.7,v:560,hit:'burst',aim:'Crowd',many:3,blast:54,c:'#d9b83a',d:'lobs three heavy fruits at separate targets'},
+  {n:'Sea Poison Tree',a:'t_seapoison',cost:400,r:27,up:380,dmg:200,cd:3.8,v:440,hit:'column',aim:'Crowd',wide:60,stun:1.2,c:'#7f9a4a',d:'rolls a heavy box fruit that stuns everyone in its way'},
   {n:'Ketapang',a:'t_ketapang',cost:420,r:36,up:205,dmg:112,cd:2.4,v:620,hit:'around',c:'#d9542b',d:'slams the ground and showers its whole range in red leaves'},
-  {n:'Camphor',a:'t_camphor',cost:460,r:24,up:640,dmg:140,cd:2.8,v:900,hit:'column',wide:48,c:'#e8a070',d:'spins winged seeds through a line right across the map'},
+  {n:'Camphor',a:'t_camphor',cost:460,r:24,up:640,dmg:140,cd:2.8,v:900,hit:'column',aim:'Crowd',wide:48,c:'#e8a070',d:'spins winged seeds through a line right across the map'},
   {n:'Tualang',a:'t_tualang',cost:520,r:34,up:430,dmg:68,cd:1.5,v:480,hit:'one',many:4,c:'#f2b52a',slow:[25,2],d:'sends bee swarms far after four humans, slowing them'},
-  {n:'Pulai',a:'t_pulai',cost:280,r:22,up:330,dmg:30,cd:2.2,v:560,hit:'burst',blast:74,hex:[30,4],c:'#fffaf0',d:'lobs sticky sap that makes humans take 30% more damage'},
-  {n:'Kapok',a:'t_kapok',cost:340,r:33,up:310,dmg:92,cd:2.1,v:460,hit:'cone',arc:56,c:'#fff6df',d:'bursts its pods and blasts seed fluff out in a wide fan'},
-  /* Animals. `r` and the spot they're placed on are their home; what moves is up to `pet`, see roam(). run = speed. */
-  {n:'Kampung Cat',a:'a_kampung',cost:50,r:16,up:115,dmg:9,cd:.45,hit:'one',pet:'chase',run:210,awake:6,nap:2.5,c:'#fff6df',d:'chases one human and keeps scratching, then naps'},
-  {n:'Singapura',a:'a_singapura',cost:120,r:15,up:145,dmg:34,cd:.12,hit:'one',many:5,pet:'dart',run:330,nap:1.1,c:'#fff6df',d:'tiny and fast, scratches up to five humans in one dash'},
-  {n:'Oyen',a:'a_oyen',cost:150,r:19,up:125,dmg:16,cd:.2,hit:'around',blast:52,stun:1.4,pet:'lure',run:110,c:'#ffb35c',d:'lies on the path, and humans stop to stroke its belly'},
-  {n:'Leopard Cat',a:'a_leopard',cost:210,r:18,up:200,dmg:110,cd:1.3,hit:'one',big:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',d:'leaps far onto the toughest human'},
+  {n:'Pulai',a:'t_pulai',cost:280,r:22,up:330,dmg:30,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:74,hex:[30,4],c:'#fffaf0',d:'lobs sticky sap that makes humans take 30% more damage'},
+  {n:'Kapok',a:'t_kapok',cost:340,r:33,up:310,dmg:92,cd:2.1,v:460,hit:'cone',aim:'Crowd',arc:56,c:'#fff6df',d:'bursts its pods and blasts seed fluff out in a wide fan'},
+  /* Animals. `r` and the spot they're placed on are their home; what moves is up to `pet`, see roam(). run = speed.
+     Cats do as they please, so they're stubborn. Monkeys take orders. */
+  {n:'Kampung Cat',a:'a_kampung',cost:50,r:16,up:115,dmg:9,cd:.45,hit:'one',stubborn:1,pet:'chase',run:210,awake:6,nap:2.5,c:'#fff6df',d:'chases one human and keeps scratching, then naps'},
+  {n:'Singapura',a:'a_singapura',cost:120,r:15,up:145,dmg:34,cd:.12,hit:'one',many:5,stubborn:1,pet:'dart',run:330,nap:1.1,c:'#fff6df',d:'tiny and fast, scratches up to five humans in one dash'},
+  {n:'Oyen',a:'a_oyen',cost:150,r:19,up:125,dmg:16,cd:.2,hit:'around',blast:52,stun:1.4,stubborn:1,pet:'lure',run:110,c:'#ffb35c',d:'lies on the path, and humans stop to stroke its belly'},
+  {n:'Leopard Cat',a:'a_leopard',cost:210,r:18,up:200,dmg:110,cd:1.3,hit:'one',aim:'Toughest',stubborn:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',d:'leaps far onto the toughest human'},
   {n:'Long-tailed Macaque',a:'a_macaque',cost:80,r:16,up:140,dmg:20,cd:.5,hit:'one',loot:[3,4,5],pet:'rob',run:200,c:'#ffe14d',d:'snatches food from humans, which earns you extra gold'},
-  {n:'Banded Langur',a:'a_langur',cost:140,r:16,up:135,dmg:19,cd:.9,v:520,hit:'one',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',d:'hops onto trees in its range and throws half-eaten figs from there'},
-  {n:'Pig-tailed Macaque',a:'a_pigtail',cost:160,r:18,up:190,dmg:64,cd:.7,hit:'column',wide:50,pet:'charge',run:330,c:'#e3c48a',d:'charges through a line of humans, then walks back'},
-  {n:'Proboscis Monkey',a:'a_proboscis',cost:230,r:21,up:165,dmg:85,cd:1,hit:'burst',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',d:'belly-flops onto the path and flattens whoever is there'},
-  {n:'Silvered Langur',a:'a_silver',cost:130,r:17,up:155,dmg:26,cd:1.5,v:240,hit:'cone',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',d:'runs up, turns around and farts at everyone in front of its bottom'}];
+  {n:'Banded Langur',a:'a_langur',cost:140,r:16,up:135,dmg:19,cd:.9,v:520,hit:'one',aim:'Weakest',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',d:'hops onto trees in its range and throws half-eaten figs from there'},
+  {n:'Pig-tailed Macaque',a:'a_pigtail',cost:160,r:18,up:190,dmg:64,cd:.7,hit:'column',aim:'Crowd',wide:50,pet:'charge',run:330,c:'#e3c48a',d:'charges through a line of humans, then walks back'},
+  {n:'Proboscis Monkey',a:'a_proboscis',cost:230,r:21,up:165,dmg:85,cd:1,hit:'burst',aim:'Crowd',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',d:'belly-flops onto the path and flattens whoever is there'},
+  {n:'Silvered Langur',a:'a_silver',cost:130,r:17,up:155,dmg:26,cd:1.5,v:240,hit:'cone',aim:'Crowd',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',d:'runs up, turns around and farts at everyone in front of its bottom'}];
 /* The team picker's headings */
 const CATS=['a_kampung','a_singapura','a_oyen','a_leopard'],groupOf=P=>!P.pet?'Trees':CATS.includes(P.a)?'Cats':'Monkeys';
 /* How many different plants a player can bring into a game. */
@@ -319,17 +338,22 @@ function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.w
   for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const no=blocked(x,y,k,S.towers)||(S.gold[p]<PLANT[k].cost?'Not enough gold':'');if(no)return{no};
-  S.gold[p]-=PLANT[k].cost;const t={id:nid++,p,k,l:1,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
+  S.gold[p]-=PLANT[k].cost;const t={id:nid++,p,k,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0};if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===0&&!links.some(l=>l.pid===t.p));
-function act(p,id,what){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
+function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
   if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
   else if(what==='up'){if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
+  else if(what==='aim'&&ordersOf(PLANT[t.k]).includes(to)){t.o=to;t.prey=0}
   return''}
 function struck(e,h){e.hp-=h.dmg*(S.t<(e.hexT||0)?1+e.hex/100:1);if(h.due)e.due-=h.dmg;const T=KIND[e.k].tough?TOUGH:{stun:1,slow:1};
   if(h.slow){const s=h.slow[0]*T.slow;if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+h.slow[1]}}
   if(h.hex&&(S.t>=(e.hexT||0)||h.hex[0]>=e.hex)){e.hex=h.hex[0];e.hexT=S.t+h.hex[1]}
   if(h.stun&&S.t>=(e.calm||0)){e.stunT=S.t+h.stun*T.stun;e.calm=e.stunT+CALM}}
+/* Humans in range, best target first, for a unit that goes for crowds: by how many a shot at each would hit.
+   spot = where a human will be when the shot lands, hits(aim, p) = would a shot at aim reach p, skip = humans not worth counting. */
+function swarm(near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)>0&&!skip(e)).map(spot),n=new Map(near.map(e=>{const q=spot(e);return[e,all.filter(p=>hits(q,p)).length]}));
+  return near.sort((a,b)=>n.get(b)-n.get(a)||b.d-a.d)}
 /* ---------- animals: the host moves them, guests get their places in every snapshot ----------
    An animal lives at the spot it was placed on (t.x, t.y) and hunts inside its range around it. px, py is where it is now, z how high.
    chase   runs after one human and scratches until it's out of range or tired, then goes home for a nap
@@ -342,7 +366,7 @@ function struck(e,h){e.hp-=h.dmg*(S.t<(e.hexT||0)?1+e.hex/100:1);if(h.due)e.due-
    gas     runs up to a human, turns its back and lets go: a cone `long` deep, from where it stands
    swing   sits on a plant near the humans and throws from up there */
 const POSE={sit:0,run:1,hit:2,rest:3,air:4,carry:5};
-function settle(t){Object.assign(t,{px:t.x,py:t.y,z:0,ox:t.x,oy:t.y,oz:0,pose:0,m:1,met:[],nap:0,busy:0,out:0,on:0,fly:null,dash:null,perch:0,quiet:0})}
+function settle(t){Object.assign(t,{px:t.x,py:t.y,z:0,ox:t.x,oy:t.y,oz:0,pose:0,m:1,met:[],prey:0,nap:0,busy:0,out:0,on:0,fly:null,dash:null,perch:0,quiet:0})}
 /* One step towards x, y. True once there. */
 function walk(t,x,y,v,pose=POSE.run){const dx=x-t.px,dy=y-t.py,l=Math.hypot(dx,dy),s=v*TICK;if(l<=s){t.px=x;t.py=y;return true}
   t.px+=dx/l*s;t.py+=dy/l*s;t.pose=pose;if(Math.abs(dx)>s)t.m=Math.sign(dx);return false}
@@ -353,7 +377,9 @@ function laneSpot(x,y){let m=1e9,q=path[0];for(const p of path){const d=Math.hyp
 const crown=o=>ART[PLANT[o.k].a][0][5]/2*size(o)*.66;
 function roam(t,P,r,dmg){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
-  const near=S.en.filter(e=>e.hp>0&&away(e,t.x,t.y)<=r).sort((a,b)=>P.big?b.max-a.max||b.d-a.d:b.d-a.d);
+  const by=(a,b)=>AIM[t.o].by(a,b)||b.d-a.d,near=S.en.filter(e=>e.hp>0&&away(e,t.x,t.y)<=r).sort(by);
+  /* The human to go for now. An animal still on its way sticks with the one it chose (t.prey), or it would dither between two. */
+  const best=(spot,hits)=>AIM[t.o].crowd?swarm(near,spot,hits)[0]:near[0];
   const claw=(e,gold)=>{S.hits.push({t:S.t,dmg,on:[e]});S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1]),...(gold?[gold]:[])]);t.busy=S.t+.16;t.pose=POSE.hit;if(Math.abs(e.at[0]-t.px)>2)t.m=Math.sign(e.at[0]-t.px)};
   /* Beside a human rather than on top of it, and in front, so the human walks into it */
   const reachFor=e=>{const s=t.px<e.at[0]?-1:1;return walk(t,e.at[0]+s*15,e.at[1]+2,P.run)||away(e)<20};
@@ -374,26 +400,26 @@ function roam(t,P,r,dmg){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(!walk(t,x,y,P.run))return;t.pose=POSE.rest;if(t.cd>0)return;
     const on=near.filter(e=>away(e)<=P.blast&&S.t>=(e.calm||0));if(on.length){t.cd=P.cd;S.hits.push({t:S.t,dmg,stun:P.stun,on});S.shots.push([t.id,on[0].id,Math.round(x),Math.round(y)])}return}
   if(P.pet==='leap'||P.pet==='flop'){if(!home){if(back(P.run))idle();return}
-    if(!near.length||t.cd>0)return idle();const e=near[0],[x,y]=at(e.d+speedOf(e.k,held(e))*P.air);
+    if(!near.length||t.cd>0)return idle();const land=e=>at(e.d+speedOf(e.k,held(e))*P.air),e=best(land,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast),[x,y]=land(e);
     spring(t,x,y,0,P,()=>{t.cd=P.cd;t.busy=S.t+.3;
       if(P.pet==='flop'){S.hits.push({t:S.t,dmg,x,y,r:P.blast});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}
       else{const o=e.hp>0&&away(e)<45?e:S.en.filter(e=>e.hp>0&&away(e)<45).sort((a,b)=>away(a)-away(b))[0];if(o){claw(o);t.busy=S.t+.3}}});return}
   if(P.pet==='rob'){if(t.out){if(back(P.run*.8,POSE.carry)){t.out=0;t.cd=P.cd;t.pose=POSE.rest;t.busy=S.t+P.cd}return}
-    const e=near.find(e=>!e.robbed)||near[0];if(!e||t.cd>0){if(back(P.run))idle();return}
-    if(reachFor(e)){const g=e.robbed?0:P.loot[t.l-1];if(g){e.robbed=true;S.gold[t.p]+=g}claw(e,g);t.out=1}return}
+    const full=near.filter(e=>!e.robbed),a=full.length?full:near,e=a.find(e=>e.id===t.prey)||a[0];t.prey=e?e.id:0;if(!e||t.cd>0){if(back(P.run))idle();return}
+    if(reachFor(e)){const g=e.robbed?0:P.loot[t.l-1];if(g){e.robbed=true;S.gold[t.p]+=g}claw(e,g);t.out=1;t.prey=0}return}
   if(P.pet==='charge'){const c=t.dash;if(c){t.px+=c.x*P.run*TICK;t.py+=c.y*P.run*TICK;t.pose=POSE.run;c.left-=P.run*TICK;
       const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);
       for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])])}if(on.length)S.hits.push({t:S.t,dmg,on});
       if(c.left<=0||t.px<10||t.px>W-10||t.py<30||t.py>H-10)t.dash=null;return}
     if(!home){if(back(P.run*.5)){t.cd=P.cd;idle()}return}if(!near.length||t.cd>0)return idle();
-    /* Aims at where the human in front will be, and runs on past it */
-    const e=near[0],[x,y]=at(e.d+speedOf(e.k,held(e))*away(e)/P.run),l=Math.hypot(x-t.x,y-t.y)||1;t.m=x<t.x?-1:1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,left:r,hit:new Set()};return}
-  if(P.pet==='gas'){const e=near[0];if(!e){if(back(P.run))idle();return}
-    if(away(e)>P.long*.55){walk(t,...e.at,P.run);return}t.pose=POSE.sit;if(t.cd>0)return;t.cd=P.cd;t.busy=S.t+.45;t.pose=POSE.hit;t.m=e.at[0]<t.px?1:-1;
+    /* Aims at where the human will be, and runs on past it */
+    const meet=e=>at(e.d+speedOf(e.k,held(e))*away(e)/P.run),e=best(meet,(q,p)=>inside(P,r,t,...q,...p)),[x,y]=meet(e),l=Math.hypot(x-t.x,y-t.y)||1;t.m=x<t.x?-1:1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,left:r,hit:new Set()};return}
+  if(P.pet==='gas'){const e=near.find(e=>e.id===t.prey)||(near.length?best(e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.long/2):null);t.prey=e?e.id:0;if(!e){if(back(P.run))idle();return}
+    if(away(e)>P.long*.55){walk(t,...e.at,P.run);return}t.pose=POSE.sit;if(t.cd>0)return;t.cd=P.cd;t.prey=0;t.busy=S.t+.45;t.pose=POSE.hit;t.m=e.at[0]<t.px?1:-1;
     const[x,y]=e.at;S.hits.push({t:S.t+WIND,dmg,P,r:P.long,o:{x:t.px,y:t.py},x,y,met:new Set()});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)]);return}
   if(P.pet==='swing'){let on=t.perch&&S.towers.find(o=>o.id===t.perch);if(t.perch&&!on){t.perch=0;return spring(t,t.px,t.py,0,P,()=>{})}
     if(!on&&!home){if(back(P.run))idle();return}   // its plant was sold
-    const see=(x,y)=>S.en.filter(e=>e.hp>0&&away(e,x,y)<=r).sort((a,b)=>b.d-a.d);let aim=see(t.px,t.py);
+    const see=(x,y)=>S.en.filter(e=>e.hp>0&&away(e,x,y)<=r).sort(by);let aim=see(t.px,t.py);
     if(!aim.length||!on){if(t.cd>0)return;const taken=new Set(S.towers.map(o=>o!==t&&o.perch));let best=null,m=1e9;
       for(const o of S.towers){if(PLANT[o.k].pet||taken.has(o.id)||o===on||Math.hypot(o.x-t.x,o.y-t.y)>r)continue;const e=see(o.x,o.y)[0];if(e&&away(e,o.x,o.y)<m){m=away(e,o.x,o.y);best=o}}
       if(best){t.quiet=0;t.perch=best.id;spring(t,best.x,best.y+.5,crown(best),P,()=>{t.cd=.1});return}
@@ -409,16 +435,17 @@ function step(){S.t+=TICK;if(S.over)return;
   for(const t of S.towers){t.cd-=TICK;const P=PLANT[t.k];if(t.cd>0&&!P.pet)continue;const r=reach(t),dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,S.towers,t)/100);
     if(P.pet){roam(t,P,r,dmg);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
-    const near=S.en.filter(e=>e.hp>(P.hit==='one'?e.due||0:0)&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>P.big?b.max-a.max||b.d-a.d:b.d-a.d);
+    const A=AIM[t.o],near=S.en.filter(e=>(P.hit==='one'?life(e):e.hp)>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>A.by(a,b)||b.d-a.d);
     if(!near.length){t.cd=0;continue}t.cd=P.cd;
     let stun=P.stun||0;if(P.every){if(S.t<(t.rest||0))stun=0;else t.rest=S.t+P.every}
     const far=(x,y)=>Math.hypot(x-t.x,y-t.y),strike=(e,x,y,after,area)=>{S.hits.push({t:S.t+after,dmg,stun,slow:P.slow,hex:P.hex,...area});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])},n=P.many||1;
     /* Where a human will be when a shot fired now arrives */
     const lead=e=>{let q=e.at;for(let i=0;i<2;i++)q=at(e.d+speedOf(e.k,held(e))*air(P,far(...q)));return q};
     if(P.hit==='one')for(const e of near.slice(0,n)){e.due=(e.due||0)+dmg;strike(e,...e.at,air(P,far(...e.at)),{on:[e],due:true})}
-    else if(P.hit==='burst'){const land=[];for(const e of near){const[x,y]=lead(e);if(land.some(l=>Math.hypot(l[0]-x,l[1]-y)<=P.blast))continue;
-      land.push([x,y]);strike(e,x,y,air(P,far(x,y)),{x,y,r:P.blast});if(land.length===n)break}}
-    else{const e=near[0],[x,y]=lead(e);strike(e,x,y,WIND,{P,r,o:{x:t.x,y:t.y},x,y,met:new Set()})}}
+    else if(P.hit==='burst'){const land=[],hits=(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast,got=e=>land.some(l=>hits(l,lead(e)));
+      for(let i=0;i<n;i++){const free=near.filter(e=>!got(e)),e=(A.crowd?swarm(free,lead,hits,got):free)[0];if(!e)break;
+        const[x,y]=lead(e);land.push([x,y]);strike(e,x,y,air(P,far(x,y)),{x,y,r:P.blast})}}
+    else{const e=(A.crowd?swarm(near,lead,(q,p)=>inside(P,r,t,...q,...p)):near)[0],[x,y]=lead(e);strike(e,x,y,WIND,{P,r,o:{x:t.x,y:t.y},x,y,met:new Set()})}}
   S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;
     if(h.met){const f=(S.t-h.t)*h.P.v;   // how far it has spread
       for(const e of S.en)if(!h.met.has(e)&&Math.hypot(e.at[0]-h.o.x,e.at[1]-h.o.y)<=f&&inside(h.P,h.r,h.o,h.x,h.y,...e.at)){h.met.add(e);struck(e,h)}
@@ -456,7 +483,7 @@ function victory(){record(stage);want=Math.min(STAGES.length,stage+1);for(const 
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-15-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-16-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -478,11 +505,11 @@ function fromGuest(l,m){
   if(m.k==='team'){if(!S||!S.lock[l.pid])crew[l.pid]=clean(m.t);return shareLobby()}
   if(!S)return;   // still in the lobby
   if(m.k==='place'){const was=S.lock[l.pid],r=place(l.pid,m.x,m.y,m.t);if(S.lock[l.pid]!==was)shareLobby();send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
-  else if(m.k==='act'){const no=act(l.pid,m.id,m.do);if(no)send(l,{k:'no',no});shareTowers()}
+  else if(m.k==='act'){const no=act(l.pid,m.id,m.do,m.to);if(no)send(l,{k:'no',no});shareTowers()}
   else if(m.k==='again'&&S.over&&!S.won)restart();
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
-const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l]), unpack=a=>a.map(([id,p,x,y,k,l])=>({id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0))}));
+const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o]), unpack=a=>a.map(([id,p,x,y,k,l,o])=>({id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
   if(mode==='host'){toast(NAME[l.pid]+' left');shareLobby()}
@@ -898,11 +925,16 @@ const drawn=()=>{if(!im.naturalWidth||!zoo.naturalWidth)return;mug=PLANT.map(P=>
 /* The plant whose base is at this spot, or the nearest one within a fingertip. Leaves never count, and bases never overlap, so a tap means one plant. */
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
-function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;return}
+function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
   html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(up?', +'+up+'%':''));$('sUp').hidden=$('sSell').hidden=!mine;
-  html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold')}
-function doAct(what){if(!sel)return;if(mode==='guest')send(links[0],{k:'act',id:sel,do:what});else{const no=act(0,sel,what);if(no)toast(no);else shareTowers()}if(what==='sell')sel=0}
+  html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
+  const can=mine?ordersOf(PLANT[t.k]):[];$('aims').hidden=!can.length;if(!can.length)return;
+  html($('aimB'),can.map(i=>'<button data-o="'+i+'">'+AIM[i].n+'</button>').join(''));for(const b of $('aimB').children){const on=String(+b.dataset.o===t.o);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
+  put('aimT',(t.o===instinct(PLANT[t.k])?'Instinct: ':'Your order: ')+AIM[t.o].say)}
+$('aimB').onclick=e=>{const b=e.target.closest('button');if(b)doAct('aim',+b.dataset.o)};
+/* A guest sees its order at once. The host's next list of units settles it. */
+function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(0,sel,what,to);if(no)toast(no);else shareTowers()}if(what==='sell')sel=0}
 $('sUp').onclick=()=>doAct('up');$('sSell').onclick=()=>doAct('sell');
 addEventListener('keydown',e=>{if(e.key==='Escape'){sel=0;drop1()}});
 
@@ -939,8 +971,10 @@ cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;
   const a=grip();fingers.set(e.pointerId,spot(e));const b=grip(),dx=b.x-a.x,dy=b.y-a.y,t=now(),dt=Math.max(1,t-lastMove);lastMove=t;
   shift(dx,dy,a.r>20&&b.r>20?b.r/a.r:1,a.x,a.y);
   if(fingers.size>1)glide.x=glide.y=0;else{const w=Math.min(1,dt/40);glide.x+=(dx/dt-glide.x)*w;glide.y+=(dy/dt-glide.y)*w}});
+/* The orders cover the bottom of the map. A unit down there is moved up into view. */
+function clear(t){const y=toS(t.x,t.y)[1]+PLANT[t.k].r*sc-(vh-96);if(y>0&&ordersOf(PLANT[t.k]).length)trip={from:{...cam},to:{...cam,y:cam.y+y/sc},t:now()}}
 function letGo(e,ok){if(!fingers.delete(e.pointerId))return;if(now()-lastMove>60)glide.x=glide.y=0;
-  if(tap&&ok&&cur){const[x,y]=where(e,0),t=under(x,y,e.pointerType==='touch'?22/sc:6/sc);sel=t?t.id:0}tap=null;lastMove=now()}
+  if(tap&&ok&&cur){const[x,y]=where(e,0),t=under(x,y,e.pointerType==='touch'?22/sc:6/sc);sel=t?t.id:0;if(t)clear(t)}tap=null;lastMove=now()}
 cv.addEventListener('pointerup',e=>letGo(e,true));cv.addEventListener('pointercancel',e=>letGo(e,false));
 cv.addEventListener('wheel',e=>{e.preventDefault();if(mode==='menu'||!cur)return;glide.x=glide.y=0;const d=e.deltaY*(e.deltaMode?30:1);shift(0,0,Math.exp(-Math.max(-120,Math.min(120,d))*(e.ctrlKey?.01:.002)),...spot(e))},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -1045,6 +1079,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={LOOK,FX,get fly(){return fly},get bits(){return bits},clean,recall,FIRST,get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
+window.TD={AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,recall,FIRST,get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
 }
 </script></body></html>
