@@ -207,6 +207,17 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .rise canvas{position:static;width:auto;height:auto;max-width:86%;max-height:56vh;animation:climb 4s ease-out backwards;filter:drop-shadow(0 0 22px #ffe9a0)}.rise b{font:400 44px/1.1 "Lilita One",Nunito,sans-serif;animation:deal 1s 3s backwards}.rise span{font-size:20px;animation:deal 1s 3.3s backwards}
 @keyframes dawn{0%{background:#1d1622}30%{background:#fffdf2}100%{background:#3a2c1c}}@keyframes climb{0%,25%{opacity:0;transform:translateY(60px) scale(.7)}}
 @media(prefers-reduced-motion:reduce){.gc,.rise *,#sheet.rise{animation:none;background-color:#3a2c1c}.gc{background:var(--l)}}
+/* Tutorials */
+#coach{position:fixed;inset:0;z-index:5;pointer-events:none}#coach.block{pointer-events:auto}
+#cRing{position:absolute;border:4px solid var(--sun);border-radius:18px;animation:beat 1.1s infinite alternate}#cRing.round{border-radius:50%}#cRing.none{border:0;animation:none}
+#coach.block #cRing,#coach.open #cRing{box-shadow:0 0 0 300vmax rgba(43,34,51,.72)}
+#cSpot{position:absolute;border:3px dashed #fff6df;border-radius:50%;background:rgba(255,201,60,.5)}
+#cGo{position:absolute;left:0;top:0}#cGo img{position:absolute;left:-32px;top:-60px;width:64px;height:64px;filter:drop-shadow(0 3px 3px rgba(43,34,51,.5))}
+#cSay{position:absolute;pointer-events:auto;height:auto!important;padding:12px 14px 8px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);box-shadow:0 5px 0 var(--ink);font-size:15px;transition:opacity .15s}#cSay.faint{opacity:.25;pointer-events:none}
+#cText{margin:0}#cText b{display:block;margin-bottom:2px;font:400 20px/1.15 "Lilita One",Nunito,sans-serif}
+#cRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:13px}#cSkip{padding:8px 0;background:none;font-size:14px;text-decoration:underline}#cNext{background:var(--sun);border:2px solid var(--ink);font:400 18px/1 "Lilita One",Nunito,sans-serif}
+@keyframes beat{to{border-color:#fff6df}}@media(prefers-reduced-motion:reduce){#cRing{animation:none}}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:9px}.steps li{counter-increment:s;position:relative;padding-left:38px;min-height:28px}.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--sun);border:2px solid var(--ink);font:400 16px/24px "Lilita One",Nunito,sans-serif;text-align:center}.card .steps .pickb{display:block;margin-top:6px}
 @media(max-width:480px){.bar{gap:7px;padding:5px 8px}#info{padding-left:12px;padding-right:12px}.num{font-size:18px}.num small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
@@ -222,6 +233,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
   </div>
   <div class="bar" id="bot" hidden><div id="pal"></div><div id="sel" hidden><span id="sName"></span><button id="sUp"></button><button id="sSell"></button></div><button id="go">Wave 1</button></div>
   <div id="info" hidden><span class="num"><small>Lives</small><span id="lives"></span></span><span class="num"><small>Gold</small><span id="gold"></span></span><span class="num"><small>Wave</small><span id="wave"></span></span><span class="num" id="next"></span></div>
+  <div id="coach" hidden><div id="cRing"></div><div id="cSpot" hidden></div><div id="cGo" hidden></div><div id="cSay"><p id="cText" role="status"></p><div id="cRow"></div></div></div>
 </div>
 <script>/*PEERJS*/</script>
 <script>
@@ -551,8 +563,9 @@ const ERRANDS=[
    pods     my, ep: pulls since the last Mythic, and since the last Epic or better. spot: each side's spotlight Mythic. sure: that side's next Mythic is that one. log: past pulls
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they are back (0 = nobody sent)
+   tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),set:{fx:1,map:1,lag:1}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
@@ -570,6 +583,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),
     trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
       return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
+    tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
     set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]]))}}
 let save;
 function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch{}
@@ -621,7 +635,7 @@ const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 /* Adds the day's Seeds and gives back what shows it, or nothing if they were already given. */
 function daily(){if(save.gift===day())return null;const first=!save.gift;save.gift=day();save.seeds+=DAILY;keep();
-  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',[['Thanks']])}
+  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',first&&APP&&IOS?[['Start fresh'],['Load my save',()=>loadScreen()]]:[['Thanks']])}
 
 /* ---------- pulls ----------
    As in Rootbound, with lower odds because there is more to do with Rares here. Trees come out of Seed Pods, animals come for Lures.
@@ -1142,7 +1156,8 @@ function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMa
   cam.x+=X/cam.z-X/z-dx/z;cam.y+=Y/cam.z-Y/z-dy/z;cam.z=z;look()}
 const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
 /* A game opens on the whole map, then moves in on the humans' end of the lane. */
-function opening(){told=false;const[ex,ey]=routes(M)[0][0],to={x:ex<W/2?290:W-290,y:ey+(ey<MAP.h/2?200:-200),z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+const entry=()=>{const[ex,ey]=routes(M)[0][0];return{x:ex<W/2?290:W-290,y:ey+(ey<MAP.h/2?200:-200),z:zMid}};
+function opening(){told=false;const to=entry();Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0,lastT2=0;
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
@@ -1498,7 +1513,7 @@ function sprouts(L,t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.rise||k<0|
 
 /*KETAPANG*/
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
-function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;
+function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)HOLY.tick(o,spotOf(o),dt);
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
@@ -1565,7 +1580,7 @@ $('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.spee
 let told=false;
 function hud(v){speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
-  if(v.next&&v.wave===1&&!told){told=true;toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
+  if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
   $('swap').hidden=v.over||fixed();
   team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<mine(k).cost||!!enough(me,k,[...v.towers,...V.pend.values()]))});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
@@ -1677,13 +1692,14 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){bars(true);opening();awake();toast('Stage '+stage+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag trees and animals from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
+function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+stage+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag trees and animals from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
 /* The switch for non-stop waves, shown to whoever runs the game */
 const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path</span></label>';
 function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
+function soloGo(){stop();mode='solo';me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
 function solo(){me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();drawMine();drawStage();$('mB').onclick=fight;
-  $('mP').onclick=()=>{stop();mode='solo';me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}}
+  $('mP').onclick=soloGo}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
 /* ---------- choosing a stage ---------- */
@@ -1748,10 +1764,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+purse());
-  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;if(gift)gift()}
+  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse());if($('mI'))$('mI').onclick=()=>pinGuide();
+  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button><button class="small" id="mB">Back</button>');
-  $('mS').onclick=()=>{want=opens(done);solo()};$('mH').onclick=()=>{want=opens(done);host()};$('mJ').onclick=()=>ask();$('mB').onclick=menu}
+  $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>{want=opens(done);host()};$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
 /* The same game open in another tab, such as someone testing both sides: take over what it saved. */
@@ -1887,11 +1903,14 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
       pop('<h2>Gift received!</h2>'+r.got.map(({k,q})=>'<p class="big">'+img(k)+'</p><p><b>'+PLANT[k].n+'</b> joined your Reserve'+(q?' at potential '+q:'')+'.</p>').join('')+(r.seeds?'<p class="big">'+seedPic+'+'+num(r.seeds)+' Seeds</p>':'')+(r.sap?'<p class="big">'+sapPic+'+'+num(r.sap)+' Sap</p>':''),[['Thanks']])};
   $('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
 
+/*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
   show('settings','<div class="card" id="team"><h2>Settings</h2><div class="scroll">'+sw('fx','Loose effects','Leaves, dust and splinters. Turn off if fights stutter.')+sw('map','Overview','The small map in the corner while you are zoomed in.')+sw('lag','Lag reading','Shown while playing together.')+
+    '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
     '<h3>Your save</h3><p>Units, Seeds and stages live in this browser only. Safari and a home screen icon keep separate ones. Copy your save to move it, or to have a backup.</p><div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;for(const b of $('veil').querySelectorAll('input'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
+  $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
     catch{pop('<h2>Copy this</h2><p>It is your whole save.</p><textarea class="field" readonly rows="5"></textarea>',[['Done']]);const a=$('sheet').querySelector('textarea');a.value=t;a.select()}};
   $('sIn').onclick=()=>loadScreen();
