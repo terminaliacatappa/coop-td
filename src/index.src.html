@@ -380,7 +380,13 @@ const PLANT=[
   {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:'pops its pods and showers everyone around it in hard red seeds'},
   {n:'Slow Loris',a:'a_loris',tier:'epic',cost:190,r:15,up:140,dmg:51,cd:.6,hit:'one',slow:[60,.4],stubborn:1,pet:'cling',run:60,hold:6,c:'#e8932e',d:'creeps to the path, grabs the strongest human that passes and won\'t let go, biting and slowing it all the way'},
   {n:'Clouded Leopard',a:'a_clouded',tier:'mythic',cost:340,r:20,up:180,dmg:209,cd:1.5,hit:'one',aim:'Toughest',many:4,stubborn:1,pet:'spree',run:230,air:.3,arch:42,c:'#ffd9a0',d:'leaps onto the toughest human, then springs from one to the next, up to four in a row'},
-  {n:'Orangutan',a:'a_orang',tier:'mythic',cost:400,r:24,up:160,dmg:201,cd:1.9,v:560,hit:'cone',aim:'Crowd',arc:140,long:115,stun:.7,pet:'gas',front:1,run:120,c:'#e08a3c',d:'walks up with a whole branch and swings it, knocking everyone in front of it silly'}];
+  {n:'Orangutan',a:'a_orang',tier:'mythic',cost:400,r:24,up:160,dmg:201,cd:1.9,v:560,hit:'cone',aim:'Crowd',arc:140,long:115,stun:.7,pet:'gas',front:1,run:120,c:'#e08a3c',d:'walks up with a whole branch and swings it, knocking everyone in front of it silly'},
+  {n:'Small-clawed Otter',a:'a_smallclaw',tier:'rare',cost:70,r:14,up:135,dmg:17,cd:1,v:430,hit:'one',kin:'Otters',pet:'pelt',long:85,run:170,c:'#a9adb3',d:'juggles pebbles, runs up to a human and throws them'},
+  {n:'Smooth-coated Otters',a:'a_otter',tier:'rare',cost:170,r:18,up:170,dmg:55,cd:1.2,hit:'column',aim:'Crowd',wide:52,long:260,kin:'Otters',pet:'stream',run:250,c:'#8fd0e6',d:'the whole family pours down the path against the crowd, biting everyone it runs through'},
+  {n:'Pied Hornbill',a:'a_pied',tier:'epic',cost:200,r:16,up:175,dmg:52,cd:2,v:200,hit:'burst',aim:'Crowd',blast:56,drops:3,kin:'Hornbills',pet:'bomb',run:220,c:'#f4dfa4',d:'flies out over the path and drops three figs on the thickest crowds before it lands again'},
+  {n:'White-handed Gibbon',a:'a_gibbon',tier:'epic',cost:220,r:17,up:165,dmg:22,cd:2.4,v:300,hit:'around',blast:125,haste:[15,22,30],pet:'sing',run:170,air:.5,arch:44,c:'#ffe08a',d:'swings into a tree and sings at the top of its voice: it hurts human ears, and trees and animals in its range attack faster, teammates\' too'},
+  {n:'Rhinoceros Hornbill',a:'a_rhino',tier:'mythic',cost:380,r:22,up:180,dmg:155,cd:1.6,hit:'column',aim:'Crowd',wide:74,kin:'Hornbills',pet:'swoop',run:330,c:'#ff9d3c',d:'swoops through a whole line of humans with its great bill, turns, and does it again on the way back'},
+  {n:'Berembang',a:'t_berembang',tier:'mythic',cost:440,r:32,up:300,dmg:40,cd:2,v:260,hit:'around',stun:1.4,every:7,charm:1,c:'#eaff7a',d:'the mangrove where fireflies gather. They swarm over its whole range, and every few seconds they all light up at once and humans stop to stare'}];
 /* Awakening: what a Rare gains at full potential, on top of its levels: a trick no Epic or Mythic has, so Rares keep a place in late stages. By picture name.
    n, d   the trick's name and what it says about it. dmg = share of damage added besides. A Rare without a row here just doesn't awaken.
    The rest is the trick itself. grown() puts the row on the unit as `trick` once it has woken, and everything looks there:
@@ -398,6 +404,8 @@ const PLANT=[
    far      percent more range for other trees in its range, by level. Not for animals, which stay close to home, nor for units that give boosts themselves
    chorus   share more damage for every other cat living in its range, up to four. They wake from their naps and yowl along
    bubble   [share of a hit's damage, size, seconds humans are blown back] when its gum dries up. Each human is only blown back once, or they'd never get past
+   skip     [how many more humans a pebble skips on to, how close they must be, share of its damage]
+   slip     seconds a human it runs through lies on the ground, once per human
    grow     [share more damage for every human that falls in its range, most humans that count] */
 const WAKE={
   a_kampung:{n:'Stray friends',d:'two strays move in and hunt along with it',dmg:.1,pals:2,share:.5},
@@ -414,10 +422,12 @@ const WAKE={
   t_bungor:{n:'In full bloom',d:'trees in its range reach further too, teammates\' as well',dmg:.2,far:[12,16,20]},
   a_siamese:{n:'Cat choir',d:'up to four other cats that live in its range wake up and yowl along, which makes it hurt more',dmg:.1,chorus:.3},
   t_jelutong:{n:'Bubble gum',d:'as its gum dries it blows a bubble that pops, hurts, and throws each human back once',dmg:.15,bubble:[.8,60,.5]},
+  a_smallclaw:{n:'Skipping stones',d:'its pebbles skip on to three more humans close by',dmg:.15,skip:[3,95,.7]},
+  a_otter:{n:'Wet paws',d:'leaves the path so slippery that whoever it runs through falls over, once each',dmg:.1,slip:.9},
   t_saga:{n:'Lucky red seeds',d:'grows stronger with every human that falls in its range, for as long as it stands',dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
-/* The team picker's headings */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded'],GROUPS=['Apotheotic','Trees','Cats','Primates'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':CATS.includes(P.a)?'Cats':'Primates';
+/* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* What every player owns from the start, by picture name. No Merchants among them. Also the team of anyone who hasn't chosen one. */
@@ -532,7 +542,9 @@ const ERRANDS=[
   {id:'roads',n:'Slow down the traffic on Orchard Road',wants:['Tree','Cat','Slower','Rare']},
   {id:'night',n:'Haunt a night market',wants:['Cat','Hexer','Rare','Rare']},
   {id:'sing',n:'Out-sing the karaoke neighbours',wants:['Cat','Primate','Rare','Rare']},
-  {id:'trade',n:'Swap snacks at the wet market',wants:['Primate','Merchant','Rare','Rare']}];
+  {id:'trade',n:'Swap snacks at the wet market',wants:['Primate','Merchant','Rare','Rare']},
+  {id:'bishan',n:'Race the otters at Bishan Park',wants:['Wildlife','Wildlife','Rare','Rare']},
+  {id:'sow',n:'Sow figs from the air',wants:['Wildlife','Tree','Primate','Rare']}];
 /* seeds, sap  the two currencies
    inv      picture name -> {c: copies, at most COPIES, got: when it was first pulled}
    loads    three teams of picture names; load is the one in use
@@ -717,6 +729,11 @@ function swarm(t,near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)
    show    runs up to a crowd and holds up its baby. Everyone close by stops
    cling   creeps to the lane, holds on to the strongest human that comes within reach and rides along, biting, for `hold` seconds at most
    spree   leaps onto a human, then on from one to the next, `many` in one outing, and walks back
+   pelt    runs up to `long` away from a human and throws things from there
+   stream  runs to the lane and then along it against the humans, for `long` or to the rim of its range, through everyone on the way
+   bomb    flies over the humans, lets go of `drops` bombs one after the other, and lands at home
+   swoop   flies through a line of humans to the end of its range and back, and hits them both times
+   sing    sits in a tree in its range, or at home, and hurts everyone within `blast` of where it sits
    god     see ascend()
    swing   sits on a plant near the humans and throws from up there */
 const POSE={sit:0,run:1,hit:2,rest:3,air:4,carry:5};
@@ -815,6 +832,42 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     spring(t,x,y,0,P,()=>{t.cd=P.cd;t.busy=S.t+.3;
       if(P.pet==='flop'){S.hits.push({t:S.t,dmg,x,y,r:P.blast});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}
       else{const o=e.hp>0&&away(e)<45?e:S.en.filter(e=>e.hp>0&&away(e)<45).sort((a,b)=>away(a)-away(b))[0];if(o){claw(o);t.busy=S.t+.3}}});return}
+  if(P.pet==='pelt'){const e=near.find(e=>e.id===t.prey&&called(t,e)>=called(t,near[0]))||near[0];t.prey=e?e.id:0;if(!e){if(back(P.run))idle();return}
+    if(away(e)>P.long){walk(t,...e.at,P.run);return}t.pose=POSE.sit;if(t.cd>0)return;t.cd=P.cd;t.busy=S.t+.22;t.pose=POSE.hit;t.m=e.at[0]<t.px?-1:1;t.prey=0;
+    S.hits.push({t:S.t+air(P,away(e)),dmg,on:[e]});S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);
+    if(T.skip){let o=e,wait=air(P,away(e));const met=[e];for(let i=0;i<T.skip[0];i++){const n=S.en.filter(q=>q.hp>0&&!met.includes(q)&&away(q,...o.at)<=T.skip[1]).sort((a,b)=>away(a,...o.at)-away(b,...o.at))[0];if(!n)break;wait+=.14;met.push(o=n);S.hits.push({t:S.t+wait,dmg:dmg*T.skip[2],on:[n]});S.shots.push([t.id,n.id,Math.round(n.at[0]),Math.round(n.at[1])])}}return}
+  if(P.pet==='stream'){const c=t.dash;
+    if(c){if(!c.go){if(walk(t,...at(c.d),P.run))c.go=1;return}
+      c.d-=P.run*TICK;const[x,y]=at(c.d);if(Math.abs(x-t.px)>.4)t.m=Math.sign(x-t.px);t.px=x;t.py=y;t.pose=POSE.run;
+      const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);if(T.slip&&!e.slipped&&S.t>=(e.calm||0)){e.slipped=true;struck(e,{dmg:0,stun:T.slip})}}if(on.length)S.hits.push({t:S.t,dmg,on});
+      if(c.d<=c.end||Math.hypot(x-t.x,y-t.y)>r)t.dash=null;return}
+    if(!home){if(back(P.run*.8)){t.cd=P.cd;idle()}return}if(!near.length||t.cd>0)return idle();
+    /* Meets its human a little further down the lane, then runs up through whoever comes behind */
+    const behind=e=>near.filter(o=>o.d<=e.d&&o.d>e.d-P.long&&keepOn(o.d,e.d)===o.d).length,e=AIM[t.o].crowd?near.sort((a,b)=>called(t,b)-called(t,a)||behind(b)-behind(a)||togo(a.d)-togo(b.d))[0]:near[0];
+    let d=e.d;for(let i=0;i<3;i++){const[x,y]=at(d);d=keepOn(e.d+speedOf(e.k,held(e))*Math.hypot(x-t.x,y-t.y)/P.run+12,e.d)}
+    while(d>e.d&&(([x,y])=>Math.hypot(x-t.x,y-t.y)>r)(at(d)))d-=8;t.dash={d,end:keepOn(d-P.long,e.d),hit:new Set()};return}
+  if(P.pet==='bomb'){const c=t.dash;
+    if(c){const e=c.left&&(near.find(e=>e.id===t.prey)||best(e=>at(e.d+speedOf(e.k,held(e))*.6),(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast));
+      if(e){t.prey=e.id;t.z+=(58-t.z)*.12;const[x,y]=at(e.d+speedOf(e.k,held(e))*air(P,0));if(!walk(t,x,y,P.run)||t.z<34)return;t.prey=0;c.left--;t.busy=S.t+.16;t.pose=POSE.hit;
+        S.hits.push({t:S.t+air(P,0),dmg,x,y,r:P.blast});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)]);return}
+      const l=Math.hypot(t.px-t.x,t.py-t.y);t.z+=(Math.min(58,l*.7)-t.z)*.2;if(back(P.run,l<40?POSE.air:POSE.run)){t.z=0;t.dash=null;t.cd=P.cd;idle()}return}
+    if(!home){if(back(P.run))t.z=0;return}if(!near.length||t.cd>0)return idle();t.prey=0;t.dash={left:P.drops};return}
+  if(P.pet==='swoop'){const c=t.dash;
+    if(c){const v=c.back?-1:1;t.px+=c.x*v*P.run*TICK;t.py+=c.y*v*P.run*TICK;c.gone+=v*P.run*TICK;t.m=(c.x*v<0?-1:1);t.z=8+16*Math.min(1,c.gone/40);
+      const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])])}
+      if(on.length){S.hits.push({t:S.t,dmg,on});c.bite=S.t+.15}t.pose=S.t<(c.bite||0)?POSE.hit:POSE.run;
+      if(!c.back&&(c.gone>=r||t.px<10||t.px>W-10||t.py<30||t.py>H-10)){c.back=1;c.hit.clear()}
+      if(c.back&&c.gone<=0){t.dash=null;t.px=t.x;t.py=t.y;t.z=0;t.cd=P.cd;idle()}return}
+    if(!home){t.z=0;back(P.run);return}if(!near.length||t.cd>0)return idle();
+    const meet=e=>at(e.d+speedOf(e.k,held(e))*away(e)/P.run),e=best(meet,(q,p)=>inside(P,r,t,...q,...p)),[x,y]=meet(e),l=Math.hypot(x-t.x,y-t.y)||1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,gone:0,hit:new Set()};return}
+  if(P.pet==='sing'){if(t.perch&&!S.towers.some(o=>o.id===t.perch)){t.perch=0;return spring(t,t.px,t.py,0,P,()=>{})}
+    if(!t.perch&&!home){if(back(P.run))idle();return}
+    if(!near.length){t.quiet+=TICK;if(t.perch&&t.quiet>3){t.perch=0;spring(t,t.x,t.y,0,P,()=>{});return}t.pose=!t.perch&&t.quiet>5?POSE.rest:POSE.sit;return}
+    t.quiet=0;t.pose=POSE.sit;if(t.cd>0)return;const hear=(x,y)=>S.en.filter(e=>e.hp>0&&away(e,x,y)<=P.blast).length,here=hear(t.px,t.py);
+    /* Moves to the tree with the most humans around it */
+    let to=null,m=here;const taken=new Set(S.towers.map(o=>o!==t&&o.perch));for(const o of S.towers)if(!PLANT[o.k].pet&&o.id!==t.perch&&!taken.has(o.id)&&Math.hypot(o.x-t.x,o.y-t.y)<=r){const n=hear(o.x,o.y);if(n>m){m=n;to=o}}
+    if(to){t.perch=to.id;spring(t,to.x,to.y+.5,crown(to),P,()=>{t.cd=.1});return}if(!here)return;
+    t.cd=P.cd;t.busy=S.t+.7;t.pose=POSE.hit;S.hits.push({t:S.t+WIND,dmg,P,r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-1,Math.round(t.px),Math.round(t.py)]);return}
   if(P.pet==='spree'){const next=()=>{const e=S.en.filter(e=>e.hp>0&&!t.met.includes(e.id)&&away(e,t.x,t.y)<=r).sort((a,b)=>t.met.length?away(a)-away(b):by(a,b))[0];
       if(!e||t.met.length>=P.many)return false;t.met.push(e.id);const[x,y]=at(e.d+speedOf(e.k,held(e))*P.air);
       spring(t,x,y,0,P,()=>{const o=e.hp>0&&away(e)<50?e:S.en.filter(e=>e.hp>0&&away(e)<50).sort((a,b)=>away(a)-away(b))[0];if(o){claw(o);if(o!==e)t.met.push(o.id)}t.on=1});return true};
@@ -938,7 +991,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-25-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-26-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -1195,19 +1248,22 @@ const size=t=>1+.1*(t.l-1);
 const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
 function plant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
 /* An animal wherever it is now. At home it faces the lane and sits in its basket or crate. */
-const looks=new Map(),facing=t=>{let m=looks.get(t.id);if(!m||m[1]!==stage)looks.set(t.id,m=[laneSpot(t.x,t.y)[0]<t.x-4?-1:1,stage]);return m[0]};
+const trails=new Map(),looks=new Map(),facing=t=>{let m=looks.get(t.id);if(!m||m[1]!==stage)looks.set(t.id,m=[laneSpot(t.x,t.y)[0]<t.x-4?-1:1,stage]);return m[0]};
 const strayOf=(o,i)=>({...o,...strayHome(o,i),id:strayId(o,i),l:o.l-1,art:'a_stray'+i});   // drawn like its cat, one level smaller
 const spotOf=t=>cur&&cur.pets&&cur.pets.get(t.id)||{x:t.x,y:t.y,z:0,pose:0,m:1};
 const atHome=(t,p)=>Math.hypot(p.x-t.x,p.y-t.y)<2&&!p.z;
 function animal(t,time){const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POSE.hit?facing(t):p.m,run=2+Math.floor(time*(cur?cur.speed:1)/75+t.id)%4;
   if(!h)oval(p.x,y,p.z?9:12,'rgba(60,40,10,'+(p.z?.16:.25)+')');
   const f=p.pose===POSE.run||p.pose===POSE.carry?run:p.pose===POSE.hit?6:p.pose===POSE.air?7:p.pose===POSE.rest?8:Math.sin(time/700+t.id*2)>.55?1:0;
+  /* The rest of the otter family follows where the first one ran */
+  if(P.pet==='stream'){let q=trails.get(t.id);if(h||!q)trails.set(t.id,q=[]);if(!h){const l=q[0];if(!l||Math.hypot(l[0]-p.x,l[1]-p.y)>3)q.unshift([p.x,p.y,m]);q.length=Math.min(q.length,60);
+      for(const[i,w]of[[3,.72],[2,.86],[1,.94]]){let left=i*30,a=[p.x,p.y],b=null;for(const o of q){const s=Math.hypot(o[0]-a[0],o[1]-a[1]);if(s>=left){b=o;break}left-=s;a=o}if(b){oval(b[0],b[1]*K,10*w,'rgba(60,40,10,.25)');spr(P.a,b[0],b[1]*K,2+(run+i)%4,b[2],z*w)}}}}
   spr(t.art||P.a,p.x,y-p.z-(h&&!t.art?4:0),f,m,z);if(p.pose===POSE.carry)spr(P.gifts?'d_gift':'d_snack',p.x+m*24*z,y-9*z,0,1,z);
   if(p.pose===POSE.rest&&groupOf(P)==='Cats'&&P.pet!=='lure'||p.pose===POSE.rest&&P.pet==='lure'&&h)for(let i=0;i<2;i++){const k=(time/1900+i/2+t.id*.3)%1;cx.globalAlpha=(1-k)*.9;cx.font='400 '+(9+k*7)+'px "Lilita One",sans-serif';cx.fillStyle='#fff6df';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.lineJoin='round';const X=p.x+m*(12+k*9),Y=y-24*z-k*20;cx.strokeText('z',X,Y);cx.fillText('z',X,Y);cx.globalAlpha=1}}
 function heart(x,y,r){cx.beginPath();cx.moveTo(x,y+r);cx.bezierCurveTo(x-r*1.9,y-r*.3,x-r*.9,y-r*1.5,x,y-r*.45);cx.bezierCurveTo(x+r*.9,y-r*1.5,x+r*1.9,y-r*.3,x,y+r);cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ff6f91';cx.fill()}
 /* The ring of golden light around an awakened unit's base */
 function glory(o,t){const r=PLANT[o.k].r+3,y=o.y*K;oval(o.x,y,r,null,'rgba(43,34,51,.55)',4);oval(o.x,y,r,null,'#ffd447',2.2);for(let i=0;i<3;i++){const a=t/900+i*2.094,X=o.x+Math.cos(a)*r,Y=y+Math.sin(a)*r*K,q=2.6+Math.sin(t/180+i*2)*.9;cx.fillStyle='#fffdf0';cx.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?q*.45:q*1.7;cx.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}cx.fill()}}
-function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p]);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].pet&&!god)spr(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey',t.x,y,0,1,r/16);
+function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p]);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
 function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
 /* The mark of a boosted plant: an arrow up, beside its base */
@@ -1230,6 +1286,7 @@ function likely(P,r,o){let m=1e9,b=0;path.forEach((p,i)=>{const d=Math.hypot(p[0
   const out=[],gap=P.hit==='burst'?P.blast*1.7:45;for(const k of[0,1,-1,2,-2,3,-3]){const p=at(cum[b]+k*gap);if(out.length<(P.many||1)&&Math.hypot(p[0]-o.x,p[1]-o.y)<=r)out.push(p)}return out}
 /* A plant's range, and inside it the area one attack covers: towards its last target, or the nearest bit of lane if it has none. */
 function showHit(P,r,o,to,no){if(P.pet==='lure'){oval(o.x,o.y*K,r,no?'rgba(200,40,30,.16)':'rgba(255,246,223,.2)',no?null:'rgba(255,246,223,.6)',1.5);const[x,y,d]=laneSpot(o.x,o.y);if(!no&&d<=r)oval(x,y*K,P.blast,'rgba(255,201,60,.4)','#ffc93c');return}
+  if(P.pet==='stream'&&!no){oval(o.x,o.y*K,r,'rgba(255,246,223,.2)','rgba(255,246,223,.6)',1.5);cx.fillStyle='rgba(255,201,60,.4)';for(const p of path)if(Math.hypot(p[0]-o.x,p[1]-o.y)<=r){cx.beginPath();cx.ellipse(p[0],p[1]*K,9,9*K,0,0,7);cx.fill()}return}
   if(P.pet==='gas'&&!no){oval(o.x,o.y*K,r,'rgba(255,246,223,.2)','rgba(255,246,223,.6)',1.5);const[x,y]=laneSpot(o.x,o.y),l=Math.hypot(x-o.x,y-o.y);if(l<=r){const f=Math.min(1,P.long*.55/(l||1));area(P,P.long,{x:x+(o.x-x)*f,y:y+(o.y-y)*f},x,y);cx.fillStyle='rgba(255,201,60,.4)';cx.fill();cx.strokeStyle='#ffc93c';cx.lineWidth=2.5;cx.stroke()}return}
   const all=P.hit==='around';oval(o.x,o.y*K,r,no?'rgba(200,40,30,.16)':all?'rgba(255,201,60,.34)':'rgba(255,246,223,.2)',no?null:all?'#ffc93c':'rgba(255,246,223,.6)',all?2.5:1.5);
   if(no||all)return;for(const[x,y]of to||likely(P,r,o)){if(Math.hypot(x-o.x,y-o.y)>r*1.15)continue;
@@ -1298,6 +1355,13 @@ function cutout(n,w,h,f){const c=document.createElement('canvas'),d=document.cre
   cutout('wing',24,16,g=>{poly(g,'#4a3540',[-9,-1],[-1,-6.4],[10.4,-4],[7.4,1],[4.6,-.4],[2.4,4],[-1.6,1.6],[-5,5]);for(const q of[[7.4,1],[2.4,4],[-5,5]])ln(g,'#7d5b68',.9,[-1,-6],q)});
   cutout('berry',8,8,g=>{el(g,0,0,2.8,2.8,'#f28a22');el(g,-.8,-.9,.9,.9,'#ffd9a0')});
   cutout('blossom2',14,14,g=>{ring(5,a=>el(g,Math.cos(a)*3.4,Math.sin(a)*3.4,2.5,1.8,'#fff3c4',a));el(g,0,0,1.7,1.7,'#f0c75a')});
+  cutout('pebble',11,10,g=>{el(g,0,0,4.2,3.6,'#a9adb3',.2);el(g,-1.2,-1.2,1.5,1,'#e3e7ea')});
+  cutout('chipS',7,6,g=>poly(g,'#c3c8cc',[-2.4,1.4],[-.4,-2],[2.4,.8]));
+  cutout('figs',20,20,g=>{ln(g,'#6b4a2c',1.5,[0,-7],[0,-2]);for(const[x,y,c]of[[-4,1,'#e2501e'],[4,1,'#f28a22'],[0,4.6,'#d9432a']]){el(g,x,y,3.8,3.9,c);el(g,x-1.2,y-1.3,1.1,1.2,'#ffd0a0')}});
+  cutout('note',14,20,g=>{ln(g,'#ffe08a',2,[2.4,5],[2.4,-7],[6,-4]);el(g,0,5.4,3.4,2.6,'#ffe08a',-.3)});
+  cutout('note2',20,20,g=>{ln(g,'#ffd0dc',2,[-4.4,5],[-4.4,-6],[5.4,-7.4],[5.4,3.6]);el(g,-6.6,5.4,3,2.4,'#ffd0dc',-.3);el(g,3.2,4,3,2.4,'#ffd0dc',-.3)});
+  cutout('feather',18,8,g=>{poly(g,'#3a3744',[-7,0],[-2,-2.8],[5,-2],[7.4,0],[5,2],[-2,2.4]);ln(g,'#fbf7ee',.9,[-7,0],[7,0])});
+  cutout('splash',12,12,g=>{el(g,0,1.4,3,3,'#8fd0e6');poly(g,'#8fd0e6',[-2.6,0],[0,-5],[2.6,0]);el(g,-1,1,1,1.3,'#e8f8ff')});
   cutout('gum',22,22,g=>{el(g,0,0,9,9,'#ff8fbd');el(g,1.4,1.8,6.6,6.2,'#ff7aae');el(g,-3.2,-3.6,2.8,2.1,'#ffe3ef',-.5)});
   cutout('strand',14,8,g=>{ln(g,'#ff8fbd',2.6,[-5,1],[0,-1.6],[5,1.2]);el(g,-5,1,1.9,1.7,'#ff8fbd');el(g,5,1.2,1.5,1.4,'#ffb3d0')});
   cutout('saga',10,9,g=>{el(g,0,0,3.7,3.2,'#e3222e');el(g,-1.1,-1.1,1.1,.8,'#ffb0a8')});
@@ -1354,6 +1418,8 @@ const LOOK={
     bit('smoke',o.x,o.y*K,{t,ms:T*1000+250,h:20,vx:Math.cos(d)*q/T,vy:Math.sin(d)*q*K/T,stop:T,vh:-8,rot:rand(-.4,.4),spin:rand(-1,1),z:rand(.9,1.3),swell:1});if(i%3===0)bit('ember',o.x,o.y*K,{t,ms:700/v,h:30,vx:Math.cos(d)*50,vy:Math.sin(d)*50*K,vh:50,g:120,spin:5})}}},
   t_jelutong:{a:'gum',spin:.3,up:64,z:1.25,from:.25,hit(x,y,q){const v=cur?.speed||1;bits.push({x,y,t:now(),ms:q.P.gum*1000/v,z:1,omen:q.P.blast,gum:rand(1,7)});spray('strand',7,x,y,95,{h:5})}},
   t_saga:{go(o,P,r,x,y,t,v){wave(o,P,r,t,v,'235,70,60');shower(o,r,t,v,P,['saga','saga','saga','saga','curl'],38,1.1)}},
+  t_berembang:{go(o,P,r,x,y,t,v){wave(o,P,r,t,v,'225,255,120');const z=ART[P.a][0][5]/2*size(o)*.7;for(let i=0;i<46;i++){const d=i*2.4,q=r*Math.sqrt((i+.7)/46),T=q/P.v/v+.15;
+    bits.length<BITS&&bits.push({x:o.x,y:o.y*K,t,ms:T*1000+rand(500,900),z:rand(.8,1.4),glow:rand(0,7),h:z,g:0,vx:Math.cos(d)*q/T,vy:Math.sin(d)*q*K/T,stop:T,vh:(rand(10,34)-z)/T,rot:0,spin:0})}}},
   t_rain:{go(o,P,r,x,y,t,v){wave(o,P,r,t,v,'150,205,240');shower(o,r,t,v,P,['drop','drop','drop','puffball'],40,1.1)}},
   a_black:{omen(x,y,r,ms){bits.push({x,y,t:now(),ms,z:1,omen:r});for(let i=0;i<3;i++)bit('wisp',x+rand(-18,18),y+rand(-8,8),{ms:900,vh:26,swell:1,t:now()+i*180})}},
   a_dusky:{hit(x,y,q){for(let i=0;i<7;i++){const a=i*.9+rand(-.2,.2);bit('snap',x+Math.cos(a)*q.P.blast*.8,y+Math.sin(a)*q.P.blast*.8*K-26,{t:now()+i*170,ms:240,grow:1,z:rand(.9,1.3)})}bit('love',x,y-46,{ms:1100,vh:18,z:1.2})}},
@@ -1365,6 +1431,12 @@ const LOOK={
     bits.push({x:0,y:0,t,ms:300/v,z:1,sweep:{x:o.x,y:o.y,r:r*.9,a:Math.atan2(y-o.y,x-o.x),h:P.arc*Math.PI/360,m}})}},
   a_loris:{hit(x,y,q){bit('nip',x+q.m*8,y-34,{ms:420,vh:16,grow:1,z:1.1})}},
   a_clouded:{hit(x,y,q){claws(x,y-24,q,3,38,3,'#ffe9c4');claws(x,y-24,{...q,m:-q.m},2,34,2.6,'#ffc06a');spray('puff',4,x,y,90,{vh:8,g:0,spin:0,rot:0})}},
+  a_smallclaw:{a:'pebble',spin:2,up:20,hit(x,y){spray('chipS',4,x,y,70,{h:4});bit('bonk',x,y-4,{ms:200,z:.45,grow:1})}},
+  a_otter:{hit(x,y,q){claws(x,y-18,q,2,20,3,'#fffaf0');spray('splash',4,x,y,80,{h:8})}},
+  a_pied:{a:'figs',spin:.4,z:1.15,hit(x,y,q){wash(x,y,q.P.blast,'240,110,50');spray('pulp',8,x,y,105,{h:4,z:1.2})}},
+  a_rhino:{hit(x,y,q){bit('bonk',x,y-24,{ms:300,z:1.25,grow:1,rot:rand(-.4,.4)});spray('feather',2,x,y-16,60,{vh:60,g:120,ms:800});spray('puff',3,x,y,90,{vh:8,g:0,spin:0,rot:0})}},
+  a_gibbon:{go(o,P,r,x,y,t,v){const Y=o.y*K,T=r/P.v/v;for(let i=0;i<3;i++)pops.push({x:o.x,y:Y,t:t+i*130/v,ms:T*1000+160,r:12,to:r,c:i%2?'255,208,220':'255,224,138'});
+    for(let i=0;i<12;i++){const d=i*Math.PI/6+rand(-.2,.2),q=r*rand(.7,.95);bit(i%2?'note':'note2',o.x,Y,{t:t+(i%3)*130/v,ms:T*1000+420,h:(o.z||0)+30,vx:Math.cos(d)*q/T,vy:Math.sin(d)*q*K/T,stop:T,vh:-(o.z||0)/T*.8+10,rot:rand(-.3,.3),z:rand(.9,1.25)})}}},
   a_silver:{go(o,P,r,x,y,t,v){fan(o,P,r,x,y,t,v,['gas'],11,13,{swell:1,spin:0});fan(o,P,r*.6,x,y,t+110/v,v,['gas'],6,13,{swell:1,spin:0})}},
   a_kampung:{hit(x,y,q){claws(x,y-22,q,3,18,2.2,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_singapura:{hit(x,y,q){claws(x,y-22,q,1,30,3.4,'#ffe14d');claws(x,y-22,{...q,m:-q.m},1,30,3.4,'#ffe14d')}},
@@ -1389,6 +1461,7 @@ function drawShots(E,t){
     const s=(t-b.t)/1000,u=b.stop?Math.min(s,b.stop):s;cx.globalAlpha=Math.min(1,(1-k)*2.6);
     if(b.cord){cord(b,E,k);cx.globalAlpha=1;return true}
     if(b.line){const{n,long,w,c,m}=b.line,z=b.z,q=Math.min(1,k*3);cx.globalAlpha=1-k;cx.lineCap='round';for(const[W,C]of[[w+2.4,'#2b2233'],[w,c]])for(let i=0;i<n;i++){const X=b.x+(i-(n-1)/2)*6.5*z+long*.28*m*z,Y=b.y-long/2*z;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X-long*.56*m*z*q,Y+long*z*q);cx.lineWidth=W*z;cx.strokeStyle=C;cx.stroke()}}
+    else if(b.glow!==undefined){const h=b.h+b.vh*u,x=b.x+b.vx*u+Math.sin(s*5+b.glow)*5,y=b.y+b.vy*u-h+Math.cos(s*6+b.glow)*4,w=.65+.35*Math.sin(s*14+b.glow*3),q=cx.globalAlpha;cx.globalAlpha=q*.4*w;disc(x,y,7*b.z,'#d8f23c');cx.globalAlpha=q;disc(x,y,2.7*b.z,'#5a6a1a');disc(x,y,1.8*b.z,'#fdffd0')}
     /* The swing of a branch, a bright arc that runs round its cone */
     else if(b.sweep){const{x,y,r,a,h,m}=b.sweep,A=a-h*m,B=A+2*h*m*Math.min(1,k*1.8),C=A+2*h*m*Math.max(0,k*1.8-.7);cx.globalAlpha=1-k*k;cx.lineCap='round';for(const[w,c]of[[13,'rgba(43,34,51,.55)'],[9,'#fff1cf']]){cx.beginPath();for(let i=0;i<=16;i++){const q=C+(B-C)*i/16;cx.lineTo(x+Math.cos(q)*r,(y+Math.sin(q)*r)*K-14)}cx.lineWidth=w;cx.strokeStyle=c;cx.stroke()}}
     else if(b.say){cx.font='400 '+17*b.z+'px "Lilita One",sans-serif';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#2b2233';cx.fillStyle='#ffc93c';cx.strokeText(b.say,b.x,b.y-k*22);cx.fillText(b.say,b.x,b.y-k*22)}
@@ -1435,7 +1508,9 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*1000/v.speed);continue}
     if(P.pet){const was=aimed.get(a);was&&was.t===t?was.push([x,y]):aimed.set(a,Object.assign([[x,y]],{t}));const p=spotOf(o);
-      if(P.pet==='swing')shoot(o,borrowed(P,p,v.towers),b,x,y,p.x+p.m*10,p.y*K,p.z+24,air(P,Math.hypot(x-p.x,y-p.y)),v.speed,t);
+      if(P.pet==='bomb')shoot(o,P,b,x,y,p.x,p.y*K,p.z,air(P,0),v.speed,t);
+      else if(P.pet==='sing')LOOK[P.a].go({x:p.x,y:p.y,z:p.z,l:o.l},P,P.blast,x,y,t+WIND*1000/v.speed,v.speed);
+      else if(P.pet==='swing'||P.pet==='pelt')shoot(o,borrowed(P,p,v.towers),b,x,y,p.x+p.m*10,p.y*K,p.z+24,air(P,Math.hypot(x-p.x,y-p.y)),v.speed,t);
       else if(P.pet==='gas'){const q={x:p.x,y:p.y,l:o.l};flash.push({P,r:P.long,o:q,x,y,t});LOOK[P.a].go(q,P,P.long,x,y,t+WIND*1000/v.speed,v.speed)}
       else LOOK[P.a].hit?.(x,y*K,{P,m:p.m,t,gold:mine||0,z:size(o)});continue}
     const r=reach(o),tr=P.trick||{};if(tr.tie)cords.set(a,[...cords.get(a)||[],b]);
@@ -1462,7 +1537,7 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   if(me1){covers(PLANT[me1.k],reach(me1),me1,v.towers);oval(me1.x,me1.y*K,PLANT[me1.k].r+5,PLANT[me1.k].pet?null:'rgba(255,201,60,.55)','#fff6df',4);if(!PLANT[me1.k].pet)plant(me1,t)}
   if(gods.length)HOLY.over(gods,v);
   /* Health bars and effects go over everything so leaves never hide them. */
-  const lying=v.towers.filter(o=>PLANT[o.k].charm).map(o=>[spotOf(o),PLANT[o.k].blast+6,PLANT[o.k].pet==='lure'?POSE.rest:POSE.hit]).filter(([p,,at])=>p.pose===at);
+  const lying=v.towers.filter(o=>PLANT[o.k].charm).map(o=>[spotOf(o),PLANT[o.k].pet?PLANT[o.k].blast+6:reach(o),PLANT[o.k].pet==='lure'?POSE.rest:PLANT[o.k].pet?POSE.hit:POSE.sit]).filter(([p,,at])=>p.pose===at);
   for(const e of v.en)if(e.held===100&&lying.some(([p,r])=>Math.hypot(p.x-e.x,p.y-e.y/K)<r)){const y=e.y-ART[KIND[e.k].a][0][5]/2-6;for(let i=0;i<2;i++){const k=(t/900+i/2+e.id*.37)%1;cx.globalAlpha=Math.min(1,(1-k)*2);heart(e.x+(i?8:-7)+Math.sin(k*6)*3,y-k*16,5);cx.globalAlpha=1}}
   else if(e.held===100){const y=e.y-ART[KIND[e.k].a][0][5]/2-1,w=KIND[e.k].w*.5;for(let i=0;i<3;i++){const a=t/260+i*2.1;star(e.x+Math.cos(a)*w,y+Math.sin(a)*w*.35,6)}}
   for(const e of v.en)if(KIND[e.k].boss){const Q=KIND[e.k],y=e.y-ART[Q.a][0][5]/2-9;if(e.f===1){cx.fillStyle='#2b2233';cx.fillRect(e.x-Q.w/2-1,y-1,Q.w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-Q.w/2,y,Q.w,4)}
@@ -1768,7 +1843,7 @@ function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf
     pod(g,120,185,1.2,to>.35?p:p+(p>=.35&&!calm()?Math.max(0,Math.sin((t-t0)/260))*.05:0),top,(t-t0)/1000);requestAnimationFrame(draw)};draw();
   $('bp').onclick=()=>{if(to>.35)return;to=1;const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
 /* The food waits on its leaf until the player calls. The eyes in the bushes already tell each animal's rarity. A second tap skips to the cards. */
-function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
+function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[PLANT[r.k].kin||groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
   s.innerHTML='<div class="panel"><button id="bp" class="call"><canvas width="600" height="580"></canvas><span>'+SIDE.lures.ask+'</span></button></div>';
   const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;const done=()=>{if(b.isConnected)cards(got,n,sap)};
   const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();

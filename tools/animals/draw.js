@@ -226,3 +226,84 @@ function saga(g,a){const sway=y=>-y*.05*a,at=(x,y)=>[x+sway(y),y],drop=x=>Math.a
   for(const[x,y,m]of[[-38,-54,1],[-21,-60,-1],[-3,-57,1],[17,-60,1],[36,-55,-1],[-11,-76,-1],[27,-74,1],[2,-88,1]]){const q=at(x,y+drop(x));g.save();g.translate(...q);g.scale(m,1);paper(g,PX*.6);limb(g,[[0,-4],[8,-1],[6,8],[-2,8]],4.6,'#6b4426');flat(g);limb(g,[[1,-3],[7.4,0],[5.4,7],[-1,7.6]],2.6,'#f1d9a4');for(const[u,v]of[[3.4,-1.4],[5.8,2.6],[3.4,6.8]])el(g,u,v,1.8,1.7,0,'#e3222e');g.restore()}
   flat(g);for(const[x,y]of[[-13,1],[-9,3.4],[11,2.6],[16,.6],[3,4]]){el(g,x,y,1.8,1.6,0,'#e3222e');el(g,x-.5,y-.5,.5,.4,0,'#ffb0a8')}
 }
+
+/* ---------- otters: long low body, broad flat head, thick tapering tail, pale throat ---------- */
+const OTTERS={
+ otter:{z:1.12,long:1.15,coat:'#8a664a',dark:'#5f4431',belly:'#dcc3a0',muzzle:'#ead6b6'},
+ smallclaw:{z:.86,long:.92,coat:'#6b5242',dark:'#48362b',belly:'#cdb59a',muzzle:'#e4d2ba',pebble:1}};
+function otterHead(g,O,x,y,o={}){g.save();g.translate(x,y);g.rotate(o.tilt||0);paper(g,PX);for(const s of[-1,1])el(g,s*6.6-1,-4.6,2.3,2.1,0,O.dark);el(g,0,0,8.8,6.9,0,O.coat);
+  clipTo(g,()=>g.ellipse(0,0,8.8,6.9,0,0,7),()=>el(g,1.6,5.2,8,4.8,0,O.belly));flat(g);el(g,4.4,2,4.8,3.5,0,O.muzzle);el(g,5.6,-.2,2.3,1.6,0,'#2b2018');el(g,5,-.7,.7,.4,0,'#8d7a70');
+  for(const s of[-.8,6.2-1.2]){if(o.shut)limb(g,[[s-1.2,-2.4],[s,-1.5],[s+1.2,-2.4]],1,'#1f1712');else{el(g,s,-2.6,1.35,1.5,0,'#1f1712');el(g,s+.4,-3.1,.45,.45,0,'#fff')}}
+  if(o.open){el(g,5,4.2,2.6,1.9,0,'#7a2d2d');poly(g,[[3.4,3],[4.4,3],[3.9,4.5]],'#fff');poly(g,[[5.8,3],[6.8,3],[6.3,4.5]],'#fff')}else limb(g,[[3,3.4],[5.2,4.2],[7.4,3.2]],.8,'#2b2018');
+  g.globalAlpha=.7;for(const s of[-1,1])for(const d of[0,1.6])limb(g,[[4.6+s*3.6,2.2+d*.6],[4.6+s*8.4,1.8+d*1.5]],.45,'#fff');g.restore()}
+const otterTail=(g,O,p)=>{paper(g,PX);const[a,b,c]=p;g.fillStyle=O.coat;const dx=c[0]-a[0],dy=c[1]-a[1],l=Math.hypot(dx,dy)||1,n=[-dy/l,dx/l];g.beginPath();g.moveTo(a[0]+n[0]*3.4,a[1]+n[1]*3.4);g.quadraticCurveTo(b[0]+n[0]*2.6,b[1]+n[1]*2.6,c[0],c[1]);g.quadraticCurveTo(b[0]-n[0]*2.6,b[1]-n[1]*2.6,a[0]-n[0]*3.4,a[1]-n[1]*3.4);g.fill();flat(g)};
+const otterLeg=(g,O,a,b,c=O.coat)=>{paper(g,PX);limb(g,[a,b],4.2,c);flat(g);el(g,b[0]+1,b[1],2.9,1.5,0,O.dark)};
+function pebble(g,x,y,z=1){paper(g,PX*.6);el(g,x,y,3.2*z,2.6*z,.2,'#a9adb3');flat(g);el(g,x-.9*z,y-.9*z,1.1*z,.7*z,0,'#d9dde2')}
+function otter(g,k,f){const O=OTTERS[k],L=O.long;g.scale(O.z,O.z);
+  /* Upright on its hind legs, as they do to look around */
+  if(f<2||f===6&&O.pebble){otterTail(g,O,[[-3,-4],[-12,-1.6],[-20*L,f===1?-4:-1]]);paper(g,PX);el(g,-.6,-12*L,6.2,12*L,.06,O.coat);clipTo(g,()=>g.ellipse(-.6,-12*L,6.2,12*L,.06,0,7),()=>el(g,3.2,-13*L,4.4,11*L,.04,O.belly));
+    for(const x of[-3,4])otterLeg(g,O,[x,-4],[x+1,-1.4]);const y=-19*L;
+    if(f===6){paper(g,PX);limb(g,[[-3,y+2],[-8,y-3],[-5,y-9]],3,O.coat);limb(g,[[4,y+2],[10,y-1],[15,y-5]],3,O.coat);flat(g)}
+    else if(O.pebble){paper(g,PX);limb(g,[[-2,y+3],[3,y+7],[7,y+(f?3:6)]],3,O.dark);limb(g,[[4,y+3],[9,y+6],[11,y+(f?6:3)]],3,O.coat);pebble(g,7,y+(f?-1:3));pebble(g,11.6,y+(f?3:-1.4),.85);flat(g)}
+    else{paper(g,PX);limb(g,[[-3,y+3],[1,y+8],[5,y+9]],3.2,O.dark);limb(g,[[4,y+3],[8,y+8],[5,y+11]],3.2,O.coat);flat(g)}
+    otterHead(g,O,2,-26.5*L,{tilt:f===1?.12:0,open:f===6});return}
+  if(f===8){otterTail(g,O,[[-9*L,-3],[-18*L,-3],[-23*L,-1]]);paper(g,PX);el(g,-1,-5,13*L,5.4,0,O.coat);el(g,3,-3.2,8*L,3,0,O.belly);otterHead(g,O,11*L,-5,{shut:1,tilt:.15});otterLeg(g,O,[4,-3],[9,-1.2]);return}
+  /* The bounding, arched run */
+  const st=f===6||f===7,h=st?[.1,-12]:[[0,-9.6],[0,-12.6],[0,-10.4],[0,-11.6]][f-2],y=h[1],q=st?[1.1,-1.1]:[[.9,-.9],[.1,-.2],[-.7,.7],[-.1,.2]][f-2];
+  otterTail(g,O,[[-10*L,y+1],[-19*L,y-1-(f%2)*2],[-27*L,y+4-(f%2)*5]]);const leg=(x,a,c)=>otterLeg(g,O,[x,y+3],[x+a*8,-1.5],c);
+  leg(-7*L,q[1]*.8,O.dark);leg(8*L,q[0]*.8,O.dark);paper(g,PX);g.fillStyle=O.coat;g.beginPath();g.moveTo(-13*L,y+3);g.quadraticCurveTo(-12*L,y-6,-3*L,y-(f%2?8:5.6));g.quadraticCurveTo(6*L,y-6,13*L,y-6);g.quadraticCurveTo(16*L,y+2,10*L,y+5);g.quadraticCurveTo(0,y+(f%2?1.5:5),-8*L,y+6);g.quadraticCurveTo(-13*L,y+7,-13*L,y+3);g.fill();flat(g);limb(g,[[6*L,y+4],[12*L,y+1],[15*L,y-1]],2.6,O.belly);
+  leg(-9*L,q[1],O.coat);leg(7*L,q[0],O.coat);otterHead(g,O,16.5*L,y-6,{open:st,tilt:st?-.05:.03})}
+
+/* ---------- hornbills: black and white, a huge curved bill with a casque on top. Frames 2-5 and 7 fly. ---------- */
+const BILLS={
+ pied:{z:1,bill:'#f4dfa4',tip:'#e3bf6b',casque:'low',tail:'edge',skin:'#dfe9f5'},
+ rhino:{z:1.42,bill:'#f7c564',tip:'#fff0c4',casque:'horn',tail:'band',skin:'#2f2a33'}};
+const INK='#2c2a35',COAL='#1d1b24',SNOW='#fbf7ee';
+function billHead(g,B,x,y,o={}){g.save();g.translate(x,y);g.rotate(o.tilt||0);const j=o.open?.22:0;
+  g.save();g.rotate(j);paper(g,PX);g.fillStyle=B.tip;g.beginPath();g.moveTo(4,2);g.quadraticCurveTo(14,3.6,20,10);g.quadraticCurveTo(11,7.6,4,5.6);g.fill();g.restore();
+  paper(g,PX);g.fillStyle=B.bill;g.beginPath();g.moveTo(3,-4.4);g.quadraticCurveTo(16,-5,22,8);g.quadraticCurveTo(13,2.6,4,3);g.fill();
+  if(B.casque==='low'){g.fillStyle=B.bill;g.beginPath();g.moveTo(-1,-5);g.quadraticCurveTo(1,-11,9,-9.6);g.quadraticCurveTo(14,-8.6,15,-4);g.lineTo(3,-3);g.fill();flat(g);g.fillStyle=INK;g.beginPath();g.moveTo(9,-9.4);g.quadraticCurveTo(14,-8.6,14.8,-4.6);g.quadraticCurveTo(11,-5,9,-9.4);g.fill()}
+  else{g.fillStyle='#e8502a';g.beginPath();g.moveTo(0,-4.6);g.quadraticCurveTo(1,-12,9,-11.4);g.quadraticCurveTo(15,-11.6,17.4,-18);g.quadraticCurveTo(20.4,-7,10,-4.4);g.fill();flat(g);g.fillStyle='#ffb02e';g.beginPath();g.moveTo(2,-4.8);g.quadraticCurveTo(4,-9,10,-8.4);g.quadraticCurveTo(15,-9,17,-14);g.quadraticCurveTo(17,-6,10,-4.4);g.fill()}
+  paper(g,PX);el(g,0,0,6.8,6.5,0,INK);flat(g);el(g,2.6,-1,2.9,2.5,0,B.skin);if(B.casque==='low')el(g,3.4,3.6,2.2,1.6,.3,SNOW);
+  if(o.shut)limb(g,[[1,-1],[2.6,0],[4.2,-1]],1,B.casque==='low'?COAL:'#fff');else{el(g,2.8,-1.1,1.6,1.7,0,B.casque==='low'?'#8a2f1c':'#ff6a3a');el(g,3,-1.1,.8,1,0,'#120f16');el(g,3.4,-1.7,.4,.4,0,'#fff')}g.restore()}
+function birdTail(g,B,x,y,r,l=19){g.save();g.translate(x,y);g.rotate(r);paper(g,PX);const fan=(w,c)=>poly(g,[[0,-2],[-l,-w],[-l-2,0],[-l,w],[0,2]],c);if(B.tail==='edge'){fan(5,SNOW);flat(g);poly(g,[[0,-1.6],[-l+3,-3],[-l+2,3],[0,1.6]],INK)}else{fan(5.4,SNOW);flat(g);poly(g,[[-l*.45,-3.4],[-l*.78,-4.6],[-l*.78,4.6],[-l*.45,3.4]],COAL)}g.restore()}
+function hornbill(g,k,f){const B=BILLS[k];g.scale(B.z,B.z);
+  if(f<2||f===8){const n=f===1?1:0;birdTail(g,B,-5,-8,-.62+n*.06);flat(g);for(const x of[-1.6,2.6])limb(g,[[x,-4],[x+.4,-.8],[x+3,-.6]],1.5,'#8d8a86');
+    paper(g,PX);el(g,0,-12,7.2,10,.28,INK);clipTo(g,()=>g.ellipse(0,-12,7.2,10,.28,0,7),()=>el(g,2.6,-4.6,7.4,5.4,0,SNOW));paper(g,PX);el(g,-2.8,-12,4.8,9,.42,COAL);flat(g);limb(g,[[-7,-6],[-4.8,-3.6]],1.6,k==='pied'?SNOW:INK);
+    if(f===8){billHead(g,B,2.4,-20.6,{shut:1,tilt:.55});return}paper(g,PX);limb(g,[[2.4,-17],[4,-22]],7,INK);billHead(g,B,4,-25,{tilt:n?-.16:0});return}
+  /* In flight: wing up, level, down, level. 6 dives with an open bill, 7 glides. */
+  const up=f===6?.95:f===7?.35:[1,.25,-.75,-.1][f-2],r=f===6?.18:0,y=-13;const wing=(x,s,c)=>{g.save();g.translate(x,y-2);g.scale(1,-up);paper(g,PX);poly(g,[[5,0],[4,15],[-1,26*s],[-6,27*s],[-11,24*s],[-13,17],[-9,0]],c);flat(g);if(k==='pied')for(const[a,b]of[[-1,26],[-6,27],[-11,24]])limb(g,[[a-.6,b*s-1.6],[a+.4,b*s-6]],2.4,SNOW);else limb(g,[[3,13],[-11,15]],1.2,'#4a4656');g.restore()};
+  g.save();g.translate(0,y);g.rotate(r);g.translate(0,-y);wing(3,.86,COAL);birdTail(g,B,-10,y+.6,.04,21);paper(g,PX);el(g,-1,y,12,6,-.04,INK);clipTo(g,()=>g.ellipse(-1,y,12,6,-.04,0,7),()=>el(g,-4,y+5,9,4,0,SNOW));paper(g,PX);limb(g,[[7,y-2],[14,y-4]],7,INK);billHead(g,B,17,y-5,{open:f===6});wing(-1,1,'#383543');g.restore()}
+
+/* ---------- the White-handed Gibbon: cream fur, dark face ringed in white, arms longer than the rest of it, white hands ---------- */
+function gibbon(g,f){g.scale(1.06,1.06);const C='#e2bd8a',D='#c0935c',W='#fffaf0',arm2=(p,w=3.4,c=C)=>{paper(g,PX);limb(g,p,w,c);const q=p[p.length-1];el(g,q[0],q[1],w*.72,w*.66,0,W);flat(g)},
+  head=(x,y,o={})=>{g.save();g.translate(x,y);g.rotate(o.tilt||0);paper(g,PX);el(g,0,0,8.4,8.2,0,C);el(g,2,.6,6.4,6.6,0,W);flat(g);el(g,2.6,.8,4.9,5.1,0,'#3b3239');for(const s of[.6,5]){if(o.shut)limb(g,[[s-1.2,-.6],[s,.3],[s+1.2,-.6]],.9,W);else{el(g,s,-.4,1.3,1.5,0,'#c98a3a');el(g,s+.15,-.4,.8,1.05,0,'#120d10');el(g,s+.5,-.9,.4,.4,0,'#fff')}}
+    if(o.sing){el(g,3.4,3.6,2.1,2.7,0,'#8a3038');el(g,3.4,4.8,1.2,1,0,'#e58a8a')}else limb(g,[[1.4,3.6],[3,4.2],[4.6,3.5]],.8,'#c9a9a0');g.restore()},
+  body=(x,y,r=0)=>{paper(g,PX);el(g,x,y,6.6,9,r,C);clipTo(g,()=>g.ellipse(x,y,6.6,9,r,0,7),()=>el(g,x+3.4,y+2,4.4,6.6,r,'#f1d9b2'))};
+  if(f<2||f===8){arm2([[-4,-15],[-14,-9],[-10,-1.4]],3.4,D);body(-.6,-10.5,.06);paper(g,PX);el(g,-1,-4,6.4,3.8,-.2,C);arm2([[2,-5],[9,-6.4],[9,-1.3]],3.6);
+    arm2(f===8?[[3,-15],[12,-9],[3,-5]]:f?[[3,-15],[14,-12],[9,-20]]:[[3,-15],[15,-9],[12,-1.4]]);head(1.6,-24,{shut:f===8,tilt:f===1?-.1:0});return}
+  if(f===6){arm2([[-4,-16],[-17,-22],[-14,-36]],3.4,D);body(-.4,-11,0);paper(g,PX);el(g,-1,-4,6.4,3.8,-.2,C);arm2([[2,-5],[9,-6.4],[9,-1.3]],3.6);head(1.4,-25,{sing:1,shut:1,tilt:-.38});arm2([[4,-16],[17,-20],[18,-34]]);return}
+  if(f===7){arm2([[-6,-9],[-12,-6],[-17,-9]],3.4,D);arm2([[4,-17],[12,-30],[24,-36]],3.4,D);body(0,-14,.7);arm2([[-4,-8],[-7,-2],[-13,-1]],3.6);head(8,-23,{});arm2([[2,-18],[0,-32],[8,-42]]);return}
+  /* Runs upright with its arms in the air */
+  const q=[.6,.1,-.6,-.1][f-2],y=-13-(f%2);arm2([[-3,y-6],[-13,y-10],[-12-q*3,y-21]],3.4,D);arm2([[-1,y+6],[-1-q*6,-6],[-2-q*10,-1.4]],3.5,D);body(0,y,.1);arm2([[1,y+6],[2+q*6,-6],[2+q*10,-1.4]],3.6);head(2,y-14,{});arm2([[4,y-6],[14,y-11],[15+q*3,y-22]])}
+
+/* ---------- their homes: a pebbly holt with a fish, and a hollow log ---------- */
+function holt(g){paper(g,PX);el(g,0,0,16,6,0,'#7f8a90');for(const[x,y,w,h,c]of[[-11,-1,5.4,3.8,'#a9b2b6'],[-4,-3.6,5,3.4,'#97a1a6'],[4,-3.8,5.2,3.4,'#a9b2b6'],[11,-1,5.4,3.8,'#97a1a6']])el(g,x,y,w,h,0,c);flat(g);el(g,0,1.4,11.6,3.7,0,'#4aa3c9');el(g,-2,.6,7,1.7,0,'#8fd0e6');paper(g,PX);for(const[x,y,w,h,c]of[[-8,4.4,4.6,2.8,'#b9c1c4'],[1,5.4,4.8,2.7,'#a0a9ad'],[9,4.2,4.4,2.8,'#b9c1c4']])el(g,x,y,w,h,0,c)}
+function hollow(g){paper(g,PX);poly(g,[[-14,-5],[13,-6],[15,4],[-12,6]],'#7d5a3a');flat(g);for(const y of[-2.4,1,4])limb(g,[[-11,y+.4],[3,y-.4],[12,y-.6]],1,'#5d4028');paper(g,PX);el(g,-13,.4,4.6,5.8,0,'#a57c52');flat(g);el(g,-13,.4,3,4,0,'#3a2718');paper(g,PX*.6);el(g,8,-6.4,4,2.2,-.2,'#6aa84a');el(g,12,-5.6,3.6,2,.3,'#86bd5c');el(g,3.4,-6.6,2,2,0,'#e2501e');el(g,.2,-6,1.8,1.8,0,'#f28a22')}
+
+/* ---------- the Berembang: a mangrove with pencil roots standing in the mud, a leaning trunk, red brush flowers, fruit in green stars, and fireflies. Foot at 0,0. ---------- */
+function berembang(g,a){const sway=y=>-y*.04*a,at=(x,y)=>[x+sway(y),y],B='#75655a',L='#9a897b',D='#53453c';
+  paper(g,PX*.6);el(g,0,1,36,6.4,0,'#6d5640');flat(g);el(g,-6,0,24,3.4,0,'#8a7053');
+  const pencil=(x,y,h)=>{paper(g,PX*.5);poly(g,[[x-1.7,y],[x-.4,y-h],[x+.5,y-h],[x+1.7,y]],'#8d7a68');flat(g);limb(g,[[x-.4,y-1],[x,y-h+2]],.7,'#b9a792')};
+  for(const[x,y,h]of[[-31,0,9],[-25,-2,12],[-19,-1,8],[22,-2,11],[28,0,9],[33,1,7],[17,-3,8]])pencil(x,y,h);
+  paper(g,PX);for(const[x,w]of[[-13,6],[13,6]])limb(g,[at(x<0?-4:3,-12),[x*.6,-4],[x,0]],w,B);
+  paper(g,PX);g.fillStyle=B;g.beginPath();g.moveTo(-10,1);g.quadraticCurveTo(-4,-20,...at(-9,-46));g.lineTo(...at(4,-50));g.quadraticCurveTo(8,-22,10,1);g.fill();flat(g);limb(g,[[-4,-3],at(0,-22),at(-4,-45)],2,L);for(const[x,y]of[[-1,-12],[4,-16],[2,-30],[-3,-34]])limb(g,[at(x,y),at(x+1.4,y-7)],1.2,D);
+  paper(g,PX);for(const[x,y,X,Y,w]of[[-7,-40,-46,-62,6],[-4,-44,-22,-84,6],[1,-46,14,-92,5.6],[2,-42,46,-70,6]])limb(g,[at(x,y),at((x+X)*.5,(y+Y)*.5-3),at(X,Y)],w,B);
+  for(const[x,y,w,h,c]of[[-50,-62,18,12,'#2f6b4a'],[50,-68,19,12.5,'#2f6b4a'],[-26,-74,20,13,'#2f6b4a'],[26,-76,20,13,'#2f6b4a'],[0,-80,20,13,'#2f6b4a'],[-38,-78,18,11.5,'#3d8159'],[39,-83,18,11.5,'#3d8159'],[-14,-93,20,12.5,'#3d8159'],[17,-96,20,12.5,'#3d8159'],[2,-104,16,9.5,'#52986a']]){paper(g,PX);el(g,...at(x,y),w,h,0,c)}
+  /* Thin twigs hang down at the rim */
+  for(const[x,y,l]of[[-62,-56,15],[-52,-52,18],[-36,-62,14],[60,-62,16],[50,-57,18],[34,-64,13]]){const q=at(x,y);flat(g);limb(g,[q,[q[0]+1,q[1]+l]],1,D);for(let i=1;i<5;i++)for(const s of[-1,1]){paper(g,PX*.3);el(g,q[0]+s*2.6,q[1]+i*l/4.4,2.7,1.5,s*.5,i%2?'#6cb37c':'#52986a')}}
+  flat(g);for(let i=0;i<30;i++){const u=((i*.618)%1)*2-1,x=u*56,y=-66-((i*.37)%1)*36*(1-Math.abs(u)*.6),q=at(x,y);for(const d of[-1,1])el(g,q[0]+d*2.7,q[1],3,1.6,d*.35,i%3?'#7cc08a':'#a3d8a4')}
+  for(const[x,y]of[[-44,-70],[-18,-84],[10,-88],[36,-74],[24,-104],[-30,-92]]){const q=at(x,y);paper(g,PX*.4);for(let i=0;i<9;i++){const r=Math.PI+i*Math.PI/8;limb(g,[[q[0],q[1]+2],[q[0]+Math.cos(r)*5.6,q[1]+2+Math.sin(r)*6]],1.2,i%2?'#d8323c':'#ffd9d2')}flat(g);el(g,q[0],q[1]+2.4,2.3,1.8,0,'#8fbf5a')}
+  for(const[x,y]of[[-54,-58],[-6,-74],[46,-60],[20,-82]]){const q=at(x,y);paper(g,PX*.4);for(let i=0;i<6;i++){const r=i*Math.PI/3;poly(g,[[q[0]+Math.cos(r-.4)*2.6,q[1]+Math.sin(r-.4)*2.4],[q[0]+Math.cos(r)*6.4,q[1]+Math.sin(r)*5.6],[q[0]+Math.cos(r+.4)*2.6,q[1]+Math.sin(r+.4)*2.4]],'#b6cf5a')}el(g,q[0],q[1],3.4,3.1,0,'#5c9a4e');flat(g);el(g,q[0],q[1],.7,.7,0,'#f1e6b0')}
+  for(const[x,y]of[[-58,-70],[-33,-84],[-22,-66],[-4,-98],[6,-70],[30,-92],[44,-78],[57,-74],[-46,-48],[16,-112],[-12,-54],[40,-52]]){const q=at(x,y),r=1+a*.9;flat(g);g.globalAlpha=.32+.2*a;el(g,q[0],q[1],4.6*r,4.6*r,0,'#eaff7a');g.globalAlpha=1;el(g,q[0],q[1],1.5*r,1.5*r,0,'#fbffd0')}
+}
