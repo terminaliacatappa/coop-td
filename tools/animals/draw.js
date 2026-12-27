@@ -61,7 +61,8 @@ const APES={
  macaque:{z:1,fat:1,coat:'#8f7b5e',dark:'#6b5942',belly:'#e3d3b6',face:'#e6b795',tail:'long',hair:'crest',cheeks:'#c9b797'},
  proboscis:{z:1.2,fat:1.3,coat:'#c4703a',dark:'#94491f',belly:'#f2dcb8',face:'#e8a37c',tail:'white',hair:'cap',nose:1},
  langur:{z:1.02,fat:.88,coat:'#2f2b33',dark:'#1d1a21',belly:'#f4f0e8',face:'#4b454f',tail:'long',hair:'spike',rings:1},
- pigtail:{z:1.14,fat:1.12,coat:'#a5804f',dark:'#5d4125',belly:'#ecd9b2',face:'#eab391',tail:'short',hair:'flat',cheeks:'#d8bd8d'}};
+ pigtail:{z:1.14,fat:1.12,coat:'#a5804f',dark:'#5d4125',belly:'#ecd9b2',face:'#eab391',tail:'short',hair:'flat',cheeks:'#d8bd8d'},
+ silver:{z:1.04,fat:1.05,coat:'#969ba6',dark:'#666b78',belly:'#c3c8d1',face:'#43404b',tail:'long',hair:'spike',gas:1}};
 function apeHead(g,A,x,y,o={}){g.save();g.translate(x,y);g.rotate(o.tilt||0);paper(g,PX);
   if(A.hair==='spike')poly(g,[[-8,-3],[-7,-10],[-4,-8.6],[-2.5,-13],[0,-9.8],[2.6,-12.4],[3.6,-8.4],[7,-8],[7,-2]],A.coat);
   if(A.hair==='crest')poly(g,[[-5,-6],[-2.5,-11.4],[1,-13],[1.2,-9.8],[5,-6]],A.dark);
@@ -86,6 +87,9 @@ function monkey(g,k,f){const A=APES[k],F=A.fat;g.scale(A.z,A.z);
     paper(g,PX);el(g,-1,-4.4,6*F,4.2,-.2,A.coat);arm(g,A,[[2,-5],[8*F,-7],[8.6*F,-1.4]],3.8);
     if(f===8){arm(g,A,[[2.5,-15],[8.5,-10],[9,-17]]);apeHead(g,A,2.4,-24.4,{shut:1});banana(g,10.5,-18.6,-.4)}
     else{arm(g,A,f?[[2.5,-15],[7.5,-12],[5.5,-7]]:[[2.5,-15],[6.5,-11],[8.6*F,-7]]);apeHead(g,A,2.2,-24.4+f*.5,{tilt:f?-.12:0})}return}
+  /* The silvered langur turns its back, bends down and lifts its tail */
+  if(f===6&&A.gas){apeTail(g,A,[[-9,-15],[-13,-24],[-5,-31],[2,-27]]);arm(g,A,[[-5,-9],[-8,-5],[-6,-1.4]],4.2);arm(g,A,[[-2,-9],[0,-5],[1.4,-1.4]],4.2);arm(g,A,[[7,-9],[10,-6],[11,-1.4]]);
+    apeBody(g,A,-1,-12,10,7.4,.42);flat(g);for(const y of[-17.4,-12.4])el(g,-9.4,y,2.6,2.9,0,'#d9a0a6');limb(g,[[-10.8,-15],[-8,-14.8]],1,'#8d5560');apeHead(g,A,11,-9.6,{tilt:.25,shut:1,open:1});return}
   if(f===6){apeTail(g,A,A.tail==='short'?[[-7,-10],[-12,-13],[-10,-18]]:[[-6,-9],[-15,-7],[-20,-14],[-15,-21]]);arm(g,A,[[-2,-7],[-5,-4],[-3.6,-1.4]],4);arm(g,A,[[2,-7],[5.4,-4],[6,-1.4]],4);
     arm(g,A,[[1,-18],[-6,-21],[-4,-27]]);apeBody(g,A,0,-13,7*F,9.4,.12);apeHead(g,A,4,-26.6,{open:1,cross:1});arm(g,A,[[4,-18],[11,-21],[16.5,-19]],3.9);return}
   if(f===7){apeTail(g,A,A.tail==='short'?[[-9,-14],[-14,-15],[-15,-19]]:[[-8,-14],[-17,-11],[-23,-15],[-27,-10]]);

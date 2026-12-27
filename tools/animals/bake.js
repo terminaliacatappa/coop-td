@@ -8,6 +8,6 @@ const r=await p.evaluate(()=>{const N=160,S=1.04*PX,it=[];const one=(n,i,f)=>{co
  one('d_cat',0,basket);one('d_monkey',0,crate);one('d_snack',0,snack);
  it.sort((a,b)=>b.h-a.h);let x=0,y=0,h=0;const W=1024;for(const o of it){if(x+o.w>W){x=0;y+=h+2;h=0}o.X=x;o.Y=y;x+=o.w+2;h=Math.max(h,o.h)}
  const A=document.createElement('canvas');A.width=W;A.height=y+h;const g=A.getContext('2d'),J={};for(const o of it){g.drawImage(o.c,o.x,o.y,o.w,o.h,o.X,o.Y,o.w,o.h);(J[o.n]||=[])[o.i]=[o.X,o.Y,o.w,o.h,80-o.x,110-o.y]}
- const T=document.createElement('canvas');T.width=9*150;T.height=8*110;const t=T.getContext('2d');t.fillStyle='#7fae4c';t.fillRect(0,0,T.width,T.height);Object.keys(J).filter(n=>n[0]==='a').sort((a,b)=>0).forEach((n,r)=>J[n].forEach((q,i)=>t.drawImage(A,q[0],q[1],q[2],q[3],70+i*150-q[4],95+r*110-q[5],q[2],q[3])));
+ const T=document.createElement('canvas');T.width=9*150;T.height=9*110;const t=T.getContext('2d');t.fillStyle='#7fae4c';t.fillRect(0,0,T.width,T.height);Object.keys(J).filter(n=>n[0]==='a').sort((a,b)=>0).forEach((n,r)=>J[n].forEach((q,i)=>t.drawImage(A,q[0],q[1],q[2],q[3],70+i*150-q[4],95+r*110-q[5],q[2],q[3])));
  return{a:A.toDataURL('image/webp',.86),j:J,t:T.toDataURL(),s:[A.width,A.height]}});
 const o=process.argv[2],w=(f,d)=>fs.writeFileSync(o+'/'+f,Buffer.from(d.split(',')[1],'base64'));w('animals.webp',r.a);fs.writeFileSync(o+'/animals.json',JSON.stringify(r.j));if(process.argv[3])w(process.argv[3],r.t);console.log(r.s,fs.statSync(o+'/animals.webp').size);await b.close()})();
