@@ -43,7 +43,7 @@ A co-op tower defense for the browser.
 - A win pays `seeds` from the stage's row (`seedsFor()`), doubled the first time, plus `WORLD` for a row with `last`. Every player's own device adds its pay in `cleared()`, once per game id. First clears are kept by stage name, so a renamed stage pays double again.
 - The save is one object in the browser under `coopTdSave`; its fields are listed above `freshSave()`. Units are stored by picture name, so never rename an `a`. New fields need a line in `mend()`, which rebuilds every field as its own type, because a loaded save may come from anyone. Settings can copy a save out as text and load it elsewhere.
 - Gift codes: `python3 tools/code.py --seeds 5000` or `--unit a_oyen --pot 3` prints a new code and adds its hash to `codes.json`, which has to be published for the code to work.
-- Raise the number in `PRE` whenever the network messages or the order of `PLANT` or `STAGES` change, so an old cached page can't join a new game.
+- Raise the number in `PRE` whenever the network messages or the order of `PLANT` or `STAGES` change, so an old cached page can't join a new game. `build.py` writes the number to `room.json`, so publish that file too: before hosting or joining, a page that is behind sees it there, fetches the new page and carries on (`newest()`).
 
 - Each player has their own gold and every kill pays everyone in full. Lives are shared. `HARD` multiplies the humans' health by the number of players when each wave starts; `GROW` is the growth per wave, `START` the opening gold, `SPEEDS` the host's speed steps.
 - The host's browser runs the game. Guests connect straight to it over WebRTC, up to 4 players.

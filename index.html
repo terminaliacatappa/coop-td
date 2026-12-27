@@ -228,6 +228,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:9px}.steps li{counter-increment:s;position:relative;padding-left:38px;min-height:28px}.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--sun);border:2px solid var(--ink);font:400 16px/24px "Lilita One",Nunito,sans-serif;text-align:center}.card .steps .pickb{display:block;margin-top:6px}
 @media(max-width:480px){.bar{gap:7px;padding:5px 8px}#info{padding-left:12px;padding-right:12px}.num{font-size:18px}.num small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+  .ver{margin:0;font-size:12px;opacity:.75;text-align:center}
 </style></head><body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas>
@@ -1115,6 +1116,20 @@ let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map(); 
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
 const PRE='samsara-coop-td-31-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+/* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
+   live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
+   One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
+const VER=+PRE.match(/\d+/)[0],BUILD='786a',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);
+const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
+async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
+  try{sessionStorage.coopTdTried=v}catch{return false}
+  try{await inTime(40000,fetch(location.pathname+location.search,{cache:'reload'}).then(r=>r.blob()))}catch{}
+  if(g!==gen)return true;if(then==='host')sessionStorage.coopTdHost=1;history.replaceState(null,'',location.pathname+location.search+(then==='host'?'':'#'+then));location.reload();return true}
+const behind=v=>{try{return v>VER&&+sessionStorage.coopTdTried!==v}catch{return false}};
+async function newest(then,go){stop();mode='menu';waiting('Connecting…');const g=gen,v=await liveRoom();if(g!==gen)return;if(!behind(v)||!await update(v,then))go()}
+/* A host who waits alone in a room that went out of date would wait for ever */
+setInterval(async()=>{const lone=()=>mode==='host'&&!on&&!links.length&&$('veil').dataset.is==='lobby'&&$('sheet').hidden;if(!lone()||document.hidden)return;const v=await liveRoom();
+  if(lone()&&behind(v))pop('<h2>New version</h2><p>The game was just updated. Friends on the new version can\'t find this room. Update to open a new one with a new code.</p>',[['Update',()=>{stop();mode='menu';update(v,'host')}],['Later']])},30000);
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -1178,7 +1193,7 @@ function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset()
   const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
   setTimeout(()=>fail('Could not connect. One of the networks may be blocking direct connections. Try both devices on the same Wi-Fi, or switch one to mobile data.'),20000);
   peer=newPeer();
-  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No open game with code '+c+'. Check the code, and that the host still has the game open.':e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.'));
+  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No open game with code '+c+'. Check the code, and that the host still has the game open. If both are fine, one of you may have an older version: close the game on both phones and open it again.':e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.'));
   peer.on('open',()=>{if(g!==gen||links.length)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),done}});
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
@@ -2276,10 +2291,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse());if($('mI'))$('mI').onclick=()=>pinGuide();
+  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
   $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button><button class="small" id="mB">Back</button>');
-  $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>{want=opens(done);host()};$('mJ').onclick=()=>ask();$('mB').onclick=menu}
+  $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
 /* The same game open in another tab, such as someone testing both sides: take over what it saved. */
@@ -2939,7 +2954,7 @@ function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({don
 function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===2?Math.max(0,o.done|0):0,old:o.maps!==2&&o.done>0}:null}catch{return null}}
 function setDone(n){if(TRY)return;done=Math.min(STAGES.length,n);try{localStorage.coopTdWorlds=done}catch{}}
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=fight}
-function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?join(c):host();$('mB').onclick=menu}
+function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=menu}
 const url=()=>{const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();const h=mode==='host';
   show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?SW:'<p id="pace"></p>')+'<p id="msg"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
@@ -2951,7 +2966,7 @@ function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
   if(mode==='guest')put('pace',pace());
   put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
-  const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c);else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
+  const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)newest(c,()=>join(c));else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
 function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?'won':'lost');
   show('over','<h1>'+(won?'Stage clear!':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p></div>'+
     (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
@@ -2967,7 +2982,8 @@ async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
-const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+const h=location.hash.slice(1).toUpperCase();let reopen=false;try{reopen=!!sessionStorage.coopTdHost;delete sessionStorage.coopTdHost}catch{}
+if(reopen){want=opens(done);host()}else if(/^[A-Z]{4}$/.test(h))newest(h,()=>join(h));
+window.TD={VER,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>

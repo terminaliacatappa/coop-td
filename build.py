@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Joins src/index.src.html, the sprites and src/peerjs.min.js (PeerJS 1.5.5, MIT) into index.html."""
-import base64
+"""Joins src/index.src.html, the sprites and src/peerjs.min.js (PeerJS 1.5.5, MIT) into index.html, and writes room.json."""
+import base64, hashlib, json, re
 from pathlib import Path
 r = Path(__file__).parent
 page = (r / "src/index.src.html").read_text()
@@ -18,4 +18,8 @@ page = page.replace("/*FOLK*/", (r / "src/humans.json").read_text())
 page = page.replace("/*HUMANS*/", base64.b64encode((r / "src/humans.webp").read_bytes()).decode())
 page = page.replace("/*ANIMALS*/", base64.b64encode((r / "src/animals.webp").read_bytes()).decode())
 page = page.replace("/*SPRITES*/", base64.b64encode((r / "src/sprites.webp").read_bytes()).decode())
+# Shown under the menu after the room number, so players can compare: the same four signs mean the same build
+page = page.replace("/*BUILD*/", hashlib.sha256(page.encode()).hexdigest()[:4])
 (r / "index.html").write_text(page)
+# The room number that is live, for pages that a phone has kept: see liveRoom()
+(r / "room.json").write_text(json.dumps({"room": int(re.search(r"const PRE='samsara-coop-td-(\d+)-'", page)[1])}) + "\n")
