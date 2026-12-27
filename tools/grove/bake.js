@@ -1,7 +1,7 @@
 // node bake.js <rootbound checkout> <out dir>: paints trees with Rootbound's own code and writes grove.webp and grove.json
 // (frames as x, y, width, height, anchor x, anchor y, 2 px per map unit). Three frames each: still, half a swing, a full swing.
 const{chromium}=require('playwright'),fs=require('fs'),http=require('http');
-const TREES={t_rubber:['rubber',1.24],t_banyan:['banyanfig',1.3],t_brazil:['brazilnut',1.26]};   // name here: name there, size
+const TREES={t_rubber:['rubber',1.24],t_banyan:['banyanfig',1.3],t_brazil:['brazilnut',1.26],t_neem:['neem',1.3],t_keruing:['keruing',1.15],t_belian:['belian',1.22]};   // name here: name there, size
 (async()=>{const[,,R,O]=process.argv,html=fs.readFileSync(R+'/index.html','utf8').replace(/\nconst DRAW=\{/,'\nconst DRAW=window.DRAW={').replace(/\nfunction paper\(/,'\nwindow.PF=()=>[paper,flat];function paper(');
 const s=http.createServer((q,r)=>{r.writeHead(q.url==='/'?200:404,{'content-type':'text/html'});r.end(q.url==='/'?html:'')}).listen(0,'127.0.0.1');await new Promise(r=>s.once('listening',r));
 const b=await chromium.launch(),p=await b.newPage();await p.route(/^https/,r=>r.abort());await p.goto('http://127.0.0.1:'+s.address().port+'/',{waitUntil:'commit'});await p.waitForFunction('window.DRAW&&window.PF',null,{timeout:15000});await p.waitForTimeout(800);
