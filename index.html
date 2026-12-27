@@ -228,7 +228,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:9px}.steps li{counter-increment:s;position:relative;padding-left:38px;min-height:28px}.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--sun);border:2px solid var(--ink);font:400 16px/24px "Lilita One",Nunito,sans-serif;text-align:center}.card .steps .pickb{display:block;margin-top:6px}
 @media(max-width:480px){.bar{gap:7px;padding:5px 8px}#info{padding-left:12px;padding-right:12px}.num{font-size:18px}.num small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
-  .ver{margin:0;font-size:12px;opacity:.75;text-align:center}
+.ver{margin:0;padding:5px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
 </style></head><body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas>
@@ -422,12 +422,12 @@ const PLANT=[
   {n:'Singapura',a:'a_singapura',tier:'rare',cost:120,r:15,up:140,dmg:38,cd:.12,hit:'one',many:5,stubborn:1,pet:'dart',run:330,nap:1.1,c:'#fff6df',d:'tiny and fast, scratches up to five humans in one dash'},
   {n:'Oyen',a:'a_oyen',tier:'epic',cost:140,r:19,up:120,dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,c:'#ffb35c',d:'lies on the path, and humans stop to stroke its belly'},
   {n:'Leopard Cat',a:'a_leopard',tier:'epic',cost:210,r:18,up:165,dmg:156,cd:1.3,hit:'one',aim:'Toughest',stubborn:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',d:'leaps far onto the toughest human'},
-  {n:'Long-tailed Macaque',a:'a_macaque',tier:'rare',cost:80,r:16,up:130,dmg:22,cd:.5,hit:'one',loot:[3,6,10],pet:'rob',run:200,c:'#ffe14d',d:'snatches food from humans, which earns you extra gold'},
+  {n:'Long-tailed Macaque',a:'a_macaque',tier:'rare',cost:80,limit:4,r:16,up:130,dmg:22,cd:.5,hit:'one',loot:[3,6,10],pet:'rob',run:200,c:'#ffe14d',d:'snatches food from humans, which earns you extra gold'},
   {n:'Banded Langur',a:'a_langur',tier:'rare',cost:120,r:16,up:130,dmg:23,cd:.9,v:520,hit:'one',aim:'Weakest',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',d:'hops onto trees in its range and throws half-eaten figs from there'},
   {n:'Pig-tailed Macaque',a:'a_pigtail',tier:'rare',cost:180,r:18,up:165,dmg:74,cd:.7,hit:'column',aim:'Crowd',wide:50,pet:'charge',run:330,c:'#e3c48a',d:'charges through a line of humans, then walks back'},
   {n:'Proboscis Monkey',a:'a_proboscis',tier:'epic',cost:260,r:21,up:150,dmg:102,cd:1,hit:'burst',aim:'Crowd',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',d:'belly-flops onto the path and flattens whoever is there'},
   {n:'Silvered Langur',a:'a_silver',tier:'rare',cost:110,r:17,up:140,dmg:35,cd:1.5,v:240,hit:'cone',aim:'Crowd',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',d:'runs up, turns around and farts at everyone in front of its bottom'},
-  {n:'Calico',a:'a_calico',tier:'epic',cost:110,r:16,up:115,dmg:10,cd:.45,hit:'one',stubborn:1,pet:'fetch',run:200,awake:5,nap:2,gifts:3,
+  {n:'Calico',a:'a_calico',tier:'epic',cost:110,limit:4,r:16,up:115,dmg:10,cd:.45,hit:'one',stubborn:1,pet:'fetch',run:200,awake:5,nap:2,gifts:3,
     luck:[[.4,.1,6,10,40],[.3,.14,10,18,60],[.2,.18,16,26,90]],c:'#fff6df',d:'scratches one human at a time, and wanders off for presents: a dead rat, some coins, or a rare jackpot'},
   {n:'Black Cat',a:'a_black',tier:'epic',cost:130,r:16,up:140,dmg:29,cd:1.6,hit:'burst',blast:42,hex:[25,4],stubborn:1,pet:'cross',run:150,omen:4,c:'#b79be8',d:'crosses the path in front of humans. Whoever walks over that spot has bad luck: they take 25% more damage, and your team focuses on them'},
   {n:'Dusky Langur',a:'a_dusky',tier:'epic',cost:160,r:17,up:145,dmg:33,cd:4.6,hit:'burst',aim:'Crowd',blast:72,stun:1.6,charm:1,pet:'show',run:180,c:'#ff9d3c',d:'holds up its bright orange baby, and humans stop to take photos'},
@@ -458,7 +458,7 @@ const PLANT=[
   {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'},
   /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
      bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
-  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:600,limit:1,r:34,up:320,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:260,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
+  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:600,limit:1,r:34,up:640,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
     d:'nine community cats that all rush out at once, each with the attack of the cat it looks like. Your other cats attack faster while it\'s in your team, and faster still once it\'s placed. Nine times a battle, one of them grabs a human who is about to get through and drags them back to the start. One per player'}];
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
@@ -528,7 +528,7 @@ function inside(P,r,t,ax,ay,x,y){const dx=x-t.x,dy=y-t.y,d=Math.hypot(dx,dy);if(
 const HARD=[1,2,3,4],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave, unless the stage has its own `grow`
 /* Real seconds between a cleared wave and the next one starting by itself. The first wave waits for the button. */
 const BREAK=30;
-const START=250,SPEEDS=[1,2,3];  // gold each player begins with; what the host's speed button steps through
+const START=250,SPEEDS=[1,2,3,5,7];  // gold each player begins with; what the host's speed button steps through
 const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)};
 /* Percent of extra range from the strongest awakened Bungor near a placed unit. yard = the units on the map, as this device knows them. */
 let yard=[];
@@ -1119,7 +1119,8 @@ const PRE='samsara-coop-td-31-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='786a',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);
+const VER=+PRE.match(/\d+/)[0],BUILD='3f2f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+  const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
   try{sessionStorage.coopTdTried=v}catch{return false}
@@ -1230,7 +1231,7 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:fals
     const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
     const pets=new Map(),pa=new Map((A.p||[]).map(p=>[p[0],p])),pb=new Map((B&&B.p||A.p||[]).map(p=>[p[0],p])),f=B?Math.max(0,Math.min(1,(rt-A.t)/(B.t-A.t))):0;
     yard=this.towers;for(const t of this.towers.flatMap(t=>[t,...numbers(palsOf(t)).map(i=>({...t,...strayHome(t,i),id:strayId(t,i)}))])){if(!PLANT[t.k].pet)continue;const o=pa.get(t.id),q=pb.get(t.id);if(!o&&!q)continue;
-      const[,x,y,,z]=o||[0,t.x,t.y,0,0],[,X,Y,,Z]=q||[0,t.x,t.y,0,0],w=(f<.5?o||q:q||o)[3];const jump=Math.hypot(X-x,Y-y)>120,g=jump?+(f>.5):f;pets.set(t.id,{x:x+(X-x)*g,y:y+(Y-y)*g,z:z+(Z-z)*f,pose:w>>1,m:w&1?-1:1,fx:(f<.5?o||q:q||o)[5]})}
+      const[,x,y,,z]=o||[0,t.x,t.y,0,0],[,X,Y,,Z]=q||[0,t.x,t.y,0,0],w=(f<.5?o||q:q||o)[3];const jump=Math.hypot(X-x,Y-y)>120*Math.max(1,A.v||1),g=jump?+(f>.5):f;pets.set(t.id,{x:x+(X-x)*g,y:y+(Y-y)*g,z:z+(Z-z)*f,pose:w>>1,m:w&1?-1:1,fx:(f<.5?o||q:q||o)[5]})}
     const n=a[a.length-1];return{en,pets,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 /* What else shows on a human: held, marked, burning, smelly, how many bats came before. Trailing zeros are left out, which is all of them for most. */
 function signs(e){const a=[held(e),+hexed(e),+burning(e),+smells(e),e.itch||0];while(a.length&&!a[a.length-1])a.pop();return a}
@@ -1247,7 +1248,8 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   lastT=n;
   /* Alone, the countdown waits while the page is hidden. Non-stop waves count in game time, or a higher speed would make them easier. */
   if(S&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
-  if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
+  if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
+      acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
       const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
       for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
@@ -1394,7 +1396,7 @@ const strayOf=(o,i)=>({...o,...strayHome(o,i),id:strayId(o,i),...(PLANT[o.k].gan
 const spotOf=t=>cur&&cur.pets&&cur.pets.get(t.id)||{x:t.x,y:t.y,z:0,pose:0,m:1};
 const atHome=(t,p)=>Math.hypot(p.x-t.x,p.y-t.y)<2&&!p.z;
 function animal(t,time){if(PLANT[t.k].gang&&!t.art)return;   // only its cats show
-  const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POSE.hit?t.face||facing(t):p.m,run=2+Math.floor(time*(cur?cur.speed:1)/75+t.id)%4;
+  const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POSE.hit?t.face||facing(t):p.m,run=2+Math.floor(time*Math.min(3,cur?cur.speed:1)/75+t.id)%4;
   if(!h)oval(p.x,y,p.z?9:12,'rgba(60,40,10,'+(p.z?.16:.25)+')');
   const f=p.pose===POSE.run||p.pose===POSE.carry?run:p.pose===POSE.hit?6:p.pose===POSE.air?7:p.pose===POSE.rest?8:p.pose===POSE.roar?9:Math.sin(time/700+t.id*2)>.55?1:0;
   /* The rest of the otter family follows where the first one ran */
@@ -2031,7 +2033,7 @@ return{wake,tick,ground,over,shake,home,launch,beam,clean(T){for(const id of all
 
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
-  const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)HOLY.tick(o,spotOf(o),dt);
+  const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
