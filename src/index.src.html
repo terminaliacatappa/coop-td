@@ -99,13 +99,15 @@ button:disabled{opacity:.5;cursor:default}
 .stg svg{width:34px;height:57px;border:2px solid var(--ink);border-radius:7px}
 .stg p{grid-column:1/-1}
 .card .stg{padding:8px 0;border-block:2px dashed rgba(43,34,51,.3)}
-#maps{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow-y:auto;overscroll-behavior:contain;min-height:130px}
+#maps{display:grid;grid-auto-rows:max-content;grid-template-columns:1fr 1fr;gap:8px;overflow-y:auto;overscroll-behavior:contain;min-height:130px}
 #maps button{min-height:0;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;text-align:left;font:800 15px/1.15 Nunito,sans-serif;background:#fff;border:2px solid rgba(43,34,51,.3);box-shadow:none}
 #maps button:active{transform:none}
 #maps svg{width:52px;height:87px;border:2px solid var(--ink);border-radius:8px}
 #maps b{display:block;font:400 26px/1 "Lilita One",Nunito,sans-serif}
 #maps small{display:block;margin-top:4px;font:700 12px/1.2 Nunito,sans-serif}
 #maps button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
+#maps h3{grid-column:1/-1;margin:6px 0 0;text-align:left;font:400 19px/1.1 "Lilita One",Nunito,sans-serif}
+#maps h3:first-child{margin-top:0}
 #maps button[aria-disabled=true]{background:transparent;border-style:dashed}
 #maps button[aria-disabled=true] svg{filter:grayscale(1);opacity:.45}
 /* The plants scroll inside the card, so the message and Done stay in view. */
@@ -221,27 +223,56 @@ const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), n
 const K=.6;
 /* Every map's size, in units as drawn on screen. The shape matches an iPhone in portrait, so zooming out fills the screen. */
 const MAP={w:1000,h:1680};
-/* The stages, in the order they unlock. Clearing one opens the next. Add new ones at the end: progress is saved as the highest stage cleared.
-   waves  how many to hold out to clear it. The last one always brings a bulldozer.
-   hp     every human's health is multiplied by this, on top of HARD and GROW
+/* The three parts of World 1. `road` is how the lane is drawn, widest stripe first: width on top of the lane's own, colour, how far down.
+   cast   the humans who'd be there, as KIND names. The first two come from wave 1, one more kind joins every wave after that.
+   minis  the minibosses, in turns: the first at wave 10, the second at wave 15
+   from   the building they come out of */
+const AREA={
+  park:{n:'The parks',from:'b_park',road:[[8,'#9a7a58',0],[0,'#a9714f',2],[0,'#d9a57c',0],[-14,'#e4b790',0]],cast:['auntie','auntie','jogger','picnicker','cyclist','blower'],minis:['mower','organiser']},
+  site:{n:'Construction sites',from:'b_human',road:[[10,'#7a5233',0],[0,'#8a6440',2],[0,'#c39a6b',0],[-12,'#cda678',0]],cast:['surveyor','surveyor','forklift','builder','chainsaw','barrow'],minis:['excavator','mixer']},
+  shop:{n:'Shopping streets',from:'b_mall',road:[[13,'#8f8b94',2],[13,'#f1eee8',0],[1,'#3f3e4a',0],[-3,'#565563',0]],cast:['shopper','office','rider','tourist','influencer','luggage'],minis:['guard','taitai']}};
+/* World 1, Singapore: the stages in the order they unlock. Clearing one opens the next. Add new ones at the end: progress is saved as the highest stage cleared.
+   waves  how many to hold out to clear it. Minibosses come at waves 10 and 15, and a stage with a `boss` ends on it.
+   hp     every human's health is multiplied by this, on top of HARD, and by `grow` for each wave after the first
    early  how many waves sooner the tougher kinds of human turn up
-   ground colours: ground, light patch, dark patch, dark grass, light grass, edge of the lane
+   seeds  what clearing it pays. last marks the last stage of a world.
+   ground colours: ground, light patch, dark patch, dark speck, light speck, edge of the lane
    lane   runs through these corners, mostly sideways because the sprites only face left and right. It may start at the left or right edge.
           Keep it out of the top right corner, where the overview sits.
-   home   the banyan it ends at. site = where the humans come from. */
+   home   the banyan it ends at. site = where the humans come from.
+   off    ground nothing can be placed on, as [kind, left, top, right, bottom]: pond (round), sea, pit, or front (a row of buildings, named by `front`)
+   lay    things lying about, only for show: always flat on the ground, so nothing is mistaken for a unit */
 const STAGES=[
-  {n:'Forest Edge',waves:10,hp:.85,early:0,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],
-   lane:[[-40,250],[690,250],[690,420],[130,420],[130,590],[870,590],[870,790],[420,790],[420,960],[870,960],[870,1160],[130,1160],[130,1330],[870,1330],[870,1500],[560,1500]],home:[505,1488],site:[48,222]},
-  {n:'Old Orchard',waves:10,hp:.85,early:1,ground:['#a9a94a','#b8b757','#9c9c42','#8a8a36','#d0cf78','#7d7a34'],
-   lane:[[-40,330],[560,330],[560,560],[180,560],[180,800],[820,800],[820,1040],[300,1040],[300,1290],[840,1290],[840,1480],[520,1480]],home:[465,1468],site:[48,302]},
-  {n:'Switchback Hill',waves:12,hp:.85,early:1,ground:['#5f9a5c','#6ba868','#568f54','#487d47','#8cc486','#3f6f40'],
-   lane:[[-40,1500],[860,1500],[860,1280],[150,1280],[150,1070],[860,1070],[860,860],[150,860],[150,640],[700,640],[700,420],[340,420]],home:[285,408],site:[48,1472]},
-  {n:'Peat Swamp',waves:12,hp:.95,early:2,ground:['#5b8a78','#679886','#52806e','#457060','#86b5a2','#3a6152'],
-   lane:[[-40,240],[620,240],[620,520],[880,520],[880,1480],[130,1480],[130,720],[640,720],[640,1220],[440,1220]],home:[385,1208],site:[48,212]},
-  {n:'Limestone Pass',waves:15,hp:.75,early:3,ground:['#9aa58c','#a8b39a','#8e9980','#7c886f','#c3ccb4','#6b7560'],
-   lane:[[1040,1480],[160,1480],[160,1190],[840,1190],[840,900],[330,900],[330,600],[660,600]],home:[715,588],site:[952,1452]},
-  {n:'Last Grove',waves:15,hp:.8,early:4,ground:['#7d7796','#8a84a4','#726c8a','#625c7a','#a9a2c2','#544e6b'],
-   lane:[[-40,300],[430,300],[430,600],[860,600],[860,890],[480,890],[480,1170],[140,1170],[140,1460],[560,1460]],home:[615,1448],site:[48,272]}];
+  {n:'Botanic Gardens',area:'park',waves:15,hp:0.85,grow:1.16,early:0,seeds:150,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],
+   lane:[[-40,250],[690,250],[690,420],[130,420],[130,590],[870,590],[870,790],[420,790],[420,960],[870,960],[870,1160],[130,1160],[130,1330],[870,1330],[870,1500],[560,1500]],home:[505,1488],site:[52,222],
+   off:[['pond',50,700,340,900]],lay:{mat:7,bench:5,hop:1}},
+  {n:'Bishan Park',area:'park',waves:15,hp:0.9,grow:1.16,early:0,seeds:180,ground:['#8fae49','#9dbb56','#84a340','#769438','#bdd474','#667f33'],
+   lane:[[-40,330],[560,330],[560,560],[180,560],[180,800],[820,800],[820,1040],[300,1040],[300,1290],[840,1290],[840,1480],[520,1480]],home:[465,1468],site:[52,302],
+   off:[['pond',650,500,950,710],['pond',30,1130,240,1290]],lay:{court:2,mat:4,bench:5,hop:1}},
+  {n:'East Coast Park',area:'park',waves:15,hp:0.95,grow:1.17,early:1,seeds:210,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],
+   lane:[[-40,1480],[860,1480],[860,1270],[150,1270],[150,1060],[860,1060],[860,850],[150,850],[150,640],[700,640],[700,420],[340,420]],home:[285,408],site:[52,1452],
+   off:[['sea',0,1572,1000,1680]],lay:{towel:9,volley:2,castle:4}},
+  {n:'Tengah New Town',area:'site',waves:15,hp:1.05,grow:1.18,early:1,seeds:240,ground:['#c08a58','#ca9665','#b57f4e','#9c6a3e','#ddb084','#7f5632'],front:'flats',
+   lane:[[-40,250],[620,250],[620,520],[880,520],[880,1480],[130,1480],[130,720],[640,720],[640,1220],[440,1220]],home:[385,1208],site:[52,222],
+   off:[['front',0,0,1000,112]],lay:{slab:4,plate:4,tracks:5,cones:6}},
+  {n:'Cross Island Line',area:'site',waves:15,hp:0.95,grow:1.18,early:2,seeds:270,ground:['#a99a80','#b5a68c','#9e8f75','#877960','#cbbfa6','#6d614c'],front:'hoard',
+   lane:[[1040,1500],[500,1500],[500,1290],[860,1290],[860,1050],[140,1050],[140,800],[600,800],[600,600],[140,600],[140,360],[600,360]],home:[655,348],site:[948,1472],
+   off:[['front',0,0,1000,112],['pit',690,590,950,900]],lay:{plate:6,slab:2,tracks:5,cones:6}},
+  {n:'Bukit Timah Condo',area:'site',waves:15,hp:0.9,grow:1.18,early:2,seeds:300,ground:['#b3764f','#be835b','#a76b45','#8d5737','#d6a17a','#6f452c'],front:'flats',
+   lane:[[1040,1480],[160,1480],[160,1190],[840,1190],[840,900],[330,900],[330,600],[660,600]],home:[715,588],site:[948,1452],
+   off:[['front',0,0,1000,112],['pit',70,300,300,470]],lay:{slab:5,plate:3,tracks:5,cones:7}},
+  {n:'Haji Lane',area:'shop',waves:15,hp:1.05,grow:1.18,early:2,seeds:330,cast:['influencer','shopper','rider','office','tourist','luggage'],ground:['#d9bfa6','#e1cab4','#cfb399','#b99b80','#eddccb','#8c7360'],front:'houses',
+   lane:[[-40,300],[640,300],[640,500],[220,500],[220,700],[780,700],[780,900],[220,900],[220,1100],[780,1100],[780,1300],[220,1300],[220,1500],[600,1500]],home:[655,1488],site:[52,272],
+   off:[['front',0,0,1000,124]],lay:{rose:4,cover:5,bench:4,chalk:4}},
+  {n:'Bugis Street',area:'shop',waves:15,hp:0.9,grow:1.18,early:3,seeds:360,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#cfc3b4','#d9cfc2','#c4b7a7','#a99b8a','#e8e0d5','#83776a'],front:'shops',
+   lane:[[-40,1500],[380,1500],[380,1250],[120,1250],[120,980],[880,980],[880,720],[400,720],[400,440],[640,440]],home:[695,428],site:[52,1472],
+   off:[['front',0,0,1000,124]],lay:{rose:4,cover:6,bench:5,chalk:3}},
+  {n:'Marina Bay',area:'shop',waves:15,hp:0.95,grow:1.18,early:3,seeds:390,cast:['office','tourist','rider','shopper','influencer','luggage'],ground:['#b9bcc9','#c5c8d4','#aeb1bf','#9194a6','#d9dbe4','#6d7085'],front:'bay',
+   lane:[[-40,290],[640,290],[640,500],[130,500],[130,1230],[880,1230],[880,1490],[420,1490]],home:[365,1478],site:[52,262],
+   off:[['front',0,0,1000,124],['sea',330,650,1000,1070]],lay:{rose:3,cover:4,bench:5}},
+  {n:'Orchard Road',area:'shop',waves:20,hp:0.83,grow:1.15,early:3,seeds:500,last:1,boss:'tycoon',night:1,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#77739a','#827ea6','#6d698f','#5a567a','#9a96bd','#464264'],front:'malls',
+   lane:[[-40,300],[730,300],[730,540],[130,540],[130,800],[870,800],[870,1080],[130,1080],[130,1350],[860,1350],[860,1530],[480,1530]],home:[425,1518],site:[52,272],
+   off:[['front',0,0,1000,124]],lay:{rose:5,glow:9,cover:5,bench:5}}];
 const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
 const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
@@ -336,18 +367,24 @@ function inside(P,r,t,ax,ay,x,y){const dx=x-t.x,dy=y-t.y,d=Math.hypot(dx,dy);if(
   const l=Math.hypot(ax-t.x,ay-t.y)||1,u=((ax-t.x)*dx+(ay-t.y)*dy)/l,v=Math.abs((ax-t.x)*dy-(ay-t.y)*dx)/l;   // along the aim, and sideways from it
   return P.hit==='column'?u>=0&&u<=r&&v<=P.wide/2:d<=r&&Math.atan2(v,u)<=P.arc*Math.PI/360}
 /* Difficulty: every human's health is multiplied by the entry for the number of players here when the wave starts. */
-const HARD=[1,2,3,4],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave
+const HARD=[1,2,3,4],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave, unless the stage has its own `grow`
 /* Real seconds between a cleared wave and the next one starting by itself. The first wave waits for the button. */
 const BREAK=30;
 const START=250,SPEEDS=[1,2,3];  // gold each player begins with; what the host's speed button steps through
 const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>row(t).up*Math.pow(1.08,t.l-1);
 const upCost=t=>Math.round(row(t).cost*.8*t.l/5)*5;
 const sellFor=t=>{let c=row(t).cost;for(let l=1;l<t.l;l++)c+=upCost({k:t.k,q:t.q,l});return Math.floor(c*.7)};
-/* sp = speed, w = health bar width, lose = lives lost when it reaches the banyan */
+/* sp = speed, w = health bar width, lose = lives lost when it reaches the banyan. A miniboss has boss:1, a world's boss boss:2: their name shows,
+   and all of them are `tough`. Their pictures are h_ and the name here, from Rootbound or from this game's own sheet (tools/humans). */
 const KIND=[
-  {a:'h_tourist',sp:80,hp:40,pay:6,w:28,lose:1},{a:'h_rider',sp:145,hp:28,pay:6,w:28,lose:1},
-  {a:'h_builder',sp:62,hp:95,pay:10,w:28,lose:1},{a:'h_chainsaw',sp:88,hp:75,pay:9,w:28,lose:1},
-  {a:'h_luggage',sp:50,hp:210,pay:18,w:32,lose:2},{a:'h_dozer',sp:36,hp:550,pay:90,w:60,lose:5,tough:1}];
+  {a:'auntie',sp:74,hp:40,pay:6,w:28,lose:1},{a:'jogger',sp:122,hp:32,pay:6,w:28,lose:1},{a:'picnicker',sp:58,hp:95,pay:10,w:34,lose:1},{a:'cyclist',sp:148,hp:48,pay:8,w:32,lose:1},{a:'blower',sp:52,hp:200,pay:17,w:32,lose:2},
+  {a:'surveyor',sp:78,hp:44,pay:6,w:28,lose:1},{a:'forklift',sp:128,hp:46,pay:7,w:34,lose:1},{a:'builder',sp:62,hp:100,pay:10,w:28,lose:1},{a:'chainsaw',sp:88,hp:78,pay:9,w:28,lose:1},{a:'barrow',sp:50,hp:220,pay:18,w:34,lose:2},
+  {a:'shopper',sp:78,hp:46,pay:6,w:28,lose:1},{a:'office',sp:88,hp:40,pay:6,w:28,lose:1},{a:'rider',sp:145,hp:40,pay:7,w:28,lose:1},{a:'tourist',sp:70,hp:85,pay:9,w:28,lose:1},{a:'influencer',sp:92,hp:80,pay:9,w:28,lose:1},{a:'luggage',sp:50,hp:230,pay:18,w:32,lose:2},
+  {a:'mower',n:'Head Groundskeeper',sp:42,hp:900,pay:110,w:80,lose:6,tough:1,boss:1},{a:'organiser',n:'Festival Organiser',sp:36,hp:1100,pay:130,w:80,lose:6,tough:1,boss:1},
+  {a:'excavator',n:'Excavator',sp:38,hp:1000,pay:110,w:90,lose:6,tough:1,boss:1},{a:'mixer',n:'Concrete Mixer',sp:42,hp:1150,pay:130,w:90,lose:6,tough:1,boss:1},
+  {a:'guard',n:'Mall Security Chief',sp:46,hp:950,pay:110,w:70,lose:6,tough:1,boss:1},{a:'taitai',n:'Tai-Tai',sp:38,hp:1200,pay:130,w:80,lose:6,tough:1,boss:1},
+  {a:'tycoon',n:'En Bloc Tycoon',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
+const kind=Object.fromEntries(KIND.map((q,i)=>[q.a,i]));for(const q of KIND)q.a='h_'+q.a;
 
 /* How much a human is slowed right now, in percent. 100 is stunned. */
 const held=e=>S.t<(e.stunT||0)?100:S.t<(e.slowT||0)?e.slow:0;
@@ -376,9 +413,13 @@ function laneDist(x,y){let m=1e9;for(let i=1;i<path.length;i++){const[ax,ay]=pat
 /* No grid: only bases collide, on the ground. Leaves may overlap. */
 /* Has player p as many of unit k as they may? Plants still waiting for the host's word have no p, and are this device's own. */
 const enough=(p,k,list)=>PLANT[k].limit&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=PLANT[k].limit?'Only '+PLANT[k].limit+' '+PLANT[k].n+' per player':'';
+const OFF={pond:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
+/* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
+function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
 function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
   if(laneDist(x,y)<LANE+r-2)return'Too close to the path';
+  for(const o of M.off||[])if(within(o,x,y,r))return OFF[o[0]];
   if(Math.hypot(x-HOME[0],y-HOME[1])<HOME[2]+r)return'Too close to the banyan';
   for(const t of list)if(Math.hypot(t.x-x,t.y-y)<r+PLANT[t.k].r)return'Too close to another base';
   return''}
@@ -488,10 +529,13 @@ function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t
 const canSend=()=>!S.over&&!S.queue.length&&(S.rush||!S.en.length)&&more();
 const more=()=>S.free||S.wave<M.waves;
 function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.wave,m=n+M.early;S.next=S.rush&&more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
-  const pool=[0,0];if(m>1)pool.push(1);if(m>2)pool.push(2);if(m>3)pool.push(3);if(m>4)pool.push(4);
-  const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=k===4?1.2:Math.max(.35,.8-n*.02)}
-  if(n%5===0||n===M.waves)for(let i=0;i<n/5;i++){q.push({t:t+=1.5,k:5})}
-  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
+  const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
+  const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02)}
+  for(const k of bosses(n))q.push({t:t+=1.5,k});
+  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
+/* Who leads wave n: the stage's boss on its last wave, otherwise a miniboss every fifth wave from the tenth, more of them long after a win */
+function bosses(n){const A=AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
+  if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const q=pots[p]?.[k]|0,P=grown(k,q),no=enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
   S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
@@ -649,7 +693,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-20-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-21-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -783,7 +827,8 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 /* ---------- drawing ---------- */
 const ART=/*ATLAS*/;   // name -> frames of [x,y,w,h,anchorX,anchorY], 2 px per map unit
 const ZOO=/*ZOO*/;for(const n in ZOO)ART[n]=ZOO[n];   // this game's own drawings: the animals and the Gaharu, on a sheet of their own
-const im=new Image(),zoo=new Image(),sheet=n=>ZOO[n]?zoo:im;im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';
+const FOLK=/*FOLK*/;for(const n in FOLK)ART[n]=FOLK[n];   // and World 1's humans and buildings, on a third
+const im=new Image(),zoo=new Image(),folk=new Image(),sheet=n=>FOLK[n]?folk:ZOO[n]?zoo:im;folk.src='data:image/webp;base64,/*HUMANS*/';im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
@@ -810,26 +855,81 @@ function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
     point(from.e)}}
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
-const deco=()=>[['b_human',SITE[0],SITE[1]*K,-face[0]],['b_plant',HOME[0],HOME[1]*K,1]];
+const deco=()=>[[AREA[M.area].from,SITE[0],SITE[1]*K,1],['b_plant',HOME[0],HOME[1]*K,1]];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
   /* Zoomed out, a phone held upright is filled edge to edge; a wide screen shows the whole map. */
   const far=cam.z<=zFit*1.01;zFit=(vh>vw?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
 const BG=1.6;
-function lane(g,rows){g.lineJoin='round';for(const[w,c,dy]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;g.beginPath();path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}}
-function paint(){const C=M.ground;bg||=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle=C[0];g.fillRect(0,0,W,MAP.h);
+function lane(g,rows){g.lineJoin='round';for(const[w,c,dy,dash]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;if(dash)g.setLineDash(dash);g.beginPath();path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}}
+const roadC=q=>AREA[q.area].road[3][1],OFFC={pond:'#5fb2cf',sea:'#4aa6c8',pit:'#4a3a30',front:'#6a6480'};
+/* Things lying flat on the ground, each drawn around 0,0 in units as seen on screen. For show only. */
+const box=(g,c,x,y,w,h,r=0)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},rim=(g,c,w,x,y,W,H,r=0)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.roundRect(x,y,W,H,r);g.stroke()};
+const LAY={
+  mat(g,r){g.transform(1,0,-.3,1,0,0);const c=['#d9503f','#3f7fc4','#8a5fc0'][r()*3|0];box(g,'rgba(40,50,20,.18)',-27,-14,56,31,2);box(g,'#fff6e4',-28,-16,56,31,2);g.globalAlpha=.75;for(let i=0;i<4;i++)box(g,c,-28+i*14,-16,7,31);g.globalAlpha=.45;for(let i=0;i<2;i++)box(g,c,-28,-16+i*15.5,56,7.7);g.globalAlpha=1;box(g,'#fff',-6,-6,11,7,3);box(g,'#a8703c',10,-9,12,8,2)},
+  bench(g){box(g,'rgba(40,40,20,.2)',-20,4,42,5,2);for(let i=0;i<3;i++)box(g,'#a8744a',-20,-7+i*4,40,3,1);box(g,'#6a4a30',-16,-8,3,13);box(g,'#6a4a30',13,-8,3,13)},
+  hop(g){g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=2;for(let i=0;i<6;i++){const y=26-i*10;if(i%2)for(const x of[-15,0])g.strokeRect(x,y,15,10);else g.strokeRect(-7.5,y,15,10)}},
+  court(g){box(g,'#c4654a',-68,-38,136,76,3);box(g,'#3f8f7a',-56,-29,112,58);rim(g,'#fff',2,-56,-29,112,58);g.beginPath();g.moveTo(0,-29);g.lineTo(0,29);g.moveTo(-34,-29);g.lineTo(-34,29);g.moveTo(34,-29);g.lineTo(34,29);g.moveTo(-56,0);g.lineTo(-34,0);g.moveTo(34,0);g.lineTo(56,0);g.stroke()},
+  towel(g,r){g.transform(1,0,-.4,1,0,0);const c=['#ff7a6a','#3aa8c8','#ffc93c','#7ac07a'][r()*4|0];box(g,'rgba(90,60,20,.2)',-17,-10,38,23,2);box(g,c,-19,-12,38,23,2);for(let i=0;i<3;i++)box(g,'#fff',-14+i*11,-12,5,23)},
+  volley(g){rim(g,'#fff',2.6,-70,-32,140,64);g.beginPath();g.moveTo(0,-36);g.lineTo(0,36);g.setLineDash([5,4]);g.stroke();g.setLineDash([]);g.fillStyle='#fff';g.beginPath();g.arc(-30,8,5,0,7);g.fill()},
+  castle(g){g.fillStyle='#c9a662';g.beginPath();g.ellipse(0,3,17,7,0,0,7);g.fill();for(const[x,h]of[[-10,9],[0,15],[10,9]]){box(g,'#dcbd7c',x-4.5,-h,9,h+3,1);box(g,'#c9a662',x-4.5,-h,2.4,3)}},
+  slab(g){box(g,'rgba(50,30,10,.25)',-55,-27,114,62,2);box(g,'#c4c0b8',-58,-31,114,60,2);g.strokeStyle='#8f6a55';g.lineWidth=1.6;g.beginPath();for(let i=1;i<9;i++){g.moveTo(-58+i*12.7,-28);g.lineTo(-58+i*12.7,26)}for(let i=1;i<5;i++){g.moveTo(-55,-31+i*12);g.lineTo(53,-31+i*12)}g.stroke()},
+  plate(g){box(g,'rgba(50,30,10,.25)',-30,-14,66,33,1);box(g,'#8d939b',-33,-17,66,33,1);g.strokeStyle='#a9afb7';g.lineWidth=1.6;g.beginPath();for(let i=0;i<7;i++)for(let j=0;j<3;j++){const x=-28+i*9,y=-11+j*10;g.moveTo(x,y);g.lineTo(x+4,y+4)}g.stroke()},
+  tracks(g,r){g.rotate((r()-.5)*.8);for(const y of[-10,10]){g.fillStyle='rgba(60,35,15,.2)';for(let i=0;i<16;i++)g.fillRect(-90+i*11,y-4,6,8)}},
+  cones(g){for(const[x,y]of[[-22,3],[0,-5],[22,4]]){g.fillStyle='rgba(50,30,10,.25)';g.beginPath();g.ellipse(x+3,y+1,8,3.6,0,0,7);g.fill();box(g,'#d9541c',x-7,y-2,14,4,1);g.fillStyle='#ff7a2e';g.beginPath();g.moveTo(x-4.6,y-1);g.lineTo(x-1,y-15);g.lineTo(x+1,y-15);g.lineTo(x+4.6,y-1);g.fill();box(g,'#fff',x-2.8,y-9,5.6,3)}},
+  rose(g){g.scale(1,K);for(const[r,c]of[[62,'rgba(255,255,255,.28)'],[52,M.ground[2]],[44,'rgba(255,255,255,.22)'],[20,M.ground[3]]]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill()}g.strokeStyle=M.ground[2];g.lineWidth=3;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4;g.moveTo(Math.cos(a)*20,Math.sin(a)*20);g.lineTo(Math.cos(a)*44,Math.sin(a)*44)}g.stroke()},
+  cover(g){g.scale(1,K);g.fillStyle='#7a7a84';g.beginPath();g.arc(0,0,13,0,7);g.fill();g.strokeStyle='#5e5e68';g.lineWidth=2;g.beginPath();g.arc(0,0,9,0,7);for(const q of[-5,0,5]){g.moveTo(-8,q);g.lineTo(8,q)}g.stroke()},
+  chalk(g,r){g.globalAlpha=.75;const c=['#ff7aa8','#fff','#ffd23c','#5ac8e0'];for(let i=0;i<5;i++){g.strokeStyle=c[i%4];g.lineWidth=5;g.beginPath();g.ellipse(0,14,44-i*7,34-i*6,0,Math.PI,6.283);g.stroke()}},
+  glow(g){g.scale(1,K);const q=g.createRadialGradient(0,0,0,0,0,130);q.addColorStop(0,'rgba(255,214,130,.42)');q.addColorStop(1,'rgba(255,214,130,0)');g.fillStyle=q;g.fillRect(-130,-130,260,260)}};
+/* A row of buildings along the top edge, standing on the line y = h */
+const say=(g,t,x,y,z,c,w)=>{g.font='400 '+z+'px "Lilita One",sans-serif';g.textAlign='center';g.fillStyle=c;g.fillText(t,x,y,w)};
+const FRONT={
+  flats(g,h,r){box(g,'#a9cfe0',0,0,W,h);for(let x=-20,i=0;x<W;i++){const w=130+r()*60,up=i%3===1?0:18+r()*24;box(g,i%3===1?'#b8b2a6':['#e9e2d2','#d8dfe2'][i%2],x,up,w,h-up);for(let y=up+10;y<h-34;y+=20)for(let q=x+9;q<x+w-14;q+=21)box(g,i%3===1?'#7a7468':'#7fa8bd',q,y,12,11);
+      if(i%3===1){g.strokeStyle='#d9861f';g.lineWidth=2;g.beginPath();for(let q=x;q<=x+w;q+=22){g.moveTo(q,0);g.lineTo(q,h)}for(let y=8;y<h;y+=20){g.moveTo(x,y);g.lineTo(x+w,y)}g.stroke()}else box(g,'#e8603c',x,up,w,5);x+=w+16}FRONT.wall(g,h,'#3f8f6a')},
+  hoard(g,h,r){box(g,'#b9d3dd',0,0,W,h);for(const x of[130,470,800]){box(g,'#e8a41e',x,0,9,h);for(let y=0;y<h;y+=14){g.strokeStyle='#b87a10';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+9,y+14);g.stroke()}}for(let i=0;i<9;i++){const x=i*118+r()*30,w=70+r()*40,H=26+r()*30;box(g,['#4a7ac8','#c8503a','#5a9a5a','#d9a02a'][i%4],x,h-24-H,w,H);g.fillStyle='rgba(0,0,0,.13)';for(let q=x+5;q<x+w-3;q+=9)g.fillRect(q,h-22-H,3,H)}FRONT.wall(g,h,'#3a6fb0')},
+  wall(g,h,c){box(g,'rgba(40,25,10,.25)',0,h,W,7);box(g,c,0,h-30,W,30);for(let x=0;x<W;x+=50)box(g,'rgba(0,0,0,.14)',x,h-30,2,30);for(let x=-10;x<W;x+=22){g.fillStyle='#ffc93c';g.beginPath();g.moveTo(x,h);g.lineTo(x+11,h);g.lineTo(x+17,h-8);g.lineTo(x+6,h-8);g.fill()}for(const x of[170,500,830])say(g,'KEEP OUT',x,h-12,14,'#fff')},
+  houses(g,h,r){const C=['#f2a7a0','#8fc9c0','#f6d27a','#a9b8e8','#f4c3d8','#b9d98f','#f0b27a'],T=['BATIK','KOPI','VINYL','GELATO','TAILOR','CERAMICS','PERFUME','PRATA','RUGS'];for(let i=0;i<9;i++){const x=i*112-4,w=112;box(g,C[i%7],x,0,w,h);box(g,'#fff6e4',x,0,5,h);for(let q=0;q<3;q++){box(g,'#fff6e4',x+13+q*31,10,25,36,[12,12,0,0]);box(g,C[(i+3)%7],x+16+q*31,16,9,29);box(g,C[(i+3)%7],x+26+q*31,16,9,29)}box(g,'#fff6e4',x,52,w,4);box(g,'#33293a',x+8,60,w-12,17,2);say(g,T[i],x+58,73.4,13,'#ffe9b0',90);
+      box(g,'#4a3a44',x+12,84,w-20,h-84);box(g,'#ffe2a0',x+16,88,34,h-94);box(g,'#7a4a34',x+60,86,26,h-86);for(let q=0;q<8;q++)box(g,q%2?'#fff6e4':C[(i+3)%7],x+8+q*12.5,79,12.5,10,[0,0,4,4])}box(g,'rgba(40,25,10,.25)',0,h,W,7)},
+  shops(g,h,r){const C=['#e8503a','#2a9a8a','#f0a52a','#7a5ac0','#3a84c8','#e0508a'],T=['SALE','BUBBLE TEA','PHONES','DURIAN PUFFS','OPTICAL','TOYS','SHOES','KARAOKE'];box(g,'#8f93a8',0,0,W,h);for(let i=0;i<8;i++){const x=i*126-2,w=122;box(g,['#e4ddd2','#cfd6de','#ecd9c4'][i%3],x,0,w,h);for(let q=0;q<4;q++)box(g,'#7f9fb8',x+8+q*28,-4,21,24,2);box(g,C[i%6],x+3,27,w-6,28,4);say(g,T[i],x+w/2,48,18,'#fff',w-18);box(g,'#3a3446',x+6,62,w-12,h-62);box(g,'#ffeab8',x+10,67,46,h-73);box(g,'#ffeab8',x+66,67,46,h-73);for(let q=0;q<4;q++)box(g,C[(i+q)%6],x+14+q*(q>1?26:20)+(q>1?6:0),h-26,13,14,2);for(let q=0;q<10;q++)box(g,q%2?'#fff':C[i%6],x+q*12.2,56,12.2,12,[0,0,5,5])}box(g,'rgba(40,25,10,.25)',0,h,W,7)},
+  bay(g,h){const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#f0a878');q.addColorStop(1,'#f8d8a8');g.fillStyle=q;g.fillRect(0,0,W,h);for(const[x,w,u]of[[0,60,20],[66,46,2],[118,70,34],[196,40,10],[560,54,22],[620,70,4],[698,46,30],[750,62,12],[820,50,0],[876,70,26],[950,60,8]]){box(g,'#8a86a8',x,u,w,h);for(let y=u+8;y<h-26;y+=12)for(let k=x+6;k<x+w-7;k+=11)box(g,(k*7+y|0)%3?'#a8a4c4':'#ffe6a0',k,y,6,6)}
+    for(const x of[280,356,432]){g.fillStyle='#d9dbe8';g.beginPath();g.moveTo(x,h);g.lineTo(x+10,26);g.lineTo(x+44,26);g.lineTo(x+54,h);g.fill();for(let y=36;y<h-22;y+=11)box(g,'#8f9cc0',x+9,y,36,4)}g.fillStyle='#f4f2ee';g.beginPath();g.moveTo(262,12);g.quadraticCurveTo(384,24,520,8);g.quadraticCurveTo(500,29,470,29);g.lineTo(280,29);g.closePath();g.fill();
+    box(g,'#6d7085',0,h-20,W,20);for(let x=0;x<W;x+=25)box(g,'#c5c8d4',x,h-17,4,17);box(g,'#e9ebf2',0,h-20,W,4);box(g,'rgba(20,20,50,.25)',0,h,W,7)},
+  malls(g,h){const T=['ORCHARD','SALE','CINEMA','FASHION','SUPPER'],C=['#ff5a8a','#ffc93c','#3ad0e8','#b48af0','#7ae08a'];box(g,'#2a2444',0,0,W,h);for(let i=0;i<5;i++){const x=i*202-4,w=194;box(g,['#4a4270','#3a4a78','#5a3f6a'][i%3],x,i%2?0:6,w,h,[i%2?0:26,i%2?0:26,0,0]);for(let y=12;y<30;y+=11)for(let q=x+16;q<x+w-14;q+=17)box(g,(q*3+y*5|0)%4?'#6a62a0':'#ffe6a0',q,y,10,6);
+      box(g,'#1a1630',x+20,38,w-40,30,6);rim(g,C[i],3,x+20,38,w-40,30,6);say(g,T[i],x+w/2,60.6,22,C[i],w-52);box(g,'#ffe2a0',x+10,78,w-20,h-78);for(let q=x+10;q<x+w-12;q+=29)box(g,'#5a4a70',q,78,3,h-78);box(g,'#fff6df',x+w/2-20,82,40,h-82);box(g,C[i],x+6,74,w-12,6,2)}box(g,'rgba(255,214,130,.35)',0,h,W,10)}};
+function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle=C[0];g.fillRect(0,0,W,MAP.h);
   let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
-  for(let i=0;i<80;i++){g.fillStyle=i%2?C[1]:C[2];g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
-  for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=i%2?C[3]:C[4];g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}
-  g.lineCap='round';lane(g,[[LANE*2+8,C[5],0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
+  if(A==='shop'){   // paving, lighter and darker slabs, laid flat
+    const a=50,b=30;for(let j=0;j*b<MAP.h;j++)for(let i=-1;i*a<W;i++){const q=rnd();if(q<.3){g.fillStyle=q<.15?C[1]:C[2];g.fillRect(i*a+j%2*25,j*b,a,b)}}
+    g.strokeStyle=C[2];g.lineWidth=1.4;g.beginPath();for(let j=0;j*b<MAP.h;j++){g.moveTo(0,j*b);g.lineTo(W,j*b);for(let i=0;i<=W/a;i++){g.moveTo(i*a+j%2*25,j*b);g.lineTo(i*a+j%2*25,j*b+b)}}g.stroke()}
+  else{if(A==='park'&&!M.lay.towel){g.fillStyle=C[1];g.globalAlpha=.5;for(let i=-4;i<12;i+=2){g.beginPath();g.moveTo(i*140,0);g.lineTo(i*140+140,0);g.lineTo(i*140+640,MAP.h);g.lineTo(i*140+500,MAP.h);g.fill()}g.globalAlpha=1}   // mown stripes
+    for(let i=0;i<80;i++){g.fillStyle=i%2?C[1]:C[2];g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
+    const grass=A==='park'&&!M.lay.towel;for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=g.fillStyle=i%2?C[3]:C[4];if(grass){g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}else{g.beginPath();g.ellipse(x,y,1.5+rnd()*2.4,1.2+rnd()*1.2,0,0,7);g.fill()}}}
+  for(const[k,x0,y0,x1,y1]of M.off||[]){const w=x1-x0,h=y1-y0,mx=(x0+x1)/2,my=(y0+y1)/2;g.save();
+    if(k==='front')FRONT[M.front](g,h,rnd);
+    else if(k==='pit'){box(g,'#8a7a66',x0-7,y0-7,w+14,h+14,3);box(g,'#5c4838',x0,y0,w,h);box(g,'#33271f',x0,y0+38,w,h-38);for(let q=x0+8;q<x1-6;q+=17)box(g,'#7a6350',q,y0,6,38);g.strokeStyle='#d9861f';g.lineWidth=5;for(const f of[.38,.68]){g.beginPath();g.moveTo(x0,y0+h*f+14);g.lineTo(x1,y0+h*f+14);g.stroke()}
+      g.lineWidth=5;g.strokeStyle='#ffc93c';g.strokeRect(x0-4,y0-4,w+8,h+8);g.setLineDash([12,12]);g.strokeStyle='#2b2233';g.strokeRect(x0-4,y0-4,w+8,h+8)}
+    else{const shape=(q,dy=0)=>{g.beginPath();if(k==='pond')g.ellipse(mx,my+dy,w/2+q,h/2+q*K,0,0,7);else{g.moveTo(x0-q,y1+q+20);for(let x=x0-q;x<=x1+q;x+=10)g.lineTo(x,y0-q+(A==='park'?Math.sin(x/47)*7:0)+dy);g.lineTo(x1+q,y1+q);g.lineTo(x0-q,y1+q)}g.fill()};
+      if(A==='shop'){box(g,'#8d8fa4',x0-14,y0-12,w+30,h+26,4);box(g,'#e6e8f0',x0-14,y0-14,w+30,h+24,4)}else{g.fillStyle=k==='sea'?'#d3b377':'#b9ad8c';shape(k==='sea'?14:8)}
+      g.fillStyle=k==='sea'&&A==='park'?'#eafaff':'#3f8fb0';shape(k==='sea'&&A==='park'?4:0);g.fillStyle=OFFC[k];shape(0,k==='sea'&&A==='park'?4:7);g.save();g.clip();g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=2.4;g.lineCap='round';for(let i=0;i<w*h/2600;i++){const x=x0+rnd()*w,y=y0+12+rnd()*(h-16),l=9+rnd()*15;g.beginPath();g.moveTo(x-l,y);g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}g.restore()}
+    g.restore()}
+  /* Lying about: anywhere off the lane, clear of the buildings, water and each other */
+  const put=[];for(const n in M.lay||{})for(let i=0;i<M.lay[n];i++)for(let q=0;q<60;q++){const big={court:95,volley:95,slab:80,glow:20,rose:75}[n]||45,x=60+rnd()*(W-120),y=(190+rnd()*(MAP.h-250))/K;
+    if(laneDist(x,y)<LANE+big*(n==='glow'?0:.9)||Math.hypot(x-HOME[0],y-HOME[1])<HOME[2]+big||Math.hypot(x-SITE[0],y-SITE[1])<60+big||(M.off||[]).some(o=>within(o,x,y,big))||put.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+big))continue;
+    put.push([x,y,big]);g.save();g.translate(x,y*K);LAY[n](g,rnd);g.restore();break}
+  g.lineCap='round';lane(g,D.road.map(([w,c,dy])=>[LANE*2+w,c,dy]));g.lineCap='butt';
+  if(A==='site')lane(g,[[LANE*2-26,'rgba(90,58,28,.3)',0,[7,6]],[LANE*2-38,D.road[3][1],0]]);   // tyre marks
+  if(A==='park'&&!M.lay.towel)lane(g,[[LANE*2-14,'rgba(150,95,60,.22)',0,[1.6,17]]]);
+  if(A==='shop'){lane(g,[[3,'#f4efe2',0,[26,22]]]);
+    for(const f of[.17,.42,.63,.86]){const[x,y]=at(LEN*f),[X,Y]=at(LEN*f+4),a=Math.atan2(Y-y,X-x);if(Math.abs(Math.sin(a))>.1)continue;g.save();g.scale(1,K);g.translate(x,y);box(g,D.road[3][1],-30,-LANE+2,60,LANE*2-4);for(let i=0;i<5;i++)box(g,'#f4efe2',-27,-LANE+4+i*11,54,6);g.restore()}}}
+document.fonts?.load?.('20px "Lilita One"').then(()=>bg&&paint()).catch(()=>{});
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
 function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=!save.set.map||(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
-  mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[5];mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
+  mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[M.night||M.area==='shop'?2:5];mx.fillRect(0,0,W,MAP.h);for(const[k,x0,y0,x1,y1]of M.off||[]){mx.fillStyle=OFFC[k];mx.beginPath();k==='pond'?mx.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7):mx.rect(x0,y0,x1-x0,y1-y0);mx.fill()}lane(mx,[[LANE*2+16,'#2b2233',0],[LANE*2,roadC(M),0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
   if(t-leak<1500&&Math.floor(t/200)%2)dot(M.home[0],M.home[1],110,'#c8281e');dot(M.home[0],M.home[1],48,'#2b2233');dot(M.home[0],M.home[1],34,'#bfe07a');
   for(const o of v.towers)dot(o.x,o.y*K,22,mode==='solo'?'#24401a':COL[o.p]);
-  for(const e of v.en){const r=e.k===5?38:24;dot(e.x,e.y,r+8,'#fff6df');dot(e.x,e.y,r,'#c8281e')}
+  for(const e of v.en){const r=KIND[e.k].boss?44:24;dot(e.x,e.y,r+8,'#fff6df');dot(e.x,e.y,r,'#c8281e')}
   const view=(a,c,w)=>{mx.strokeStyle=c;mx.lineWidth=w;const x=Math.max(6,a[0]),y=Math.max(6,a[1]);mx.strokeRect(x,y,Math.min(W-6,a[0]+a[2])-x,Math.min(MAP.h-6,a[1]+a[3])-y)};
   for(const[p,...a]of v.eyes||[])if(p!==me)view(a,COL[p&3],14);view(eye(),'#fff',16)}
 /* From here on, drawing uses map units with y already squashed by K. */
@@ -1027,8 +1127,9 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
     if(Math.abs(x-o.x)>6)aim.set(a,x<o.x?-1:1);const was=aimed.get(a);was&&was.t===t?was.push([x,y]):aimed.set(a,Object.assign([[x,y]],{t}));
     if(P.hit==='one'||P.hit==='burst')shoot(o,P,b,x,y,o.x,o.y*K,ART[P.a][0][5]/2*size(o)*(LOOK[P.a].from||.64),air(P,Math.hypot(x-o.x,y-o.y)),v.speed,t);
     else{if(P.hit!=='around')flash.push({P,r,o,x,y,t});LOOK[P.a].go(o,P,r,x,y,t+WIND*1000/v.speed,v.speed)}}
+  for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id))toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);
   for(const[id,e]of seen)if(!E.has(id)&&e.d<LEN-15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
-  for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,w*.55,'rgba(60,40,10,.25)');
+  for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
     if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
     spr(KIND[e.k].a,e.x,e.y,Math.floor(e.d/KIND[e.k].sp/.065+e.id),e.m)}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
   /* A plant turns see-through while a human walks behind it. */
@@ -1045,6 +1146,8 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   const lying=v.towers.filter(o=>PLANT[o.k].pet==='lure').map(o=>[spotOf(o),PLANT[o.k].blast+6]).filter(([p])=>p.pose===POSE.rest);
   for(const e of v.en)if(e.held===100&&lying.some(([p,r])=>Math.hypot(p.x-e.x,p.y-e.y/K)<r)){const y=e.y-ART[KIND[e.k].a][0][5]/2-6;for(let i=0;i<2;i++){const k=(t/900+i/2+e.id*.37)%1;cx.globalAlpha=Math.min(1,(1-k)*2);heart(e.x+(i?8:-7)+Math.sin(k*6)*3,y-k*16,5);cx.globalAlpha=1}}
   else if(e.held===100){const y=e.y-ART[KIND[e.k].a][0][5]/2-1,w=KIND[e.k].w*.5;for(let i=0;i<3;i++){const a=t/260+i*2.1;star(e.x+Math.cos(a)*w,y+Math.sin(a)*w*.35,6)}}
+  for(const e of v.en)if(KIND[e.k].boss){const Q=KIND[e.k],y=e.y-ART[Q.a][0][5]/2-9;if(e.f===1){cx.fillStyle='#2b2233';cx.fillRect(e.x-Q.w/2-1,y-1,Q.w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-Q.w/2,y,Q.w,4)}
+    cx.font='400 '+(Q.boss>1?22:15)+'px "Lilita One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#2b2233';cx.fillStyle=Q.boss>1?'#ffc93c':'#fff6df';cx.strokeText(Q.n,e.x,y-6);cx.fillText(Q.n,e.x,y-6);cx.textAlign='start'}
   for(const e of v.en)if(e.f<1){const w=KIND[e.k].w,y=e.y-ART[KIND[e.k].a][0][5]/2-9;cx.fillStyle='#2b2233';cx.fillRect(e.x-w/2-1,y-1,w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-w/2,y,w*e.f,4)}
   for(const e of v.en)if(e.hex){const c=badge('Hexer');if(c.complete)cx.drawImage(c,e.x-KIND[e.k].w/2-17,e.y-ART[KIND[e.k].a][0][5]/2-14,15,15)}
   drawShots(E,t);
@@ -1190,20 +1293,20 @@ function solo(){me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,nul
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
 /* ---------- choosing a stage ---------- */
-const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/><polyline points="'+q.lane.join(' ')+'" fill="none" stroke="'+q.ground[5]+'" stroke-width="112" stroke-linejoin="round"/><polyline points="'+q.lane.join(' ')+'" fill="none" stroke="#edd3a0" stroke-width="76" stroke-linejoin="round"/><circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
+const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>'<polyline points="'+q.lane.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
   b.innerHTML=mapPic(M)+'<span><b>Stage '+stage+'</b>'+M.n+'<br>'+M.waves+' waves</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo)}
-function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
-  $('maps').innerHTML=STAGES.map((q,i)=>'<button>'+mapPic(q)+'<span><b>'+(i+1)+'</b>'+q.n+'<small></small></span></button>').join('');
-  $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=[...$('maps').children].indexOf(b)+1;
+function stages(back){show('stage','<div class="card" id="team"><h2><span>World 1</span><span>Singapore</span></h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
+  $('maps').innerHTML=STAGES.map((q,i)=>(i&&STAGES[i-1].area===q.area?'':'<h3>'+AREA[q.area].n+'</h3>')+'<button>'+mapPic(q)+'<span><b>'+(i+1)+'</b>'+q.n+'<small></small></span></button>').join('');
+  $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=[...$('maps').querySelectorAll('button')].indexOf(b)+1;
     if(n>upTo(me))return put('msg','Clear stage '+(n-1)+' to unlock this one.');
     if(n>cap())return put('msg',holdMsg());
     want=n;if(mode==='host')shareLobby();else{fit();drawStages()}back()};
-  put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').children[stage-1];on.scrollIntoView({block:'nearest'})}
+  put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').querySelectorAll('button')[stage-1];on.scrollIntoView({block:'nearest'})}
 function drawStages(){if($('veil').dataset.is!=='stage')return;
-  [...$('maps').children].forEach((b,i)=>{const n=i+1,mine=n<=upTo(me),ok=n<=cap(),low=team4().filter(p=>upTo(p)<n);b.setAttribute('aria-pressed',n===stage);b.setAttribute('aria-disabled',!ok);
+  [...$('maps').querySelectorAll('button')].forEach((b,i)=>{const n=i+1,mine=n<=upTo(me),ok=n<=cap(),low=team4().filter(p=>upTo(p)<n);b.setAttribute('aria-pressed',n===stage);b.setAttribute('aria-disabled',!ok);
     const t=ok?STAGES[i].waves+' waves'+(n<=done?', cleared':''):mine?'Locked for '+whoIs(low):'Locked',s=b.querySelector('small');if(s.textContent!==t)s.textContent=t})}
 
 /* ---------- choosing a team ---------- */
@@ -1383,6 +1486,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get save(){return save},grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
+window.TD={bosses,kind,AREA,get save(){return save},grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
 }
 </script></body></html>
