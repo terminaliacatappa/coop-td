@@ -442,11 +442,18 @@ const TRY=Q.has('unlock'),KEY=TRY?'coopTdTry':'coopTdSave',COPIES=8,LOADS=3;
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
 function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:'',sure:false,log:[]},gift:'',codes:[],clr:[],won:[],set:{fx:1,map:1,lag:1}}}
-/* Turns whatever was stored into a usable save. Fields added later get their defaults. */
-function mend(o){const f=freshSave(),n=x=>Math.max(0,Math.floor(+x)||0),s={...f,...o};s.seeds=n(s.seeds);s.sap=n(s.sap);s.set={...f.set,...s.set};s.pods={...f.pods,...s.pods};
-  for(const k of['log','codes','clr','won'])if(k==='log'?!Array.isArray(s.pods.log):!Array.isArray(s[k]))k==='log'?s.pods.log=[]:s[k]=[];
-  if(!s.inv||typeof s.inv!=='object'||Array.isArray(s.inv))s.inv={};for(const a of STARTERS)s.inv[a]||={c:1,got:0};
-  s.loads=f.loads.map((d,i)=>Array.isArray(s.loads&&s.loads[i])?s.loads[i]:d);s.load=Math.min(LOADS-1,n(s.load));return s}
+/* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
+   rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
+function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e12,Math.floor(+x)||0)),
+    name=x=>typeof x==='string'&&/^\w{1,40}$/.test(x)&&x!=='__proto__',text=x=>typeof x==='string'&&/^[^<>&"]{1,80}$/.test(x);   // name: a unit's picture name, also of one this copy of the game doesn't have yet
+  o=obj(o);const f=freshSave(),P=obj(o.pods),I=obj(o.inv),inv={};
+  for(const a of Object.keys(I))if(name(a))inv[a]={c:Math.max(1,Math.min(COPIES,n(obj(I[a]).c))),got:n(obj(I[a]).got)};
+  for(const a of STARTERS)inv[a]||={c:1,got:0};
+  return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
+    loads:f.loads.map((d,i)=>{const t=arr(arr(o.loads)[i]).filter(name).slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
+    pods:{my:n(P.my),ep:n(P.ep),spot:name(P.spot)?P.spot:'',sure:P.sure===true,log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[a,n(t)])},
+    gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),
+    set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]]))}}
 let save;
 function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch{}
   if(!o){o={};try{const t=JSON.parse(localStorage.coopTdTeam);if(Array.isArray(t))o.loads=[TRY?t:[...new Set([...t.filter(a=>STARTERS.includes(a)),...STARTERS])]]}catch{}}   // the one team from before there were loadouts
@@ -487,7 +494,7 @@ const DAILY=1000,WORLD=5000;   // WORLD: once, for clearing the last stage of a 
 const seedsFor=n=>STAGES[n-1].seeds||120+30*n;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
-function cleared(n,id){const q=STAGES[n-1];if(!q||!id||save.won.includes(id))return;save.won=[...save.won,id].slice(-30);
+function cleared(n,id){const q=STAGES[n-1];if(!q||typeof id!=='string'||!id||id.length>20||save.won.includes(id))return;save.won=[...save.won,id].slice(-30);
   const first=!save.clr.includes(q.n),got=seedsFor(n)*(first?2:1),gift=first&&q.last?WORLD:0;if(first)save.clr.push(q.n);save.seeds+=got+gift;keep();paid={got,first,gift};drawPaid(true)}
 function drawPaid(won){const p=$('paid');if(!p)return;p.hidden=!won||!paid;if(!p.hidden)p.innerHTML=seedPic+'<span><b>+'+num(paid.got+paid.gift)+' Seeds</b>'+(paid.gift?num(paid.got)+' for the first clear, '+num(paid.gift)+' for finishing the world':paid.first?'Doubled for the first clear':'')+'</span>'}
 const num=n=>n.toLocaleString('en-US');
