@@ -211,7 +211,7 @@ const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
    stun   seconds the humans it hits stand still. Then they shrug off stuns for CALM seconds, so nobody is held forever.
           With `every`, only one attack in that many seconds stuns.
    boost  percent more damage for other plants in its range, by level, whoever they belong to. Not for itself.
-   hex    [percent, seconds] more damage taken from every later hit, whoever it comes from.
+   hex    [percent, seconds] more damage taken from every later hit, whoever it comes from. It also marks them, see called().
    A human with `tough` (the bulldozer) is stunned for 40% as long and slowed half as much. */
 const CALM=2.5,TOUGH={stun:.4,slow:.5};
 /* Classes: what a unit brings besides damage, shown as badges. One that only does damage has none, so the others stand out. */
@@ -244,7 +244,7 @@ const PLANT=[
   {n:'Ketapang',a:'t_ketapang',cost:420,r:36,up:205,dmg:112,cd:2.4,v:620,hit:'around',c:'#d9542b',d:'slams the ground and showers its whole range in red leaves'},
   {n:'Camphor',a:'t_camphor',cost:460,r:24,up:640,dmg:140,cd:2.8,v:900,hit:'column',aim:'Crowd',wide:48,c:'#e8a070',d:'spins winged seeds through a line right across the map'},
   {n:'Tualang',a:'t_tualang',cost:520,r:34,up:430,dmg:68,cd:1.5,v:480,hit:'one',many:4,c:'#f2b52a',slow:[25,2],d:'sends bee swarms far after four humans, slowing them'},
-  {n:'Pulai',a:'t_pulai',cost:280,r:22,up:330,dmg:30,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:74,hex:[30,4],c:'#fffaf0',d:'lobs sticky sap that makes humans take 30% more damage'},
+  {n:'Pulai',a:'t_pulai',cost:280,r:22,up:330,dmg:30,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:74,hex:[30,4],c:'#fffaf0',d:'lobs sticky sap that marks humans: they take 30% more damage, and your team focuses on them'},
   {n:'Kapok',a:'t_kapok',cost:340,r:33,up:310,dmg:92,cd:2.1,v:460,hit:'cone',aim:'Crowd',arc:56,c:'#fff6df',d:'bursts its pods and blasts seed fluff out in a wide fan'},
   /* Animals. `r` and the spot they're placed on are their home; what moves is up to `pet`, see roam(). run = speed.
      Cats do as they please, so they're stubborn. Monkeys take orders. */
@@ -332,7 +332,7 @@ try{team=recall(JSON.parse(localStorage.coopTdTeam))}catch{}
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[],calls:[0,0,0,0]}}
+function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{gold:g,earned:START,hard:1,speed:1,t:0,lives:20,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[]}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
 /* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
@@ -357,10 +357,9 @@ function struck(e,h){e.hp-=h.dmg*(S.t<(e.hexT||0)?1+e.hex/100:1);if(h.due)e.due-
   if(h.slow){const s=h.slow[0]*T.slow;if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+h.slow[1]}}
   if(h.hex&&(S.t>=(e.hexT||0)||h.hex[0]>=e.hex)){e.hex=h.hex[0];e.hexT=S.t+h.hex[1]}
   if(h.stun&&S.t>=(e.calm||0)){e.stunT=S.t+h.stun*T.stun;e.calm=e.stunT+CALM}}
-/* Marks: each player can point out one human, S.calls[p] being its number or 0. Units that take orders go for a marked human in their range
-   before anyone else, whoever marked it. Their own player's mark comes first. */
-function call(p,id){if(!S.over&&(id===0||S.en.some(e=>e.id===id&&e.hp>0)))S.calls[p]=id}
-const called=(t,e)=>!e||!ordersOf(PLANT[t.k]).length?0:S.calls[t.p]===e.id?2:S.calls.includes(e.id)?1:0;
+/* Marks: a human under a hex is marked. Units that take orders go for marked humans in their range before anyone else, whoever hexed them,
+   and pick between several by their own order. Hexers themselves don't look at marks: their own order decides whom they mark next. */
+const called=(t,e)=>e&&hexed(e)&&!PLANT[t.k].hex&&ordersOf(PLANT[t.k]).length?1:0;
 /* Humans in range, best target first, for a unit that goes for crowds: by how many a shot at each would hit.
    spot = where a human will be when the shot lands, hits(aim, p) = would a shot at aim reach p, skip = humans not worth counting. */
 function swarm(t,near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)>0&&!skip(e)).map(spot),n=new Map(near.map(e=>{const q=spot(e);return[e,all.filter(p=>hits(q,p)).length]}));
@@ -416,7 +415,7 @@ function roam(t,P,r,dmg){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       if(P.pet==='flop'){S.hits.push({t:S.t,dmg,x,y,r:P.blast});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}
       else{const o=e.hp>0&&away(e)<45?e:S.en.filter(e=>e.hp>0&&away(e)<45).sort((a,b)=>away(a)-away(b))[0];if(o){claw(o);t.busy=S.t+.3}}});return}
   if(P.pet==='rob'){if(t.out){if(back(P.run*.8,POSE.carry)){t.out=0;t.cd=P.cd;t.pose=POSE.rest;t.busy=S.t+P.cd}return}
-    const full=near.filter(e=>!e.robbed),a=called(t,near[0])?[near[0]]:full.length?full:near,e=a.find(e=>e.id===t.prey)||a[0];t.prey=e?e.id:0;if(!e||t.cd>0){if(back(P.run))idle();return}
+    const pool=called(t,near[0])?near.filter(e=>called(t,e)):near,full=pool.filter(e=>!e.robbed),a=full.length?full:pool,e=a.find(e=>e.id===t.prey)||a[0];t.prey=e?e.id:0;if(!e||t.cd>0){if(back(P.run))idle();return}
     if(reachFor(e)){const g=e.robbed?0:P.loot[t.l-1];if(g){e.robbed=true;S.gold[t.p]+=g}claw(e,g);t.out=1;t.prey=0}return}
   if(P.pet==='charge'){const c=t.dash;if(c){t.px+=c.x*P.run*TICK;t.py+=c.y*P.run*TICK;t.pose=POSE.run;c.left-=P.run*TICK;
       const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);
@@ -425,7 +424,7 @@ function roam(t,P,r,dmg){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(!home){if(back(P.run*.5)){t.cd=P.cd;idle()}return}if(!near.length||t.cd>0)return idle();
     /* Aims at where the human will be, and runs on past it */
     const meet=e=>at(e.d+speedOf(e.k,held(e))*away(e)/P.run),e=best(meet,(q,p)=>inside(P,r,t,...q,...p)),[x,y]=meet(e),l=Math.hypot(x-t.x,y-t.y)||1;t.m=x<t.x?-1:1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,left:r,hit:new Set()};return}
-  if(P.pet==='gas'){const e=called(t,near[0])?near[0]:near.find(e=>e.id===t.prey)||(near.length?best(e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.long/2):null);t.prey=e?e.id:0;if(!e){if(back(P.run))idle();return}
+  if(P.pet==='gas'){const e=near.find(e=>e.id===t.prey&&called(t,e)>=called(t,near[0]))||(near.length?best(e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.long/2):null);t.prey=e?e.id:0;if(!e){if(back(P.run))idle();return}
     if(away(e)>P.long*.55){walk(t,...e.at,P.run);return}t.pose=POSE.sit;if(t.cd>0)return;t.cd=P.cd;t.prey=0;t.busy=S.t+.45;t.pose=POSE.hit;t.m=e.at[0]<t.px?1:-1;
     const[x,y]=e.at;S.hits.push({t:S.t+WIND,dmg,P,r:P.long,o:{x:t.px,y:t.py},x,y,met:new Set()});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)]);return}
   if(P.pet==='swing'){let on=t.perch&&S.towers.find(o=>o.id===t.perch);if(t.perch&&!on){t.perch=0;return spring(t,t.px,t.py,0,P,()=>{})}
@@ -464,7 +463,6 @@ function step(){S.t+=TICK;if(S.over)return;
       return f<h.r}
     for(const e of h.on||S.en.filter(e=>Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r))struck(e,h);return false});
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
-  S.calls=S.calls.map(id=>S.en.some(e=>e.id===id)?id:0);
   const was=S.open.length;if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);return false});
   if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
@@ -496,7 +494,7 @@ function victory(){record(stage);want=Math.min(STAGES.length,stage+1);for(const 
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-17-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-18-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -519,14 +517,13 @@ function fromGuest(l,m){
   if(!S)return;   // still in the lobby
   if(m.k==='place'){const was=S.lock[l.pid],r=place(l.pid,m.x,m.y,m.t);if(S.lock[l.pid]!==was)shareLobby();send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do,m.to);if(no)send(l,{k:'no',no});shareTowers()}
-  else if(m.k==='call')call(l.pid,m.id);
   else if(m.k==='again'&&S.over&&!S.won)restart();
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
 const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o]), unpack=a=>a.map(([id,p,x,y,k,l,o])=>({id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
-  if(mode==='host'){if(S)S.calls[l.pid]=0;toast(NAME[l.pid]+' left');shareLobby()}
+  if(mode==='host'){toast(NAME[l.pid]+' left');shareLobby()}
   /* A host on a phone often leaves the page to send the link, which can cut the connection. In the lobby, keep trying to get back in. */
   else if(mode==='guest')bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.'):join(code,now()+90000)}
 /* The host keeps the list of who is here and sends it to everyone whenever it changes. */
@@ -585,8 +582,8 @@ function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
 function restart(){fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
-const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,call:null,   // call: this guest's own newest mark, shown until the host has had time to confirm it
-  reset(){this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null;this.lock=false;this.call=null},
+const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,
+  reset(){this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null;this.lock=false},
   push(m){const l=links[0],r=now();l.snaps++;const d=r-m.t*1000;this.off=this.off===null?d:Math.min(this.off+.2,d);
     if(d-this.off>3000||this.off-d>3000)this.off=d;
     const a=this.snaps;if(a.length&&m.t<=a[a.length-1].t)return;m.played=false;a.push(m);while(a.length>40)a.shift()},
@@ -599,11 +596,11 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:fals
     const pets=new Map(),pa=new Map((A.p||[]).map(p=>[p[0],p])),pb=new Map((B&&B.p||A.p||[]).map(p=>[p[0],p])),f=B?Math.max(0,Math.min(1,(rt-A.t)/(B.t-A.t))):0;
     for(const t of this.towers){if(!PLANT[t.k].pet)continue;const o=pa.get(t.id),q=pb.get(t.id);if(!o&&!q)continue;
       const[,x,y,,z]=o||[0,t.x,t.y,0,0],[,X,Y,,Z]=q||[0,t.x,t.y,0,0],w=(f<.5?o||q:q||o)[3];pets.set(t.id,{x:x+(X-x)*f,y:y+(Y-y)*f,z:z+(Z-z)*f,pose:w>>1,m:w&1?-1:1})}
-    const n=a[a.length-1],calls=[...n.x||[]];if(this.call&&now()-this.call.at<700)calls[me]=this.call.id;return{en,calls,pets,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
+    const n=a[a.length-1];return{en,pets,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 let localShots=[];
 const left=()=>S.next===null?0:Math.ceil(S.next);   // seconds until the next wave, 0 when nothing is counting
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
-  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e)})),pets:new Map(S.towers.filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m}])),shots:sh,calls:S.calls,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
+  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e)})),pets:new Map(S.towers.filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m}])),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
     busy:S.queue.length+S.en.length,next:left(),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
@@ -615,7 +612,7 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(S&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
   if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;step();if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
-      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),x:S.calls,h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...(hexed(e)?[held(e),1]:held(e)?[held(e)]:[])])};
+      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...(hexed(e)?[held(e),1]:held(e)?[held(e)]:[])])};
       for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
       netShots=[]}}
   if(mode==='guest'&&on&&links[0]&&n-lastEye>=200){lastEye=n;fast(links[0],{k:'cam',c:eye()})}
@@ -671,7 +668,6 @@ function paint(){const C=M.ground;bg||=document.createElement('canvas');bg.width
   for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=i%2?C[3]:C[4];g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}
   g.lineCap='round';lane(g,[[LANE*2+8,C[5],0],[LANE*2,'#b58a52',2],[LANE*2,'#e3c48a',0],[LANE*2-16,'#edd3a0',0]])}
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
-const callC=p=>mode==='solo'?'#ffc93c':COL[p];   // a mark's colour
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
 function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
   mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[5];mx.fillRect(0,0,W,MAP.h);lane(mx,[[LANE*2,'#edd3a0',0]]);
@@ -679,7 +675,6 @@ function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=(
   if(t-leak<1500&&Math.floor(t/200)%2)dot(M.home[0],M.home[1],110,'#c8281e');dot(M.home[0],M.home[1],48,'#2b2233');dot(M.home[0],M.home[1],34,'#bfe07a');
   for(const o of v.towers)dot(o.x,o.y*K,22,mode==='solo'?'#24401a':COL[o.p]);
   for(const e of v.en){const r=e.k===5?38:24;dot(e.x,e.y,r+8,'#fff6df');dot(e.x,e.y,r,'#c8281e')}
-  for(const e of v.en)v.calls.forEach((id,p)=>{if(id===e.id){dot(e.x,e.y,62,'#2b2233');dot(e.x,e.y,50,callC(p))}});
   const view=(a,c,w)=>{mx.strokeStyle=c;mx.lineWidth=w;const x=Math.max(6,a[0]),y=Math.max(6,a[1]);mx.strokeRect(x,y,Math.min(W-6,a[0]+a[2])-x,Math.min(MAP.h-6,a[1]+a[3])-y)};
   for(const[p,...a]of v.eyes||[])if(p!==me)view(a,COL[p&3],14);view(eye(),'#fff',16)}
 /* From here on, drawing uses map units with y already squashed by K. */
@@ -867,6 +862,7 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
     else{if(P.hit!=='around')flash.push({P,r,o,x,y,t});LOOK[P.a].go(o,P,r,x,y,t+WIND*1000/v.speed,v.speed)}}
   for(const[id,e]of seen)if(!E.has(id)&&e.d<LEN-15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
   for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,w*.55,'rgba(60,40,10,.25)');
+    if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
     spr(KIND[e.k].a,e.x,e.y,Math.floor(e.d/KIND[e.k].sp/.065+e.id),e.m)}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
   /* A plant turns see-through while a human walks behind it. */
   for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
@@ -885,10 +881,6 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   for(const e of v.en)if(e.f<1){const w=KIND[e.k].w,y=e.y-ART[KIND[e.k].a][0][5]/2-9;cx.fillStyle='#2b2233';cx.fillRect(e.x-w/2-1,y-1,w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-w/2,y,w*e.f,4)}
   for(const e of v.en)if(e.hex){const c=badge('Hexer');if(c.complete)cx.drawImage(c,e.x-KIND[e.k].w/2-17,e.y-ART[KIND[e.k].a][0][5]/2-14,15,15)}
   drawShots(E,t);
-  /* Marks: an arrow in the player's colour over the human, side by side if several players chose the same one */
-  for(const e of v.en){const by=v.calls.flatMap((id,p)=>id===e.id?[p]:[]);by.forEach((p,i)=>{const x=e.x+(i-(by.length-1)/2)*24,y=e.y-ART[KIND[e.k].a][0][5]/2-(e.hex?17:13)-Math.abs(Math.sin(t/260))*5;
-    cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-11,y-13);cx.lineTo(x-4.5,y-13);cx.lineTo(x-4.5,y-24);cx.lineTo(x+4.5,y-24);cx.lineTo(x+4.5,y-13);cx.lineTo(x+11,y-13);cx.closePath();
-    cx.lineJoin='round';cx.lineWidth=6;cx.strokeStyle='#fff6df';cx.stroke();cx.lineWidth=2.5;cx.strokeStyle='#2b2233';cx.stroke();cx.fillStyle=callC(p);cx.fill()})}
   pops=pops.filter(p=>{const k=(t-p.t)/(p.ms||260);if(k<0)return true;if(k>1)return false;oval(p.x,p.y,p.r+(p.to-p.r)*k,p.fill?'rgba('+p.c+','+.45*(1-k)+')':null,'rgba('+p.c+','+(1-k)+')',6*(1-k)+.5);return true});
   /* Where the other players are pointing */
   const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p);let m=marks.get(p);if(!m)marks.set(p,m={x,y});m.x+=(x-m.x)*.35;m.y+=(y-m.y)*.35;cx.setLineDash([7,5]);oval(m.x,m.y*K,22,null,COL[p&3],3);cx.setLineDash([]);disc(m.x,m.y*K,4,COL[p&3])}
@@ -910,8 +902,6 @@ let told=false;
 function hud(v){speedUI(v);put('lives',v.lives);put('gold',v.gold);put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
   if(v.next&&v.wave===1&&!told){told=true;toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
-  /* The first bulldozer is when a mark matters, so that is when to mention it. */
-  if(!taught&&!v.over&&v.en.some(e=>KIND[e.k].tough&&e.d>150)){taught=true;toast('A bulldozer! Tap it to mark it, and every unit in range that takes orders aims for it.',4500)}
   $('swap').hidden=v.over||fixed();
   team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<PLANT[k].cost)});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
@@ -945,15 +935,7 @@ const drawn=()=>{if(!im.naturalWidth||!zoo.naturalWidth)return;mug=PLANT.map(P=>
     c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()});
   bar();drawLobby();drawMine()};im.onload=zoo.onload=drawn;drawn();
 /* The plant whose base is at this spot, or the nearest one within a fingertip. Leaves never count, and bases never overlap, so a tap means one plant. */
-function under(x,y,slop,out={}){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}out.d=m;return best}
-/* The human whose picture is at this spot, or the nearest within a fingertip. x, y is on flat ground, pictures stand up from it.
-   Where several overlap, the one whose middle is closest. A base that is closer wins (d). */
-function person(x,y,slop,d){let best=null,m=1e9;y*=K;for(const e of cur?cur.en:[]){const h=ART[KIND[e.k].a][0][5]/2,w=ART[KIND[e.k].a][0][2]/4;
-    const gap=Math.hypot(Math.max(0,Math.abs(x-e.x)-w),Math.max(0,y-e.y-3,e.y-h-y)),c=Math.hypot(x-e.x,y-e.y+h/2);if(gap<=slop&&gap<=d&&gap*4+c<m){m=gap*4+c;best=e}}return best}
-/* Tap a human to mark it, tap it again to clear. A new mark replaces your old one. */
-let taught=false;
-function point1(e){if(cur.over)return;const id=cur.calls[me]===e.id?0:e.id;if(mode==='guest'){V.call={id,at:now()};send(links[0],{k:'call',id})}else call(0,id);
-  if(id&&!taught)toast('Marked. Every unit in range that takes orders aims for it'+(mode==='solo'?'':', your teammates\' too')+'. Tap it again to clear.',3500);if(id)taught=true}
+function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
@@ -1004,7 +986,7 @@ cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;
 /* The orders cover the bottom of the map. A unit down there is moved up into view. */
 function clear(t){const y=toS(t.x,t.y)[1]+PLANT[t.k].r*sc-(vh-96);if(y>0&&ordersOf(PLANT[t.k]).length)trip={from:{...cam},to:{...cam,y:cam.y+y/sc},t:now()}}
 function letGo(e,ok){if(!fingers.delete(e.pointerId))return;if(now()-lastMove>60)glide.x=glide.y=0;
-  if(tap&&ok&&cur){const[x,y]=where(e,0),slop=(e.pointerType==='touch'?22:6)/sc,o={},t=under(x,y,slop,o),h=person(x,y,slop,t?o.d:slop);if(h)point1(h);else{sel=t?t.id:0;if(t)clear(t)}}tap=null;lastMove=now()}
+  if(tap&&ok&&cur){const[x,y]=where(e,0),t=under(x,y,e.pointerType==='touch'?22/sc:6/sc);sel=t?t.id:0;if(t)clear(t)}tap=null;lastMove=now()}
 cv.addEventListener('pointerup',e=>letGo(e,true));cv.addEventListener('pointercancel',e=>letGo(e,false));
 cv.addEventListener('wheel',e=>{e.preventDefault();if(mode==='menu'||!cur)return;glide.x=glide.y=0;const d=e.deltaY*(e.deltaMode?30:1);shift(0,0,Math.exp(-Math.max(-120,Math.min(120,d))*(e.ctrlKey?.01:.002)),...spot(e))},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -1109,6 +1091,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={call,person,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,recall,FIRST,get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
+window.TD={AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,recall,FIRST,get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},cam,eye,MAP};
 }
 </script></body></html>
