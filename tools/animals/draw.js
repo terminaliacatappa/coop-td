@@ -24,16 +24,26 @@ const CATS={
  black:{z:1.02,fat:.92,ear:1.12,coat:'#3a3542',dark:'#241f2b',belly:'#4d4658',eye:'#ffd23f',mark:'plain',tail:'long',big:1.2}};
 /* The awakened Kampung Cat's strays, thinner and smaller */
 Object.assign(CATS,{stray1:{z:.94,fat:.85,ear:1.1,coat:'#e39a4c',dark:'#b8692a',belly:'#fbe6c8',eye:'#7fae3a',mark:'tabby',tail:'kink'},stray2:{z:.94,fat:.85,ear:1.1,coat:'#4a4550',dark:'#2f2b36',belly:'#fffaf0',eye:'#d9b32a',mark:'plain',tail:'kink'}});
+/* The Clowder's nine, community cats every one. p1 is the first colour of a patched coat, eye2 the other eye's colour, tip a clipped ear: the mark of a cat that is looked after */
+Object.assign(CATS,{clan1:{z:.9,fat:1.05,ear:1,coat:'#fdf6ea',dark:'#e8873a',belly:'#fffdf7',eye:'#6a9a3a',mark:'patch',tail:'long',tip:1},
+ clan2:{z:.86,fat:.95,ear:1.05,coat:'#b4b9c4',dark:'#666c7c',belly:'#f2f3f6',eye:'#d9a02a',mark:'tabby',tail:'long'},
+ clan3:{z:.92,fat:1,ear:1,coat:'#37323f',dark:'#26222d',belly:'#fffdf7',eye:'#ffd23f',mark:'plain',tail:'kink',tip:1},
+ clan4:{z:.84,fat:.9,ear:1.15,coat:'#fffaf0',dark:'#eadfce',belly:'#fffefa',eye:'#4f9fe0',eye2:'#e0a02a',mark:'plain',tail:'long'},
+ clan5:{z:.86,fat:1,ear:1,coat:'#4a3a38',dark:'#c96f2c',p1:'#e8a05a',belly:'#8a5a3c',eye:'#d9c23a',mark:'patch',tail:'kink',tip:1},
+ clan6:{z:.94,fat:1.25,ear:.9,coat:'#a5794c',dark:'#5f3f24',belly:'#f0dcbc',eye:'#7fae3a',mark:'tabby',tail:'long',stub:.5},
+ clan7:{z:.82,fat:.86,ear:1.2,coat:'#f4d6a2',dark:'#dba55c',belly:'#fff6e4',eye:'#5fae8a',mark:'tabby',tail:'long',big:1.15},
+ clan8:{z:.9,fat:.92,ear:1.1,coat:'#77839a',dark:'#59647a',belly:'#8e9ab0',eye:'#e6d23a',mark:'plain',tail:'long',tip:1},
+ clan9:{z:.96,fat:1.2,ear:.95,coat:'#fdf9f1',dark:'#2f2b36',p1:'#2f2b36',belly:'#fffdf7',eye:'#9ab03a',mark:'patch',tail:'kink'}});
 const WILD=['spots','cloud','rows','tiger'];   // the wild cats: dark ears with a pale spot, and no socks
 const GINGER='#e8873a';
 function catHead(g,C,x,y,o){g.save();g.translate(x,y);g.rotate(o.tilt||0);const e=C.ear,shut=o.shut;paper(g,PX);
   if(C.mark==='tiger')for(const s of[-1,1]){el(g,s*6.6,-7,3.9,3.9,0,C.dark);el(g,s*6.6,-7,1.9,1.8,0,'#fff')}
-  else for(const s of[-1,1]){poly(g,[[s*8.4,-2.5],[s*7.6-(s>0?0:.6),-7.5-6.2*e],[s*1.6,-7]],WILD.includes(C.mark)||C.mark==='point'?C.dark:C.mark==='patch'?(s<0?GINGER:C.dark):C.coat)}
+  else for(const s of[-1,1]){const cut=C.tip&&s<0,top=[s*7.6-(s>0?0:.6),-7.5-6.2*e];poly(g,cut?[[-8.4,-2.5],[-8.3,-3.4-6.2*e],[-5.4,-4.2-6.2*e],[-1.6,-7]]:[[s*8.4,-2.5],top,[s*1.6,-7]],WILD.includes(C.mark)||C.mark==='point'?C.dark:C.mark==='patch'?(s<0?C.p1||GINGER:C.dark):C.coat)}
   flat(g);if(C.mark!=='tiger')for(const s of[-1,1])poly(g,[[s*7,-5],[s*6.8,-7-4*e],[s*3.2,-7]],WILD.includes(C.mark)?'#fff3dc':C.mark==='point'?'#b98a78':'#e9a99a');
   paper(g,PX);el(g,0,0,10,8.6,0,C.coat);
   clipTo(g,()=>g.ellipse(0,0,10,8.6,0,0,7),()=>{
     if(C.mark==='tabby'){for(const s of[-3.2,0,3.2])limb(g,[[s,-9],[s*.8,-5]],1.5,C.dark);for(const s of[-1,1]){limb(g,[[s*10,-.6],[s*7,0]],1.2,C.dark);limb(g,[[s*10,2.6],[s*7,2.4]],1.2,C.dark)}}
-    if(C.mark==='patch'){el(g,-7,-5.6,7,6,.3,GINGER);el(g,8.4,-6,5.6,5.6,-.3,C.dark)}
+    if(C.mark==='patch'){el(g,-7,-5.6,7,6,.3,C.p1||GINGER);el(g,8.4,-6,5.6,5.6,-.3,C.dark)}
     if(C.mark==='tick')limb(g,[[-2,-9],[0,-6],[2,-9]],1.3,C.dark);
     if(C.mark==='spots'){for(const s of[-1,1]){limb(g,[[s*2.2,-9],[s*2.6,-3.4]],1.5,C.dark);limb(g,[[s*2.2,-9],[s*2.2,-4]],.7,'#fff3dc');limb(g,[[s*10,.4],[s*6.6,1]],1.1,C.dark);el(g,s*3.4,-1.6,3,2.4,0,'#fff3dc')}}
     if(C.mark==='cloud'){for(const s of[-1,1]){limb(g,[[s*2.4,-9],[s*2.8,-4]],1.6,C.dark);limb(g,[[s*10,-.4],[s*6.6,.6]],1.3,C.dark);limb(g,[[s*9.6,3.4],[s*6.4,3.4]],1.1,C.dark);el(g,s*3.4,-1.8,2.8,2,0,'#fff1d8')}el(g,0,-6.8,.9,1.2,0,C.dark)}
@@ -42,14 +52,14 @@ function catHead(g,C,x,y,o){g.save();g.translate(x,y);g.rotate(o.tilt||0);const 
     if(C.mark==='point'){el(g,1.4,1.6,7.4,6.8,0,'#a58569');el(g,1.6,2,5.8,5.8,0,C.dark)}
     if(C.mark!=='point')el(g,1.6,5,5.6,4.2,0,C.belly)});
   const b=C.big||1;for(const s of[-3.4,5]){if(shut)limb(g,[[s-1.7,.1],[s,1.5],[s+1.7,.1]],1.1,'#2b2018');
-    else{el(g,s,-.2,2.05*b,2.35*b,0,C.eye);el(g,s+.35,-.2,1.05*b,1.95*b,0,'#1f1712');el(g,s+.8,-1.1,.6*b,.6*b,0,'#fff')}}
+    else{el(g,s,-.2,2.05*b,2.35*b,0,s>0&&C.eye2||C.eye);el(g,s+.35,-.2,1.05*b,1.95*b,0,'#1f1712');el(g,s+.8,-1.1,.6*b,.6*b,0,'#fff')}}
   if(o.cross)for(const s of[-1,1])limb(g,[[.8+s*2.2,-2.6],[.8+s*6,-4]],1.2,'#2b2018');
   poly(g,[[.4,2.4],[2.8,2.4],[1.6,3.8]],C.mark==='point'?'#2b2018':'#d9746b');
   if(o.open){el(g,1.6,5.6,2,1.7,0,'#7a2d2d');poly(g,[[.2,4.5],[1,4.5],[.6,5.8]],'#fff');poly(g,[[2.2,4.5],[3,4.5],[2.6,5.8]],'#fff')}else limb(g,[[-.4,4.7],[1.6,4.9],[3.6,4.7]],.7,C.mark==='point'?'#d8b79c':'#2b2018');
   g.globalAlpha=.75;for(const s of[-1,1])for(const d of[0,1.6])limb(g,[[1.6+s*5,3.2+d],[1.6+s*10,2.4+d*1.5]],.45,'#fff');g.restore()}
 function catBody(g,C,x,y,a,b,r){paper(g,PX);el(g,x,y,a,b,r,C.coat);clipTo(g,()=>g.ellipse(x,y,a,b,r,0,7),()=>{g.translate(x,y);g.rotate(r);el(g,2,b*.95,a*.9,b*.55,0,C.belly);
   if(C.mark==='tabby')for(let i=-2;i<=2;i++)limb(g,[[i*a*.32+1,-b-1],[i*a*.32-.5,-b*.5],[i*a*.32+.4,0]],1.8,C.dark);
-  if(C.mark==='patch'){el(g,-a*.62,-b*.45,a*.42,b*.7,.3,GINGER);el(g,a*.08,-b*.8,a*.34,b*.55,-.2,C.dark);el(g,a*.7,-b*.3,a*.22,b*.4,0,GINGER)}
+  if(C.mark==='patch'){el(g,-a*.62,-b*.45,a*.42,b*.7,.3,C.p1||GINGER);el(g,a*.08,-b*.8,a*.34,b*.55,-.2,C.dark);el(g,a*.7,-b*.3,a*.22,b*.4,0,C.p1||GINGER)}
   if(C.mark==='tick'){g.globalAlpha=.45;el(g,0,-b,a*.8,b*.4,0,C.dark)}
   if(C.mark==='point'){g.globalAlpha=.4;el(g,0,-b,a*.9,b*.45,0,'#b8977a');g.globalAlpha=1}
   if(C.mark==='cloud')for(const[u,v,q]of[[-.68,-.2,1],[-.3,-.52,1.05],[.12,-.2,1.12],[.5,-.55,.95],[-.22,.28,.8],[.62,.08,.8]]){el(g,u*a,v*b,q*3.1,q*2.5,.35,C.dark);el(g,u*a+.7,v*b+.35,q*2.1,q*1.5,.35,'#b98a52')}
@@ -383,3 +393,10 @@ function chengal(g,a){const sway=y=>-y*.045*a,at=(x,y)=>[x+sway(y),y],B='#5a463b
   for(const[x,y,l]of[[-52,-133,0],[-40,-128,0],[-27,-131,0],[-10,-130,0],[6,-131,0],[23,-131,0],[38,-130,0],[52,-135,0],[-38,-148,1],[-20,-149,1],[-2,-149,1],[18,-151,1],[38,-151,1],[-20,-165,2],[-3,-167,2],[15,-168,2]])drop(x,y,l?.86:.95,['#2f6d43','#408654','#57a066'][l],l===2?'#9fd693':'#7dbb7c');
   for(const[x,y]of[[-46,-120],[-17,-121],[14,-122],[45,-122]]){const q=at(x,y);flat(g);limb(g,[[q[0],q[1]-6],q],1,D);paper(g,PX*.5);el(g,q[0],q[1]+3.2,2.7,4,0,'#8d9a3c');flat(g);el(g,q[0],q[1]+.4,3,1.8,0,'#5a3f28')}
   log(g,-24,3,.8,-.05);log(g,-13,5.4,.86,.04);if(a<.4)log(g,24,4,.86,.1);else if(a<.8)log(g,30,-26,1.05,-.6)}
+
+/* ---------- The Clowder ---------- */
+function den(g){paper(g,PX);poly(g,[[-44,-4],[-20,-13],[36,-12],[46,2],[14,12],[-34,10]],'#c79a63');flat(g);for(const[a,b]of[[[-30,-8],[-22,9]],[[12,-11],[18,11]]])limb(g,[a,b],.9,'#a87a45');
+  paper(g,PX);poly(g,[[-16,-30],[18,-30],[20,-8],[-18,-8]],'#b98650');flat(g);poly(g,[[-13,-27],[15,-27],[16.4,-9],[-14.4,-9]],'#5a3d24');paper(g,PX);poly(g,[[-16,-30],[-27,-25],[-24,-19],[-16,-22]],'#d3a670');poly(g,[[18,-30],[28,-24],[25,-18],[18,-22]],'#d3a670');flat(g);
+  paper(g,PX*.6);el(g,-2,7,7,2.8,0,'#d8352c');flat(g);el(g,-2,6,5.4,1.8,0,'#7a4a26')}
+/* The family portrait, for buttons and cards: all nine close together in three rows, so that it fills a square */
+function nine(g){[[-24,-40,1,2],[1,-45,-1,4],[25,-40,-1,3],[-37,-21,1,1],[-12,-24,1,7],[14,-23,-1,5],[38,-20,-1,8],[-17,0,1,6],[17,0,-1,9]].forEach(([x,y,m,n],i)=>{g.save();g.translate(x,y);g.scale(m,1);cat(g,'clan'+n,i===4||i===7?1:0);g.restore()})}

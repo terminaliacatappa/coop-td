@@ -32,6 +32,7 @@ const SFX={
   t_flame:[['n',1500,5200,.42,.6,0,{in:.09,fall:4}],...rep(5,.06,(i,a)=>[['n',14000,14000,.012,.6,a+.08]]),['s',120,190,.3,.3,0]],
   t_chengal:[['n',1400,5200,.26,.4,0,{in:.2}],['s',165,48,.42,1,.26,{fall:8}],['t',392,240,.16,.7,.26,{fall:18}],['n',8000,2500,.08,.7,.26]],
   // animals: what they do, not what they say
+  a_clowder:rep(4,.05,(i,a)=>[['n',13000-i*1500,5000,.045,.5,a],['t',1200-i*170,700,.025,.25,a]]),
   a_kampung:rep(3,.055,(i,a)=>[['n',12000,4500,.05,.6-i*.1,a],['s',900-i*120,500,.03,.25,a]]),
   a_singapura:rep(5,.036,(i,a)=>[['n',15000,10000,.024,.5,a],['t',1700+i*160,1300,.018,.25,a]]),
   a_oyen:[['n',900,900,.6,.6,0,{trem:25,in:.08}],['z',52,56,.6,.5,0,{trem:25,in:.08}]],
@@ -75,10 +76,11 @@ const SFX={
   lay:[['s',360,150,.08,.7,0,{fall:20}],['n',5000,2500,.05,.3,0]],
   call:[['s',880,1320,.15,.5,0,{in:.02}],['s',1320,988,.26,.5,.19,{in:.02,wob:[7,.012]}]],
   rustle:[['n',7000,11000,.75,.45,0,{trem:9,in:.15}],['n',3500,6000,.6,.3,.12,{trem:13,in:.1}]],
-  eyesrare:[['s',784,0,.16,.35,0,{fall:12}]],eyesepic:[['s',784,0,.14,.35,0,{fall:12}],['s',1175,0,.24,.35,.07,{fall:10}]],eyesmythic:[['s',784,0,.14,.35,0,{fall:12}],['s',1175,0,.14,.35,.06,{fall:12}],['s',1568,0,.45,.35,.12,{fall:6,wob:[9,.01]}]],
+  eyesrare:[['s',784,0,.16,.35,0,{fall:12}]],eyesepic:[['s',784,0,.14,.35,0,{fall:12}],['s',1175,0,.24,.35,.07,{fall:10}]],eyessecret:[['s',330,0,.5,.45,0,{fall:6,wob:[6,.02]}],['s',392,0,.5,.3,.04,{fall:6}]],eyesmythic:[['s',784,0,.14,.35,0,{fall:12}],['s',1175,0,.14,.35,.06,{fall:12}],['s',1568,0,.45,.35,.12,{fall:6,wob:[9,.01]}]],
   paw:[['n',12000,4000,.08,.6,0],['v',640,560,.17,.5,.07,{mid:820,m:MEW}]],hand:[['n',5000,2500,.06,.4,0],['v',420,360,.08,.6,.05,{m:OOK}],['v',540,450,.1,.6,.15,{m:OOK}]],
   web:rep(3,.075,(i,a)=>[['v',1150+i*140,1400+i*140,.06,.45,a,{m:MEW}]]).concat([['n',3000,7000,.12,.35,0]]),beak:[['t',900,500,.03,.7,0,{fall:50}],['n',9000,5000,.02,.5,0],['v',260,215,.17,.7,.06,{m:HONK}]],dig:rep(3,.08,(i,a)=>[['n',1500,2600,.055,.6,a,{in:.02}]]),
   fruit:rep(3,.1,(i,a)=>[['n',7000,2200,.06,.6,a,{fall:28}],['s',300+i*50,700,.05,.4,a+.02]]),meat:rep(3,.11,(i,a)=>[['v',170,130,.085,.7,a,{m:[[350,800],[900,1200]]}],['n',3500,1500,.04,.4,a]]),
+  luresecret:[['z',55,0,1.6,.5,0,{fall:1.6}],['z',58,0,1.6,.4,0,{fall:1.6}],...rep(3,.11,(i,a)=>[['v',[520,660,790][i],[430,560,680][i],.36,.4,a,{mid:[640,790,940][i],m:MEW}]]),...rep(9,.07,(i,a)=>[['t',[330,392,440,523,659,784,880,1047,1319][i],0,.7,.33,.4+a,{fall:4.5}],['p',[659,784,880,1047,1319,1568,1760,2094,2638][i],0,.1,.12,.4+a,{fall:24}]]),['t',165,0,1.2,.5,1.05,{fall:2.6}],['n',9000,12000,.5,.18,1.05,{in:.1,fall:4}]],
   lurerare:[...rep(4,.075,(i,a)=>[['t',[523,659,784,1047][i],0,.28,.4,a,{fall:13}],['s',[1046,1318,1568,2094][i],0,.1,.15,a,{fall:30}]]),...rep(4,.075,(i,a)=>[['n',13000,11000,.03,.25,a]])],
   lureepic:[...rep(8,.065,(i,a)=>[['t',[392,523,659,784,880,1047,1319,1568][i],0,.34,.4,a,{fall:10}],['s',[784,1046,1318,1568,1760,2094,2638,3136][i],0,.12,.15,a,{fall:26}],['n',13000,11000,.03,.22,a]]),...rep(3,.13,(i,a)=>[['s',190+i*30,80,.14,.6,a,{fall:14}]]),['t',1047,0,.6,.3,.52,{fall:5,wob:[7,.01]}],['s',150,50,.35,.8,.52,{fall:9}]],
   luremythic:[...rep(10,.055,(i,a)=>[['s',120+i*9,65,.1,.25+i*.06,a*(1.25-i*.025),{fall:16}]]),['n',3000,12000,.55,.3,0,{in:.5}],['s',140,40,.7,1,.6,{fall:5}],['v',120,70,.8,.55,.62,{mid:140,wob:[30,.13],in:.05,m:ROAR}],...rep(10,.06,(i,a)=>[['t',[523,659,784,1047,1319,1568,1760,2093,2637,3136][i],0,.8,.3,.6+a,{fall:5}]]),['v',523,1047,.4,.3,.95,{m:[[500,1150],[1100,2200]]}],['t',262,0,1.2,.45,.6,{fall:2.4}]]};
@@ -86,6 +88,7 @@ const SFX={
 const meow=(from,mid,to,o={})=>[['v',from,to,.36,.7,0,{mid,m:MEW,...o}]];
 const CALLS={
   a_singapura:meow(780,960,720),a_calico:meow(680,850,620,{wob:[24,.045]}),a_kampung:meow(630,760,520),
+  a_clowder:[...meow(760,930,700),...meow(610,700,470),...meow(500,590,420,{wob:[22,.03]})],
   a_siamese:meow(600,680,430,{wob:[11,.05],m:[[600,1200],[1900,1300]]}),a_black:meow(590,560,390,{m:OW}),a_oyen:meow(520,590,480,{trem:25}),
   a_leopard:meow(450,530,370,{wob:[30,.05],m:[[600,1000],[1700,1250]]}),a_fishing:meow(370,430,300,{wob:[26,.05],m:[[560,900],[1500,1150]]}),
   a_clouded:meow(240,290,180,{wob:[34,.1],m:ROAR}),a_tiger:[...meow(118,146,70,{wob:[31,.14],m:ROAR}),['n',1700,900,.36,.35,0,{trem:31}]],
@@ -159,7 +162,7 @@ function toll(kind,age,lands){if(age>.6)return;const v=cur?.speed||1,at=s=>Math.
 /* Pulls. Skipping ahead silences what hasn't been heard yet. */
 const cue=(...a)=>{const s=sound(...a);if(s)cues.push([s,ears.currentTime+(a[1]||0)])};
 function uncue(){if(ears)for(const[s,t]of cues)if(t>ears.currentTime)try{s.stop()}catch{}cues=[]}
-function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&top!=='mythic')cue('New plant fanfare',s+.7)}
+function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic',secret:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&!['mythic','secret'].includes(top))cue('New plant fanfare',s+.7)}
 /* Food laid out, then after the tap: the call, eyes in the bushes, the grab, the bite and what came. Timed like the drawing in lures.js. */
 const FEED={paw:'meat',hand:'fruit',web:'meat',beak:'fruit',dig:'meat'};
 function foodSounds(w){cues=[];if(!calm())for(const g of w.guests)cue('lay',.32+g.wait*2,w.many?.45:1,rand(.92,1.1))}

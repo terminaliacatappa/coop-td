@@ -209,7 +209,12 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 #sheet.rise{padding:0;background:#fff;animation:dawn 5s forwards}.rise button{margin:auto;width:100%;height:100%;background:none;color:#fffdf2;display:grid;align-content:center;justify-items:center;gap:6px;border-radius:0}
 .rise canvas{position:static;width:auto;height:auto;max-width:86%;max-height:56vh;animation:climb 4s ease-out backwards;filter:drop-shadow(0 0 22px #ffe9a0)}.rise b{font:400 44px/1.1 "Lilita One",Nunito,sans-serif;animation:deal 1s 3s backwards}.rise span{font-size:20px;animation:deal 1s 3.3s backwards}
 @keyframes dawn{0%{background:#1d1622}30%{background:#fffdf2}100%{background:#3a2c1c}}@keyframes climb{0%,25%{opacity:0;transform:translateY(60px) scale(.7)}}
-@media(prefers-reduced-motion:reduce){.gc,.rise *,#sheet.rise{animation:none;background-color:#3a2c1c}.gc{background:var(--l)}}
+#sheet.prowl{background:#120d18;animation:lamp 5s forwards}.prowl .dark{position:absolute;left:50%;top:44%;width:300px;height:190px;transform:translate(-50%,-50%);animation:none}.prowl i{position:absolute;width:34px;height:13px;margin:-6px 0 0 -17px;opacity:0;animation:peek .5s calc(.35s + var(--i)*.24s) forwards,gone .3s 2.75s forwards}
+.prowl i::before,.prowl i::after{content:"";position:absolute;left:0;width:13px;height:13px;border-radius:50%;background:radial-gradient(ellipse 2px 6px,#120d18 96%,transparent),var(--c);box-shadow:0 0 12px var(--c)}.prowl i::after{left:21px}
+.rise.prowl canvas{width:300px;max-width:92%;animation:pounce .7s 2.75s backwards;filter:drop-shadow(0 0 20px #ff6a4a)}.rise.prowl b{animation:deal .6s 3.3s backwards}.prowl em{font:700 20px Nunito,sans-serif;color:#ff9d84;animation:deal .6s 3.5s backwards}
+@keyframes peek{0%{opacity:0;transform:scaleY(.1)}100%{opacity:1}}@keyframes gone{to{opacity:0;visibility:hidden}}@keyframes pounce{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.08)}}@keyframes lamp{0%,54%{background:#120d18}60%{background:#8a2c1e}100%{background:#4a1f1c}}
+.gc.secret{box-shadow:0 0 22px #ff6a4a}
+@media(prefers-reduced-motion:reduce){.prowl .dark{display:none}.gc,.rise *,#sheet.rise{animation:none;background-color:#3a2c1c}.gc{background:var(--l)}}
 /* Tutorials */
 #coach{position:fixed;inset:0;z-index:5;pointer-events:none}#coach.block{pointer-events:auto}
 #cRing{position:absolute;border:4px solid var(--sun);border-radius:18px;animation:beat 1.1s infinite alternate}#cRing.round{border-radius:50%}#cRing.none{border:0;animation:none}
@@ -319,13 +324,14 @@ const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
    hex    [percent, seconds] more damage taken from every later hit, whoever it comes from. It also marks them, see called().
    haste  percent faster attacks for other units in its range, by level. The strongest counts, like boost.
    gum    seconds a burst stays on the ground as a puddle. It hurts each human once and slows them for as long as they wade in it.
+   pride  percent faster attacks for its owner's other cats, wherever they stand: [while it's only in the team, placed at level 1, 2, 3]. It comes on top of haste.
    scorch [share of its damage a second, seconds] that everyone it hits burns for
    stink  [share of its damage a second, seconds] that its smell stays on everyone it hits
    burn   [percent of full health a second, plus so much, seconds]. The strongest counts, and hotter fire replaces it.
    A human with `tough` (the bulldozer) is stunned for 40% as long and slowed half as much, and loses an eighth of any share of full health. */
 const CALM=2.5,TOUGH={stun:.4,slow:.5,share:.125};
 /* Classes: what a unit brings besides damage, shown as badges. One that only does damage has none, so the others stand out. */
-const CLASS=[['Merchant',P=>P.loot||P.gifts||P.rent],['Charmer',P=>P.charm],['Stunner',P=>P.stun&&!P.charm],['Slower',P=>P.slow],['Booster',P=>P.boost||P.haste],['Hexer',P=>P.hex],['Hunter',P=>P.aim==='Toughest']];
+const CLASS=[['Merchant',P=>P.loot||P.gifts||P.rent],['Charmer',P=>P.charm],['Stunner',P=>P.stun&&!P.charm],['Slower',P=>P.slow],['Booster',P=>P.boost||P.haste||P.pride],['Hexer',P=>P.hex],['Hunter',P=>P.aim==='Toughest']];
 /* Whom a unit goes for. `aim` on its row is its instinct, First if it has none. Its owner can order another by tapping the unit.
    by sorts the humans in range. Ties, and Crowd before swarm() has counted, go to the one furthest along. */
 const life=e=>e.hp-(e.due||0);   // what is left of a human once the shots already flying at it land
@@ -344,9 +350,9 @@ const classOf=P=>CLASS.filter(([,f])=>f(P)).map(([n])=>n);
    rent    [gold after the first full wave it stood through, extra for each wave since], by level. See rentOf().
    limit   how many of this unit one player can have on the map */
 /* Rarities, lowest first, with Rootbound's names and colours: c for text and frames, l a light background, glow for effects.
-   `tier` on a unit's row is one of these. Apotheotic ranks above everything else. */
+   `tier` on a unit's row is one of these. Apotheotic ranks above everything else, and Secret comes next. */
 const TIERS={rare:{n:'Rare',c:'#4f9a3f',l:'#e1f1d2',glow:'#7ed957'},epic:{n:'Epic',c:'#8a4fc4',l:'#ece0f8',glow:'#b98cf0'},mythic:{n:'Mythic',c:'#d9a21f',l:'#fbefc4',glow:'#ffd447'},
-  apo:{n:'Apotheotic',c:'#9a8438',l:'#fffdf2',glow:'#ffffff'}};
+  secret:{n:'Secret',c:'#c43a2a',l:'#f8d8d0',glow:'#ff6a4a'},apo:{n:'Apotheotic',c:'#9a8438',l:'#fffdf2',glow:'#ffffff'}};
 /* r = ground the base takes, up = range, cd = seconds between attacks, v = how fast its shot travels, in map units a second.
    Damage grows 1.6x and range 1.08x per level. What each attack looks like is in LOOK.
    Trees stand still and reach far: 260 at the very least. Animals are the small, mobile units: strong for their price, but their range is 180 at most. */
@@ -406,7 +412,13 @@ const PLANT=[
   {n:'Malayan Tiger',a:'a_tiger',tier:'mythic',cost:580,r:27,up:180,dmg:600,cd:1.6,hit:'one',aim:'Toughest',blast:130,stun:1.5,every:9,stubborn:1,pet:'stalk',run:150,air:.36,arch:40,c:'#ff9d3c',d:'roars, and everyone around it freezes. Then it pounces on the toughest human in its range, again and again, and only goes home when nobody is left'},
   {n:'Petai',a:'t_petai',tier:'epic',cost:380,r:25,up:340,dmg:62,cd:2,v:480,hit:'cone',aim:'Crowd',arc:50,stink:[.22,3],c:'#a5d95a',d:'flings its stink beans out in a wide fan. The smell clings to humans and goes on hurting them'},
   {n:'Flame of the Forest',a:'t_flame',tier:'epic',cost:280,r:29,up:380,dmg:44,cd:2.4,v:420,hit:'burst',aim:'Crowd',blast:64,gum:3,scorch:[.3,2.5],c:'#ff6a2e',d:'drops a carpet of blazing petals on the path that burns for a while, and sets whoever walks into it on fire'},
-  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'}];
+  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'},
+  /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
+     bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
+  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:600,limit:1,r:34,up:320,dmg:40,cd:4,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,raid:6,bite:.5,run:300,air:.26,arch:26,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
+    d:'nine community cats that all rush out at once. Your other cats attack faster while it\'s in your team, and faster still once it\'s placed. Nine times a battle, one of them grabs a human who is about to get through and drags them back to the start. One per player'}];
+/* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
+const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
 /* Awakening: what a Rare gains at full potential, on top of its levels: a trick no Epic or Mythic has, so Rares keep a place in late stages. By picture name.
    n, d   the trick's name and what it says about it. dmg = share of damage added besides. A Rare without a row here just doesn't awaken.
    The rest is the trick itself. grown() puts the row on the unit as `trick` once it has woken, and everything looks there:
@@ -449,7 +461,7 @@ const WAKE={
   t_saga:{n:'Lucky red seeds',d:'grows stronger with every human that falls in its range, for as long as it stands',dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* What every player owns from the start, by picture name. No Merchants among them. Also the team of anyone who hasn't chosen one. */
@@ -491,7 +503,8 @@ const KIND=[
 const kind=Object.fromEntries(KIND.map((q,i)=>[q.a,i]));for(const q of KIND)q.a='h_'+q.a;
 
 /* How much a human is slowed right now, in percent. 100 is stunned, and beyond that it goes backwards: 200 is its normal speed the wrong way. */
-const held=e=>S.t<(e.stunT||0)?100:S.t<(e.backT||0)?e.back:S.t<(e.slowT||0)?e.slow:0;
+const DRAG=1600,dragged=h=>h>1000;   // how fast The Clowder pulls a human back, in map units a second. It makes `held` larger than anything else does, which is how every screen knows
+const held=e=>e.drag?Math.round(100+DRAG/KIND[e.k].sp*100):S.t<(e.stunT||0)?100:S.t<(e.backT||0)?e.back:S.t<(e.slowT||0)?e.slow:0;
 const smells=e=>S.t<(e.stinkT||0);
 const hexed=e=>S.t<(e.hexT||0),burning=e=>S.t<(e.burnT||0);
 const speedOf=(k,held)=>KIND[k].sp*(1-held/100);
@@ -532,7 +545,7 @@ function laneDist(x,y){let m=1e9;for(const s of strips)for(let i=1;i<s.length;i+
   const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
 /* No grid: only bases collide, on the ground. Leaves may overlap. */
 /* Has player p as many of unit k as they may? Plants still waiting for the host's word have no p, and are this device's own. */
-const enough=(p,k,list)=>PLANT[k].limit&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=PLANT[k].limit?'Only '+PLANT[k].limit+' '+PLANT[k].n+' per player':'';
+const enough=(p,k,list)=>PLANT[k].limit&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=PLANT[k].limit?'Only '+PLANT[k].limit+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';
 const OFF={pond:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
@@ -571,13 +584,13 @@ const ERRANDS=[
 /* seeds, sap  the two currencies
    inv      picture name -> {c: copies, at most COPIES, got: when it was first pulled}
    loads    three teams of picture names; load is the one in use
-   pods     my, ep: pulls since the last Mythic, and since the last Epic or better. spot: each side's spotlight Mythic. sure: that side's next Mythic is that one. log: past pulls
+   pods     my, ep: pulls since the last Mythic, and since the last Epic or better. sec: since the last Secret. spot: each side's spotlight Mythic. sure: that side's next Mythic is that one. log: past pulls
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they are back (0 = nobody sent)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    vol      how loud, 0 to 100: music. set.music is off while it's muted
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
@@ -593,7 +606,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
-    pods:{my:n(P.my),ep:n(P.ep),spot:both(x=>name(x)?now(x):'',P.spot),sure:both(x=>x===true,P.sure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
+    pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(x=>name(x)?now(x):'',P.spot),sure:both(x=>x===true,P.sure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
     gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),
     trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
       return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
@@ -625,8 +638,8 @@ const LEVELS={
   high:[{up:.1},{dmg:.1},{up:.1},{fx:1.25,or:.1},{dmg:.1,cd:.85},{fx:1.5,or:.1},{dmg:.25}]};
 /* A unit that reaches the whole map anyway gets damage where others get range */
 LEVELS.far=LEVELS.high.map(L=>L.up?{dmg:L.up}:L);
-const levelsOf=P=>LEVELS[P.up>=H?'far':P.tier==='mythic'||P.tier==='apo'?'high':'low'];
-const EFFECT=['slow','stun','boost','haste','hex','loot','luck','rent'],hasEffect=P=>EFFECT.some(e=>P[e]);
+const levelsOf=P=>LEVELS[P.up>=H?'far':['mythic','secret','apo'].includes(P.tier)?'high':'low'];
+const EFFECT=['slow','stun','boost','haste','pride','hex','loot','luck','rent'],hasEffect=P=>EFFECT.some(e=>P[e]);
 function levelText(P,L){const pc=x=>Math.round(x*100)+'%',a=[];if(L.dmg)a.push('+'+pc(L.dmg)+' damage');if(L.up)a.push('+'+pc(L.up)+' range');if(L.cd)a.push('attacks '+pc(1/L.cd-1)+' faster');if(L.cost)a.push('costs '+pc(1-L.cost)+' less gold');
   if(L.fx)a.push(hasEffect(P)?(P.loot||P.luck||P.rent?'earns ':'effect ')+pc(L.fx-1)+(P.loot||P.luck||P.rent?' more':' stronger')+(L.fx>1.3?' in total':''):'+'+pc(L.or)+' damage');const t=a.join(', ');return t[0].toUpperCase()+t.slice(1)}
 /* The PLANT row of unit k at potential q, with its numbers worked out. Everything that reads a placed unit's numbers goes through row(). */
@@ -634,7 +647,7 @@ const ROWS=new Map();
 function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.get(id);if(R)return R;
   let dmg=1,up=1,cd=1,cost=1,fx=1;for(const L of levelsOf(P).slice(0,q)){dmg+=(L.dmg||0)+(L.fx&&!hasEffect(P)?L.or:0);up+=L.up||0;cd*=L.cd||1;cost*=L.cost||1;fx=L.fx||fx}
   const n=x=>Math.round(x*fx),f=x=>Math.round(x*fx*100)/100;R={...P,dmg:P.dmg*dmg,up:Math.round(P.up*up),cd:P.cd*cd,cost:Math.round(P.cost*cost/5)*5};
-  if(P.slow)R.slow=[Math.min(80,n(P.slow[0])),P.slow[1]];if(P.stun)R.stun=f(P.stun);if(P.boost)R.boost=P.boost.map(n);if(P.haste)R.haste=P.haste.map(n);if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];
+  if(P.slow)R.slow=[Math.min(80,n(P.slow[0])),P.slow[1]];if(P.stun)R.stun=f(P.stun);if(P.boost)R.boost=P.boost.map(n);if(P.haste)R.haste=P.haste.map(n);if(P.pride)R.pride=P.pride.map(n);if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];
   if(P.loot)R.loot=P.loot.map(n);if(P.rent)R.rent=P.rent.map(a=>a.map(n));if(P.luck)R.luck=P.luck.map(([rat,jack,...g])=>[rat,jack,...g.map(n)]);
   if(q===COPIES-1&&P.wake){R.trick=P.wake;R.dmg*=1+P.wake.dmg;if(P.wake.many)R.many=P.wake.many}
   ROWS.set(id,R);return R}
@@ -657,17 +670,21 @@ function daily(){if(save.gift===day())return null;const first=!save.gift;save.gi
 /* ---------- pulls ----------
    As in Rootbound, with lower odds because there is more to do with Rares here. Trees come out of Seed Pods, animals come for Lures.
    RATE  epic, mythic: percent per pull; the rest is Rare. ep: at the latest every so many pulls one is at least Epic.
+         secret: a roll of its own before the others, on every side, for one of the units with that tier: percent, from which pull without one it climbs, by how many
+         points a pull, and at which it's certain. As with Rootbound's Necrollante, that pull counts towards the next Mythic and as an Epic or better.
          soft: from this pull without a Mythic on, its chance climbs `step` points a pull, and at `sure` it's certain. Both counts run on across the two sides.
    Half the Mythics are the side's spotlight one; if not, that side's next one is. Apotheotic has a roll of its own, 1 in 100,000. */
-const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5};
+const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5,secret:{base:.3,soft:200,step:.05,sure:360}};
 /* The two sides. The Ketapang roams like an animal, but it's a tree. */
 const SIDE={pods:{n:'Seed Pods',of:'Trees',one:'pod',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',one:'lure',ask:'Tap to call the animals',go:'Lure'}};
 const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods';
-const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
+const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,secret:300,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
 const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t&&sideOf(PLANT[k])===side),any=a=>a[Math.random()*a.length|0];
 const spotlight=side=>{const p=pool('mythic',side),k=kOf(save.pods.spot[side]);return p.includes(k)?k:p[0]};
 const oddsOf=my=>my+1>=RATE.sure?100:my+1>=RATE.soft?RATE.mythic+(my+2-RATE.soft)*RATE.step:RATE.mythic;
+const secrets=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier==='secret'),secretOdds=n=>{const Q=RATE.secret;return n+1>=Q.sure?100:n+1>=Q.soft?Q.base+(n+2-Q.soft)*Q.step:Q.base};
 function rollOne(side){const G=save.pods,apo=pool('apo',side);if(apo.length&&Math.random()<RATE.apo)return grant(any(apo));
+  const sec=secrets();if(sec.length){if(Math.random()*100<secretOdds(G.sec)){G.sec=0;G.my++;G.ep=0;return grant(any(sec))}G.sec++}
   const my=pool('mythic',side),m=my.length?oddsOf(G.my):0,r=Math.random()*100,t=r<m?'mythic':r<m+RATE.epic||G.ep+1>=RATE.ep?'epic':'rare';
   if(t!=='mythic'){G.my++;if(t==='epic')G.ep=0;else G.ep++;return grant(any(pool(t,side)))}
   const s=spotlight(side),rest=my.filter(k=>k!==s),hit=G.sure[side]||!rest.length||Math.random()<.5;G.sure[side]=!hit;G.my=G.ep=0;return grant(hit?s:any(rest))}
@@ -688,7 +705,7 @@ const mine=k=>grown(k,pots[me]?.[k]|0);
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[]}}
+function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[],nine:[]}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* What a Merchant of player p brings in: all of it for them, half for every teammate. Purses keep the half coins; the screen shows whole ones. */
 function earn(p,n){S.gold=S.gold.map((g,q)=>g===null?null:g+(q===p?n:n/2))}
@@ -713,7 +730,7 @@ function bosses(n){const A=M.minis||AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n
   if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const q=pots[p]?.[k]|0,P=grown(k,q),no=enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
-  S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
+  S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===0&&!links.some(l=>l.pid===t.p));
 function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
@@ -766,6 +783,7 @@ function swarm(t,near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)
    swoop   flies through a line of humans to the end of its range and back, and hits them both times
    sing    sits in a tree in its range, or at home, and hurts everyone within `blast` of where it sits
    stalk   roars every `every` seconds, which stops everyone within `blast`, and leaps from one human to the next for as long as there are any
+   clowder see clowder()
    god     see ascend()
    swing   sits on a plant near the humans and throws from up there */
 const POSE={sit:0,run:1,hit:2,rest:3,air:4,carry:5,roar:6};
@@ -828,6 +846,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
   const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=S.en.filter(e=>e.hp>0&&away(e,t.x,t.y)<=r).sort(by);
   if(P.pet==='god')return ascend(t,P,r,dmg,near,quick);
+  if(P.pet==='clowder')return clowder(t,P,r,dmg,near,quick);
   /* The human to go for now. An animal still on its way sticks with the one it chose (t.prey), or it would dither between two. Only a mark turns it around. */
   const best=(spot,hits)=>AIM[t.o].crowd?swarm(t,near,spot,hits)[0]:near[0];
   const T=P.trick||{};
@@ -963,18 +982,43 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       else idle();return}}
     t.quiet=0;t.pose=POSE.sit;if(t.cd<=0){t.cd=P.cd;aim=aim.slice(0,P.many);const H=on&&T.host?row(on):null;for(const e of aim){S.hits.push({t:S.t+air(P,away(e)),dmg:dmg+(H?H.dmg*power(on.l)*T.host:0),slow:H?.slow,hex:H?.hex,on:[e]});S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])])}
       t.pose=POSE.hit;t.busy=S.t+.2;t.m=aim[0].at[0]<t.px?-1:1}}}
-/* The strays of an awakened Kampung Cat. They live beside its basket and behave just like it. On the wire each goes by its cat's id and an eighth or two. */
-const strayHome=(t,i)=>({x:t.x+(i===1?-20:20),y:t.y+9}),strayId=(t,i)=>t.id+i/8;
-function strays(t,P,r,dmg,quick){t.pals||=[1,2].map(i=>{const q={id:t.id,p:t.p,k:t.k,o:t.o,cd:0,...strayHome(t,i)};settle(q);return q});
-  for(const q of t.pals){q.l=t.l;q.cd-=TICK*quick;roam(q,P,r,dmg*P.trick.share,quick)}}
+/* Animals that belong to a unit besides itself: an awakened Kampung Cat's strays, which live beside its basket and behave just like it, and The Clowder's nine.
+   On the wire each goes by its unit's id and some sixteenths. */
+const palsOf=t=>PLANT[t.k].gang||row(t).trick?.pals||0,numbers=n=>Array.from({length:n},(_,i)=>i+1),strayId=(t,i)=>t.id+i/16;
+const strayHome=(t,i)=>PLANT[t.k].gang?{x:t.x+GANG[i-1][0],y:t.y+GANG[i-1][1]/K}:{x:t.x+(i===1?-20:20),y:t.y+9};
+const strayPals=t=>t.pals||=numbers(palsOf(t)).map(i=>{const q={id:t.id,p:t.p,k:t.k,o:t.o,cd:0,...strayHome(t,i)};settle(q);return q});
+function strays(t,P,r,dmg,quick){for(const q of strayPals(t)){q.l=t.l;q.cd-=TICK*quick;roam(q,P,r,dmg*P.trick.share,quick)}}
+/* The Clowder: when humans are in range all nine run out at the same moment. They spread over the humans there are, the foremost first, pounce, and scratch until that
+   one falls, then take the next. After `raid` seconds, or when nobody is left, all go home, and the next raid waits until the last one is back. */
+function clowder(t,P,r,dmg,near,quick){const cats=strayPals(t),back=q=>Math.hypot(q.px-q.x,q.py-q.y)<1&&!q.z&&!q.fly,on=S.t<t.out&&near.length;
+  if(!on&&t.on){if(cats.every(back)){t.on=0;t.cd=P.cd}}
+  if(!t.on&&t.cd<=0&&near.length){t.on=1;t.out=S.t+P.raid;for(const q of cats)q.prey=0}
+  const go=t.on&&S.t<t.out&&near.length;t.quiet=near.length||t.on?0:t.quiet+TICK;
+  const load=new Map();for(const q of cats)if(q.prey){if(go&&near.some(e=>e.id===q.prey))load.set(q.prey,(load.get(q.prey)||0)+1);else q.prey=0}
+  cats.forEach((q,i)=>{q.ox=q.px;q.oy=q.py;q.oz=q.z;q.l=t.l;q.cd-=TICK*quick;
+    const f=q.fly;if(f){f.k=Math.min(1,f.k+TICK/f.s);q.px=f.x0+(f.x-f.x0)*f.k;q.py=f.y0+(f.y-f.y0)*f.k;q.z=f.up*4*f.k*(1-f.k);q.pose=POSE.air;if(f.k===1){q.fly=null;q.z=0;f.then()}return}
+    if(S.t<q.busy)return;
+    if(!go){if(walk(q,q.x,q.y,P.run)){q.m=GANG[i][2];q.pose=t.quiet>4+i*.35?POSE.rest:POSE.sit}return}
+    if(!q.prey){const few=Math.min(...near.map(e=>load.get(e.id)||0)),e=near.find(e=>(load.get(e.id)||0)===few);q.prey=e.id;load.set(e.id,few+1);q.met=[]}
+    /* Each has its own place around a human, so nine on one still show as nine */
+    const e=near.find(e=>e.id===q.prey),a=i*2.4,x=e.at[0]+Math.cos(a)*17,y=e.at[1]+Math.sin(a)*17,d=Math.hypot(q.px-x,q.py-y),claw=()=>{q.cd=P.bite;q.busy=S.t+.14;q.pose=POSE.hit;q.m=e.at[0]<q.px?-1:1;S.hits.push({t:S.t,dmg,on:[e]});S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])])};
+    if(!q.met.length&&d<75){q.met=[1];return spring(q,x,y,0,P,()=>{if(e.hp>0)claw()})}
+    if(walk(q,x,y,P.run)||d<14){q.pose=POSE.sit;if(q.cd<=0)claw()}})}
+/* Percent faster attacks that player p's cats get from a Clowder in their team or, stronger, on the map */
+function prideOf(p,list){let m=0;const on=list.find(t=>t.p===p&&PLANT[t.k].pride);if(on)return row(on).pride[on.l];
+  for(const k of crew[p]||[])if(PLANT[k].pride)m=Math.max(m,grown(k,pots[p]?.[k]|0).pride[0]);return m}
+const isCat=t=>CATS.includes(PLANT[t.k].a)&&!PLANT[t.k].pride;
+/* Nine lives: a human at the banyan's door is dragged back to where they came in, as long as a Clowder has cats left for it. True if so. */
+function rescue(e){for(const t of S.towers){const P=PLANT[t.k];if(!P.nine)continue;const used=S.nine[t.p]|0,n=KIND[e.k].tough?P.tough:1;if(used+n>P.nine)continue;
+    S.nine[t.p]=t.n=used+n;S.fresh=1;e.d=wayAt(e.d)[1];e.drag=true;S.shots.push([t.id,-10,Math.round(e.at[0]),Math.round(e.at[1]),P.nine-used-n]);return true}return false}
 /* Animals as [id, x, y, pose and side, height]. One sitting at home is left out, which covers most of them between waves. */
 const packPets=()=>S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet&&(t.pose||t.z||t.px!==t.x||t.py!==t.y)).map(t=>[t.id,Math.round(t.px),Math.round(t.py),t.pose*2+(t.m<0?1:0),Math.round(t.z),...(t.rite?[riteOf(t)]:[])]);
 function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp,way}=S.queue.shift();S.en.push({id:nid++,k,w,d:ways[(way|0)%ways.length][0],hp,max:hp})}
-  for(const e of S.en){const h=held(e);e.d+=speedOf(e.k,h)*TICK;if(h>100)e.d=Math.max(wayAt(e.d)[0],e.d);e.at=at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
+  for(const e of S.en){const h=held(e);e.d+=speedOf(e.k,h)*TICK;if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}e.at=at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
   for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of S.en)if(!o.stink&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=e.stink[2])reek(o,e.stink);
-  const rain=S.towers.some(t=>PLANT[t.k].haste);
-  for(const t of S.towers){const P=row(t),quick=rain?1+boostAt(t.x,t.y,S.towers,t,'haste')/100:1;t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,S.towers,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1);
+  const rain=S.towers.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
+  for(const t of S.towers){const P=row(t),quick=(rain?1+boostAt(t.x,t.y,S.towers,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,S.towers,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1);
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
     const A=AIM[t.o],near=S.en.filter(e=>(P.hit==='one'?life(e):e.hp)>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||togo(a.d)-togo(b.d));
@@ -998,8 +1042,8 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
       return f<h.r}
     for(const e of h.on||S.en.filter(e=>Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r))struck(e,h);return false});
   const lucky=S.towers.filter(t=>PLANT[t.k].wake?.grow&&row(t).trick);
-  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
-  const was=S.open.length;if(S.lives)S.fresh=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
+  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
+  const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
   if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
@@ -1034,7 +1078,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-28-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-29-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -1134,7 +1178,7 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:fals
     else{const x=Math.max(0,Math.min(.25,rt-A.t));for(const e of A.e)en.push({id:e[0],k:e[1],d:e[2]+(A.o?0:speedOf(e[1],e[4]|0)*(A.v||1)*x),f:e[3]/100,held:e[4]|0,hex:!!e[5],burn:!!e[6],stink:!!e[7],itch:e[8]|0})}
     const shots=[];for(let j=0;j<=i;j++)if(!a[j].played){a[j].played=true;if(rt-a[j].t<.3)shots.push(...a[j].h)}
     const pets=new Map(),pa=new Map((A.p||[]).map(p=>[p[0],p])),pb=new Map((B&&B.p||A.p||[]).map(p=>[p[0],p])),f=B?Math.max(0,Math.min(1,(rt-A.t)/(B.t-A.t))):0;
-    yard=this.towers;for(const t of this.towers.flatMap(t=>row(t).trick?.pals?[t,...[1,2].map(i=>({...t,...strayHome(t,i),id:strayId(t,i)}))]:[t])){if(!PLANT[t.k].pet)continue;const o=pa.get(t.id),q=pb.get(t.id);if(!o&&!q)continue;
+    yard=this.towers;for(const t of this.towers.flatMap(t=>[t,...numbers(palsOf(t)).map(i=>({...t,...strayHome(t,i),id:strayId(t,i)}))])){if(!PLANT[t.k].pet)continue;const o=pa.get(t.id),q=pb.get(t.id);if(!o&&!q)continue;
       const[,x,y,,z]=o||[0,t.x,t.y,0,0],[,X,Y,,Z]=q||[0,t.x,t.y,0,0],w=(f<.5?o||q:q||o)[3];const jump=Math.hypot(X-x,Y-y)>120,g=jump?+(f>.5):f;pets.set(t.id,{x:x+(X-x)*g,y:y+(Y-y)*g,z:z+(Z-z)*f,pose:w>>1,m:w&1?-1:1,fx:(f<.5?o||q:q||o)[5]})}
     const n=a[a.length-1];return{en,pets,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 /* What else shows on a human: held, marked, burning, smelly, how many bats came before. Trailing zeros are left out, which is all of them for most. */
@@ -1293,21 +1337,24 @@ const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
 function plant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
 /* An animal wherever it is now. At home it faces the lane and sits in its basket or crate. */
 const trails=new Map(),looks=new Map(),facing=t=>{let m=looks.get(t.id);if(!m||m[1]!==stage)looks.set(t.id,m=[laneSpot(t.x,t.y)[0]<t.x-4?-1:1,stage]);return m[0]};
-const strayOf=(o,i)=>({...o,...strayHome(o,i),id:strayId(o,i),l:o.l-1,art:'a_stray'+i});   // drawn like its cat, one level smaller
+const strayOf=(o,i)=>({...o,...strayHome(o,i),id:strayId(o,i),...(PLANT[o.k].gang?{art:'a_clan'+i,face:GANG[i-1][2]}:{l:o.l-1,art:'a_stray'+i})});   // strays are drawn like their cat, one level smaller
 const spotOf=t=>cur&&cur.pets&&cur.pets.get(t.id)||{x:t.x,y:t.y,z:0,pose:0,m:1};
 const atHome=(t,p)=>Math.hypot(p.x-t.x,p.y-t.y)<2&&!p.z;
-function animal(t,time){const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POSE.hit?facing(t):p.m,run=2+Math.floor(time*(cur?cur.speed:1)/75+t.id)%4;
+function animal(t,time){if(PLANT[t.k].gang&&!t.art)return;   // only its cats show
+  const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POSE.hit?t.face||facing(t):p.m,run=2+Math.floor(time*(cur?cur.speed:1)/75+t.id)%4;
   if(!h)oval(p.x,y,p.z?9:12,'rgba(60,40,10,'+(p.z?.16:.25)+')');
   const f=p.pose===POSE.run||p.pose===POSE.carry?run:p.pose===POSE.hit?6:p.pose===POSE.air?7:p.pose===POSE.rest?8:p.pose===POSE.roar?9:Math.sin(time/700+t.id*2)>.55?1:0;
   /* The rest of the otter family follows where the first one ran */
   if(P.pet==='stream'){let q=trails.get(t.id);if(h||!q)trails.set(t.id,q=[]);if(!h){const l=q[0];if(!l||Math.hypot(l[0]-p.x,l[1]-p.y)>3)q.unshift([p.x,p.y,m]);q.length=Math.min(q.length,60);
       for(const[i,w]of[[3,.72],[2,.86],[1,.94]]){let left=i*30,a=[p.x,p.y],b=null;for(const o of q){const s=Math.hypot(o[0]-a[0],o[1]-a[1]);if(s>=left){b=o;break}left-=s;a=o}if(b){oval(b[0],b[1]*K,10*w,'rgba(60,40,10,.25)');spr(P.a,b[0],b[1]*K,2+(run+i)%4,b[2],z*w)}}}}
   spr(t.art||P.a,p.x,y-p.z-(h&&!t.art?4:0),f,m,z);if(p.pose===POSE.carry)spr(P.gifts?'d_gift':'d_snack',p.x+m*24*z,y-9*z,0,1,z);
-  if(p.pose===POSE.rest&&groupOf(P)==='Cats'&&P.pet!=='lure'||p.pose===POSE.rest&&P.pet==='lure'&&h)for(let i=0;i<2;i++){const k=(time/1900+i/2+t.id*.3)%1;cx.globalAlpha=(1-k)*.9;cx.font='400 '+(9+k*7)+'px "Lilita One",sans-serif';cx.fillStyle='#fff6df';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.lineJoin='round';const X=p.x+m*(12+k*9),Y=y-24*z-k*20;cx.strokeText('z',X,Y);cx.fillText('z',X,Y);cx.globalAlpha=1}}
+  if(p.pose===POSE.rest&&groupOf(P)==='Cats'&&P.pet!=='lure'||p.pose===POSE.rest&&P.pet==='lure'&&h)for(let i=0;i<(P.gang?+/[258]$/.test(t.art):2);i++){const k=(time/1900+i/2+t.id*.3)%1;cx.globalAlpha=(1-k)*.9;cx.font='400 '+(9+k*7)+'px "Lilita One",sans-serif';cx.fillStyle='#fff6df';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.lineJoin='round';const X=p.x+m*(12+k*9),Y=y-24*z-k*20;cx.strokeText('z',X,Y);cx.fillText('z',X,Y);cx.globalAlpha=1}}
 function heart(x,y,r){cx.beginPath();cx.moveTo(x,y+r);cx.bezierCurveTo(x-r*1.9,y-r*.3,x-r*.9,y-r*1.5,x,y-r*.45);cx.bezierCurveTo(x+r*.9,y-r*1.5,x+r*1.9,y-r*.3,x,y+r);cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ff6f91';cx.fill()}
+/* A human on the way back to the start, with one of The Clowder's cats pulling at their collar */
+function tow(e,t){const w=KIND[e.k].w,x=e.x-e.m*(w*.4+16);oval(x,e.y,12,'rgba(60,40,10,.25)');spr('a_clan'+(e.id%9+1),x,e.y+1,2+Math.floor(t/45)%4,-e.m);if(Math.random()<.4)bit('puff',e.x+e.m*w*.3,e.y,{ms:380,vh:14,z:.9})}
 /* The ring of golden light around an awakened unit's base */
 function glory(o,t){const r=PLANT[o.k].r+3,y=o.y*K;oval(o.x,y,r,null,'rgba(43,34,51,.55)',4);oval(o.x,y,r,null,'#ffd447',2.2);for(let i=0;i<3;i++){const a=t/900+i*2.094,X=o.x+Math.cos(a)*r,Y=y+Math.sin(a)*r*K,q=2.6+Math.sin(t/180+i*2)*.9;cx.fillStyle='#fffdf0';cx.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?q*.45:q*1.7;cx.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}cx.fill()}}
-function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p]);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
+function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p]);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].gang)spr('d_den',t.x,y,0,1,size(t));else if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
 function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
 /* The mark of a boosted plant: an arrow up, beside its base */
@@ -1495,6 +1542,7 @@ const LOOK={
   t_flame:{a:'flameF',spin:.9,up:70,z:1.3,from:.6,hit(x,y,q){const v=cur?.speed||1;wash(x,y,q.P.blast,'255,120,40');bits.push({x,y,t:now(),ms:q.P.gum*1000/v,z:1,omen:q.P.blast,blaze:rand(1,7)});spray('petalF',12,x,y,125,{h:6,z:1.2})}},
   t_chengal:{a:'log',spin:.9,up:90,z:1.7,from:.75,hit(x,y,q){wash(x,y,44,'255,220,160');bits.push({x,y,t:now(),ms:900,z:1,crack:46});bit('bonk',x,y-24,{ms:340,z:1.6,grow:1});spray('splint',9,x,y,150,{h:12,z:1.2});spray('puff',6,x,y,110,{vh:12,g:0,spin:0,rot:0,z:1.2})}},
   a_silver:{go(o,P,r,x,y,t,v){fan(o,P,r,x,y,t,v,['gas'],11,13,{swell:1,spin:0});fan(o,P,r*.6,x,y,t+110/v,v,['gas'],6,13,{swell:1,spin:0})}},
+  a_clowder:{hit(x,y,q){claws(x+rand(-7,7),y-rand(12,30),{...q,m:Math.random()<.5?-1:1},2,18,2.6,any(['#fff6df','#ffb35c','#cfd6e6']))}},
   a_kampung:{hit(x,y,q){claws(x,y-22,q,3,18,2.2,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_singapura:{hit(x,y,q){claws(x,y-22,q,1,30,3.4,'#ffe14d');claws(x,y-22,{...q,m:-q.m},1,30,3.4,'#ffe14d')}},
   a_oyen:{},   // hearts over whoever stops to stroke it
@@ -1543,6 +1591,7 @@ const TRICK={
   '-5'(o,P,x,y){bits.push({x:x-14,y:y-46,t:now(),ms:900,z:1.05,say:'K.O.!'});bit('bonk',x,y-26,{ms:320,z:1.2,grow:1})},
   '-6'(o,P,x,y,m,t,v){for(let i=0;i<3;i++)bit('yowl',x+m*12,y-18,{t:t+i*90/v,ms:420,vx:m*75,rot:m<0?Math.PI:0,z:1.1,swell:1})},   // a cat joins the Siamese
   '-8'(o,P,x,y,m,t,v){for(let i=0;i<4;i++)pops.push({x,y,t:t+i*110/v,ms:480/v,r:16,to:P.blast,c:i%2?'255,157,60':'255,240,208'});const p=spotOf(o);for(let i=0;i<3;i++)bit('yowl',x+p.m*22,y-34,{t:t+i*90/v,ms:420,vx:p.m*90,rot:p.m<0?Math.PI:0,z:1.7,swell:1});bits.push({x:x-24,y:y-74,t,ms:900,z:1.25,say:'ROAR!'})},   // the tiger
+  '-10'(o,P,x,y,left){bits.push({x:x-46,y:y-86,t:now(),ms:2000,z:1.25,say:left?'Nine lives: '+left+' left':'That was the last life!'});claws(x,y-24,{z:1,m:1},3,34,3,'#fff6df');spray('puff',7,x,y,110,{vh:10,g:0,spin:0,rot:0});cry('a_clowder',.9)},   // a human is dragged back
   '-9'(o,P,x,y){bit('bonk',x,y-16,{ms:240,z:.9,grow:1,rot:rand(-.4,.4)});spray('puff',2,x,y,70,{vh:8,g:0,spin:0,rot:0})},   // the pangolin rolls through someone
   '-7'(o,P,x,y){wash(x,y,P.trick.bubble[1],'255,143,189',{ms:420});bit('gum',x,y-14,{ms:260,z:3.4,swell:1});spray('strand',9,x,y-10,130,{h:10})}};   // the bubble pops
 /* The Banded Langur throws what its tree throws, if that is something it can hold. */
@@ -1587,11 +1636,11 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15){fray('gone',.55);pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'})}seen=E;
   for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
     if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
-    spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100?-e.m:e.m);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
+    spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,1,dragged(e.held)?e.m*.3:0);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
   /* A plant turns see-through while a human walks behind it. */
   for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
-    base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,v.towers,o)||boostAt(o.x,o.y,v.towers,o,'haste'))mark(o);const pet=PLANT[o.k].pet;if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
-    if(pet&&row(o).trick?.pals)for(const i of[1,2]){const q=strayOf(o,i);L.push([spotOf(q).y*K+.4,()=>animal(q,t)])}}
+    base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,v.towers,o)||boostAt(o.x,o.y,v.towers,o,'haste')||isCat(o)&&prideOf(o.p,v.towers))mark(o);const pet=PLANT[o.k].pet;if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
+    if(pet)for(const i of numbers(palsOf(o))){const q=strayOf(o,i);L.push([spotOf(q).y*K+.4,()=>animal(q,t)])}}
   /* Placed here, not yet confirmed by the host: faded with a ring. */
   for(const p of V.pend.values())L.push([p.y*K,()=>{oval(p.x,p.y*K,PLANT[p.k].r,null,'#fff6df',3);cx.globalAlpha=.55;spr(PLANT[p.k].a,p.x,p.y*K);cx.globalAlpha=1}]);
   /* The ground a column or cone just hit */
@@ -1666,8 +1715,8 @@ const drawn=()=>{if(!im.naturalWidth||!zoo.naturalWidth||!sky.naturalWidth)retur
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
-  const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=boostAt(t.x,t.y,v.towers,t,'haste'),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(t.n?', +'+Math.round(row(t).trick.grow[0]*t.n*100)+'% grown':'')+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=$('sSell').hidden=!mine;
+  const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':t.n?', +'+Math.round(row(t).trick.grow[0]*t.n*100)+'% grown':'')+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
   const can=mine?ordersOf(PLANT[t.k]):[];$('aims').hidden=!can.length;if(!can.length)return;
   html($('aimB'),can.map(i=>'<button data-o="'+i+'">'+AIM[i].n+'</button>').join(''));for(const b of $('aimB').children){const on=String(+b.dataset.o===t.o);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
@@ -1834,19 +1883,19 @@ addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu'
 /* ---------- the reserve: every unit there is ---------- */
 let only='all';
 function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length;
-  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><span>'+have+' / '+PLANT.length+'</span></h2><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>t!=='apo').map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
+  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><span>'+have+' / '+PLANT.length+'</span></h2><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.v;reserve()}};
   const at=PLANT.map((_,k)=>k).filter(k=>only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only));
   $('tiles').innerHTML=[...RANK].reverse().map(t=>{const a=byCost(at.filter(k=>PLANT[k].tier===t));return a.length?'<h3 style="color:'+TIERS[t].c+'">'+TIERS[t].n+'</h3>'+a.map(k=>{const P=PLANT[k],h=owned(k);
     return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+img(k)+(h?P.n+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):''}).join('');
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 /* One unit in full */
-function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
+function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?'A Secret can turn up in any pull, though hardly ever.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll"><p>'+P.d[0].toUpperCase()+P.d.slice(1)+'.</p>'+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',R.up>=H?'Whole map':R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>Damage at level 1, 2, 3</small>'+[1,2,3].map(at).join(', ')+'</div></div>'+
-    '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+
+    '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+(P.pride?'<p>Your other cats attack '+R.pride[0]+'% faster while it is in your team, and '+R.pride.slice(1).join(', ')+'% faster once it is placed at level 1, 2, 3.</p><p>Nine lives: up to '+P.nine+' times a battle it drags a human back to the start who would have got through. Minibosses and bosses take '+P.tough+' of the nine.</p>':'')+
     '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d[0].toUpperCase()+P.wake.d.slice(1)+'. Also +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
 /* ---------- errands ---------- */
@@ -1899,9 +1948,9 @@ function pods(to){side=to;const D=SIDE[side],G=save.pods,s=spotlight(side),my=po
   show('pods','<div class="card" id="team"><div class="chips two" role="group" aria-label="What to pull">'+Object.entries(SIDE).map(([v,d])=>'<button data-v="'+v+'" aria-pressed="'+(v===side)+'">'+d.n+'<small>'+d.of+'</small></button>').join('')+'</div>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="'+(side==='pods'?150:260)+'" height="190"></canvas><div><h3>Spotlight Mythic</h3><p>'+(!my.length?'There are no Mythic '+D.of.toLowerCase()+' yet.':side==='pods'?'Half the Mythic trees are the one you pick. If yours isn\'t, the next one will be.':'Half the Mythic animals are the one you pick. If yours isn\'t, the next one will be.')+'</p></div></div>'+
     '<div class="spot" role="group" aria-label="Spotlight Mythic">'+my.map(k=>'<button data-k="'+k+'" aria-pressed="'+(k===s)+'">'+img(k)+PLANT[k].n+'</button>').join('')+'</div>'+
     '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
-    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'.'+' Both counts are shared by Seed Pods and Lures.'+(G.sure[side]&&PLANT[s]?' Your next Mythic here is sure to be '+PLANT[s].n+'.':'')+'</p>'+
-    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
-    '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&sideOf(PLANT[kOf(a)])===side).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
+    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'. Since your last Secret: '+G.sec+'. All three counts are shared by Seed Pods and Lures.'+(G.sure[side]&&PLANT[s]?' Your next Mythic here is sure to be '+PLANT[s].n+'.':'')+'</p>'+
+    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+(secrets().length?' Every pull, on any side, also has a '+RATE.secret.base+'% chance of a Secret. It climbs from pull '+RATE.secret.soft+' without one, and pull '+RATE.secret.sure+' is a sure one.':'')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
+    '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||PLANT[kOf(a)].tier==='secret')).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
   $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
   $('veil').querySelector('.spot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=$('veil').querySelector('.scroll').scrollTop;G.spot[side]=PLANT[+b.dataset.k].a;keep();pods(side);$('veil').querySelector('.scroll').scrollTop=y};
@@ -1915,13 +1964,20 @@ function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf
   const cv=s.querySelector('canvas'),g=cv.getContext('2d'),t0=now();let p=calm()?.35:0,to=.35,last=t0;
   const draw=()=>{if(!cv.isConnected)return;const t=now(),dt=(t-last)/1000;last=t;p=Math.min(to,p+dt*(to>.35?calm()?9:.75:.9));g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,240,280);
     pod(g,120,185,1.2,to>.35?p:p+(p>=.35&&!calm()?Math.max(0,Math.sin((t-t0)/260))*.05:0),top,(t-t0)/1000);requestAnimationFrame(draw)};draw();
-  $('bp').onclick=()=>{if(to>.35)return;to=1;podSounds(got,top);const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
+  $('bp').onclick=()=>{if(to>.35)return;to=1;podSounds(got,top);const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)unveil(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
 /* The food waits on its leaf until the player calls. The eyes in the bushes already tell each animal's rarity. A second tap skips to the cards. */
 function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[PLANT[r.k].kin||groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
   s.innerHTML='<div class="panel"><button id="bp" class="call"><canvas width="600" height="580"></canvas><span>'+SIDE.lures.ask+'</span></button></div>';
-  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;foodSounds(w);const done=()=>{uncue();if(b.isConnected)cards(got,n,sap)};
+  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;foodSounds(w);const done=()=>{uncue();if(b.isConnected)unveil(got,n,sap)};
   const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();
   b.onclick=()=>{if(!from){from=now();lureSounds(w,got,got.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0]);b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
+/* The rarest ones get a moment of their own before the cards */
+function unveil(got,n,sap){const then=()=>cards(got,n,sap),of=t=>got.find(r=>r.tier===t),apo=of('apo'),sec=of('secret');apo?rise(apo,then):sec?prowl(sec,then):then()}
+/* Secret: nine pairs of eyes open in the dark, one after the other, then the lights go on. Tap to skip after a moment. */
+function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0];for(let i=0;i<9;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
+  s.innerHTML='<button><span class="dark">'+GANG.map(([x,y],i)=>'<i style="left:'+(50+x*.75)+'%;top:'+(50+y*1.3)+'%;--c:'+['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'][i]+';--i:'+i+'"></i>').join('')+'</span><canvas></canvas><b>'+P.n+'</b><em>'+TIERS[P.tier].n+'</em></button>';
+  const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
+  const b=s.firstChild,end=()=>{if(b.isConnected){uncue();then()}};b.onclick=()=>{if(now()-t0>1200)end()};setTimeout(end,calm()?2500:6500)}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
 function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radiant slam',1.9);const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t0>2500)end()};setTimeout(end,6200)}
@@ -2017,6 +2073,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>
