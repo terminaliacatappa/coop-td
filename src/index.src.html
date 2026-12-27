@@ -237,41 +237,43 @@ const AREA={
    early  how many waves sooner the tougher kinds of human turn up
    seeds  what clearing it pays. last marks the last stage of a world.
    ground colours: ground, light patch, dark patch, dark speck, light speck, edge of the lane
-   lane   runs through these corners, mostly sideways because the sprites only face left and right. It may start at the left or right edge.
-          Keep it out of the top right corner, where the overview sits.
+   lane   runs through these corners, as x, y and how widely it bends there (52 unless given), so four wide bends make a ring. It may start at the
+          left or right edge, cross itself, and go over its own ground again: that is how humans do laps. {or:[...]} is a fork: one list of corners
+          for each way, and humans take turns between the ways. After it they are back together. With several forks, the first ways go together, the
+          second ways too, and so on. Keep it out of the top right corner, where the overview sits.
    home   the banyan it ends at. site = where the humans come from.
    off    ground nothing can be placed on, as [kind, left, top, right, bottom]: pond (round), sea, pit, or front (a row of buildings, named by `front`)
    lay    things lying about, only for show: always flat on the ground, so nothing is mistaken for a unit */
 const STAGES=[
   {n:'Botanic Gardens',area:'park',waves:15,hp:0.85,grow:1.16,early:0,seeds:150,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],
-   lane:[[-40,250],[690,250],[690,420],[130,420],[130,590],[870,590],[870,790],[420,790],[420,960],[870,960],[870,1160],[130,1160],[130,1330],[870,1330],[870,1500],[560,1500]],home:[505,1488],site:[52,222],
-   off:[['pond',50,700,340,900]],lay:{mat:7,bench:5,hop:1}},
-  {n:'Bishan Park',area:'park',waves:15,hp:0.9,grow:1.16,early:0,seeds:180,ground:['#8fae49','#9dbb56','#84a340','#769438','#bdd474','#667f33'],
-   lane:[[-40,330],[560,330],[560,560],[180,560],[180,800],[820,800],[820,1040],[300,1040],[300,1290],[840,1290],[840,1480],[520,1480]],home:[465,1468],site:[52,302],
-   off:[['pond',650,500,950,710],['pond',30,1130,240,1290]],lay:{court:2,mat:4,bench:5,hop:1}},
-  {n:'East Coast Park',area:'park',waves:15,hp:0.95,grow:1.17,early:1,seeds:210,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],
-   lane:[[-40,1480],[860,1480],[860,1270],[150,1270],[150,1060],[860,1060],[860,850],[150,850],[150,640],[700,640],[700,420],[340,420]],home:[285,408],site:[52,1452],
+   lane:[[-40,250],[500,250],[500,520],[820,520,260],[820,1080,260],[180,1080,260],[180,520,260],[820,520,260],[820,1080,260],[500,1080],[500,1290],[850,1290],[850,1500],[340,1500]],home:[285,1488],site:[52,222],
+   off:[['pond',310,640,690,960]],lay:{mat:7,bench:5,hop:1}},
+  {n:'Bishan Park',area:'park',waves:15,hp:0.45,grow:1.17,early:0,seeds:180,ground:['#8fae49','#9dbb56','#84a340','#769438','#bdd474','#667f33'],
+   lane:[[-40,300],{or:[[[230,300],[230,480],[340,640],[110,820],[310,1000],[220,1150],[220,1310]],[[700,300],[700,480],[860,640],[660,820],[890,1000],[770,1150],[770,1310]]]},[500,1310],[500,1510],[840,1510]],home:[895,1498],site:[52,272],
+   off:[['pond',425,400,565,1200]],lay:{court:2,mat:4,bench:5,hop:1}},
+  {n:'East Coast Park',area:'park',waves:15,hp:1.1,grow:1.17,early:1,seeds:210,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],
+   lane:[[-40,1480],[860,1480],[860,1230],[140,1230],[140,970],[860,970,200],[860,470,200],[330,470,200],[330,970,200],[860,970,200],[860,470,200],[130,470],[130,290],[400,290]],home:[455,278],site:[52,1452],
    off:[['sea',0,1572,1000,1680]],lay:{towel:9,volley:2,castle:4}},
-  {n:'Tengah New Town',area:'site',waves:15,hp:1.05,grow:1.18,early:1,seeds:240,ground:['#c08a58','#ca9665','#b57f4e','#9c6a3e','#ddb084','#7f5632'],front:'flats',
-   lane:[[-40,250],[620,250],[620,520],[880,520],[880,1480],[130,1480],[130,720],[640,720],[640,1220],[440,1220]],home:[385,1208],site:[52,222],
+  {n:'Tengah New Town',area:'site',waves:15,hp:0.95,grow:1.18,early:1,seeds:240,ground:['#c08a58','#ca9665','#b57f4e','#9c6a3e','#ddb084','#7f5632'],front:'flats',
+   lane:[[-40,250],{or:[[[200,250],[200,600],[440,780],[440,1180]],[[680,250],[680,430],[860,560],[860,1180],[440,1180]]]},[440,1340],[140,1340],[140,1520],[640,1520]],home:[695,1508],site:[52,222],
    off:[['front',0,0,1000,112]],lay:{slab:4,plate:4,tracks:5,cones:6}},
-  {n:'Cross Island Line',area:'site',waves:15,hp:0.95,grow:1.18,early:2,seeds:270,ground:['#a99a80','#b5a68c','#9e8f75','#877960','#cbbfa6','#6d614c'],front:'hoard',
-   lane:[[1040,1500],[500,1500],[500,1290],[860,1290],[860,1050],[140,1050],[140,800],[600,800],[600,600],[140,600],[140,360],[600,360]],home:[655,348],site:[948,1472],
-   off:[['front',0,0,1000,112],['pit',690,590,950,900]],lay:{plate:6,slab:2,tracks:5,cones:6}},
-  {n:'Bukit Timah Condo',area:'site',waves:15,hp:0.9,grow:1.18,early:2,seeds:300,ground:['#b3764f','#be835b','#a76b45','#8d5737','#d6a17a','#6f452c'],front:'flats',
-   lane:[[1040,1480],[160,1480],[160,1190],[840,1190],[840,900],[330,900],[330,600],[660,600]],home:[715,588],site:[948,1452],
-   off:[['front',0,0,1000,112],['pit',70,300,300,470]],lay:{slab:5,plate:3,tracks:5,cones:7}},
-  {n:'Haji Lane',area:'shop',waves:15,hp:1.05,grow:1.18,early:2,seeds:330,cast:['influencer','shopper','rider','office','tourist','luggage'],ground:['#d9bfa6','#e1cab4','#cfb399','#b99b80','#eddccb','#8c7360'],front:'houses',
-   lane:[[-40,300],[640,300],[640,500],[220,500],[220,700],[780,700],[780,900],[220,900],[220,1100],[780,1100],[780,1300],[220,1300],[220,1500],[600,1500]],home:[655,1488],site:[52,272],
+  {n:'Cross Island Line',area:'site',waves:15,hp:0.45,grow:1.2,early:2,seeds:270,ground:['#a99a80','#b5a68c','#9e8f75','#877960','#cbbfa6','#6d614c'],front:'hoard',
+   lane:[[1040,1500],{or:[[[250,1500],[250,1260],[800,980],[800,760],[250,500],[250,350]],[[730,1500],[730,1290],[250,980],[250,760],[800,500],[800,350]]]},[500,350],[500,270]],home:[500,232],site:[948,1472],
+   off:[['front',0,0,1000,112],['pit',420,790,630,950]],lay:{plate:6,slab:2,tracks:5,cones:6}},
+  {n:'Bukit Timah Condo',area:'site',waves:15,hp:0.85,grow:1.18,early:2,seeds:300,ground:['#b3764f','#be835b','#a76b45','#8d5737','#d6a17a','#6f452c'],front:'flats',
+   lane:[[1040,1500],[500,1500],{or:[[[500,1300],[160,1300],[160,720]],[[500,1200],[350,1080],[640,880],[500,790]],[[500,1300],[850,1300],[850,720]]]},[500,720],[500,540],[200,540],[200,320],[560,320]],home:[615,308],site:[948,1472],
+   off:[['front',0,0,1000,112],['pit',700,370,950,560]],lay:{slab:5,plate:3,tracks:5,cones:7}},
+  {n:'Haji Lane',area:'shop',waves:15,hp:1.2,grow:1.18,early:2,seeds:330,cast:['influencer','shopper','rider','office','tourist','luggage'],ground:['#d9bfa6','#e1cab4','#cfb399','#b99b80','#eddccb','#8c7360'],front:'houses',
+   lane:[[-40,300],[280,300],[280,740],[560,740],[560,500],[110,500],[110,960],[880,960],[880,640],[710,640],[710,1190],[130,1190],[130,1490],[620,1490]],home:[675,1478],site:[52,272],
    off:[['front',0,0,1000,124]],lay:{rose:4,cover:5,bench:4,chalk:4}},
-  {n:'Bugis Street',area:'shop',waves:15,hp:0.9,grow:1.18,early:3,seeds:360,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#cfc3b4','#d9cfc2','#c4b7a7','#a99b8a','#e8e0d5','#83776a'],front:'shops',
-   lane:[[-40,1500],[380,1500],[380,1250],[120,1250],[120,980],[880,980],[880,720],[400,720],[400,440],[640,440]],home:[695,428],site:[52,1472],
+  {n:'Bugis Street',area:'shop',waves:15,hp:0.75,grow:1.19,early:3,seeds:360,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#cfc3b4','#d9cfc2','#c4b7a7','#a99b8a','#e8e0d5','#83776a'],front:'shops',
+   lane:[[-40,1500],{or:[[[250,1500],[250,1290],[110,1140],[110,900]],[[740,1500],[740,1290],[890,1140],[890,900]]]},[500,900],[500,690],{or:[[[850,690],[850,430]],[[150,690],[150,430]]]},[500,430],[500,270]],home:[500,232],site:[52,1472],
    off:[['front',0,0,1000,124]],lay:{rose:4,cover:6,bench:5,chalk:3}},
-  {n:'Marina Bay',area:'shop',waves:15,hp:0.95,grow:1.18,early:3,seeds:390,cast:['office','tourist','rider','shopper','influencer','luggage'],ground:['#b9bcc9','#c5c8d4','#aeb1bf','#9194a6','#d9dbe4','#6d7085'],front:'bay',
-   lane:[[-40,290],[640,290],[640,500],[130,500],[130,1230],[880,1230],[880,1490],[420,1490]],home:[365,1478],site:[52,262],
-   off:[['front',0,0,1000,124],['sea',330,650,1000,1070]],lay:{rose:3,cover:4,bench:5}},
-  {n:'Orchard Road',area:'shop',waves:20,hp:0.83,grow:1.15,early:3,seeds:500,last:1,boss:'tycoon',night:1,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#77739a','#827ea6','#6d698f','#5a567a','#9a96bd','#464264'],front:'malls',
-   lane:[[-40,300],[730,300],[730,540],[130,540],[130,800],[870,800],[870,1080],[130,1080],[130,1350],[860,1350],[860,1530],[480,1530]],home:[425,1518],site:[52,272],
+  {n:'Marina Bay',area:'shop',waves:15,hp:1.25,grow:1.18,early:3,seeds:390,cast:['office','tourist','rider','shopper','influencer','luggage'],ground:['#b9bcc9','#c5c8d4','#aeb1bf','#9194a6','#d9dbe4','#6d7085'],front:'bay',
+   lane:[[-40,290],[150,290],[150,480],[640,480],[640,620],[860,620],[860,1250],[470,1250],{or:[[],[[470,1120],[150,1120],[150,480],[640,480],[640,620],[860,620],[860,1250],[470,1250]]]},[470,1500],[800,1500]],home:[855,1488],site:[52,262],
+   off:[['front',0,0,1000,124],['sea',290,700,730,1000]],lay:{rose:3,cover:4,bench:5}},
+  {n:'Orchard Road',area:'shop',waves:20,hp:1.4,grow:1.15,early:3,seeds:500,last:1,boss:'tycoon',night:1,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#77739a','#827ea6','#6d698f','#5a567a','#9a96bd','#464264'],front:'malls',
+   lane:[[-40,300],{or:[[[170,300],[170,600]],[[720,300],[720,600]]]},[450,600],[450,780],[860,780,120],[860,1120,120],[140,1120,120],[140,780,120],[860,780,120],[860,1120,120],[450,1120],[450,1310],[860,1310],[860,1520],[330,1520]],home:[275,1508],site:[52,272],
    off:[['front',0,0,1000,124]],lay:{rose:5,glow:9,cover:5,bench:5}}];
 const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
@@ -301,7 +303,7 @@ const CLASS=[['Merchant',P=>P.loot||P.gifts||P.rent],['Charmer',P=>P.charm],['St
 /* Whom a unit goes for. `aim` on its row is its instinct, First if it has none. Its owner can order another by tapping the unit.
    by sorts the humans in range. Ties, and Crowd before swarm() has counted, go to the one furthest along. */
 const life=e=>e.hp-(e.due||0);   // what is left of a human once the shots already flying at it land
-const AIM=[{n:'First',say:'the human closest to escaping',by:()=>0},{n:'Last',say:'the human furthest from escaping',by:(a,b)=>a.d-b.d},
+const AIM=[{n:'First',say:'the human closest to escaping',by:()=>0},{n:'Last',say:'the human furthest from escaping',by:(a,b)=>togo(b.d)-togo(a.d)},
   {n:'Toughest',say:'the strongest human',by:(a,b)=>b.max-a.max},{n:'Weakest',say:'the human easiest to finish off',by:(a,b)=>life(a)-life(b)},
   {n:'Crowd',say:'where it hits the most humans',by:()=>0,crowd:1}];
 const instinct=P=>Math.max(0,AIM.findIndex(a=>a.n===P.aim));
@@ -405,21 +407,36 @@ const speedOf=(k,held)=>KIND[k].sp*(1-held/100);
 function boostAt(x,y,list,t,what='boost'){let m=0;for(const b of list){const B=row(b)[what];if(B&&b!==t&&B[b.l-1]>m&&Math.hypot(b.x-x,b.y-y)<=reach(b))m=B[b.l-1]}return m}
 
 /* ---------- lane: straight stretches with rounded corners ---------- */
-const path=[],cum=[],face=[],HOME=[0,0,42],SITE=[0,0,0];   // the two buildings: x, y, base size
-let stage=0,M=null,LEN=0;   // the stage being played, counted from 1, its row in STAGES, and its lane's length
-function layout(n){stage=n;M=STAGES[n-1];path.length=cum.length=face.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;
-  const P=M.lane.map(([x,y])=>[x,y/K]),q=52,dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]};let p=P[0];path.push(p);
-  const line=(x,y)=>{const n=Math.ceil(Math.hypot(x-p[0],y-p[1])/6),o=p;for(let i=1;i<=n;i++)path.push(p=[o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n])};
-  for(let i=1;i<P.length-1;i++){const[x,y]=P[i],a=dir(P[i-1],P[i]),b=dir(P[i],P[i+1]);line(x-a[0]*q,y-a[1]*q);
-    const c=[x+(b[0]-a[0])*q,y+(b[1]-a[1])*q];for(let j=1;j<=10;j++){const t=Math.PI/2*j/10,u=Math.cos(t)*q,v=Math.sin(t)*q;path.push(p=[c[0]-b[0]*u+a[0]*v,c[1]-b[1]*u+a[1]*v])}}
-  line(...P[P.length-1]);cum.push(0);face.push(Math.sign(P[1][0]-P[0][0]));
-  for(let i=1;i<path.length;i++){const dx=path[i][0]-path[i-1][0];cum.push(cum[i-1]+Math.hypot(dx,path[i][1]-path[i-1][1]));face.push(Math.abs(dx)>1?Math.sign(dx):face[i-1])}
-  LEN=cum[cum.length-1]}
+/* A stage with forks has several ways to the banyan. They lie one after the other on a single scale of distance, GAP apart, so one number, a
+   human's d, says both which way it goes and how far along it is. ways = [start, end] of each. Never compare two humans' d: see togo(). */
+const path=[],cum=[],face=[],ways=[],strips=[],GAP=1200,HOME=[0,0,42],SITE=[0,0,0];   // the two buildings: x, y, base size
+let stage=0,M=null,LEN=0;   // the stage being played, counted from 1, its row in STAGES, and its longest way's length
+const routes=q=>Array.from({length:Math.max(...q.lane.map(c=>c.or?c.or.length:1))},(_,r)=>q.lane.flatMap(c=>c.or?c.or[r%c.or.length]:[c]));
+function layout(n){stage=n;M=STAGES[n-1];path.length=cum.length=face.length=ways.length=strips.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;LEN=0;
+  for(const R of routes(M)){const P=R.map(([x,y,q])=>[x,y/K,q||52]),dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]},out=[P[0].slice(0,2)];let p=out[0];
+    const line=(x,y)=>{const n=Math.ceil(Math.hypot(x-p[0],y-p[1])/6),o=p;for(let i=1;i<=n;i++)out.push(p=[o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n])};
+    for(let i=1;i<P.length-1;i++){const[x,y,q]=P[i],a=dir(P[i-1],P[i]),b=dir(P[i],P[i+1]);if(a[0]*b[0]+a[1]*b[1]>.999)continue;line(x-a[0]*q,y-a[1]*q);
+      const s=p,e=[x+b[0]*q,y+b[1]*q],h=.45,c=[x-a[0]*q*h,y-a[1]*q*h],g=[x+b[0]*q*h,y+b[1]*q*h],m=Math.ceil(q/5);
+      for(let j=1;j<=m;j++){const t=j/m,u=1-t;out.push(p=[0,1].map(k=>u*u*u*s[k]+3*u*u*t*c[k]+3*u*t*t*g[k]+t*t*t*e[k]))}}
+    line(...P[P.length-1]);
+    if(path.length){const e=path.length-1;path.push(path[e],out[0]);cum.push(cum[e]+GAP/2,cum[e]+GAP/2+.01);face.push(face[e],1)}   // half the gap is the last way's end, the other half this one's start
+    const at0=path.length?cum[cum.length-1]+GAP/2:0;let d=at0,f=Math.sign(P[1][0]-P[0][0])||1;out.forEach((q,i)=>{if(i){const dx=q[0]-out[i-1][0];d+=Math.hypot(dx,q[1]-out[i-1][1]);if(Math.abs(dx)>1)f=Math.sign(dx)}path.push(q);cum.push(d);face.push(f)});
+    ways.push([at0,d]);LEN=Math.max(LEN,d-at0);
+    /* strips: the same ground without what an earlier way or lap already covers, for drawing and for measuring the distance to the lane */
+    let run=null;const T=layout.seen||=new Map();if(ways.length===1)T.clear();const key=(x,y)=>Math.round(x/8)+','+Math.round(y/8),mark=[];
+    out.forEach((q,i)=>{const o=out[Math.min(i+1,out.length-1)],w=out[Math.max(i-1,0)],l=Math.hypot(o[0]-w[0],o[1]-w[1])||1,v=[(o[0]-w[0])/l,(o[1]-w[1])/l];let hit=false;
+      for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++)for(const z of T.get(key(q[0]+a*8,q[1]+b*8))||[])if(Math.hypot(z[0]-q[0],z[1]-q[1])<5&&Math.abs(z[2]*v[0]+z[3]*v[1])>.96){hit=true;break}
+      if(hit){if(run){run.push(q);run=null}}else{if(!run)strips.push(run=i?[out[i-1]]:[]);run.push(q)}
+      mark.push([...q,...v]);if(i>=20){const m=mark[i-20],k=key(...m);T.has(k)?T.get(k).push(m):T.set(k,[m])}});
+    for(const m of mark.slice(-20)){const k=key(...m);T.has(k)?T.get(k).push(m):T.set(k,[m])}}}
 layout(1);
+const wayAt=d=>{let i=ways.length-1;while(i&&d<ways[i][0]-GAP/2)i--;return ways[i]};
+const togo=d=>wayAt(d)[1]-d;   // what is left to walk
+const keepOn=(d,from=d)=>{const[a,b]=wayAt(from);return Math.max(a,Math.min(b,d))};   // the nearest spot on the way that `from` is on
 function seg(d){let a=0,b=cum.length-1;while(b-a>1){const m=a+b>>1;cum[m]<=d?a=m:b=m}return a}
-function at(d){d=Math.max(0,Math.min(LEN,d));const a=seg(d),b=a+1,f=(d-cum[a])/(cum[b]-cum[a]||1);
+function at(d){d=Math.max(0,Math.min(cum[cum.length-1],d));const a=seg(d),b=a+1,f=(d-cum[a])/(cum[b]-cum[a]||1);
   return[path[a][0]+(path[b][0]-path[a][0])*f,path[a][1]+(path[b][1]-path[a][1])*f]}
-function laneDist(x,y){let m=1e9;for(let i=1;i<path.length;i++){const[ax,ay]=path[i-1],[bx,by]=path[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
+function laneDist(x,y){let m=1e9;for(const s of strips)for(let i=1;i<s.length;i++){const[ax,ay]=s[i-1],[bx,by]=s[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
   const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
 /* No grid: only bases collide, on the ground. Leaves may overlap. */
 /* Has player p as many of unit k as they may? Plants still waiting for the host's word have no p, and are this device's own. */
@@ -550,6 +567,7 @@ function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.w
   const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
   const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02)}
   for(const k of bosses(n))q.push({t:t+=1.5,k});
+  const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
   for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n: the stage's boss on its last wave, otherwise a miniboss every fifth wave from the tenth, more of them long after a win */
 function bosses(n){const A=AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
@@ -579,7 +597,7 @@ const called=(t,e)=>e&&hexed(e)&&!PLANT[t.k].hex&&ordersOf(PLANT[t.k]).length?1:
 /* Humans in range, best target first, for a unit that goes for crowds: by how many a shot at each would hit.
    spot = where a human will be when the shot lands, hits(aim, p) = would a shot at aim reach p, skip = humans not worth counting. */
 function swarm(t,near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)>0&&!skip(e)).map(spot),n=new Map(near.map(e=>{const q=spot(e);return[e,all.filter(p=>hits(q,p)).length]}));
-  return near.sort((a,b)=>called(t,b)-called(t,a)||n.get(b)-n.get(a)||b.d-a.d)}
+  return near.sort((a,b)=>called(t,b)-called(t,a)||n.get(b)-n.get(a)||togo(a.d)-togo(b.d))}
 /* ---------- animals: the host moves them, guests get their places in every snapshot ----------
    An animal lives at the spot it was placed on (t.x, t.y) and hunts inside its range around it. px, py is where it is now, z how high.
    chase   runs after one human and scratches until it's out of range or tired, then goes home for a nap
@@ -616,12 +634,12 @@ const vary=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)
 /* How far along the lane the spot nearest to x, y is */
 function along0(x,y){let m=1e9,q=0;path.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;q=i}});return cum[q]}
 /* The pillars of a slam at d along the lane: when each starts, and where. At the top level a second, weaker ripple runs back. */
-function pillars(P,l,d){const n=P.slam.pairs[l-1],out=[];for(let i=1;i<=n;i++)for(const s of[-1,1]){const q=d+s*i*P.slam.gap;if(q<20||q>LEN)continue;const[x,y]=at(q);out.push({t:GOD.pillar+GOD.step*(i-1),x,y,i:i+(s>0?.5:0)});
+function pillars(P,l,d){const n=P.slam.pairs[l-1],out=[];for(let i=1;i<=n;i++)for(const s of[-1,1]){const q=d+s*i*P.slam.gap;if(keepOn(q-20,d)!==q-20||togo(q)<0)continue;const[x,y]=at(q);out.push({t:GOD.pillar+GOD.step*(i-1),x,y,i:i+(s>0?.5:0)});
     if(l===TOP)out.push({t:GOD.pillar+GOD.step*(2*n-i),x,y,i:i+(s>0?.7:.2),weak:1})}
   return out.length?out:[{t:GOD.pillar,x:at(d)[0],y:at(d)[1],i:1}]}
 /* The husks of a fall around d along the lane: when each rises, falls and lands, where, and how it looks */
 function husks(P,l,d){const n=P.fall.pairs[l-1],gap=P.fall.gap[l-1],out=[],step=Math.min(.4,2/(n-1));
-  for(let p=0;p<n;p++)for(const s of[1,-1])for(let j=0;j<2;j++){const i=(p*2+(s<0?1:0))*2+j,q=d+s*(70+p*gap+j*28+(vary(i*3.1)-.5)*12);if(q<20||q>LEN)continue;const[x,y]=at(q),fall=2.5+step*p+j*.1+vary(i)*.04;
+  for(let p=0;p<n;p++)for(const s of[1,-1])for(let j=0;j<2;j++){const i=(p*2+(s<0?1:0))*2+j,q=d+s*(70+p*gap+j*28+(vary(i*3.1)-.5)*12);if(keepOn(q-20,d)!==q-20||togo(q)<0)continue;const[x,y]=at(q),fall=2.5+step*p+j*.1+vary(i)*.04;
     out.push({i,x:x+(vary(i*5.7)-.5)*34,y:y+(vary(i*8.3)-.5)*34,z:(j?.82:1)*(.9+.4*vary(i+4)),rise:Math.min(.3,1.8/n)*p+(s<0?.06:0)+j*.08,fall,land:fall+.26,hang:(j?250:190)+vary(i)*50,tilt:(vary(i*5)-.5)*.7,flip:vary(i*2.3)<.5?-1:1})}
   return out}
 function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,shots:0,at:0,rite:0,slam:S.t+L.first[l],fall:1e9,x:0,y:0},go=(x,y,v)=>{const dx=x-t.px,dy=y-t.py,q=Math.hypot(dx,dy),s=Math.min(v,q*1.5);g.x+=((q?dx/q*s:0)-g.x)*TICK*2.5;g.y+=((q?dy/q*s:0)-g.y)*TICK*2.5;t.px+=g.x*TICK;t.py+=g.y*TICK};
@@ -629,7 +647,7 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
   if(a&&S.t-a.t0>=a.end){t.rite=null;if(a.kind===1)g.fall=Math.max(S.t+.5,a.t0+L.every[l]/2)}
   if(!t.rite&&near.length&&S.t>=g.slam){
     /* The human with the most others around it, where it will be when the tree comes down */
-    const later=e=>e.d+speedOf(e.k,held(e))*GOD.impact,e=swarm(t,[...near],e=>at(later(e)),(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=L.r)[0],d=Math.min(LEN,later(e)),[x,y]=at(d),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
+    const later=e=>e.d+speedOf(e.k,held(e))*GOD.impact,e=swarm(t,[...near],e=>at(later(e)),(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=L.r)[0],d=keepOn(later(e),e.d),[x,y]=at(d),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
     let at0=last;const beams=Array.from({length:L.beams[l]},()=>{const b=at0;at0+=.15+Math.random()*.65;return b});
     t.rite={kind:1,n:++g.rite,t0:S.t,d,x,y,x0:t.px,y0:t.py,beams,end:at0+GOD.burst};g.slam=S.t+L.every[l];g.fall=1e9;g.x=g.y=0;
     hit(GOD.impact,x,y,{r:L.r,dmg:0,pct:40,floor:dmg*8});hit(GOD.impact,x,y,{r:L.r*.46,dmg:0,stun:P.stun});
@@ -638,7 +656,7 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
     for(const h of husks(P,t.l,d))hit(h.land,h.x,h.y,{r:P.fall.r,dmg:dmg*3,pct:20,most:[had,P.fall.most[l]],stun:.6})}
   const b=t.rite,age=b?S.t-b.t0:0,busy=b&&b.kind===1;
   if(busy){const u=Math.min(1,age/GOD.glow),e=u*u*(3-2*u);t.px=b.x0+(b.x-b.x0)*e;t.py=b.y0+(b.y-b.y0)*e;
-    while(b.beams.length&&age>=b.beams[0]){b.beams.shift();const live=S.en.filter(e=>e.hp>0&&e.d>0);let[x,y]=at(Math.max(20,Math.min(LEN,b.d+(Math.random()*2-1)*350)));
+    while(b.beams.length&&age>=b.beams[0]){b.beams.shift();const live=S.en.filter(e=>e.hp>0);let[x,y]=at(keepOn(b.d+(Math.random()*2-1)*350,b.d));
       if(b.beams.length%2===0&&live.length){const e=live[Math.floor(Math.random()*live.length)];[x,y]=at(e.d+speedOf(e.k,held(e))*GOD.beam)}
       hit(GOD.beam,x,y,{r:35,dmg:dmg*2,pct:18});hit(GOD.burst,x,y,{r:L.blast[l],dmg:dmg*2,pct:14});S.shots.push([t.id,-1,Math.round(x),Math.round(y),20+Math.round(Math.random()*10)])}}
   /* Drifts towards the foremost human, but never right to the rim of its range */
@@ -653,7 +671,7 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
 const riteOf=t=>t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
 function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
-  const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||b.d-a.d,near=S.en.filter(e=>e.hp>0&&away(e,t.x,t.y)<=r).sort(by);
+  const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=S.en.filter(e=>e.hp>0&&away(e,t.x,t.y)<=r).sort(by);
   if(P.pet==='god')return ascend(t,P,r,dmg,near,quick);
   /* The human to go for now. An animal still on its way sticks with the one it chose (t.prey), or it would dither between two. Only a mark turns it around. */
   const best=(spot,hits)=>AIM[t.o].crowd?swarm(t,near,spot,hits)[0]:near[0];
@@ -706,7 +724,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     t.quiet=0;t.pose=POSE.sit;if(t.cd>0)return;
     /* The bit of lane a human reaches just after the cat has crossed it. Straight over, to the same distance on the other side. */
     const e=near.find(e=>!hexed(e))||near[0],v=speedOf(e.k,held(e));let d=e.d+40;for(let i=0;i<3;i++){const[x,y]=at(d);d=e.d+v*(away({at:[x,y]})/P.run)+30}
-    d=Math.min(LEN,d);const[mx,my]=at(d),[ax,ay]=at(d-6),[bx,by2]=at(d+6),l=Math.hypot(bx-ax,by2-ay)||1,side=Math.sign((t.px-mx)*(ay-by2)+(t.py-my)*(bx-ax))||1,q=-side*(LANE+22);
+    d=keepOn(d,e.d);const[mx,my]=at(d),[ax,ay]=at(d-6),[bx,by2]=at(d+6),l=Math.hypot(bx-ax,by2-ay)||1,side=Math.sign((t.px-mx)*(ay-by2)+(t.py-my)*(bx-ax))||1,q=-side*(LANE+22);
     t.dash={mx,my,x:Math.max(12,Math.min(W-12,mx+(ay-by2)/l*q)),y:Math.max(40,Math.min(H-12,my+(bx-ax)/l*q))};return}
   if(P.pet==='show'){const free=near.filter(e=>S.t>=(e.calm||0)),e=free.find(e=>e.id===t.prey)||(free.length?swarm(t,free,e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast,e=>S.t<(e.calm||0))[0]:null);t.prey=e?e.id:0;
     if(!e||t.cd>1.2){if(back(P.run))idle();return}
@@ -726,13 +744,13 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
 /* Animals as [id, x, y, pose and side, height]. One sitting at home is left out, which covers most of them between waves. */
 const packPets=()=>S.towers.filter(t=>PLANT[t.k].pet&&(t.pose||t.z||t.px!==t.x||t.py!==t.y)).map(t=>[t.id,Math.round(t.px),Math.round(t.py),t.pose*2+(t.m<0?1:0),Math.round(t.z),...(t.rite?[riteOf(t)]:[])]);
 function step(){S.t+=TICK;if(S.over)return;
-  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp}=S.queue.shift();S.en.push({id:nid++,k,w,d:0,hp,max:hp})}
+  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp,way}=S.queue.shift();S.en.push({id:nid++,k,w,d:ways[(way|0)%ways.length][0],hp,max:hp})}
   for(const e of S.en){e.d+=speedOf(e.k,held(e))*TICK;e.at=at(e.d);if(burning(e))e.hp-=e.burn*TICK}
   const rain=S.towers.some(t=>PLANT[t.k].haste);
   for(const t of S.towers){const P=row(t),quick=rain?1+boostAt(t.x,t.y,S.towers,t,'haste')/100:1;t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,S.towers,t)/100);
     if(P.pet){roam(t,P,r,dmg,quick);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
-    const A=AIM[t.o],near=S.en.filter(e=>(P.hit==='one'?life(e):e.hp)>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||b.d-a.d);
+    const A=AIM[t.o],near=S.en.filter(e=>(P.hit==='one'?life(e):e.hp)>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||togo(a.d)-togo(b.d));
     if(!near.length){t.cd=0;continue}t.cd=P.cd;
     let stun=P.stun||0;if(P.every){if(S.t<(t.rest||0))stun=0;else t.rest=S.t+P.every}
     const far=(x,y)=>Math.hypot(x-t.x,y-t.y),strike=(e,x,y,after,area)=>{S.hits.push({t:S.t+after,dmg,stun,slow:P.slow,hex:P.hex,...area});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])},n=P.many||1;
@@ -749,7 +767,7 @@ function step(){S.t+=TICK;if(S.over)return;
       for(const e of S.en)if(!h.met.has(e)&&Math.hypot(e.at[0]-h.o.x,e.at[1]-h.o.y)<=f&&inside(h.P,h.r,h.o,h.x,h.y,...e.at)){h.met.add(e);struck(e,h)}
       return f<h.r}
     for(const e of h.on||S.en.filter(e=>Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r))struck(e,h);return false});
-  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(e.d>=LEN){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
+  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);return false}if(togo(e.d)<=0){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
   const was=S.open.length;if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);return false});
   if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
@@ -781,7 +799,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-22-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-23-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -930,7 +948,7 @@ function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMa
   cam.x+=X/cam.z-X/z-dx/z;cam.y+=Y/cam.z-Y/z-dy/z;cam.z=z;look()}
 const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
 /* A game opens on the whole map, then moves in on the humans' end of the lane. */
-function opening(){told=false;const[ex,ey]=M.lane[0],to={x:ex<W/2?290:W-290,y:ey+(ey<MAP.h/2?200:-200),z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+function opening(){told=false;const[ex,ey]=routes(M)[0][0],to={x:ex<W/2?290:W-290,y:ey+(ey<MAP.h/2?200:-200),z:zMid};Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0,lastT2=0;
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
@@ -950,7 +968,7 @@ function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.hei
   const far=cam.z<=zFit*1.01;zFit=(vh>vw?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
 const BG=1.6;
-function lane(g,rows){g.lineJoin='round';for(const[w,c,dy,dash]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;if(dash)g.setLineDash(dash);g.beginPath();path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}}
+function lane(g,rows){g.lineJoin='round';for(const[w,c,dy,dash]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;if(dash)g.setLineDash(dash);g.beginPath();for(const s of strips)s.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.restore()}}
 const roadC=q=>AREA[q.area].road[3][1],OFFC={pond:'#5fb2cf',sea:'#4aa6c8',pit:'#4a3a30',front:'#6a6480'};
 /* Things lying flat on the ground, each drawn around 0,0 in units as seen on screen. For show only. */
 const box=(g,c,x,y,w,h,r=0)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},rim=(g,c,w,x,y,W,H,r=0)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.roundRect(x,y,W,H,r);g.stroke()};
@@ -1008,8 +1026,15 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
   g.lineCap='round';lane(g,D.road.map(([w,c,dy])=>[LANE*2+w,c,dy]));g.lineCap='butt';
   if(A==='site')lane(g,[[LANE*2-26,'rgba(90,58,28,.3)',0,[7,6]],[LANE*2-38,D.road[3][1],0]]);   // tyre marks
   if(A==='park'&&!M.lay.towel)lane(g,[[LANE*2-14,'rgba(150,95,60,.22)',0,[1.6,17]]]);
+  const crossings=[];
   if(A==='shop'){lane(g,[[3,'#f4efe2',0,[26,22]]]);
-    for(const f of[.17,.42,.63,.86]){const[x,y]=at(LEN*f),[X,Y]=at(LEN*f+4),a=Math.atan2(Y-y,X-x);if(Math.abs(Math.sin(a))>.1)continue;g.save();g.scale(1,K);g.translate(x,y);box(g,D.road[3][1],-30,-LANE+2,60,LANE*2-4);for(let i=0;i<5;i++)box(g,'#f4efe2',-27,-LANE+4+i*11,54,6);g.restore()}}}
+    const row=path.map((p,i)=>[p,path[i+1]||p]).filter(([a,b])=>a!==b);let n=0;const put=crossings;
+    for(let d=350;d<ways[0][1]-150&&n<5;d+=90){const[x,y]=at(d);if(put.some(p=>Math.hypot(p[0]-x,p[1]-y)<620)||row.some(([a,b])=>Math.hypot(a[0]-x,a[1]-y)<85&&Math.abs(b[1]-a[1])>1))continue;n++;put.push([x,y]);
+      g.save();g.scale(1,K);g.translate(x,y);box(g,D.road[3][1],-30,-LANE+2,60,LANE*2-4);for(let i=0;i<5;i++)box(g,'#f4efe2',-27,-LANE+4+i*11,54,6);g.restore()}}
+  /* Arrows along the lane, so forks and laps can be read before anyone walks them */
+  const spots=[...crossings];for(const s of strips)for(let i=30;i<s.length-14;i+=6){const[x,y]=s[i],a=Math.atan2(s[i+2][1]-s[i-2][1],s[i+2][0]-s[i-2][0]),b=Math.atan2(s[i-8][1]-s[i-12][1],s[i-8][0]-s[i-12][0]);
+    if(Math.abs(Math.sin(a-b))>.05||spots.some(p=>Math.hypot(p[0]-x,p[1]-y)<230)||strips.some(o=>o!==s&&o.some(p=>Math.hypot(p[0]-x,p[1]-y)<60)))continue;spots.push([x,y]);
+    g.save();g.scale(1,K);g.translate(x,y);g.rotate(a);if(A==='shop')box(g,D.road[3][1],-24,-6,48,12);g.lineCap=g.lineJoin='round';g.strokeStyle=A==='shop'?'#f4efe2':A==='site'?'rgba(80,48,20,.55)':'rgba(120,68,42,.55)';g.lineWidth=6;g.beginPath();for(const q of[-9,7]){g.moveTo(q-6,-13);g.lineTo(q+6,0);g.lineTo(q-6,13)}g.stroke();g.restore()}}
 document.fonts?.load?.('20px "Lilita One"').then(()=>bg&&paint()).catch(()=>{});
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
@@ -1219,7 +1244,7 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
-  for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(Math.min(LEN-1,e.d))]}
+  for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(e.d)]}
   for(const[a,b,x,y,gold]of v.shots){const o=T.get(a);if(!o)continue;const P=row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);continue}swing.set(a,t);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*1000/v.speed);continue}
@@ -1232,7 +1257,7 @@ function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;cx.set
     if(P.hit==='one'||P.hit==='burst')shoot(o,P,b,x,y,o.x,o.y*K,ART[P.a][0][5]/2*size(o)*(LOOK[P.a].from||.64),air(P,Math.hypot(x-o.x,y-o.y)),v.speed,t);
     else{if(P.hit!=='around')flash.push({P,r,o,x,y,t});LOOK[P.a].go(o,P,r,x,y,t+WIND*1000/v.speed,v.speed)}}
   for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id))toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);
-  for(const[id,e]of seen)if(!E.has(id)&&e.d<LEN-15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
+  for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
   for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
     if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
     spr(KIND[e.k].a,e.x,e.y,Math.floor(e.d/KIND[e.k].sp/.065+e.id),e.m);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
@@ -1398,7 +1423,7 @@ function solo(){me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,nul
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
 /* ---------- choosing a stage ---------- */
-const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>'<polyline points="'+q.lane.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
+const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
   b.innerHTML=mapPic(M)+'<span><b>Stage '+stage+'</b>'+M.n+'<br>'+M.waves+' waves</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
@@ -1591,6 +1616,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={bosses,kind,AREA,get save(){return save},grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>
