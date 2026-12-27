@@ -1,4 +1,6 @@
-# Co-op tower defense prototype
+# Catappa
+
+A co-op tower defense for the browser.
 
 `index.html` is the whole game. Edit `src/index.src.html`, then run `python3 build.py`.
 
