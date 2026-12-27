@@ -29,10 +29,13 @@ const FOOD={
     oval(c,-11,-3,6,5,'#fff3dc');oval(c,-11,-3,2.8,2.2,'#d9b28c');line(c,'rgba(255,225,210,.75)',1.9,'M1 -9q6 3 5 9M10 -8q5 3 4 7')}}};
 const KINDS={fruit:['papaya','bananas','mangosteens','melon'],meat:['drumstick','fish','satay','steak']};
 /* Who eats what and takes it with which limb, by the family names of groupOf(). Any family not named here is a dark paw after fruit. */
-const DINER={Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak'],Pangolins:['meat','dig']},COAT={paw:[['#d98b45','#a85f27'],['#8f8a82','#5f5a55'],['#c9a26a','#7a5a32']],hand:[['#5d4536','#c99a7c'],['#33333c','#6f6a72'],['#b0733c','#e2b48f']],web:[['#8a664a','#5f4431'],['#6b5242','#48362b']],dig:[['#a08e70','#6a5b48']],beak:[['#2c2a35','#f4dfa4'],['#2c2a35','#f7c564']],shade:[['#3b3340','#2b2233']]};
+const DINER={Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak'],Pangolins:['meat','dig'],
+  /* A third entry gives the family its own colours */
+  Squirrels:['fruit','paw',['#8d7a55','#6d5c3e']],Civets:['fruit','paw',['#6f665e','#2e2a2c']],Colugos:['fruit','hand',['#8f7f6c','#5d5145']],Owls:['meat','beak',['#9a7450','#8b8274']],Kingfishers:['meat','beak',['#7c3a22','#e2392b']],
+  Sunbirds:['fruit','beak',['#8d8f3e','#2a2630']],Fowl:['fruit','beak',['#e0872a','#d9b36a']],Swans:['fruit','beak',['#fffdf8','#ef7a2c']],Snakes:['meat','maw',['#c49a58','#6b4d28']],Lizards:['meat','maw',['#5f5d52','#e6d9a4']]},COAT={paw:[['#d98b45','#a85f27'],['#8f8a82','#5f5a55'],['#c9a26a','#7a5a32']],hand:[['#5d4536','#c99a7c'],['#33333c','#6f6a72'],['#b0733c','#e2b48f']],web:[['#8a664a','#5f4431'],['#6b5242','#48362b']],dig:[['#a08e70','#6a5b48']],maw:[['#5f5d52','#e6d9a4']],beak:[['#2c2a35','#f4dfa4'],['#2c2a35','#f7c564']],shade:[['#3b3340','#2b2233']]};
 /* Lays out one piece of food per animal. guests is a list of [family, rarity colour]. */
 function laid(guests){const many=guests.length>1,used={},pick=k=>{const a=KINDS[k];used[k]=(used[k]??(Math.random()*4|0))+1;return a[used[k]%4]};
-  return{many,guests:guests.map(([family,glow],i)=>{const[k,limb]=DINER[family]||['fruit','shade'],coat=COAT[limb],row=i%2,n=Math.ceil(guests.length/2),j=(i>>1)-(n-1)/2;
+  return{many,guests:guests.map(([family,glow],i)=>{const[k,limb,own]=DINER[family]||['fruit','shade'],coat=own?[own]:COAT[limb],row=i%2,n=Math.ceil(guests.length/2),j=(i>>1)-(n-1)/2;
     return{food:pick(k),limb,coat:coat[Math.random()*coat.length|0],glow,wait:many?i*.045:0,
       x:many?120+j*32+(row?7:-7):120,y:many?186+row*24:190,z:many?.78:1.55,tilt:many?(i*1.7%1-.5)*.5:0,
       ex:many?120+j*36+(row?9:-9):120,ey:many?84+row*31-Math.abs(j)*-5:98,e:many?.7:1.5}})}}
@@ -41,14 +44,14 @@ function bushes(c,t,u){oval(c,120,118,98,84,'#0d1812');const stir=u<0?0:Math.max
   for(const[x,y,a,z,f,h]of wilds){c.save();c.translate(x,y);c.rotate(-a+PI+Math.sin(t*(1.2+h)+h*9)*.05+Math.sin(u*34+h*20)*.1*stir);c.scale(z,z);shape(c,f,'M-16 0C-4 -16 22 -14 38 0 22 14 -4 16 -16 0z');line(c,'rgba(140,190,120,.2)',1.5,'M-10 0H32');c.restore()}}
 function leaf(c,bob){c.save();c.translate(120,204+bob);oval(c,0,16,104,20,'rgba(0,0,0,.3)');shape(c,'#3d7a35','M-108 6C-80 -30 70 -38 110 -4 84 34 -64 42 -108 6z');shape(c,'#5fa347','M-104 4C-76 -28 66 -35 106 -5 80 27 -62 34 -104 4z');line(c,'#a9d679',3.5,'M-104 5Q0 -7 106 -4');
   for(let i=-7;i<8;i++){const x=i*13;line(c,'rgba(61,122,53,.55)',1.5,'M'+x+' -1L'+(x+10)+' '+(-24+Math.abs(i)*2.2)+'M'+x+' 1L'+(x+10)+' '+(26-Math.abs(i)*2.6))}c.restore()}
-function eyes(c,g,u){if(g.limb==='beak'&&reachAt(g,u)>0)return;   // its head is out of the bushes by then, eyes and all
+function eyes(c,g,u){if(['beak','maw'].includes(g.limb)&&reachAt(g,u)>0)return;   // its head is out of the bushes by then, eyes and all
   const o=on(u,.25+g.wait,.42+g.wait)*(1-Math.max(0,1-Math.abs(u-.78-g.wait)/.06));if(o<=0)return;c.save();c.translate(g.ex,g.ey);c.scale(g.e,g.e);
   for(const d of[-1,1]){const x=d*9;const h=c.createRadialGradient(x,0,1,x,0,17);h.addColorStop(0,tone(g.glow,.55*o));h.addColorStop(1,tone(g.glow,0));c.fillStyle=h;c.fillRect(x-17,-17,34,34);
     oval(c,x,0,6,5.5*o,g.glow,d*.2);if(['hand','web','beak','dig'].includes(g.limb)){oval(c,x,0,2.9,2.9*o,'#1a1418')}else oval(c,x,0,1.5,4.6*o,'#1a1418');oval(c,x-1.7,-1.7*o,1.1,1.1*o,'#fff')}c.restore()}
 /* From the bushes to the food and back. at = how far along, 0 at the bushes and 1 at the food. */
 const reachAt=(g,u)=>{const v=u-.95-g.wait;return v<0?0:v<.22?soft(v/.22):v<.32?1:1-soft(on(v,.32,.62))},took=(g,u)=>u-.95-g.wait>.24;
 /* Limbs start out in the shade of the bushes. An animal on its own is big enough to use both, one from each side of its face. */
-function limb(c,g,u,m){const k=reachAt(g,u);if(k<=0)return;if(g.limb==='beak')return bill(c,g,k,m);const x0=g.ex+m*(g.many?9:52),y0=g.ey+(g.many?12:34),x=mix(x0,g.x+m*(g.many?0:24),k),y=mix(y0,g.y-(g.many?10*g.z:8),k),w=g.many?15:25,a=Math.atan2(y-y0,x-x0+.01),[fur,dark]=g.coat;
+function limb(c,g,u,m){const k=reachAt(g,u);if(k<=0)return;if(g.limb==='beak'||g.limb==='maw')return bill(c,g,k,m);const x0=g.ex+m*(g.many?9:52),y0=g.ey+(g.many?12:34),x=mix(x0,g.x+m*(g.many?0:24),k),y=mix(y0,g.y-(g.many?10*g.z:8),k),w=g.many?15:25,a=Math.atan2(y-y0,x-x0+.01),[fur,dark]=g.coat;
   const f=c.createLinearGradient(x0,y0,mix(x0,x,.8),mix(y0,y,.8));f.addColorStop(0,tone(dark,0));f.addColorStop(1,fur);c.lineCap='round';c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+m*w*.5,mix(y0,y,.55),x,y);c.stroke();
   c.save();c.globalAlpha=on(k,0,.3);c.translate(x,y);c.rotate(g.many?a-PI/2:m*.3);c.scale(w/27,w/27);
   if(g.limb==='hand'){for(const q of[-.75,-.27,.2,.62]){c.save();c.rotate(-q);line(c,dark,6.5,'M0 4V'+(20-Math.abs(q)*5));c.restore()}line(c,dark,6,m<0?'M11 0L19 9':'M-11 0L-19 9');oval(c,0,3,13,11,dark);oval(c,0,-3,14,9,fur)}
@@ -57,7 +60,8 @@ function limb(c,g,u,m){const k=reachAt(g,u);if(k<=0)return;if(g.limb==='beak')re
 /* A hornbill has no paws: its neck comes down once and the great bill picks the fruit up */
 function bill(c,g,k,m){if(!g.many&&m<0)return;const x0=g.ex,y0=g.ey+4,x=mix(x0,g.x,k),y=mix(y0,g.y-(g.many?16:30),k),z=g.many?.5:1,a=Math.atan2(y-y0,x-x0+.01)-PI/2,[ink,horn]=g.coat;
   const f=c.createLinearGradient(x0,y0,x,y);f.addColorStop(0,tone(ink,0));f.addColorStop(.7,ink);c.lineCap='round';c.strokeStyle=f;c.lineWidth=34*z;c.beginPath();c.moveTo(x0,y0);c.lineTo(x,y-8*z);c.stroke();
-  c.save();c.globalAlpha=on(k,0,.3);c.translate(x,y);c.rotate(a);c.scale(z,z);oval(c,0,-8,18,16,ink);shape(c,horn==='#f7c564'?'#e8502a':'#e3bf6b','M10 -16C26 -14 24 8 12 16L4 4z');shape(c,horn,'M-13 -4C-15 18 -7 34 2 42 5 26 12 12 12 -4z');line(c,'rgba(90,60,20,.45)',2,'M-1 2Q-4 22 1 38');for(const q of[-10,9]){oval(c,q,-10,4.6,4.6,'#fff');oval(c,q,-9,2.4,2.6,'#1a1418')}c.restore()}
+  c.save();c.globalAlpha=on(k,0,.3);c.translate(x,y);c.rotate(a);c.scale(z,z);oval(c,0,-8,18,16,ink);if(g.limb==='maw'){shape(c,ink,'M-17 -8C-18 16 -9 34 0 34 9 34 18 16 17 -8z');shape(c,horn,'M-9 12C-8 26 -4 31 0 31 4 31 8 26 9 12 4 20 -4 20 -9 12z');for(const q of[-9,9]){oval(c,q,-6,4.4,4.4,'#f2b23c');oval(c,q,-6,1.3,3.8,'#1a1418');oval(c,q*.35,27,1.4,1.2,'#1a1418')}c.restore();return}
+  if(horn==='#f7c564'||horn==='#f4dfa4')shape(c,horn==='#f7c564'?'#e8502a':'#e3bf6b','M10 -16C26 -14 24 8 12 16L4 4z');shape(c,horn,'M-13 -4C-15 18 -7 34 2 42 5 26 12 12 12 -4z');line(c,'rgba(90,60,20,.45)',2,'M-1 2Q-4 22 1 38');for(const q of[-10,9]){oval(c,q,-10,4.6,4.6,'#fff');oval(c,q,-9,2.4,2.6,'#1a1418')}c.restore()}
 function dish(c,g,t,u){const k=reachAt(g,u),taken=took(g,u);if(taken&&k<.12)return;const land=on(t,g.wait*2,.32+g.wait*2),drop=(1-soft(land))*-190,hop=land<1?0:Math.abs(Math.sin(on(t,.32+g.wait*2,.52+g.wait*2)*PI))*-9;
   c.save();c.translate(taken?mix(g.ex,g.x,k):g.x,(taken?mix(g.ey+14*g.e,g.y,k):g.y+drop+hop)+(u<0?Math.sin(t*2.4+g.x)*.8:0));c.scale(g.z,g.z);c.rotate(g.tilt);oval(c,0,17,25,5,taken?'rgba(0,0,0,0)':'rgba(20,50,20,.32)');FOOD[g.food].draw(c);c.restore()}
 function crumbs(c,g,u,i){const v=u-1.18-g.wait;if(v<0||v>.55)return;const n=g.many?6:16;for(let j=0;j<n;j++){const a=-PI*(.1+.8*((j*.618+i*.37)%1)),s=(g.many?55:95)*(.6+(j*.41)%1*.6);oval(c,g.x+Math.cos(a)*s*v*1.5,g.y+Math.sin(a)*s*v*1.5+190*v*v,2.4*(1-v),2.4*(1-v),FOOD[g.food].kind==='fruit'?j%2?'#ffb84a':'#f2604a':j%2?'#e8b27a':'#a4541f')}}
