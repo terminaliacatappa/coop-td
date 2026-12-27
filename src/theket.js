@@ -195,7 +195,7 @@ let BM=null;function beamSprite(){if(BM)return BM;const W=96,Hh=256,cv=document.
  let h=g.createLinearGradient(0,0,W,0);h.addColorStop(0,'rgba(255,236,170,0)');h.addColorStop(.22,'rgba(255,240,185,.55)');h.addColorStop(.5,'rgba(255,252,235,1)');h.addColorStop(.78,'rgba(255,240,185,.55)');h.addColorStop(1,'rgba(255,236,170,0)');g.fillStyle=h;g.fillRect(0,0,W,Hh);
  g.globalCompositeOperation='destination-in';let v=g.createLinearGradient(0,0,0,Hh);v.addColorStop(0,'rgba(0,0,0,1)');v.addColorStop(.75,'rgba(0,0,0,.8)');v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(0,0,W,Hh);return BM=cv}
 const SK={warn:.25,fall:.15,hold:.2,fade:.2,L:2.0,bL:.8,H:1000,hit:.4,delay:.8,burst:.8,R:120,hitR:70,shakeDur:.1,shakeGap:.25};
-function strike(c,x,age,seed,ang){if(!(age>=0&&age<SK.bL))return;const sl=Math.tan((ang==null?20+hs(seed*7)*10:ang)*PI/180),H=SK.H;
+function strike(c,x,age,seed,ang){if(!(age>=0&&age<SK.bL))return;bakeAll();const sl=Math.tan((ang==null?20+hs(seed*7)*10:ang)*PI/180),H=SK.H;
  c.save();c.translate(x,0);c.globalCompositeOperation='lighter';
  if(age<SK.warn){const u=age/SK.warn,al=.25+.3*u;c.globalAlpha=al;c.drawImage(P.col,-70,-200,140,200);c.globalAlpha=al*1.4;c.drawImage(APO.B.halo,-70,-14,140,28)}
  else{const a=age-SK.warn,f=a<SK.fall?1-Math.pow(1-a/SK.fall,2):1,al=a<SK.fall+SK.hold?1:Math.max(0,1-(a-SK.fall-SK.hold)/SK.fade),w=(44+8*Math.sin(a*40+seed*5))*(1+.15*(1-al)),h=H*f,fl=.9+.1*Math.sin(a*60+seed*3);
@@ -232,7 +232,7 @@ function mark(c,x,age,seed,Rb,burn){const D=SK.delay,R=Rb||SK.R;c.save();c.trans
   c.globalCompositeOperation='lighter';const dp=Math.max(0,Math.min(1,(a-.12)/.2))*(1-Math.max(0,(a-.3)/(B-.3)));for(let k=0;k<3;k++){const dx=(k-1)*R*.5+(hs(seed+k)-.5)*30,r=22+10*hs(k+seed);c.globalAlpha=dp*.5;c.drawImage(Bs.o,dx-r,-r*1.2-8-a*18,r*2,r*1.6)}
  }}
  c.restore()}
-function pillar(c,x,age,i,t,cool){const L=T.pilRise+T.pilHold+T.pilFade;if(age<0||age>=L)return;const up=age<T.pilRise?1-Math.pow(1-age/T.pilRise,3):1,al=age<T.pilRise+T.pilHold?1:1-(age-T.pilRise-T.pilHold)/T.pilFade,w=(44+8*Math.sin(age*40+i))*(age<T.pilRise?.6+.4*up:1)*(1+.15*(1-al)),h=380*up,fl=.9+.1*Math.sin(age*60+i*3);
+function pillar(c,x,age,i,t,cool){bakeAll();const L=T.pilRise+T.pilHold+T.pilFade;if(age<0||age>=L)return;const up=age<T.pilRise?1-Math.pow(1-age/T.pilRise,3):1,al=age<T.pilRise+T.pilHold?1:1-(age-T.pilRise-T.pilHold)/T.pilFade,w=(44+8*Math.sin(age*40+i))*(age<T.pilRise?.6+.4*up:1)*(1+.15*(1-al)),h=380*up,fl=.9+.1*Math.sin(age*60+i*3);
  c.save();c.translate(x,0);c.globalCompositeOperation='lighter';
  /* base flare and ring */
  c.globalAlpha=al*.8;c.drawImage(APO.B.halo,-70,-16,140,34);
