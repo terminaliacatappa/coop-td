@@ -249,7 +249,7 @@ const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), n
 const K=.6;
 /* Every map's size, in units as drawn on screen. The shape matches an iPhone in portrait, so zooming out fills the screen. */
 const MAP={w:1000,h:1680};
-/* The three parts of World 1. `road` is how the lane is drawn, widest stripe first: width on top of the lane's own, colour, how far down.
+/* The kinds of place a stage can be. `road` is how the lane is drawn, widest stripe first: width on top of the lane's own, colour, how far down.
    cast   the humans who'd be there, as KIND names. The first two come from wave 1, one more kind joins every wave after that.
    minis  the minibosses, in turns: the first at wave 10, the second at wave 15
    from   the building they come out of */
@@ -257,12 +257,19 @@ const AREA={
   park:{n:'The parks',from:'b_park',road:[[8,'#9a7a58',0],[0,'#a9714f',2],[0,'#d9a57c',0],[-14,'#e4b790',0]],cast:['auntie','auntie','jogger','picnicker','cyclist','blower'],minis:['mower','organiser']},
   site:{n:'Construction sites',from:'b_human',road:[[10,'#7a5233',0],[0,'#8a6440',2],[0,'#c39a6b',0],[-12,'#cda678',0]],cast:['surveyor','surveyor','forklift','builder','chainsaw','barrow'],minis:['excavator','mixer']},
   shop:{n:'Shopping streets',from:'b_mall',road:[[13,'#8f8b94',2],[13,'#f1eee8',0],[1,'#3f3e4a',0],[-3,'#565563',0]],cast:['shopper','office','rider','tourist','influencer','luggage'],minis:['guard','taitai']}};
-/* World 1, Singapore: the stages in the order they unlock. Clearing one opens the next. Add new ones at the end: progress is saved as the highest stage cleared.
+/* The worlds, in the order they unlock. A world's stages share one place and take different routes through it.
+   n       its name
+   all     what its stages have in common. Any field of a stage can go here, and a stage's own wins.
+   stages  its stages in order. Clearing one opens the next, and the last one opens the next world. Add worlds at the end: progress is saved as the
+           number of stages cleared, counted across worlds.
+   A stage's fields:
    waves  how many to hold out to clear it. Minibosses come at waves 10 and 15, and a stage with a `boss` ends on it.
    hp     every human's health is multiplied by this, on top of HARD, and by `grow` for each wave after the first
    early  how many waves sooner the tougher kinds of human turn up
-   seeds  what clearing it pays. last marks the last stage of a world.
-   ground colours: ground, light patch, dark patch, dark speck, light speck, edge of the lane
+   seeds  what clearing it pays
+   cast, minis   its own humans and minibosses, instead of the area's
+   ground its colours: ground, light patch, dark patch, dark speck, light speck, edge of the lane
+   night  dusk
    lane   runs through these corners, as x, y and how widely it bends there (52 unless given), so four wide bends make a ring. It may start at the
           left or right edge, cross itself, and go over its own ground again: that is how humans do laps. {or:[...]} is a fork: one list of corners
           for each way, and humans take turns between the ways. After it they are back together. With several forks, the first ways go together, the
@@ -270,37 +277,27 @@ const AREA={
    home   the banyan it ends at. site = where the humans come from.
    off    ground nothing can be placed on, as [kind, left, top, right, bottom]: pond (round), sea, pit, or front (a row of buildings, named by `front`)
    lay    things lying about, only for show: always flat on the ground, so nothing is mistaken for a unit */
-const STAGES=[
-  {n:'Botanic Gardens',area:'park',waves:15,hp:0.85,grow:1.16,early:0,seeds:150,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],
-   lane:[[-40,250],[500,250],[500,520],[820,520,260],[820,1080,260],[180,1080,260],[180,520,260],[820,520,260],[820,1080,260],[500,1080],[500,1290],[850,1290],[850,1500],[340,1500]],home:[285,1488],site:[52,222],
-   off:[['pond',310,640,690,960]],lay:{mat:7,bench:5,hop:1}},
-  {n:'Bishan Park',area:'park',waves:15,hp:0.45,grow:1.17,early:0,seeds:180,ground:['#8fae49','#9dbb56','#84a340','#769438','#bdd474','#667f33'],
-   lane:[[-40,300],{or:[[[230,300],[230,480],[340,640],[110,820],[310,1000],[220,1150],[220,1310]],[[700,300],[700,480],[860,640],[660,820],[890,1000],[770,1150],[770,1310]]]},[500,1310],[500,1510],[840,1510]],home:[895,1498],site:[52,272],
-   off:[['pond',425,400,565,1200]],lay:{court:2,mat:4,bench:5,hop:1}},
-  {n:'East Coast Park',area:'park',waves:15,hp:1.1,grow:1.17,early:1,seeds:210,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],
-   lane:[[-40,1480],[860,1480],[860,1230],[140,1230],[140,970],[860,970,200],[860,470,200],[330,470,200],[330,970,200],[860,970,200],[860,470,200],[130,470],[130,290],[400,290]],home:[455,278],site:[52,1452],
-   off:[['sea',0,1572,1000,1680]],lay:{towel:9,volley:2,castle:4}},
-  {n:'Tengah New Town',area:'site',waves:15,hp:1,grow:1.18,early:1,seeds:240,ground:['#c08a58','#ca9665','#b57f4e','#9c6a3e','#ddb084','#7f5632'],front:'flats',
-   lane:[[-40,250],{or:[[[200,250],[200,600],[440,780],[440,1180]],[[680,250],[680,430],[860,560],[860,1180],[440,1180]]]},[440,1340],[140,1340],[140,1520],[640,1520]],home:[695,1508],site:[52,222],
-   off:[['front',0,0,1000,112]],lay:{slab:4,plate:4,tracks:5,cones:6}},
-  {n:'Cross Island Line',area:'site',waves:15,hp:.56,grow:1.2,early:2,seeds:270,ground:['#a99a80','#b5a68c','#9e8f75','#877960','#cbbfa6','#6d614c'],front:'hoard',
-   lane:[[1040,1500],{or:[[[250,1500],[250,1260],[800,980],[800,760],[250,500],[250,350]],[[730,1500],[730,1290],[250,980],[250,760],[800,500],[800,350]]]},[500,350],[500,270]],home:[500,232],site:[948,1472],
-   off:[['front',0,0,1000,112],['pit',420,790,630,950]],lay:{plate:6,slab:2,tracks:5,cones:6}},
-  {n:'Bukit Timah Condo',area:'site',waves:15,hp:.98,grow:1.18,early:2,seeds:300,ground:['#b3764f','#be835b','#a76b45','#8d5737','#d6a17a','#6f452c'],front:'flats',
-   lane:[[1040,1500],[500,1500],{or:[[[500,1300],[160,1300],[160,720]],[[500,1200],[350,1080],[640,880],[500,790]],[[500,1300],[850,1300],[850,720]]]},[500,720],[500,540],[200,540],[200,320],[560,320]],home:[615,308],site:[948,1472],
-   off:[['front',0,0,1000,112],['pit',700,370,950,560]],lay:{slab:5,plate:3,tracks:5,cones:7}},
-  {n:'Haji Lane',area:'shop',waves:15,hp:1.52,grow:1.18,early:2,seeds:330,cast:['influencer','shopper','rider','office','tourist','luggage'],ground:['#d9bfa6','#e1cab4','#cfb399','#b99b80','#eddccb','#8c7360'],front:'houses',
-   lane:[[-40,300],[280,300],[280,740],[560,740],[560,500],[110,500],[110,960],[880,960],[880,640],[710,640],[710,1190],[130,1190],[130,1490],[620,1490]],home:[675,1478],site:[52,272],
-   off:[['front',0,0,1000,124]],lay:{rose:4,cover:5,bench:4,chalk:4}},
-  {n:'Bugis Street',area:'shop',waves:15,hp:.93,grow:1.19,early:3,seeds:360,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#cfc3b4','#d9cfc2','#c4b7a7','#a99b8a','#e8e0d5','#83776a'],front:'shops',
-   lane:[[-40,1500],{or:[[[250,1500],[250,1290],[110,1140],[110,900]],[[740,1500],[740,1290],[890,1140],[890,900]]]},[500,900],[500,690],{or:[[[850,690],[850,430]],[[150,690],[150,430]]]},[500,430],[500,270]],home:[500,232],site:[52,1472],
-   off:[['front',0,0,1000,124]],lay:{rose:4,cover:6,bench:5,chalk:3}},
-  {n:'Marina Bay',area:'shop',waves:15,hp:1.47,grow:1.18,early:3,seeds:390,cast:['office','tourist','rider','shopper','influencer','luggage'],ground:['#b9bcc9','#c5c8d4','#aeb1bf','#9194a6','#d9dbe4','#6d7085'],front:'bay',
-   lane:[[-40,290],[150,290],[150,480],[640,480],[640,620],[860,620],[860,1250],[470,1250],{or:[[],[[470,1120],[150,1120],[150,480],[640,480],[640,620],[860,620],[860,1250],[470,1250]]]},[470,1500],[800,1500]],home:[855,1488],site:[52,262],
-   off:[['front',0,0,1000,124],['sea',290,700,730,1000]],lay:{rose:3,cover:4,bench:5}},
-  {n:'Orchard Road',area:'shop',waves:20,hp:1.64,grow:1.15,early:3,seeds:500,last:1,boss:'tycoon',night:1,cast:['shopper','tourist','rider','office','influencer','luggage'],ground:['#77739a','#827ea6','#6d698f','#5a567a','#9a96bd','#464264'],front:'malls',
-   lane:[[-40,300],{or:[[[170,300],[170,600]],[[720,300],[720,600]]]},[450,600],[450,780],[860,780,120],[860,1120,120],[140,1120,120],[140,780,120],[860,780,120],[860,1120,120],[450,1120],[450,1310],[860,1310],[860,1520],[330,1520]],home:[275,1508],site:[52,272],
-   off:[['front',0,0,1000,124]],lay:{rose:5,glow:9,cover:5,bench:5}}];
+const WORLDS=[
+  {n:'Botanic Gardens',all:{area:'park',waves:15,grow:1.17,early:0,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],lay:{mat:5,bench:6,hop:1}},stages:[
+    {n:'Tanglin Gate',hp:.9,grow:1.16,seeds:150,   // a ring walked nearly twice
+     lane:[[-40,250],[500,250],[500,520],[820,520,260],[820,1080,260],[180,1080,260],[180,520,260],[820,520,260],[820,1080,260],[500,1080],[500,1290],[850,1290],[850,1500],[340,1500]],home:[285,1488],site:[52,222],off:[['pond',310,640,690,960]]},
+    {n:'Swan Lake',hp:.7,seeds:170,   // round either shore
+     lane:[[-40,260],[500,260],[500,420],{or:[[[150,420,190],[150,1200,190]],[[850,420,190],[850,1200,190]]]},[500,1200],[500,1370],[180,1370],[180,1540],[760,1540]],home:[815,1528],site:[52,232],off:[['pond',290,540,710,1070]]},
+    {n:'Bandstand Hill',hp:1.35,seeds:190,   // a spiral up to the banyan in the middle
+     lane:[[-40,1510],[880,1510,120],[880,430,120],[120,430,120],[120,1290,120],[670,1290,110],[670,650,110],[330,650,110],[330,1060,70],[500,1060,70],[500,870]],home:[500,825],site:[52,1482],off:[]},
+    {n:'Palm Valley',hp:1.55,seeds:210,cast:['auntie','jogger','picnicker','cyclist','tourist','blower'],   // a figure of eight down the slope
+     lane:[[-40,300],[230,300,80],[740,800,110],[740,1200,110],[180,1200,110],[180,800,110],[640,400,90],[890,560,110],[890,1490,110],[320,1490]],home:[265,1478],site:[52,272],off:[['pond',330,900,590,1060]]},
+    {n:'Symphony Lake',hp:.8,seeds:230,cast:['jogger','tourist','picnicker','cyclist','influencer','blower'],   // three ways: both shores, and the bridge
+     lane:[[1040,1500],[500,1500],[500,1290],{or:[[[150,1290,140],[150,450,140]],[],[[850,1290,140],[850,450,140]]]},[500,450],[500,280],[240,280]],home:[185,268],site:[948,1472],off:[['pond',215,570,450,1170],['pond',550,570,785,1170]]},
+    {n:'Ginger Garden',hp:1.55,early:1,seeds:250,cast:['auntie','tourist','cyclist','picnicker','influencer','blower'],   // two knots, one after the other
+     lane:[[-40,270],[500,270],[500,710],[850,710],[850,490],[150,490],[150,960],[500,960],[500,1390],[850,1390],[850,1170],[150,1170],[150,1530],[760,1530]],home:[815,1518],site:[52,242],off:[['pond',590,810,890,1060]]},
+    {n:'Orchid Garden',hp:2,early:1,seeds:270,cast:['tourist','jogger','influencer','cyclist','picnicker','blower'],   // four petals, half the humans walking them the other way round
+     lane:[[-40,290],[500,290],[500,1190,110],{or:[[[160,1190,110],[160,850,110],[840,850,110],[840,530,110]],[[840,1190,110],[840,850,110],[160,850,110],[160,530,110]]]},[500,530,110],[500,1510],[790,1510]],home:[845,1498],site:[52,262],off:[]},
+    {n:'Rain Forest',waves:20,hp:1.45,grow:1.15,early:1,seeds:350,boss:'planner',night:1,cast:['tourist','jogger','influencer','cyclist','picnicker','blower'],ground:['#4f7f5a','#598b64','#487552','#3b6546','#79a97f','#305540'],lay:{mat:3,bench:5,glow:9},   // at dusk: two ways that cross, then a ring walked nearly twice
+     lane:[[-40,1510],{or:[[[250,1510],[250,1400],[760,1170],[760,1060]],[[760,1510],[760,1400],[250,1170],[250,1060]]]},[500,1060],[500,920],[820,920,190],[820,520,190],[180,520,190],[180,920,190],[820,920,190],[820,520,190],[500,520],[500,290],[230,290]],home:[175,278],site:[52,1482],off:[['pond',325,615,675,825]]}]}];
+/* Every world's stages in one row. A stage is known by its place here, counted from 1; players see `tag`, such as 2-3. */
+const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>({...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1})));
+const tagOf=n=>STAGES[n-1]?.tag||'';
 const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
 const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
@@ -489,7 +486,8 @@ const KIND=[
   {a:'mower',n:'Head Groundskeeper',sp:42,hp:900,pay:110,w:80,lose:6,tough:1,boss:1},{a:'organiser',n:'Festival Organiser',sp:36,hp:1100,pay:130,w:80,lose:6,tough:1,boss:1},
   {a:'excavator',n:'Excavator',sp:38,hp:1000,pay:110,w:90,lose:6,tough:1,boss:1},{a:'mixer',n:'Concrete Mixer',sp:42,hp:1150,pay:130,w:90,lose:6,tough:1,boss:1},
   {a:'guard',n:'Mall Security Chief',sp:46,hp:950,pay:110,w:70,lose:6,tough:1,boss:1},{a:'taitai',n:'Tai-Tai',sp:38,hp:1200,pay:130,w:80,lose:6,tough:1,boss:1},
-  {a:'tycoon',n:'En Bloc Tycoon',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
+  {a:'tycoon',n:'En Bloc Tycoon',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2},
+  {a:'planner',n:'Wedding Planner',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
 const kind=Object.fromEntries(KIND.map((q,i)=>[q.a,i]));for(const q of KIND)q.a='h_'+q.a;
 
 /* How much a human is slowed right now, in percent. 100 is stunned, and beyond that it goes backwards: 200 is its normal speed the wrong way. */
@@ -644,7 +642,7 @@ const row=t=>grown(t.k,t.q|0);
 
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
 const DAILY=1000,WORLD=5000;   // WORLD: once, for clearing the last stage of a world
-const seedsFor=n=>STAGES[n-1].seeds||120+30*n;
+const seedsFor=n=>STAGES[n-1].seeds;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
 function cleared(n,id){const q=STAGES[n-1];if(!q||typeof id!=='string'||!id||id.length>20||save.won.includes(id))return;save.won=[...save.won,id].slice(-30);
@@ -711,7 +709,7 @@ function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.w
   const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
   for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n: the stage's boss on its last wave, otherwise a miniboss every fifth wave from the tenth, more of them long after a win */
-function bosses(n){const A=AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
+function bosses(n){const A=M.minis||AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
   if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const q=pots[p]?.[k]|0,P=grown(k,q),no=enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
@@ -1006,11 +1004,14 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
   if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
 
-/* ---------- progress: the highest stage cleared, kept in this browser ---------- */
+/* ---------- progress: how many stages are cleared, kept in this browser ---------- */
 let done=0,fresh=0,want=1;   // fresh: the stage this game just opened. want: the stage the host picked, though a teammate may hold it back.
-try{done=Math.max(0,+localStorage.coopTdStage|0)}catch{}if(TRY)done=STAGES.length;
+/* Stage progress started over with the three worlds; everything else a player had stays. Progress on the maps before that is left where it was, under
+   coopTdStage. Whoever has some knows the game, so they get a word about the new maps in place of the tutorials. */
+let moved=false;const knows=()=>{for(const k in save.tut)save.tut[k]||=1;keep()};
+try{done=Math.min(STAGES.length,Math.max(0,+localStorage.coopTdWorlds|0));if(!TRY&&localStorage.coopTdWorlds===undefined){localStorage.coopTdWorlds=0;if(+localStorage.coopTdStage>0){moved=true;knows()}}}catch{}if(TRY)done=STAGES.length;
 const opens=d=>Math.max(1,Math.min(STAGES.length,(d|0)+1));   // the last stage someone who cleared d stages may play
-function record(n){if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;try{if(!TRY)localStorage.coopTdStage=n}catch{}}
+function record(n){if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;try{if(!TRY)localStorage.coopTdWorlds=n}catch{}}
 /* prog[p] is how many stages player p has cleared. A team plays only what everyone in it has unlocked. */
 let prog=[0,0,0,0];
 const team4=()=>mode==='host'||mode==='guest'?here:[0];
@@ -1020,7 +1021,7 @@ const held4=()=>{const a=team4(),c=cap(),low=a.filter(p=>upTo(p)===c);return low
 const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
 const whoIs=a=>list(a.map(p=>p===me?'you':NAME[p]).sort((x,y)=>(x==='you')-(y==='you')));
 const has=a=>a.length===1&&a[0]!==me?' has':' have';
-function holdMsg(){const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+cap()+', so that is the furthest you can play together. Clear it and the next one opens.'}
+function holdMsg(){const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+tagOf(cap())+', so that is the furthest you can play together. Clear it and the next one opens.'}
 function setStage(n){n=Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;layout(n);if(bg)paint()}
 const fit=()=>setStage(Math.min(want,cap()));
 /* Everyone in the game when a stage is won gets it, and so does a player whose connection dropped and who comes back to this room. */
@@ -1033,7 +1034,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-27-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-28-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -1085,7 +1086,7 @@ function host(tries=0){stop();mode='host';me=0;here=[0];fit();owedWin.clear();le
   peer.on('connection',c=>{c.on('open',()=>{if(g!==gen)return c.close();
     const who=String(c.metadata&&c.metadata.me||'').slice(0,20),old=who&&links.find(l=>l.who===who);
     const got=Math.max(+(c.metadata&&c.metadata.done)|0,owedWin.get(who)?.stage|0);
-    if(on&&opens(got)<stage){toast('Someone could not join: they have not unlocked stage '+stage+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
+    if(on&&opens(got)<stage){toast('Someone could not join: they have not unlocked stage '+M.tag+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
     if(old){links.splice(links.indexOf(old),1);try{old.conn.close()}catch{}}
     const free=[1,2,3].filter(p=>!links.some(l=>l.pid===p)),kept=[...seats.values()],pid=free.includes(seats.get(who))?seats.get(who):free.find(p=>!kept.includes(p))??free[0];
     if(!pid){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
@@ -1108,7 +1109,7 @@ function fromHost(l,m){
   else if(m.k==='start'){on=true;fresh=0;sel=0;setStage(m.stage);V.reset();close();play()}
   else if(m.k==='room'){on=false;sel=0;drop1();V.reset();lobby()}
   else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
-  else if(m.k==='locked')lost('That game is on stage '+(m.stage|0)+', and you have unlocked up to stage '+(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
+  else if(m.k==='locked')lost('That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
   else if(m.k==='full')lost('That game is full.');
   else if(m.k==='towers')V.towers=unpack(m.towers);
   else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no)}}
@@ -1749,7 +1750,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+stage+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag trees and animals from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
+function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag trees and animals from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
 /* The switch for non-stop waves, shown to whoever runs the game */
 const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path</span></label>';
 function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
@@ -1763,12 +1764,12 @@ function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML=
 const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
-  b.innerHTML=mapPic(M)+'<span><b>Stage '+stage+'</b>'+M.n+'<br>'+M.waves+' waves</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+'<br>'+M.waves+' waves</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo)}
-function stages(back){show('stage','<div class="card" id="team"><h2><span>World 1</span><span>Singapore</span></h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
-  $('maps').innerHTML=STAGES.map((q,i)=>(i&&STAGES[i-1].area===q.area?'':'<h3>'+AREA[q.area].n+'</h3>')+'<button>'+mapPic(q)+'<span><b>'+(i+1)+'</b>'+q.n+'<small></small></span></button>').join('');
+function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
+  $('maps').innerHTML=STAGES.map((q,i)=>(i&&STAGES[i-1].world===q.world?'':'<h3>World '+q.world+': '+WORLDS[q.world-1].n+'</h3>')+'<button>'+mapPic(q)+'<span><b>'+q.tag+'</b>'+q.n+'<small></small></span></button>').join('');
   $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=[...$('maps').querySelectorAll('button')].indexOf(b)+1;
-    if(n>upTo(me))return put('msg','Clear stage '+(n-1)+' to unlock this one.');
+    if(n>upTo(me))return put('msg','Clear stage '+tagOf(n-1)+' to unlock this one.');
     if(n>cap())return put('msg',holdMsg());
     want=n;if(mode==='host')shareLobby();else{fit();drawStages()}back()};
   put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').querySelectorAll('button')[stage-1];on.scrollIntoView({block:'nearest'})}
@@ -1980,12 +1981,12 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
     const day0=save.gift,codes=save.codes;save=mend({gift:day0,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
-  $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);keep();setDone(o.done);shut();menu();pop('<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.</p>',[['Done']])}}
-/* A save as text: the stage progress and the save object, with a check that all of it was pasted */
+  $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);if(o.old)knows();keep();setDone(o.done);shut();menu();pop('<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save is from before the new maps, so stages start from 1-1.':'')+'</p>',[['Done']])}}
+/* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
-function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({done:TRY?0:done,save}))));return'COOPTD.'+t+'.'+tally(t)}
-function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:Math.max(0,o.done|0)}:null}catch{return null}}
-function setDone(n){if(TRY)return;done=Math.min(STAGES.length,n);try{localStorage.coopTdStage=done}catch{}}
+function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({done:TRY?0:done,maps:2,save}))));return'COOPTD.'+t+'.'+tally(t)}
+function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===2?Math.max(0,o.done|0):0,old:o.maps!==2&&o.done>0}:null}catch{return null}}
+function setDone(n){if(TRY)return;done=Math.min(STAGES.length,n);try{localStorage.coopTdWorlds=done}catch{}}
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=fight}
 function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?join(c):host();$('mB').onclick=menu}
 const url=()=>{const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
@@ -2004,7 +2005,7 @@ function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?
   show('over','<h1>'+(won?'Stage clear!':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p></div>'+
     (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
     (own?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">Leave</button>'));
-  $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?' Stage '+fresh+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage.':'')+(own?'':' Waiting for the host to choose what is next.')
+  $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?(STAGES[fresh-1].world>M.world?' You finished World '+M.world+'!':'')+' Stage '+tagOf(fresh)+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage for now.':'')+(own?'':' Waiting for the host to choose what is next.')
     :'The humans got through on wave '+v.wave+(v.wave>M.waves?', past the '+M.waves+' you needed.':' of '+M.waves+'.');
   drawPaid(won);
   if(won&&own){$('mN').onclick=()=>stage<STAGES.length&&stage>=cap()?toLobby():startGame();   // someone who joined after the win may not have the next stage yet
@@ -2016,6 +2017,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>
