@@ -8,6 +8,7 @@ page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("/
 page = page.replace("/*KETAPANG*/", (r / "src/theket.js").read_text())
 page = page.replace("/*COACH*/", (r / "src/coach.js").read_text())
 page = page.replace("/*MUSIC*/", (r / "src/music.js").read_text())
+page = page.replace("/*SOUNDS*/", (r / "src/pods.js").read_text() + (r / "src/sfx.js").read_text())
 page = page.replace("/*LURES*/", (r / "src/lures.js").read_text())
 page = page.replace("/*HEAVEN*/", (r / "src/theket.json").read_text())
 page = page.replace("/*THEKET*/", base64.b64encode((r / "src/theket.webp").read_bytes()).decode())

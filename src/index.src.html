@@ -226,7 +226,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 </style></head><body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas>
-    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Music"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
+    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
     <div id="aims" hidden><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
@@ -579,7 +579,7 @@ const ERRANDS=[
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    vol      how loud, 0 to 100: music. set.music is off while it's muted
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1},vol:{music:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
@@ -591,6 +591,8 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   const now=a=>Object.hasOwn(MOVED,a)?MOVED[a]:a;
   for(const a of Object.keys(I).sort((a,b)=>n(obj(I[a]).c)-n(obj(I[b]).c)))if(name(a))inv[now(a)]={c:Math.max(1,Math.min(COPIES,n(obj(I[a]).c))),got:n(obj(I[a]).got)};
   for(const a of STARTERS)inv[a]||={c:1,got:0};
+  /* From before the sound effects, when the button in a stage only stopped the music */
+  const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),spot:both(x=>name(x)?now(x):'',P.spot),sure:both(x=>x===true,P.sure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
@@ -1273,7 +1275,7 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
 document.fonts?.load?.('20px "Lilita One"').then(()=>bg&&paint()).catch(()=>{});
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
-function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=!save.set.map||(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
+function overview(v,t){if(v.lives<hadLives){leak=t;fray('leak',1.4)}hadLives=v.lives;mini.hidden=!save.set.map||(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
   mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[M.night||M.area==='shop'?2:5];mx.fillRect(0,0,W,MAP.h);for(const[k,x0,y0,x1,y1]of M.off||[]){mx.fillStyle=OFFC[k];mx.beginPath();k==='pond'?mx.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7):mx.rect(x0,y0,x1-x0,y1-y0);mx.fill()}lane(mx,[[LANE*2+16,'#2b2233',0],[LANE*2,roadC(M),0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
   if(t-leak<1500&&Math.floor(t/200)%2)dot(M.home[0],M.home[1],110,'#c8281e');dot(M.home[0],M.home[1],48,'#2b2233');dot(M.home[0],M.home[1],34,'#bfe07a');
@@ -1558,13 +1560,14 @@ function sprouts(L,t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.rise||k<0|
 
 /*KETAPANG*/
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
-function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;
+function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)HOLY.tick(o,spotOf(o),dt);
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(e.d)]}
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const o=T.get(a);if(!o)continue;const P=row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);continue}if(b<-1){TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const o=T.get(a);if(!o)continue;const P=row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+    if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*1000/v.speed);continue}
     if(P.pet){const was=aimed.get(a);was&&was.t===t?was.push([x,y]):aimed.set(a,Object.assign([[x,y]],{t}));const p=spotOf(o);
@@ -1579,8 +1582,8 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
     else{if(P.hit!=='around')flash.push({P,r,o,x,y,t});LOOK[P.a].go(o,P,r,x,y,t+WIND*1000/v.speed,v.speed);
       if(tr.again){const b=turnBack(P,r,o,x,y);LOOK[P.a].go({...o,x:b.x,y:b.y},P,r,o.x,o.y,t+b.t*1000/v.speed,v.speed)}}}
   for(const[a,ids]of cords)if(ids.length>1){const P=row(T.get(a));bits.push({t:t+350/v.speed,ms:P.trick.tie[1]*1000/v.speed,x:0,y:0,z:1,cord:ids})}
-  for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id))toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);
-  for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
+  for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id)){toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);sound(KIND[e.k].boss>1?'boss':'mini',.2,.9)}
+  for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15){fray('gone',.55);pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'})}seen=E;
   for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
     if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
     spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100?-e.m:e.m);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
@@ -1670,7 +1673,7 @@ function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on
   put('aimT',(t.o===instinct(PLANT[t.k])?'Instinct: ':'Your order: ')+AIM[t.o].say)}
 $('aimB').onclick=e=>{const b=e.target.closest('button');if(b)doAct('aim',+b.dataset.o)};
 /* A guest sees its order at once. The host's next list of units settles it. */
-function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(0,sel,what,to);if(no)toast(no);else shareTowers()}if(what==='sell')sel=0}
+function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(0,sel,what,to);if(no){toast(no);sound('no');what=''}else shareTowers()}if(what)sound(SFX[what]?what:'tap',0,.8);if(what==='sell')sel=0}
 $('sUp').onclick=()=>doAct('up');$('sSell').onclick=()=>doAct('sell');
 addEventListener('keydown',e=>{if(e.key==='Escape'){sel=0;drop1()}});
 
@@ -1680,9 +1683,10 @@ let touch=matchMedia('(pointer:coarse)').matches,from=null,edge=0,lastCur=0;
 function where(e,lift){const b=cv.getBoundingClientRect();return toW(e.clientX-b.left,e.clientY-b.top-lift)}
 function point(e){const[x,y]=where(e,e.pointerType==='touch'?LIFT:0);ghost=x>-30&&x<W+30&&y>-30&&y<H+30?{x,y}:null;if(mode==='guest'&&now()-lastCur>60){lastCur=now();tellCur()}}
 function tellCur(){if(mode==='guest'&&links[0])fast(links[0],ghost?{k:'cur',x:Math.round(ghost.x),y:Math.round(ghost.y)}:{k:'cur'})}
-function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no)toast(no);
-  else if(mode==='guest'){const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
-  else{const r=place(0,x,y,pick);if(r.no)toast(r.no);else shareTowers()}}
+function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no){toast(no);sound('no')}
+  else if(mode==='guest'){planted(pick);const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
+  else{const r=place(0,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);shareTowers()}}}
+const planted=k=>{sound(PLANT[k].pet?'pet':'plant',0,.8);cry(PLANT[k].a,.7,.2)};
 function drop1(){from=null;ghost=null;tellCur()}
 const kindOf=i=>PLANT[i].n+', '+spoken(PLANT[i])+': '+PLANT[i].d;
 const about=i=>toast(kindOf(i)+(PLANT[i].pet?'. Drag its home onto the map.':'. Drag it onto the map.'),3200);
@@ -1902,21 +1906,22 @@ function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf
   const cv=s.querySelector('canvas'),g=cv.getContext('2d'),t0=now();let p=calm()?.35:0,to=.35,last=t0;
   const draw=()=>{if(!cv.isConnected)return;const t=now(),dt=(t-last)/1000;last=t;p=Math.min(to,p+dt*(to>.35?calm()?9:.75:.9));g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,240,280);
     pod(g,120,185,1.2,to>.35?p:p+(p>=.35&&!calm()?Math.max(0,Math.sin((t-t0)/260))*.05:0),top,(t-t0)/1000);requestAnimationFrame(draw)};draw();
-  $('bp').onclick=()=>{if(to>.35)return;to=1;const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
+  $('bp').onclick=()=>{if(to>.35)return;to=1;podSounds(got,top);const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
 /* The food waits on its leaf until the player calls. The eyes in the bushes already tell each animal's rarity. A second tap skips to the cards. */
 function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[PLANT[r.k].kin||groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
   s.innerHTML='<div class="panel"><button id="bp" class="call"><canvas width="600" height="580"></canvas><span>'+SIDE.lures.ask+'</span></button></div>';
-  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;const done=()=>{if(b.isConnected)cards(got,n,sap)};
+  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;foodSounds(w);const done=()=>{uncue();if(b.isConnected)cards(got,n,sap)};
   const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();
-  b.onclick=()=>{if(!from){from=now();b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
+  b.onclick=()=>{if(!from){from=now();lureSounds(w,got,got.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0]);b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
-function rise(r,then){const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
+function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radiant slam',1.9);const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t0>2500)end()};setTimeout(end,6200)}
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
   s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
     '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
 /*MUSIC*/
+/*SOUNDS*/
 /*LURES*/
 /* Rootbound's seed pod, a ketapang fruit. x, y is its foot and s its size; 1 is about 120 px tall. p: up to .35 it drops in, then it shakes, and from .6 it splits. */
 function pod(c,x,y,s,p,tier,t){const g0=TIERS[tier].glow,glow=a=>g0+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0'),PI=Math.PI;c.save();
@@ -1953,10 +1958,11 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
   show('settings','<div class="card" id="team"><h2>Settings</h2><div class="scroll">'+sw('fx','Loose effects','Leaves, dust and splinters. Turn off if fights stutter.')+sw('map','Overview','The small map in the corner while you are zoomed in.')+sw('lag','Lag reading','Shown while playing together.')+
-    '<label class="sw"><span><b>Music</b>Plays during stages. A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.music?save.vol.music:0)+'"></label>'+
+    '<label class="sw"><span><b>Music</b>A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.sound&&save.set.music?save.vol.music:0)+'"></label>'+
+    '<label class="sw"><span><b>Sound effects</b>Attacks, animal calls, pulls and buttons.</span><input type="range" id="sFx" min="0" max="100" step="5" value="'+(save.set.sound?save.vol.fx:0)+'"></label>'+
     '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
     '<h3>Your save</h3><p>Units, Seeds and stages live in this browser only. Safari and a home screen icon keep separate ones. Copy your save to move it, or to have a backup.</p><div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>{const v=+e.target.value;save.set.music=v?1:0;if(v)save.vol.music=v;trying=true;keep();hush();wakeSound()};
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>volume('music',+e.target.value);$('sFx').oninput=e=>volume('fx',+e.target.value);$('sFx').onchange=()=>sound('call a_kampung');
   for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
   $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
@@ -1986,7 +1992,7 @@ function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
   put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c);else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
-function over(v){const own=mode!=='guest',won=v.won;
+function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?'won':'lost');
   show('over','<h1>'+(won?'Stage clear!':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p></div>'+
     (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
     (own?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">Leave</button>'));
@@ -2002,6 +2008,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get tune(){return{ears,amp,loop,reel,rest}},ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>

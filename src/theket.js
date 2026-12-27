@@ -300,7 +300,7 @@ const cropOf=o=>row(o).crop[o.l-1];
 /* A sea almond leaves for map spot x, y */
 function launch(o,x,y){if(!ready)return;const G=of(o),p=spotOf(o),z=size(o),k=G.next++%cropOf(o);APO.setN(cropOf(o));const s=APO.slot('ring',k,G.c),x0=p.x/Z+s.x*z,y0=p.y*K/Z+(APO.baseY(G.c)+s.y)*z,X=x/Z,Y=y*K/Z;
   G.mus.push({kind:k%3,x:x0,y:y0,age:0});G.shots.push({kind:k%3,age:0,x:x0,y:y0,x0,y0,cx:x0+(X-x0)*.3,cy:Math.min(y0,Y)-240,tx:X,ty:Y-26,gy:Y,ang:0,trail:[],R:row(o).blast/Z})}
-function beam(o,x,y,ang){of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
+function beam(o,x,y,ang){fray('Ketapang sky blast');of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
 /* Moves everything on by dt seconds of game time */
 function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
   while(G.ripe.length<n){if(G.next){G.next=0;G.from=0}G.ripe.push(c)}while(G.ripe.length>n){G.ripe.shift();G.from++}if(!n&&!G.next)G.from=0;
@@ -308,11 +308,11 @@ function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
   if(G.x===null||Math.abs(p.x-G.x)>300){G.x=p.x;G.y=p.y}G.vx+=((p.x-G.x)*14-G.vx*5.5)*dt;G.x+=G.vx*dt;G.vy+=((p.y-G.y)*14-G.vy*5.5)*dt;G.y+=G.vy*dt;
   for(const m of G.mus)m.age+=dt;G.mus=G.mus.filter(m=>m.age<.25);for(const i of G.imps)i.age+=dt;G.imps=G.imps.filter(i=>i.age<.9);
   for(const s of G.shots){s.age+=dt;const f=Math.min(1,s.age/GOD.fly),u=1-f;s.x=u*u*s.x0+2*u*f*s.cx+f*f*s.tx;s.y=u*u*s.y0+2*u*f*s.cy+f*f*s.ty;s.ang=Math.atan2(2*u*(s.cy-s.y0)+2*f*(s.ty-s.cy),2*u*(s.cx-s.x0)+2*f*(s.tx-s.cx));
-    s.trail.unshift({x:s.x,y:s.y});if(s.trail.length>18)s.trail.pop();if(f===1){s.done=1;G.imps.push({kind:s.kind,x:s.tx,y:s.ty,gy:s.gy,R:s.R,age:0})}}G.shots=G.shots.filter(s=>!s.done);
+    s.trail.unshift({x:s.x,y:s.y});if(s.trail.length>18)s.trail.pop();if(f===1){s.done=1;fray('Ketapang fruit lands');G.imps.push({kind:s.kind,x:s.tx,y:s.ty,gy:s.gy,R:s.R,age:0})}}G.shots=G.shots.filter(s=>!s.done);
   G.beams=G.beams.filter(b=>c-b.t<SLAM.SK.L+b.burn);
   const q=p.fx;if(q&&q[0]!==G.n){const[id,kind,age,d]=q,P=row(o);G.n=id;const[x,y]=at(d);G.act={kind,t:c-age,x,y,l:o.l,on:-1};
       if(kind===1){G.act.p=pillars(P,o.l,d);G.act.end=Math.max(...G.act.p.map(a=>a.t))+3;const by=-(SLAM.heightAt(0,SLAM.normalH(c))+SLAM.R_UP);G.act.f=Array.from({length:12},(_,i)=>({a:by,v:0,om:2.2*(.86+.28*hs(i*3.7+1)),ze:.52+.2*hs(i*5.1),ph:hs(i*9.3)*7}))}
-      else{G.act.h=husks(P,o.l,d);G.act.end=6.6}}
+      else{G.act.h=husks(P,o.l,d);G.act.end=6.6}toll(kind,age,(G.act.h||[]).map(h=>h.land))}
     else if(q&&G.act&&Math.abs(c-G.act.t-q[2])>.4)G.act.t=c-q[2];
   const A=G.act;if(A){const a=c-A.t;if(a>A.end||a<-1)G.act=null;
     else if(A.f){const by=-(SLAM.heightAt(a,SLAM.normalH(c))+SLAM.R_UP),m=Math.ceil(dt/.008)||1,h=dt/m;for(const f of A.f)for(let i=0;i<m;i++){f.v+=(f.om*f.om*(by-f.a)-2*f.ze*f.om*f.v)*h;f.a+=f.v*h}}}}

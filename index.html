@@ -226,7 +226,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 </style></head><body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas>
-    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Music"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
+    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
     <div id="aims" hidden><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
@@ -586,7 +586,7 @@ const ERRANDS=[
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    vol      how loud, 0 to 100: music. set.music is off while it's muted
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1},vol:{music:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
@@ -598,6 +598,8 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   const now=a=>Object.hasOwn(MOVED,a)?MOVED[a]:a;
   for(const a of Object.keys(I).sort((a,b)=>n(obj(I[a]).c)-n(obj(I[b]).c)))if(name(a))inv[now(a)]={c:Math.max(1,Math.min(COPIES,n(obj(I[a]).c))),got:n(obj(I[a]).got)};
   for(const a of STARTERS)inv[a]||={c:1,got:0};
+  /* From before the sound effects, when the button in a stage only stopped the music */
+  const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),spot:both(x=>name(x)?now(x):'',P.spot),sure:both(x=>x===true,P.sure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
@@ -1280,7 +1282,7 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
 document.fonts?.load?.('20px "Lilita One"').then(()=>bg&&paint()).catch(()=>{});
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
-function overview(v,t){if(v.lives<hadLives)leak=t;hadLives=v.lives;mini.hidden=!save.set.map||(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
+function overview(v,t){if(v.lives<hadLives){leak=t;fray('leak',1.4)}hadLives=v.lives;mini.hidden=!save.set.map||(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
   mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[M.night||M.area==='shop'?2:5];mx.fillRect(0,0,W,MAP.h);for(const[k,x0,y0,x1,y1]of M.off||[]){mx.fillStyle=OFFC[k];mx.beginPath();k==='pond'?mx.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7):mx.rect(x0,y0,x1-x0,y1-y0);mx.fill()}lane(mx,[[LANE*2+16,'#2b2233',0],[LANE*2,roadC(M),0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
   if(t-leak<1500&&Math.floor(t/200)%2)dot(M.home[0],M.home[1],110,'#c8281e');dot(M.home[0],M.home[1],48,'#2b2233');dot(M.home[0],M.home[1],34,'#bfe07a');
@@ -1865,7 +1867,7 @@ const cropOf=o=>row(o).crop[o.l-1];
 /* A sea almond leaves for map spot x, y */
 function launch(o,x,y){if(!ready)return;const G=of(o),p=spotOf(o),z=size(o),k=G.next++%cropOf(o);APO.setN(cropOf(o));const s=APO.slot('ring',k,G.c),x0=p.x/Z+s.x*z,y0=p.y*K/Z+(APO.baseY(G.c)+s.y)*z,X=x/Z,Y=y*K/Z;
   G.mus.push({kind:k%3,x:x0,y:y0,age:0});G.shots.push({kind:k%3,age:0,x:x0,y:y0,x0,y0,cx:x0+(X-x0)*.3,cy:Math.min(y0,Y)-240,tx:X,ty:Y-26,gy:Y,ang:0,trail:[],R:row(o).blast/Z})}
-function beam(o,x,y,ang){of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
+function beam(o,x,y,ang){fray('Ketapang sky blast');of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
 /* Moves everything on by dt seconds of game time */
 function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
   while(G.ripe.length<n){if(G.next){G.next=0;G.from=0}G.ripe.push(c)}while(G.ripe.length>n){G.ripe.shift();G.from++}if(!n&&!G.next)G.from=0;
@@ -1873,11 +1875,11 @@ function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
   if(G.x===null||Math.abs(p.x-G.x)>300){G.x=p.x;G.y=p.y}G.vx+=((p.x-G.x)*14-G.vx*5.5)*dt;G.x+=G.vx*dt;G.vy+=((p.y-G.y)*14-G.vy*5.5)*dt;G.y+=G.vy*dt;
   for(const m of G.mus)m.age+=dt;G.mus=G.mus.filter(m=>m.age<.25);for(const i of G.imps)i.age+=dt;G.imps=G.imps.filter(i=>i.age<.9);
   for(const s of G.shots){s.age+=dt;const f=Math.min(1,s.age/GOD.fly),u=1-f;s.x=u*u*s.x0+2*u*f*s.cx+f*f*s.tx;s.y=u*u*s.y0+2*u*f*s.cy+f*f*s.ty;s.ang=Math.atan2(2*u*(s.cy-s.y0)+2*f*(s.ty-s.cy),2*u*(s.cx-s.x0)+2*f*(s.tx-s.cx));
-    s.trail.unshift({x:s.x,y:s.y});if(s.trail.length>18)s.trail.pop();if(f===1){s.done=1;G.imps.push({kind:s.kind,x:s.tx,y:s.ty,gy:s.gy,R:s.R,age:0})}}G.shots=G.shots.filter(s=>!s.done);
+    s.trail.unshift({x:s.x,y:s.y});if(s.trail.length>18)s.trail.pop();if(f===1){s.done=1;fray('Ketapang fruit lands');G.imps.push({kind:s.kind,x:s.tx,y:s.ty,gy:s.gy,R:s.R,age:0})}}G.shots=G.shots.filter(s=>!s.done);
   G.beams=G.beams.filter(b=>c-b.t<SLAM.SK.L+b.burn);
   const q=p.fx;if(q&&q[0]!==G.n){const[id,kind,age,d]=q,P=row(o);G.n=id;const[x,y]=at(d);G.act={kind,t:c-age,x,y,l:o.l,on:-1};
       if(kind===1){G.act.p=pillars(P,o.l,d);G.act.end=Math.max(...G.act.p.map(a=>a.t))+3;const by=-(SLAM.heightAt(0,SLAM.normalH(c))+SLAM.R_UP);G.act.f=Array.from({length:12},(_,i)=>({a:by,v:0,om:2.2*(.86+.28*hs(i*3.7+1)),ze:.52+.2*hs(i*5.1),ph:hs(i*9.3)*7}))}
-      else{G.act.h=husks(P,o.l,d);G.act.end=6.6}}
+      else{G.act.h=husks(P,o.l,d);G.act.end=6.6}toll(kind,age,(G.act.h||[]).map(h=>h.land))}
     else if(q&&G.act&&Math.abs(c-G.act.t-q[2])>.4)G.act.t=c-q[2];
   const A=G.act;if(A){const a=c-A.t;if(a>A.end||a<-1)G.act=null;
     else if(A.f){const by=-(SLAM.heightAt(a,SLAM.normalH(c))+SLAM.R_UP),m=Math.ceil(dt/.008)||1,h=dt/m;for(const f of A.f)for(let i=0;i<m;i++){f.v+=(f.om*f.om*(by-f.a)-2*f.ze*f.om*f.v)*h;f.a+=f.v*h}}}}
@@ -1932,13 +1934,14 @@ function home(x,y,r,t){on(x,y,c=>{c.globalCompositeOperation='lighter';c.globalA
 return{wake,tick,ground,over,shake,home,launch,beam,clean(T){for(const id of all.keys())if(!T.has(id))all.delete(id)},get ready(){return ready}}})();
 
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
-function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;
+function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)HOLY.tick(o,spotOf(o),dt);
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const[x,y]=at(e.d);e.x=x;e.y=y*K;e.m=face[seg(e.d)]}
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const o=T.get(a);if(!o)continue;const P=row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);continue}if(b<-1){TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const o=T.get(a);if(!o)continue;const P=row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+    if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*1000/v.speed);continue}
     if(P.pet){const was=aimed.get(a);was&&was.t===t?was.push([x,y]):aimed.set(a,Object.assign([[x,y]],{t}));const p=spotOf(o);
@@ -1953,8 +1956,8 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
     else{if(P.hit!=='around')flash.push({P,r,o,x,y,t});LOOK[P.a].go(o,P,r,x,y,t+WIND*1000/v.speed,v.speed);
       if(tr.again){const b=turnBack(P,r,o,x,y);LOOK[P.a].go({...o,x:b.x,y:b.y},P,r,o.x,o.y,t+b.t*1000/v.speed,v.speed)}}}
   for(const[a,ids]of cords)if(ids.length>1){const P=row(T.get(a));bits.push({t:t+350/v.speed,ms:P.trick.tie[1]*1000/v.speed,x:0,y:0,z:1,cord:ids})}
-  for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id))toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);
-  for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15)pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'});seen=E;
+  for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id)){toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);sound(KIND[e.k].boss>1?'boss':'mini',.2,.9)}
+  for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15){fray('gone',.55);pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'})}seen=E;
   for(const e of v.en)L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
     if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
     spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100?-e.m:e.m);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
@@ -2044,7 +2047,7 @@ function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on
   put('aimT',(t.o===instinct(PLANT[t.k])?'Instinct: ':'Your order: ')+AIM[t.o].say)}
 $('aimB').onclick=e=>{const b=e.target.closest('button');if(b)doAct('aim',+b.dataset.o)};
 /* A guest sees its order at once. The host's next list of units settles it. */
-function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(0,sel,what,to);if(no)toast(no);else shareTowers()}if(what==='sell')sel=0}
+function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(0,sel,what,to);if(no){toast(no);sound('no');what=''}else shareTowers()}if(what)sound(SFX[what]?what:'tap',0,.8);if(what==='sell')sel=0}
 $('sUp').onclick=()=>doAct('up');$('sSell').onclick=()=>doAct('sell');
 addEventListener('keydown',e=>{if(e.key==='Escape'){sel=0;drop1()}});
 
@@ -2054,9 +2057,10 @@ let touch=matchMedia('(pointer:coarse)').matches,from=null,edge=0,lastCur=0;
 function where(e,lift){const b=cv.getBoundingClientRect();return toW(e.clientX-b.left,e.clientY-b.top-lift)}
 function point(e){const[x,y]=where(e,e.pointerType==='touch'?LIFT:0);ghost=x>-30&&x<W+30&&y>-30&&y<H+30?{x,y}:null;if(mode==='guest'&&now()-lastCur>60){lastCur=now();tellCur()}}
 function tellCur(){if(mode==='guest'&&links[0])fast(links[0],ghost?{k:'cur',x:Math.round(ghost.x),y:Math.round(ghost.y)}:{k:'cur'})}
-function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no)toast(no);
-  else if(mode==='guest'){const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
-  else{const r=place(0,x,y,pick);if(r.no)toast(r.no);else shareTowers()}}
+function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no){toast(no);sound('no')}
+  else if(mode==='guest'){planted(pick);const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
+  else{const r=place(0,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);shareTowers()}}}
+const planted=k=>{sound(PLANT[k].pet?'pet':'plant',0,.8);cry(PLANT[k].a,.7,.2)};
 function drop1(){from=null;ghost=null;tellCur()}
 const kindOf=i=>PLANT[i].n+', '+spoken(PLANT[i])+': '+PLANT[i].d;
 const about=i=>toast(kindOf(i)+(PLANT[i].pet?'. Drag its home onto the map.':'. Drag it onto the map.'),3200);
@@ -2276,15 +2280,15 @@ function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf
   const cv=s.querySelector('canvas'),g=cv.getContext('2d'),t0=now();let p=calm()?.35:0,to=.35,last=t0;
   const draw=()=>{if(!cv.isConnected)return;const t=now(),dt=(t-last)/1000;last=t;p=Math.min(to,p+dt*(to>.35?calm()?9:.75:.9));g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,240,280);
     pod(g,120,185,1.2,to>.35?p:p+(p>=.35&&!calm()?Math.max(0,Math.sin((t-t0)/260))*.05:0),top,(t-t0)/1000);requestAnimationFrame(draw)};draw();
-  $('bp').onclick=()=>{if(to>.35)return;to=1;const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
+  $('bp').onclick=()=>{if(to>.35)return;to=1;podSounds(got,top);const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
 /* The food waits on its leaf until the player calls. The eyes in the bushes already tell each animal's rarity. A second tap skips to the cards. */
 function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[PLANT[r.k].kin||groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
   s.innerHTML='<div class="panel"><button id="bp" class="call"><canvas width="600" height="580"></canvas><span>'+SIDE.lures.ask+'</span></button></div>';
-  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;const done=()=>{if(b.isConnected)cards(got,n,sap)};
+  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;foodSounds(w);const done=()=>{uncue();if(b.isConnected)cards(got,n,sap)};
   const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();
-  b.onclick=()=>{if(!from){from=now();b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
+  b.onclick=()=>{if(!from){from=now();lureSounds(w,got,got.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0]);b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
-function rise(r,then){const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
+function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radiant slam',1.9);const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t0>2500)end()};setTimeout(end,6200)}
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
   s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
@@ -2292,11 +2296,12 @@ function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
 /* The music: 8-bit tunes written out as notes and turned into sound on the player's own device, so they add nothing to load.
    They have the voices of an old game console (two pulse waves, a triangle for the bass, noise for the drums) plus a duck.
-   SONGS   one per world. bpm is its speed; kick, snare and bass are one bar of 16 steps. In bass, 1 is the chord's root, 8 the root an octave up, 5 its fifth.
+   SONGS   one per world, and the one for the menus. bpm is its speed; kick, snare and bass are one bar of 16 steps. In bass, 1 is the chord's root, 8 the root an octave up, 5 its fifth.
    parts   [bars of melody, bars of chords, what's special about it], played in turn and then around again without a gap
    melody  note.length for 16 steps: C5.2 is a C in octave 5 for two steps, - is a rest, q is a quack
    chords  one per bar, or two that share it
    duck    the duck sings the melody and the pulse wave does the answers
+   swing   how late every other step comes. bell: the melody is struck on toy bells. hat: one bar of cymbal
    thick   a second voice below the melody. arp: a fast ripple of the chord. key: so many semitones higher. fill: ends on a drum roll */
 const SONGS={
 world1:(()=>{
@@ -2308,6 +2313,10 @@ world1:(()=>{
   b=['Am','Em','F','C','Am','Em','F','G'];
   return{bpm:150,kick:'x.....x.x.......',snare:'....x.......x...',bass:'1.8.5.8.1.8.5.8.',
     parts:[[A,a,{arp:1}],[B,b,{fill:1}],[A,a,{duck:1}],[B,b,{arp:1,thick:1,fill:1}],[A,[...a.slice(0,7),'C F'],{arp:1,thick:1,key:2,fill:1}]]}})(),   // the last bar's F, two semitones up, is the G that leads back to the start in C
+menu:(()=>{
+  const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.8','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.8','C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.8','A5.2 A5.2 G5.2 A5.2 B5.4 A5.2 B5.2','C6.4 G5.4 E5.4 q.2 q.2'],a=['C','G C','F','G','C','G C','F G','C'],
+  B=['E5.6 A5.2 G5.4 E5.4','G5.6 B5.2 A5.4 G5.4','A5.6 C6.2 A5.4 F5.4','G5.8 E5.4 -.4','E5.6 A5.2 G5.4 E5.4','G5.6 B5.2 D6.4 B5.4','C6.4 A5.4 F5.4 A5.4','G5.4 A5.4 B5.4 -.4'],b=['Am','Em','F','C','Am','Em','F','G'];
+  return{bpm:96,swing:.3,bell:1,kick:'x.........x.....',snare:'................',hat:'..x...x...x...x.',bass:'1.....5...8.....',parts:[[A,a,{}],[B,b,{arp:1}]]}})(),
 };
 const chordOf=c=>{const m=c.at(-1)==='m',r=midi((m?c.slice(0,-1):c)+'0')%12;return[r,r+(m?3:4),r+7]};
 const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0),hertz=m=>440*2**((m-69)/12);
@@ -2315,7 +2324,7 @@ const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?
    loop. Sounds that ring past the end carry on at the beginning, which is what makes the loop seamless. */
 function*compose(song,rate){
   const step=15/song.bpm,bars=song.parts.reduce((n,p)=>n+p[0].length,0),N=Math.round(bars*16*step*rate),out=new Float32Array(N);
-  const put=(at,sec,f)=>{const i0=Math.round(at*step*rate),n=Math.round(sec*rate);for(let i=0;i<n;i++)out[(i0+i)%N]+=f(i/rate,i/n)};
+  const put=(at,sec,f)=>{const i0=Math.round((at+(at%2>=1?song.swing||0:0))*step*rate),n=Math.round(sec*rate);for(let i=0;i<n;i++)out[(i0+i)%N]+=f(i/rate,i/n)};
   const soft=(k,t)=>Math.min(1,t/.002)*Math.min(1,(1-k)*12);   // no clicks at either end
   /* A pulse wave with its corners rounded off just enough not to whistle */
   const blep=(p,d)=>p<d?(p/=d,p+p-p*p-1):p>1-d?(p=(p-1)/d,p*p+p+p+1):0;
@@ -2326,6 +2335,8 @@ function*compose(song,rate){
   const quack=(at,len,m,vol=1,sing)=>{let p=0;const f=hertz(m),z=[[0,0],[0,0]];put(at,Math.max(.11,len*step*.9),(t,k)=>{const d=f*(sing?1+.05*Math.exp(-t*60)-.1*Math.max(0,k-.75):.86+.3*Math.sin(Math.min(1,k*1.5)*Math.PI*.8))/rate;p=(p+d)%1;const x=(p<.12?1:-.136);let y=0;
     [[1050+500*Math.sin(k*Math.PI),.16],[2500,.12]].forEach(([c,q],i)=>{const g=2*Math.sin(Math.PI*c/rate),s=z[i];s[0]+=g*s[1];s[1]+=g*(x-s[0]-2*q*s[1]);y+=s[1]*(i?.6:1)});
     return vol*soft(k,t)*(.6*y+.12*x)*(1-.3*k)})};
+  /* A struck bar, like a toy gamelan */
+  const bell=(at,m,vol)=>put(at,.45,(t,k)=>{const w=2*Math.PI*hertz(m)*t;return vol*soft(k,t)*(Math.sin(w)*Math.exp(-t*8)+.45*Math.sin(w*2)*Math.exp(-t*11)+.3*Math.sin(w*4.1)*Math.exp(-t*30))});
   let seed=1;const noise=()=>(seed=seed*16807%2147483647)/1073741823-1;
   const hiss=(at,sec,vol,every,fall)=>{let v=0,c=0,last=0;put(at,sec,(t,k)=>{if(c--<=0){last=v;v=noise();c=every-1}return vol*soft(k,t)*Math.exp(-t*fall)*(every>1?v:v-last)})};
   const hat=(at,v=1)=>hiss(at,.05,.07*v,1,70),snare=(at,v=1)=>{hiss(at,.14,.2*v,3,24);put(at,.07,(t,k)=>.2*v*soft(k,t)*Math.sin(2*Math.PI*(210*t-500*t*t)))},kick=at=>{put(at,.13,(t,k)=>.55*soft(k,t)*Math.sin(2*Math.PI*(52*t+4.2*(1-Math.exp(-t*32)))))};
@@ -2335,7 +2346,7 @@ function*compose(song,rate){
       if(n==='q'){const m=60+c[0]%12;o.duck?pulse(at+s,len*.7,m+12,.5,.12,9):quack(at+s,len,m+(s%4?0:2),.8)}
       else if(n!=='-'){const m=midi(n)+key;
         if(o.duck)quack(at+s,len,m-12,.85,1);
-        else{pulse(at+s,len,m,.25,.19,4,len>2);pulse(at+s+3,len,m,.125,.045);   // and its echo
+        else{if(song.bell){bell(at+s,m,.42);pulse(at+s,len,m,.125,.05,9)}else pulse(at+s,len,m,.25,.19,4,len>2);pulse(at+s+3,len,m,.125,.045);   // and its echo
           if(o.thick){let h=m-3;while(!c.some(x=>(x-h)%12===0))h--;pulse(at+s,len,h,.5,.07,5)}}}
       s+=len;yield bar/bars}
     for(let s=0;s<16;s++){const c=chord(s),w=song.bass[s];
@@ -2343,7 +2354,7 @@ function*compose(song,rate){
       if(o.arp)pulse(at+s,1,60+c[[0,1,2,1][s%4]]%12+(s%8>3?12:0),.125,.035,12);
       if(song.kick[s]==='x'&&!(o.duck&&s%4))kick(at+s);
       if(roll&&s>=8)snare(at+s,.4+.6*(s-8)/7);else if(song.snare[s]==='x')snare(at+s);
-      if(s%4===2)hat(at+s);else if(!o.duck&&s%2)hat(at+s,.35);
+      if(song.hat){if(song.hat[s]==='x')hat(at+s,s%4===2?.7:.35)}else if(s%4===2)hat(at+s);else if(!o.duck&&s%2)hat(at+s,.35);
       if(s%4===3)yield bar/bars}}
   /* Evened out, then as loud as it goes */
   let top=0;for(let i=0;i<N;i++){out[i]=Math.tanh(out[i]*1.15);top=Math.max(top,Math.abs(out[i]));if(i%5e4===0)yield 1}
@@ -2352,29 +2363,245 @@ function*compose(song,rate){
 
 /* ---------- playing it ---------- */
 /* Browsers only allow sound after a tap, and iPhones may take it away again (a call, another app), so every tap asks for it back if it's gone.
-   jam() runs every frame and compares what should be heard with what is. The tune plays from the start of a stage until it's left. */
-const TUNE_RATE=32000;
-let ears=null,amp=null,loop=null,reel=null,baking=false,trying=false,rest=0;   // reel: the finished tune. loop: it playing. trying: the volume is being set in Settings. rest: when to stop the audio altogether
-const loud=()=>save.set.music?(save.vol.music/100)**2*.8:0;
-function wakeSound(){if(!loud())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';   // ambient: the player's own music keeps playing, and the silent switch works
+   jam() runs every frame and compares what should be heard with what is: one tune in the menus, another from the start of a stage until it's left.
+   Tunes fade out under each other, and step back while something is won, lost or pulled. */
+const TUNE_RATE=32000,reels={};
+let ears=null,amp=null,loop=null,baking=false,rest=0;   // reels: the finished tunes. loop: the one playing. rest: when to stop the audio altogether
+const loud=()=>save.set.sound&&save.set.music?(save.vol.music/100)**2*.8:0;
+function wakeSound(){if(!loud()&&!level())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';   // ambient: the player's own music keeps playing, and the silent switch works
     amp=ears.createGain();amp.gain.value=0;amp.connect(ears.destination)}catch{ears=null;return}
-  if(ears.state!=='running')ears.resume().catch(()=>{});if(!loop)rest=now()+3000;
-  if(!reel)bake()}
+  if(ears.state!=='running')ears.resume().catch(()=>{});rest=Math.max(rest,now()+3000)}
 for(const e of['touchend','click','keydown'])addEventListener(e,wakeSound,true);
-async function bake(){if(baking)return;baking=true;
-  const g=compose(SONGS.world1,TUNE_RATE);
+async function bake(name){baking=true;
+  const g=compose(SONGS[name],TUNE_RATE);
   let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
-  const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reel=b;baking=false}
-function jam(){if(!ears)return;const t=ears.currentTime;if(trying&&$('veil').dataset.is!=='settings')trying=false;
-  const v=!$('bot').hidden||trying?loud():0;
-  if(v&&!loop&&reel){loop=ears.createBufferSource();loop.buffer=reel;loop.loop=true;loop.connect(amp);loop.start();amp.gain.cancelScheduledValues(t);amp.gain.setValueAtTime(v,t);loop.v=v;rest=0;ears.resume().catch(()=>{})}
-  else if(v&&!reel)bake();
-  else if(loop&&v!==loop.v){amp.gain.setTargetAtTime(v,t,.06);if(v)loop.v=v;else{loop.stop(t+.4);loop=null;rest=now()+600}}
-  if(rest&&now()>rest){rest=0;ears.suspend().catch(()=>{})}}
-document.addEventListener('visibilitychange',()=>{if(ears&&loop)(document.hidden?ears.suspend():ears.resume()).catch(()=>{})});
-/* The note beside Menu, for silence in the middle of a fight */
-function hush(){const on=!!loud(),b=$('hush');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)}
-$('hush').onclick=()=>{if(loud())save.set.music=0;else{save.set.music=1;save.vol.music||=70}keep();hush();wakeSound()};
+  const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reels[name]=b;baking=false}
+const pulling=()=>!$('sheet').hidden&&$('sheet').classList.contains('pull');
+function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),want=loud()?stage?'world1':'menu':'';
+  if(loop&&loop.name!==want){loop.fade.gain.setTargetAtTime(0,t,.12);loop.src.stop(t+.8);loop=null;rest=Math.max(rest,now()+1000)}
+  if(want&&!loop&&reels[want]){const src=ears.createBufferSource(),fade=ears.createGain();src.buffer=reels[want];src.loop=true;src.connect(fade);fade.connect(amp);src.start();loop={src,fade,name:want};ears.resume().catch(()=>{})}
+  if(want&&!baking){const n=[want,'menu','world1'].find(n=>!reels[n]);if(n)bake(n)}
+  if(v!==amp.v){amp.gain.cancelScheduledValues(t);amp.gain.setTargetAtTime(v,t,.06);amp.v=v}
+  if(loop||stage&&level())rest=0;else if(!rest)rest=now()+1500;else if(now()>rest&&ears.state==='running')ears.suspend().catch(()=>{});
+  rehearse()}
+document.addEventListener('visibilitychange',()=>{if(ears)(document.hidden?ears.suspend():ears.resume()).catch(()=>{})});
+/* The note beside Menu silences everything in the middle of a fight, the effects too */
+function hush(){const on=!!(loud()||level()),b=$('hush');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)}
+$('hush').onclick=()=>{if(loud()||level())save.set.sound=0;else{save.set.sound=1;if(!loud()&&!level()){save.set.music=1;save.vol.music=save.vol.fx=70}}keep();hush();wakeSound()};
+/* A volume slider in Settings moved. While all is silent both stand at 0, so moving one leaves the other there. */
+function volume(k,v){if(!save.set.sound){save.set.sound=1;if(k==='music')save.vol.fx=0;else save.set.music=0}if(k==='music'){save.set.music=v?1:0;if(v)save.vol.music=v}else save.vol.fx=v;keep();hush();wakeSound()}
+
+/* Rootbound's own sounds for its Seed Pods and The Ketapang. The notes are its code as it is there.
+   POD(audio, where to, name, when) */
+const POD=(()=>{let AC,sbus,nbW=null,nbM=null;let waves={};const hz=m=>440*Math.pow(2,(m-69)/12);
+function ensure(){if(!nbW){const mk=(len,hold,metal)=>{const b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);let seq=null;if(metal){seq=[];for(let k=0;k<93;k++)seq.push(Math.random()<.5?1:-1)}let v=1;for(let n=0;n<len;n++){if(n%hold===0)v=metal?seq[Math.floor(n/hold)%93]:(Math.random()<.5?1:-1);d[n]=v}return b};const h=Math.max(1,Math.round(AC.sampleRate/12000));nbW=mk(AC.sampleRate*2,h,false);nbM=mk(AC.sampleRate*2,h,true)}}
+function pw(d){if(waves[d])return waves[d];const N=48,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++){const k=2/(n*Math.PI);re[n]=k*Math.sin(n*Math.PI*d)*Math.cos(n*Math.PI*d);im[n]=k*Math.sin(n*Math.PI*d)**2}return waves[d]=AC.createPeriodicWave(re,im)}
+const q16=x=>Math.round(x*15)/15;
+/* chip voice: duty (.125/.25/.5 or 'tri'), start freq, time, duration, volume, end freq. Pitch and volume change in 1/60 s steps like old consoles. dec=false holds volume. */
+function P(d,f,t,dur,v=.12,f2=null,dec=true){const o=AC.createOscillator(),g=AC.createGain();if(d==='tri')o.type='triangle';else o.setPeriodicWave(pw(d));const n=Math.max(1,Math.round(dur*60));
+ for(let i=0;i<n;i++){const k=i/n,tt=t+i/60;if(f2)o.frequency.setValueAtTime(f*Math.pow(f2/f,k),tt);else if(i===0)o.frequency.setValueAtTime(f,tt);g.gain.setValueAtTime(d==='tri'?v:Math.max(.0001,q16(v*(dec?Math.pow(1-k,1.4):1))),tt)}
+ g.gain.setValueAtTime(0,t+dur);o.connect(g);g.connect(sbus);o.start(t);o.stop(t+dur+.02)}
+/* chip noise: rate = playback speed (higher is hissier), r2 slides it, metal = short repeating pattern */
+function N(t,dur,v=.1,r=1,r2=null,metal=false,lp=0){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=metal?nbM:nbW;s.loop=true;const n=Math.max(1,Math.round(dur*60));
+ for(let i=0;i<n;i++){const k=i/n,tt=t+i/60;s.playbackRate.setValueAtTime(r2?r*Math.pow(r2/r,k):r,tt);g.gain.setValueAtTime(Math.max(.0001,q16(v*Math.pow(1-k,1.6))),tt)}g.gain.setValueAtTime(0,t+dur);if(lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);f.connect(g)}else s.connect(g);g.connect(sbus);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+const arp=(notes,t,step,d,len,v)=>notes.forEach((m,i)=>P(d,hz(m),t+i*step,len,v));
+/* soft god voices (Ketapang, Regent): smooth envelopes, low pitches, low-passed noise. Nothing above about 900 Hz. */
+function V(type,f,f2,t,at,dur,v,lp,ph){if(type==='sine'&&f<110&&!ph){V('tri',f*2,f2?f2*2:0,t,at,dur,v*.5,lp,1);V('sine',f*3,f2?f2*3:0,t,at,dur,v*.28,lp,1)}const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ if(lp){const b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=lp;o.connect(b);b.connect(g)}else o.connect(g);g.connect(sbus);o.start(t);o.stop(t+dur+.03)}
+function Z(t,at,dur,v,lp,lp2){const s=AC.createBufferSource(),g=AC.createGain(),b=AC.createBiquadFilter();s.buffer=nbW;s.loop=true;b.type='lowpass';b.frequency.setValueAtTime(lp,t);if(lp2)b.frequency.exponentialRampToValueAtTime(lp2,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b);b.connect(g);g.connect(sbus);s.start(t,Math.random()*.5);s.stop(t+dur+.03)}
+/* the soft low "fwump": a sine drops, a puff of low noise */
+function fwump(t,v,f=96,len=.32){V('sine',f*1.3,f*.38,t,.006,len,v,420);Z(t,.004,len*.45,v*1.1,260,140)}
+/* gong: slow low partials with a little beating */
+function gong(t,f,dur,v){for(const [m,a,d] of [[1,1,1],[2.01,.35,.7],[2.97,.16,.45]])V('sine',f*m,0,t,.03,dur*d,v*a,700);V('sine',f*1.011,0,t,.04,dur*.9,v*.5,500)}
+/* soft low metal-bar note */
+function bell(m,t,v,dur=1.3){const f=hz(m);V('sine',f,0,t,.005,dur,v,1400);V('sine',f*2.76,0,t,.004,dur*.35,v*.16,1500)}
+const KPEN=[50,53,55,57,60];
+/* Ketapang: gamelan gongs. slow bloom, beating pairs, soft echoes, rounded (not punchy) low thumps */
+function soft(t,v,f=90,len=.5){V('sine',f*1.1,f*.55,t,.045,len,v,360)}
+function gam(t,f,dur,v,at=.06){for(const [m,a,d] of [[1,1,1],[1.007,.7,.95],[2,.3,.6],[2.68,.18,.45],[3.97,.06,.3]])V('sine',f*m,0,t,at,dur*d,v*a,900)}
+function gamE(t,f,dur,v,at){gam(t,f,dur,v,at);gam(t+.42,f,dur*.8,v*.3,.08);gam(t+.9,f,dur*.6,v*.12,.1)}
+const LIB={'Pod shake':t=>{for(let i=0;i<6;i++){N(t+i*.07,.05,.1,2+(i%2)*2,null,true);P(.5,180+(i%2)*40,t+i*.07,.05,.07)}},
+'Rare reveal':t=>{arp([76,83],t,.1,.5,.22,.09);P('tri',hz(76),t,.4,.1)},
+'Epic reveal':t=>{arp([72,76,79,84],t,.09,.25,.28,.09);N(t+.3,.3,.04,6,6);P('tri',hz(60),t+.3,.5,.14)},
+'Mythic reveal':t=>{arp([60,64,67,72,76,79,84,88],t,.075,.25,.28,.09);for(const m of[72,76,79,84])P('tri',hz(m),t+.62,1.1,.1,null,false);P(.125,hz(96),t+.62,1,.06);N(t+.6,.8,.04,6,6,true)},
+'New plant fanfare':t=>{for(const [o,m,d] of[[0,72,.1],[.12,72,.1],[.24,72,.1],[.36,76,.16],[.54,79,.7]]){P(.25,hz(m),t+o,d,.1,null,false);P('tri',hz(m-12),t+o,d,.12,null,false)}},
+'Ketapang gathers light':t=>{gam(t,hz(38),2.2,.3,.5);gam(t+.35,hz(45),1.8,.2,.4);V('tri',hz(50),hz(57),t+.1,.6,1.05,.06,500);bell(50,t+.3,.08,1.4);bell(57,t+.65,.07,1.2)},
+'Ketapang radiant slam':t=>{soft(t,.5,78,.8);gamE(t,hz(38),3.4,.5,.03);gamE(t+.14,hz(45),2.4,.3,.05);gamE(t+.3,hz(50),2,.2,.06);bell(57,t+.45,.1,1.8)},
+'Ketapang sky blast':t=>{soft(t,.22,80,.6);gamE(t,hz([43,45,48][Math.floor(Math.random()*3)]),1.7,.22,.07)},
+'Ketapang fruit lands':t=>{const m=[50,53,55,57][Math.floor(Math.random()*4)];gam(t,hz(m),.7,.1,.03)},
+'Ketapang elder lands':t=>{soft(t,.35,66,.6);gamE(t,hz(36),3,.36,.04)}},GAIN={"Pod shake": 0.51, "Rare reveal": 0.6, "Epic reveal": 0.7, "Mythic reveal": 0.51, "New plant fanfare": 0.52, "Ketapang gathers light": 1, "Ketapang radiant slam": 1, "Ketapang sky blast": 1, "Ketapang fruit lands": 1, "Ketapang elder lands": 1};
+return(ctx,out,n,at)=>{if(AC!==ctx)waves={};AC=ctx;ensure();sbus=AC.createGain();sbus.gain.value=GAIN[n]*.56;sbus.connect(out);LIB[n](at)}})();
+/* Sound effects, each a few layers that are worked out on the player's own device, so they add nothing to load.
+   A layer: [voice, start Hz, end Hz, seconds, loudness, delay, extras]
+   voices  s sine, t triangle, q square, p thin pulse, z buzz, n noise (Hz is how coarse it is), v a throat: a buzz through a mouth that changes shape
+   extras  fall: how fast it dies away. in: seconds to swell up. wob: [Hz, share] vibrato. trem: Hz, on and off. mid: a pitch passed halfway.
+           m: the mouth for v, [[first resonance, from and to], [second]]
+   SFX     what a unit's attack sounds like, by picture name, then the game itself, then Lures
+   CALLS   what an animal says now and then while it's on the map. Its attack has to sound like something else, so attacks have no voices */
+const OW=[[500,900],[1500,1100]],MEW=[[700,1100],[2100,1300]],OOK=[[380,480],[900,800]],ROAR=[[420,650],[1100,900]],HONK=[[650,520],[1400,1200]];
+const rep=(n,gap,f)=>Array.from({length:n},(_,i)=>f(i,i*gap)).flat();
+const SFX={
+  t_tembusu:rep(3,.07,(i,a)=>[['s',4200-i*300,5400,.05,.3,a],['n',9000,5000,.05,.25,a+.02]]),
+  t_rambutan:rep(3,.055,(i,a)=>[['q',523*[1,1.26,1.5][i],300,.06,.4,a,{fall:30}],['n',9000,6000,.03,.3,a]]),
+  t_mangosteen:[['s',330,90,.16,.8,0,{fall:14}],['n',4200,700,.17,.55,.01,{fall:18}],['s',700,1100,.05,.25,.09]],
+  t_coconut:[['s',620,330,.13,.9,0,{fall:22}],['t',1240,700,.06,.4,0,{fall:40}],['n',12000,8000,.02,.6,0]],
+  t_angsana:[['n',9000,3500,.36,.5,0,{trem:34,in:.05}],['t',880,440,.3,.18,0,{trem:34}]],
+  t_bungor:rep(5,.06,(i,a)=>[['s',[1568,1319,1047,880,784][i],0,.3,.32,a,{fall:12}]]),
+  t_durian:[['s',170,42,.42,1,0,{fall:7}],['n',5000,500,.34,.7,0,{fall:12}],['q',130,60,.1,.3,0]],
+  t_ramin:[['z',62,120,.34,.45,0,{trem:21,in:.04}],['n',900,2600,.34,.5,0,{trem:21}],['s',90,70,.25,.6,.08]],
+  t_cempedak:rep(3,.1,(i,a)=>[['s',260-i*30,85,.13,.8,a,{fall:16}],['n',2600,900,.1,.4,a,{fall:24}]]),
+  t_seapoison:[['s',80,110,.36,.8,0,{trem:13}],['n',700,1100,.36,.5,0,{trem:13}],['s',900,600,.3,.2,.2,{wob:[9,.12]}]],
+  t_ketapang:[['s',130,40,.3,1,0,{fall:9}],['n',11000,5000,.5,.42,.05,{trem:17,fall:4}]],
+  t_camphor:[['s',2900,900,.34,.42,0,{wob:[28,.05]}],['n',12000,5000,.3,.22,0]],
+  t_tualang:[['z',205,235,.45,.3,0,{wob:[17,.06],in:.06}],['z',217,190,.45,.3,0,{wob:[23,.06],in:.06}]],
+  t_pulai:[['s',190,620,.09,.7,0],['s',520,170,.13,.7,.09],['n',1800,900,.06,.25,.09]],
+  t_kapok:[['n',2400,9000,.32,.6,0,{in:.05,fall:7}],['s',210,120,.12,.6,0]],
+  t_gaharu:[['s',392,0,.9,.5,0,{fall:3.4}],['s',1055,0,.6,.2,0,{fall:6}],['s',394,0,.9,.3,0,{fall:3.4}]],
+  t_rain:rep(7,.045,(i,a)=>[['s',[900,1400,1100,1700,1200,1900,1500][i],[1300,1900,1500,2300,1700,2500,2100][i],.035,.32,a]]).concat([['n',13000,9000,.4,.18,0,{in:.08}]]),
+  t_jelutong:[['s',240,880,.17,.6,0,{in:.03}],['n',9000,3000,.04,.8,.17],['s',1000,300,.05,.5,.17]],
+  t_saga:rep(9,.028,(i,a)=>[['t',1500+(i*577)%900,900,.022,.45,a],['n',12000,9000,.012,.3,a]]),
+  t_berembang:rep(6,.05,(i,a)=>[['s',[2093,2637,3136,2349,3520,4186][i],0,.22,.17,a,{fall:14}]]),
+  t_petai:[['z',95,62,.3,.6,0,{wob:[19,.25]}],['n',1300,700,.28,.35,0,{trem:27}],...rep(3,.05,(i,a)=>[['t',700+i*160,400,.03,.4,a+.04]])],
+  t_flame:[['n',1500,5200,.42,.6,0,{in:.09,fall:4}],...rep(5,.06,(i,a)=>[['n',14000,14000,.012,.6,a+.08]]),['s',120,190,.3,.3,0]],
+  t_chengal:[['n',1400,5200,.26,.4,0,{in:.2}],['s',165,48,.42,1,.26,{fall:8}],['t',392,240,.16,.7,.26,{fall:18}],['n',8000,2500,.08,.7,.26]],
+  // animals: what they do, not what they say
+  a_kampung:rep(3,.055,(i,a)=>[['n',12000,4500,.05,.6-i*.1,a],['s',900-i*120,500,.03,.25,a]]),
+  a_singapura:rep(5,.036,(i,a)=>[['n',15000,10000,.024,.5,a],['t',1700+i*160,1300,.018,.25,a]]),
+  a_oyen:[['n',900,900,.6,.6,0,{trem:25,in:.08}],['z',52,56,.6,.5,0,{trem:25,in:.08}]],
+  a_leopard:[['n',2500,9000,.12,.45,0,{in:.08}],['n',12000,3000,.12,.8,.12,{fall:12}],['s',260,90,.1,.6,.12,{fall:16}]],
+  a_calico:[['n',6000,11000,.08,.4,0],['s',1568,0,.25,.4,.07,{fall:14}],['s',2093,0,.3,.4,.14,{fall:14}]],
+  a_black:[['t',440,0,.22,.5,0,{fall:9}],['t',311,0,.5,.5,.16,{fall:5}],['s',155,0,.5,.4,.16,{fall:5}]],
+  a_siamese:rep(4,.085,(i,a)=>[['p',900,520,.09,.4,a,{wob:[38,.12]}],['s',450,260,.09,.4,a]]),
+  a_clouded:rep(4,.085,(i,a)=>[['n',9000+i*1800,4000,.055,.6,a],['s',420+i*150,220,.06,.5,a]]),
+  a_fishing:[['s',420,1300,.09,.5,0],['n',3000,8500,.3,.7,.04,{fall:9}],...rep(3,.05,(i,a)=>[['s',900+i*350,1500+i*300,.03,.25,a+.16]])],
+  a_tiger:[['n',1200,5000,.13,.5,0,{in:.1}],['s',150,38,.4,1,.13,{fall:8}],['n',6000,900,.22,.8,.13,{fall:12}],['q',95,50,.09,.3,.13]],
+  a_macaque:[['n',4000,10000,.08,.5,0,{in:.04}],['s',700,1200,.05,.45,.07],['t',1500,900,.03,.45,.13,{fall:40}]],
+  a_langur:[['s',500,1000,.07,.45,0,{in:.02}],['s',420,170,.08,.75,.11,{fall:20}],['n',3000,1000,.07,.5,.11,{fall:24}]],
+  a_pigtail:rep(5,.06,(i,a)=>[['s',150,75,.055,.6+i*.1,a,{fall:18}],['n',1300,700,.04,.4,a]]),
+  a_proboscis:[['s',900,260,.16,.4,0,{in:.03}],['s',150,50,.26,1,.16,{fall:12}],['n',3800,800,.15,.75,.16,{fall:18}]],
+  a_silver:[['z',128,58,.4,.75,0,{mid:92,wob:[23,.22]}],['n',800,500,.36,.35,0,{trem:33}]],
+  a_dusky:[['n',14000,9000,.025,.8,0],['n',9000,6000,.035,.7,.07],['n',14000,9000,.025,.6,.2],['n',9000,6000,.035,.5,.26],['s',2400,0,.12,.15,.02,{fall:20}]],
+  a_orang:[['n',1600,6500,.2,.55,0,{in:.13}],['s',190,55,.24,1,.17,{fall:12}],['n',5000,1500,.1,.7,.17],...rep(3,.035,(i,a)=>[['n',11000,7000,.02,.35,a+.24]])],
+  a_loris:[['n',5000,9000,.1,.3,0,{in:.06}],...rep(3,.055,(i,a)=>[['n',6000,3000,.024,.55,a+.1],['t',520-i*60,380,.03,.4,a+.1]])],
+  a_gibbon:rep(4,.09,(i,a)=>[['t',[784,1047,880,1319][i],0,.24,.45,a,{fall:9,wob:[7,.012]}],['s',[392,523,440,659][i],0,.2,.35,a,{fall:9}]]),
+  a_smallclaw:rep(3,.06,(i,a)=>[['t',2000+i*260,1500,.025,.65,a,{fall:40}],['s',900+i*120,600,.03,.35,a]]),
+  a_otter:[['n',2800,7500,.34,.6,0,{in:.05,fall:6}],...rep(5,.055,(i,a)=>[['s',500+i%3*230,1000+i%3*260,.045,.35,a+.03]])],
+  a_pied:rep(3,.11,(i,a)=>[['s',1100-i*130,420,.09,.35,a],['s',300,120,.06,.7,a+.08,{fall:22}],['n',2600,900,.05,.4,a+.08]]),
+  a_rhino:[...rep(3,.1,(i,a)=>[['n',700,2400,.085,.65,a,{in:.04}]]),['t',620,300,.07,.7,.28,{fall:26}],['n',7000,3000,.05,.6,.28]],
+  a_pangolin:[['s',260,1500,.12,.6,0],['s',1500,320,.12,.55,.12],['n',2600,1400,.2,.25,.03]],
+  // the game itself
+  tap:[['p',660,880,.045,.35,0,{fall:24}]],
+  plant:[['s',240,110,.12,.9,0,{fall:16}],['n',2400,900,.1,.4,0,{fall:22}],['s',523,784,.09,.3,.07]],
+  pet:[['s',300,520,.08,.6,0],['p',659,0,.06,.25,.08],['p',784,0,.12,.25,.14,{fall:16}]],
+  up:rep(4,.055,(i,a)=>[['p',[523,659,784,1047][i],0,.13,.3,a,{fall:14}]]),
+  sell:[['p',784,0,.06,.28,0],['p',523,0,.12,.28,.07,{fall:14}],['n',13000,11000,.05,.3,.12],['n',13000,11000,.05,.25,.18]],
+  no:[['q',165,150,.09,.35,0],['q',131,120,.14,.35,.1]],
+  wave:[['p',392,0,.11,.35,0],['p',392,0,.06,.35,.14],['p',523,0,.3,.38,.22,{fall:5,wob:[6,.01]}],['t',262,0,.3,.4,.22,{fall:5}]],
+  coin:[['p',988,0,.05,.28,0],['p',1319,0,.16,.28,.05,{fall:14}]],
+  gone:[['s',520,190,.09,.5,0,{fall:18}],['n',7000,3000,.05,.25,0]],
+  leak:[['q',330,220,.14,.45,0],['q',247,150,.26,.45,.13],['s',95,50,.3,.8,.13]],
+  mini:[['z',98,0,.3,.55,0],['z',98,0,.12,.55,.34],['z',117,110,.55,.6,.48],['s',60,45,.7,.7,.4]],
+  boss:[['s',58,42,1.5,.9,0,{fall:1.5}],['z',65,0,.4,.6,0],['z',62,0,.4,.6,.45],['z',58,46,.8,.7,.9,{wob:[7,.03]}],['n',500,300,1.5,.4,0,{trem:9}]],
+  won:rep(7,.11,(i,a)=>[['p',[523,523,659,784,784,1047,1319][i],0,i>5?.7:.13,.32,a,{fall:i>5?3.5:8}],['t',[262,262,330,392,392,523,523][i],0,i>5?.7:.13,.35,a,{fall:4}]]),
+  lost:rep(4,.24,(i,a)=>[['p',[392,370,349,262][i],[380,358,337,196][i],i>2?.8:.22,.34,a,{wob:[6,i>2?.03:.01],fall:2}]]),
+  // Lures: food laid out, the call, eyes in the bushes, the grab, the bite, and what came
+  lay:[['s',360,150,.08,.7,0,{fall:20}],['n',5000,2500,.05,.3,0]],
+  call:[['s',880,1320,.15,.5,0,{in:.02}],['s',1320,988,.26,.5,.19,{in:.02,wob:[7,.012]}]],
+  rustle:[['n',7000,11000,.75,.45,0,{trem:9,in:.15}],['n',3500,6000,.6,.3,.12,{trem:13,in:.1}]],
+  eyesrare:[['s',784,0,.16,.35,0,{fall:12}]],eyesepic:[['s',784,0,.14,.35,0,{fall:12}],['s',1175,0,.24,.35,.07,{fall:10}]],eyesmythic:[['s',784,0,.14,.35,0,{fall:12}],['s',1175,0,.14,.35,.06,{fall:12}],['s',1568,0,.45,.35,.12,{fall:6,wob:[9,.01]}]],
+  paw:[['n',12000,4000,.08,.6,0],['v',640,560,.17,.5,.07,{mid:820,m:MEW}]],hand:[['n',5000,2500,.06,.4,0],['v',420,360,.08,.6,.05,{m:OOK}],['v',540,450,.1,.6,.15,{m:OOK}]],
+  web:rep(3,.075,(i,a)=>[['v',1150+i*140,1400+i*140,.06,.45,a,{m:MEW}]]).concat([['n',3000,7000,.12,.35,0]]),beak:[['t',900,500,.03,.7,0,{fall:50}],['n',9000,5000,.02,.5,0],['v',260,215,.17,.7,.06,{m:HONK}]],dig:rep(3,.08,(i,a)=>[['n',1500,2600,.055,.6,a,{in:.02}]]),
+  fruit:rep(3,.1,(i,a)=>[['n',7000,2200,.06,.6,a,{fall:28}],['s',300+i*50,700,.05,.4,a+.02]]),meat:rep(3,.11,(i,a)=>[['v',170,130,.085,.7,a,{m:[[350,800],[900,1200]]}],['n',3500,1500,.04,.4,a]]),
+  lurerare:[...rep(4,.075,(i,a)=>[['t',[523,659,784,1047][i],0,.28,.4,a,{fall:13}],['s',[1046,1318,1568,2094][i],0,.1,.15,a,{fall:30}]]),...rep(4,.075,(i,a)=>[['n',13000,11000,.03,.25,a]])],
+  lureepic:[...rep(8,.065,(i,a)=>[['t',[392,523,659,784,880,1047,1319,1568][i],0,.34,.4,a,{fall:10}],['s',[784,1046,1318,1568,1760,2094,2638,3136][i],0,.12,.15,a,{fall:26}],['n',13000,11000,.03,.22,a]]),...rep(3,.13,(i,a)=>[['s',190+i*30,80,.14,.6,a,{fall:14}]]),['t',1047,0,.6,.3,.52,{fall:5,wob:[7,.01]}],['s',150,50,.35,.8,.52,{fall:9}]],
+  luremythic:[...rep(10,.055,(i,a)=>[['s',120+i*9,65,.1,.25+i*.06,a*(1.25-i*.025),{fall:16}]]),['n',3000,12000,.55,.3,0,{in:.5}],['s',140,40,.7,1,.6,{fall:5}],['v',120,70,.8,.55,.62,{mid:140,wob:[30,.13],in:.05,m:ROAR}],...rep(10,.06,(i,a)=>[['t',[523,659,784,1047,1319,1568,1760,2093,2637,3136][i],0,.8,.3,.6+a,{fall:5}]]),['v',523,1047,.4,.3,.95,{m:[[500,1150],[1100,2200]]}],['t',262,0,1.2,.45,.6,{fall:2.4}]]};
+/* A cat's call lasts as long as every other cat's. What differs is how high it is, which follows the cat's size, and the shape. */
+const meow=(from,mid,to,o={})=>[['v',from,to,.36,.7,0,{mid,m:MEW,...o}]];
+const CALLS={
+  a_singapura:meow(780,960,720),a_calico:meow(680,850,620,{wob:[24,.045]}),a_kampung:meow(630,760,520),
+  a_siamese:meow(600,680,430,{wob:[11,.05],m:[[600,1200],[1900,1300]]}),a_black:meow(590,560,390,{m:OW}),a_oyen:meow(520,590,480,{trem:25}),
+  a_leopard:meow(450,530,370,{wob:[30,.05],m:[[600,1000],[1700,1250]]}),a_fishing:meow(370,430,300,{wob:[26,.05],m:[[560,900],[1500,1150]]}),
+  a_clouded:meow(240,290,180,{wob:[34,.1],m:ROAR}),a_tiger:[...meow(118,146,70,{wob:[31,.14],m:ROAR}),['n',1700,900,.36,.35,0,{trem:31}]],
+  a_macaque:rep(2,.13,(i,a)=>[['v',430+i*90,360+i*70,.1,.6,a,{m:OOK}]]),
+  a_langur:rep(4,.075,(i,a)=>[['v',820-i*50,640,.05,.5,a,{m:OOK}]]),
+  a_pigtail:[['v',260,320,.3,.65,0,{mid:230,m:OOK}]],
+  a_proboscis:[['v',150,125,.34,.8,0,{mid:180,m:HONK}]],
+  a_silver:rep(3,.11,(i,a)=>[['v',330,230,.085,.6,a,{wob:[30,.08],m:OOK}]]),
+  a_dusky:[['v',620,540,.3,.55,0,{mid:830,m:OOK}]],
+  a_orang:[['v',165,140,.46,.8,0,{mid:220,in:.05,m:OOK}]],
+  a_loris:rep(2,.14,(i,a)=>[['v',1050+i*90,1230+i*90,.09,.45,a,{m:MEW}]]),
+  a_gibbon:[['v',392,1175,.32,.6,0,{wob:[7,.015],m:[[500,1150],[1100,2200]]}],['v',1175,784,.18,.45,.32,{m:[[1150,700],[2200,1500]]}]],
+  a_smallclaw:rep(2,.11,(i,a)=>[['v',1300,1600,.08,.45,a,{mid:1750,m:MEW}]]),
+  a_otter:rep(4,.085,(i,a)=>[['v',1000+i*110,1250+i*110,.07,.45,a,{mid:1400,m:MEW}]]),
+  a_pied:rep(5,.065,(i,a)=>[['v',900-i*45,690,.05,.5,a,{m:HONK}]]),
+  a_rhino:[['v',240,205,.17,.85,0,{m:HONK}],['v',270,215,.22,.85,.2,{m:HONK}]],
+  a_pangolin:rep(3,.12,(i,a)=>[['n',1300,2300,.08,.5,a,{in:.04}],['s',190,150,.08,.35,a]])};
+function effect(layers,rate){
+  const N=Math.ceil(Math.max(...layers.map(l=>l[3]+(l[5]||0)))*rate)+64,out=new Float32Array(N);let seed=7;
+  for(const[w,f0,f1,d,vol,at=0,o={}]of layers){const n=d*rate|0,i0=at*rate|0,end=f1||f0;let p=0,hold=0,left=0;const z=[[0,0],[0,0]];
+    for(let i=0;i<n;i++){const t=i/rate,k=i/n;let f=o.mid?(k<.4?f0+(o.mid-f0)*k/.4:o.mid+(end-o.mid)*(k-.4)/.6):f0*(end/f0)**k;if(o.wob)f*=1+o.wob[1]*Math.sin(2*Math.PI*o.wob[0]*t);
+      const dp=f/rate;p+=dp;if(p>=1)p-=1;let x;
+      const blep=(q)=>q<dp?(q/=dp,q+q-q*q-1):q>1-dp?(q=(q-1)/dp,q*q+q+q+1):0,pulse=u=>(p<u?1:-1)+blep(p)-blep((p+1-u)%1)+1-2*u;
+      if(w==='s')x=Math.sin(2*Math.PI*p);else if(w==='t')x=4*Math.abs(p-.5)-1;else if(w==='q')x=pulse(.5)*.7;else if(w==='p')x=pulse(.25)*.7;else if(w==='z')x=pulse(.12)*.9;
+      else if(w==='n'){left-=f/rate*2;if(left<=0){left+=1;seed=seed*16807%2147483647;hold=seed/1073741823-1}x=hold}
+      else{const s=pulse(.12);x=0;o.m.forEach(([a,b],j)=>{const g=2*Math.sin(Math.PI*(a+(b-a)*Math.sin(k*Math.PI*.8))/rate),y=z[j];y[0]+=g*y[1];y[1]+=g*(s-y[0]-.22*y[1]);x+=y[1]*(j?.7:1)});x=x*.75+s*.1}
+      let e=Math.min(1,t/(o.in||.003))*Math.min(1,(1-k)*8)*Math.exp(-t*(o.fall||2));if(o.trem)e*=.5+.5*Math.sin(2*Math.PI*o.trem*t);
+      out[i0+i]+=x*vol*e}}
+  let top=0;for(const x of out)top=Math.max(top,Math.abs(x));if(top>.95)for(let i=0;i<N;i++)out[i]*=.95/top;
+  return out}
+
+/* ---------- when they are heard ----------
+   Each sound is worked out once and evened out to the same loudness. The waiting ones are made a few at a time while nothing else is going on. */
+const LONG={'Pod shake':.6,'Rare reveal':.9,'Epic reveal':1.1,'Mythic reveal':2,'New plant fanfare':1.5,'Ketapang gathers light':2.5,'Ketapang radiant slam':4.6,'Ketapang sky blast':2.8,'Ketapang fruit lands':.8,'Ketapang elder lands':4};   // Rootbound's, in seconds
+const UI=['tap','no','plant','pet','up','sell','coin','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);   // made first, before anything needs them
+const takes=new Map(),wanted=new Set();let effects=null,crowded=null,recent=[],started={},cues=[],heardWave=-1,nextCall=0,lastCall='',hushed=0;
+const level=()=>save.set.sound?(save.vol.fx/100)**2*.9:0;
+/* k is a name in SFX, 'call ' and an animal's, or one of Rootbound's */
+function capture(k){if(takes.has(k)||!ears)return;wanted.delete(k);
+  if(LONG[k]){takes.set(k,null);try{const c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,LONG[k]*TUNE_RATE,TUNE_RATE);c.oncomplete=e=>takes.set(k,e.renderedBuffer);POD(c,c.destination,k,.01);c.startRendering()?.catch?.(()=>{})}catch{}return}
+  const L=k.startsWith('call ')?CALLS[k.slice(5)]:SFX[k];if(!L)return takes.set(k,null);
+  const x=effect(L,TUNE_RATE),w=TUNE_RATE/10|0;let m=1e-6,top=1e-6;
+  for(let i=0;i<x.length;i+=w>>1){let s=0;for(let j=i;j<Math.min(i+w,x.length);j++)s+=x[j]*x[j];m=Math.max(m,Math.sqrt(s/w))}for(const q of x)top=Math.max(top,Math.abs(q));
+  const g=Math.min(.24/m,.95/top),b=ears.createBuffer(1,x.length,TUNE_RATE);b.getChannelData(0).set(x.map(q=>q*g));takes.set(k,b)}
+/* Plays k in so many seconds. fight: through the part that keeps many sounds at once from getting loud */
+function sound(k,after=0,g=1,rate=1,fight=false){if(!ears||!level())return;capture(k);const b=takes.get(k);if(!b)return;
+  if(!effects){effects=ears.createGain();effects.connect(ears.destination);crowded=ears.createDynamicsCompressor();for(const[n,v]of[['threshold',-20],['ratio',6],['attack',.004],['release',.16]])crowded[n].value=v;crowded.connect(effects)}
+  effects.gain.value=level();if(ears.state!=='running')ears.resume().catch(()=>{});rest=Math.max(rest,now()+after*1000+b.duration*1000+1500);
+  const s=ears.createBufferSource(),v=ears.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g*(LONG[k]?2.2:1);s.connect(v);v.connect(fight?crowded:effects);s.start(ears.currentTime+after);return s}
+/* The rule for fights: the same sound isn't heard twice within a third of a second, at most three start close together, and each is softer for every other one just before */
+function fray(k,g=1,after=0){if(!ears||!level())return;if(!takes.has(k)){wanted.add(k);return}
+  const t=ears.currentTime+after;if(Math.abs(t-(started[k]??-9))<.34)return;recent=recent.filter(q=>t-q<.18);if(recent.length>2)return;
+  started[k]=t;sound(k,after,.62*g/(1+recent.length*.55),rand(.96,1.04),true);recent.push(t)}
+/* A unit attacks */
+const strike=P=>fray(P.a);
+/* An animal calls. There is one clock for all of them, so a map full of animals is no noisier than one with two. */
+function cry(a,g=.55,after=0){if(!CALLS[a])return;lastCall=a;nextCall=now()+rand(7000,14000);sound('call '+a,after,g,rand(.97,1.03),true)}
+function chatter(v,t){if(v.over||t<nextCall)return;const all=v.towers.filter(o=>CALLS[PLANT[o.k].a]),seen=all.filter(o=>{const p=spotOf(o),[x,y]=toS(p.x,p.y);return x>0&&y>0&&x<vw&&y<vh}),kinds=[...new Set((seen.length?seen:all).map(o=>PLANT[o.k].a))];
+  if(!kinds.length)return void(nextCall=t+4000);const fresh=kinds.filter(a=>a!==lastCall);cry(any(fresh.length?fresh:kinds))}
+/* Every frame of a stage: what changed since the last one */
+function listen(v,t){if(!v){heardWave=-1;return}
+  if(heardWave>=0&&v.wave>heardWave)sound('wave',0,.7);heardWave=v.wave;
+  for(const o of v.towers){const a=PLANT[o.k].a;for(const k of a==='a_theket'?Object.keys(LONG).slice(5):[a,'call '+a])if(!takes.has(k))wanted.add(k)}
+  chatter(v,t)}
+/* One waiting sound per frame at most, and only Rootbound's while a tune is still being worked out: the browser makes those on the side */
+function rehearse(){if(!ears||!level())return;for(const k of PULLS)if(!takes.has(k))return capture(k);if(baking)return;for(const k of UI)if(!takes.has(k))return capture(k);for(const k of wanted)return capture(k)}
+/* The Ketapang's rites, as in Rootbound. age is how far along the rite is when this screen hears of it. */
+function toll(kind,age,lands){if(age>.6)return;const v=cur?.speed||1,at=s=>Math.max(0,s-age)/v;
+  if(kind===1){sound('Ketapang gathers light',at(0),.5,1,true);sound('Ketapang radiant slam',at(GOD.impact),.7,1,true)}
+  else{let last=-9;for(const s of lands.sort((a,b)=>a-b))if(at(s)-last>.45){last=at(s);sound('Ketapang elder lands',last,.4,rand(.94,1.06),true)}}}
+/* Pulls. Skipping ahead silences what hasn't been heard yet. */
+const cue=(...a)=>{const s=sound(...a);if(s)cues.push([s,ears.currentTime+(a[1]||0)])};
+function uncue(){if(ears)for(const[s,t]of cues)if(t>ears.currentTime)try{s.stop()}catch{}cues=[]}
+function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&top!=='mythic')cue('New plant fanfare',s+.7)}
+/* Food laid out, then after the tap: the call, eyes in the bushes, the grab, the bite and what came. Timed like the drawing in lures.js. */
+const FEED={paw:'meat',hand:'fruit',web:'meat',beak:'fruit',dig:'meat'};
+function foodSounds(w){cues=[];if(!calm())for(const g of w.guests)cue('lay',.32+g.wait*2,w.many?.45:1,rand(.92,1.1))}
+function lureSounds(w,got,top){uncue();const g=w.many?.42:1;if(calm())return cue('lure'+top);cue('call');cue('rustle',.25,.8);
+  const best={};w.guests.forEach((q,i)=>{cue('eyes'+got[i].tier,.3+q.wait,g);if(!w.many||!(best[q.limb]=(best[q.limb]||0)+1)||best[q.limb]<3){cue(q.limb,.95+q.wait,g,rand(.94,1.08));cue(FEED[q.limb],1.2+q.wait,g*.9,rand(.94,1.08))}});cue('lure'+top,w.many?1.75:1.5)}
+/* Buttons that don't have a sound of their own */
+addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.disabled&&!b.closest('#pal,#sel')&&!['bp','hush','go'].includes(b.id)&&!b.closest('.rise'))sound('tap',0,.6)},true);
 
 /* ---------- Lures: food laid out on a banana leaf, which animals come out of the bushes to take ----------
    draw(c, w, t, u) paints one frame in a box 300 by 290. w is what laid() made, t the seconds since the food was laid out,
@@ -2592,10 +2819,11 @@ function greet(gift){if(!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gif
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
   show('settings','<div class="card" id="team"><h2>Settings</h2><div class="scroll">'+sw('fx','Loose effects','Leaves, dust and splinters. Turn off if fights stutter.')+sw('map','Overview','The small map in the corner while you are zoomed in.')+sw('lag','Lag reading','Shown while playing together.')+
-    '<label class="sw"><span><b>Music</b>Plays during stages. A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.music?save.vol.music:0)+'"></label>'+
+    '<label class="sw"><span><b>Music</b>A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.sound&&save.set.music?save.vol.music:0)+'"></label>'+
+    '<label class="sw"><span><b>Sound effects</b>Attacks, animal calls, pulls and buttons.</span><input type="range" id="sFx" min="0" max="100" step="5" value="'+(save.set.sound?save.vol.fx:0)+'"></label>'+
     '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
     '<h3>Your save</h3><p>Units, Seeds and stages live in this browser only. Safari and a home screen icon keep separate ones. Copy your save to move it, or to have a backup.</p><div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>{const v=+e.target.value;save.set.music=v?1:0;if(v)save.vol.music=v;trying=true;keep();hush();wakeSound()};
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>volume('music',+e.target.value);$('sFx').oninput=e=>volume('fx',+e.target.value);$('sFx').onchange=()=>sound('call a_kampung');
   for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
   $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
@@ -2625,7 +2853,7 @@ function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
   put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c);else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
-function over(v){const own=mode!=='guest',won=v.won;
+function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?'won':'lost');
   show('over','<h1>'+(won?'Stage clear!':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p></div>'+
     (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
     (own?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">Leave</button>'));
@@ -2641,6 +2869,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={get tune(){return{ears,amp,loop,reel,rest}},ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>

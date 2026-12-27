@@ -51,6 +51,9 @@ A co-op tower defense for the browser.
 - `?lag=100` delays everything that device sends by 100 ms, to try a worse connection.
 - `?peer=localhost:9000` uses a local PeerServer (`npx peerjs --port 9000`) for testing.
 
-- The music is in `src/music.js`, written as notes. `SONGS` holds one tune per world and `compose()` turns it into sound on the player's device when it's first needed, so it adds almost nothing to the page. `jam()` starts and stops it: it plays from the start of a stage until it's left. Volume is in Settings (`save.vol`), and the note beside Menu mutes it.
+- The music is in `src/music.js`, written as notes. `SONGS` holds one tune per world and one for the menus, and `compose()` turns it into sound on the player's device when it's first needed, so it adds almost nothing to the page. `jam()` plays the right one: the world's from the start of a stage until it's left, the menus' everywhere else.
+- The sound effects are in `src/sfx.js`, also worked out on the device. `SFX` holds each unit's attack by picture name, the game's own sounds and those of Lures. `CALLS` holds what animals say. A new animal needs one of each, and its attack should have no voice in it. All cat calls last .36 seconds and get lower as the cat gets bigger (`meow()`). `chatter()` lets one animal on the map call every 7 to 14 seconds, however many there are, and `fray()` keeps busy fights from getting loud. Sounds belong to each player's own screen, so nothing about them is sent to the others.
+- `src/pods.js` has Rootbound's own sounds for Seed Pods and The Ketapang.
+- Volumes are in Settings (`save.vol.music`, `save.vol.fx`), and the note beside Menu silences both (`save.set.sound`).
 
 - The icon is Rootbound's Ketapang at maximum potential inside its shield, drawn with Rootbound's own art code. `favicon.png` is a simpler version for browser tabs. Raise the `?v=` numbers when the icon changes, so browsers fetch the new one.
