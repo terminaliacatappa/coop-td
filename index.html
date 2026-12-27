@@ -56,7 +56,9 @@ button:disabled{opacity:.5;cursor:default}
 #go{padding:8px;background:var(--sun);font:400 17px/1.1 "Lilita One",Nunito,sans-serif;width:58px}
 #tools{position:absolute;left:8px;top:4px;z-index:2;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 94px);pointer-events:none}
 #tools>*{pointer-events:auto}
+#tools{flex-wrap:wrap}#tools>*{flex:none}
 #quit{padding:8px 12px}
+#hush{padding:8px 10px;display:grid;place-items:center}#hush .no{display:none}#hush.off .no{display:inline}
 #spd{min-width:52px;padding:4px 10px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}
 #spd:disabled{opacity:1;background:rgba(43,34,51,.9);color:var(--paper);min-height:36px}
 #lag{min-height:36px;background:rgba(43,34,51,.9);color:var(--paper);text-align:left;font-size:14px;padding:8px 12px;}
@@ -166,6 +168,7 @@ button:disabled{opacity:.5;cursor:default}
 .field{width:100%;min-height:50px;padding:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;font:700 17px/1.3 Nunito,sans-serif;-webkit-user-select:text;user-select:text;resize:none}
 .card button.plain{min-height:44px;font:700 15px/1 Nunito,sans-serif;background:none;box-shadow:none;text-decoration:underline;justify-self:start;padding:8px 0}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;line-height:1.3;cursor:pointer}
+.sw input[type=range]{width:42%;height:44px;padding:0}
 .sw b{display:block;font-size:17px}.sw input{flex:none;width:30px;height:30px;margin:0;accent-color:var(--ink)}
 .loads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex-basis:100%;grid-column:1/-1}
 .loads.few{display:flex;gap:4px;flex-basis:auto;margin-left:auto}.card .loads.few button{width:44px}#who .loads.few+.pickb{margin-left:0}
@@ -223,7 +226,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 </style></head><body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas>
-    <div id="tools" hidden><button id="quit">Menu</button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
+    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Music"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
     <div id="aims" hidden><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
@@ -581,8 +584,9 @@ const ERRANDS=[
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they are back (0 = nobody sent)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
+   vol      how loud, 0 to 100: music. set.music is off while it's muted
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1},vol:{music:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
@@ -601,7 +605,8 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
       return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
     tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
-    set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]]))}}
+    set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]])),
+    vol:Object.fromEntries(Object.keys(f.vol).map(k=>[k,k in obj(o.vol)?Math.min(100,n(o.vol[k])):f.vol[k]]))}}
 let save;
 function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch{}
   if(!o){o={};try{const t=JSON.parse(localStorage.coopTdTeam);if(Array.isArray(t))o.loads=[TRY?t:[...new Set([...t.filter(a=>STARTERS.includes(a)),...STARTERS])]]}catch{}}   // the one team from before there were loadouts
@@ -1927,7 +1932,7 @@ function home(x,y,r,t){on(x,y,c=>{c.globalCompositeOperation='lighter';c.globalA
 return{wake,tick,ground,over,shake,home,launch,beam,clean(T){for(const id of all.keys())if(!T.has(id))all.delete(id)},get ready(){return ready}}})();
 
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
-function frame(){requestAnimationFrame(frame);const t=now();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;
+function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)HOLY.tick(o,spotOf(o),dt);
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
@@ -2285,6 +2290,92 @@ function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap
   s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
     '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
+/* The music: 8-bit tunes written out as notes and turned into sound on the player's own device, so they add nothing to load.
+   They have the voices of an old game console (two pulse waves, a triangle for the bass, noise for the drums) plus a duck.
+   SONGS   one per world. bpm is its speed; kick, snare and bass are one bar of 16 steps. In bass, 1 is the chord's root, 8 the root an octave up, 5 its fifth.
+   parts   [bars of melody, bars of chords, what's special about it], played in turn and then around again without a gap
+   melody  note.length for 16 steps: C5.2 is a C in octave 5 for two steps, - is a rest, q is a quack
+   chords  one per bar, or two that share it
+   duck    the duck sings the melody and the pulse wave does the answers
+   thick   a second voice below the melody. arp: a fast ripple of the chord. key: so many semitones higher. fill: ends on a drum roll */
+const SONGS={
+world1:(()=>{
+  const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.2 q.2 q.2 -.2','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.2 q.2 q.2 -.2',
+    'C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.2 q.2 q.2 -.2','A5.2 A5.1 A5.1 G5.2 A5.2 B5.2 B5.1 B5.1 A5.2 B5.2','C6.2 G5.2 E5.2 C5.2 q.2 q.1 q.1 q.2 -.2'],
+  a=['C','G C','F','G','C','G C','F G','C'],
+  B=['E5.3 E5.3 E5.2 A5.1 G5.1 E5.2 D5.2 E5.2','G5.3 G5.3 G5.2 B5.1 A5.1 G5.2 E5.2 G5.2','A5.3 A5.3 A5.2 C6.1 A5.1 G5.2 F5.2 A5.2','G5.3 E5.3 G5.2 -.2 q.1 q.1 q.2 q.2',
+    'E5.3 E5.3 E5.2 A5.1 G5.1 E5.2 D5.2 E5.2','G5.3 G5.3 G5.2 B5.1 A5.1 G5.2 E5.2 G5.2','A5.1 C6.1 A5.1 C6.1 A5.1 C6.1 A5.1 C6.1 D6.2 C6.2 A5.2 F5.2','G5.1 B5.1 G5.1 B5.1 A5.1 C6.1 A5.1 C6.1 B5.1 D6.1 B5.1 D6.1 G6.2 -.2'],
+  b=['Am','Em','F','C','Am','Em','F','G'];
+  return{bpm:150,kick:'x.....x.x.......',snare:'....x.......x...',bass:'1.8.5.8.1.8.5.8.',
+    parts:[[A,a,{arp:1}],[B,b,{fill:1}],[A,a,{duck:1}],[B,b,{arp:1,thick:1,fill:1}],[A,[...a.slice(0,7),'C F'],{arp:1,thick:1,key:2,fill:1}]]}})(),   // the last bar's F, two semitones up, is the G that leads back to the start in C
+};
+const chordOf=c=>{const m=c.at(-1)==='m',r=midi((m?c.slice(0,-1):c)+'0')%12;return[r,r+(m?3:4),r+7]};
+const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0),hertz=m=>440*2**((m-69)/12);
+/* Works through a song a few notes at a time and hands back control in between, so the game can do it in small bites. Its last value is the finished
+   loop. Sounds that ring past the end carry on at the beginning, which is what makes the loop seamless. */
+function*compose(song,rate){
+  const step=15/song.bpm,bars=song.parts.reduce((n,p)=>n+p[0].length,0),N=Math.round(bars*16*step*rate),out=new Float32Array(N);
+  const put=(at,sec,f)=>{const i0=Math.round(at*step*rate),n=Math.round(sec*rate);for(let i=0;i<n;i++)out[(i0+i)%N]+=f(i/rate,i/n)};
+  const soft=(k,t)=>Math.min(1,t/.002)*Math.min(1,(1-k)*12);   // no clicks at either end
+  /* A pulse wave with its corners rounded off just enough not to whistle */
+  const blep=(p,d)=>p<d?(p/=d,p+p-p*p-1):p>1-d?(p=(p-1)/d,p*p+p+p+1):0;
+  const pulse=(at,len,m,duty,vol,fall=5,shake=0)=>{let p=0;const f=hertz(m);put(at,len*step*.92,(t,k)=>{const d=f*(1+(shake&&t>.12?.007*Math.sin(t*38):0))/rate;p=(p+d)%1;
+    return vol*soft(k,t)*(.35+.65*Math.exp(-t*fall))*((p<duty?1:-1)+blep(p,d)-blep((p+1-duty)%1,d)+1-2*duty)})};
+  const bass=(at,len,m)=>{let p=0;const d=hertz(m)/rate;put(at,len*step*.85,(t,k)=>{p=(p+d)%1;return soft(k,t)*(.34*(4*Math.abs(p-.5)-1)+.05*Math.sign(p-.5))})};
+  /* The duck: a thin buzz that jumps up and sags, sent through two resonances shaped like an open beak */
+  const quack=(at,len,m,vol=1,sing)=>{let p=0;const f=hertz(m),z=[[0,0],[0,0]];put(at,Math.max(.11,len*step*.9),(t,k)=>{const d=f*(sing?1+.05*Math.exp(-t*60)-.1*Math.max(0,k-.75):.86+.3*Math.sin(Math.min(1,k*1.5)*Math.PI*.8))/rate;p=(p+d)%1;const x=(p<.12?1:-.136);let y=0;
+    [[1050+500*Math.sin(k*Math.PI),.16],[2500,.12]].forEach(([c,q],i)=>{const g=2*Math.sin(Math.PI*c/rate),s=z[i];s[0]+=g*s[1];s[1]+=g*(x-s[0]-2*q*s[1]);y+=s[1]*(i?.6:1)});
+    return vol*soft(k,t)*(.6*y+.12*x)*(1-.3*k)})};
+  let seed=1;const noise=()=>(seed=seed*16807%2147483647)/1073741823-1;
+  const hiss=(at,sec,vol,every,fall)=>{let v=0,c=0,last=0;put(at,sec,(t,k)=>{if(c--<=0){last=v;v=noise();c=every-1}return vol*soft(k,t)*Math.exp(-t*fall)*(every>1?v:v-last)})};
+  const hat=(at,v=1)=>hiss(at,.05,.07*v,1,70),snare=(at,v=1)=>{hiss(at,.14,.2*v,3,24);put(at,.07,(t,k)=>.2*v*soft(k,t)*Math.sin(2*Math.PI*(210*t-500*t*t)))},kick=at=>{put(at,.13,(t,k)=>.55*soft(k,t)*Math.sin(2*Math.PI*(52*t+4.2*(1-Math.exp(-t*32)))))};
+  let bar=0;
+  for(const[tune,chords,o]of song.parts)for(let i=0;i<tune.length;i++,bar++){const at=bar*16,key=o.key||0,cs=chords[i].split(' '),chord=s=>chordOf(cs[s*cs.length>>4]).map(n=>n+key),roll=o.fill&&i===tune.length-1;
+    let s=0;for(const w of tune[i].split(' ')){const[n,l]=w.split('.'),len=+l,c=chord(s);
+      if(n==='q'){const m=60+c[0]%12;o.duck?pulse(at+s,len*.7,m+12,.5,.12,9):quack(at+s,len,m+(s%4?0:2),.8)}
+      else if(n!=='-'){const m=midi(n)+key;
+        if(o.duck)quack(at+s,len,m-12,.85,1);
+        else{pulse(at+s,len,m,.25,.19,4,len>2);pulse(at+s+3,len,m,.125,.045);   // and its echo
+          if(o.thick){let h=m-3;while(!c.some(x=>(x-h)%12===0))h--;pulse(at+s,len,h,.5,.07,5)}}}
+      s+=len;yield bar/bars}
+    for(let s=0;s<16;s++){const c=chord(s),w=song.bass[s];
+      if(w!=='.'){const low=48+c[0]%12;bass(at+s,2,w==='8'?low+12:w==='5'?low+7-(low>55?12:0):low)}
+      if(o.arp)pulse(at+s,1,60+c[[0,1,2,1][s%4]]%12+(s%8>3?12:0),.125,.035,12);
+      if(song.kick[s]==='x'&&!(o.duck&&s%4))kick(at+s);
+      if(roll&&s>=8)snare(at+s,.4+.6*(s-8)/7);else if(song.snare[s]==='x')snare(at+s);
+      if(s%4===2)hat(at+s);else if(!o.duck&&s%2)hat(at+s,.35);
+      if(s%4===3)yield bar/bars}}
+  /* Evened out, then as loud as it goes */
+  let top=0;for(let i=0;i<N;i++){out[i]=Math.tanh(out[i]*1.15);top=Math.max(top,Math.abs(out[i]));if(i%5e4===0)yield 1}
+  for(let i=0;i<N;i++){out[i]*=.89/top;if(i%1e5===0)yield 1}
+  return out}
+
+/* ---------- playing it ---------- */
+/* Browsers only allow sound after a tap, and iPhones may take it away again (a call, another app), so every tap asks for it back if it's gone.
+   jam() runs every frame and compares what should be heard with what is. The tune plays from the start of a stage until it's left. */
+const TUNE_RATE=32000;
+let ears=null,amp=null,loop=null,reel=null,baking=false,trying=false,rest=0;   // reel: the finished tune. loop: it playing. trying: the volume is being set in Settings. rest: when to stop the audio altogether
+const loud=()=>save.set.music?(save.vol.music/100)**2*.8:0;
+function wakeSound(){if(!loud())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';   // ambient: the player's own music keeps playing, and the silent switch works
+    amp=ears.createGain();amp.gain.value=0;amp.connect(ears.destination)}catch{ears=null;return}
+  if(ears.state!=='running')ears.resume().catch(()=>{});if(!loop)rest=now()+3000;
+  if(!reel)bake()}
+for(const e of['touchend','click','keydown'])addEventListener(e,wakeSound,true);
+async function bake(){if(baking)return;baking=true;
+  const g=compose(SONGS.world1,TUNE_RATE);
+  let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
+  const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reel=b;baking=false}
+function jam(){if(!ears)return;const t=ears.currentTime;if(trying&&$('veil').dataset.is!=='settings')trying=false;
+  const v=!$('bot').hidden||trying?loud():0;
+  if(v&&!loop&&reel){loop=ears.createBufferSource();loop.buffer=reel;loop.loop=true;loop.connect(amp);loop.start();amp.gain.cancelScheduledValues(t);amp.gain.setValueAtTime(v,t);loop.v=v;rest=0;ears.resume().catch(()=>{})}
+  else if(v&&!reel)bake();
+  else if(loop&&v!==loop.v){amp.gain.setTargetAtTime(v,t,.06);if(v)loop.v=v;else{loop.stop(t+.4);loop=null;rest=now()+600}}
+  if(rest&&now()>rest){rest=0;ears.suspend().catch(()=>{})}}
+document.addEventListener('visibilitychange',()=>{if(ears&&loop)(document.hidden?ears.suspend():ears.resume()).catch(()=>{})});
+/* The note beside Menu, for silence in the middle of a fight */
+function hush(){const on=!!loud(),b=$('hush');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)}
+$('hush').onclick=()=>{if(loud())save.set.music=0;else{save.set.music=1;save.vol.music||=70}keep();hush();wakeSound()};
+
 /* ---------- Lures: food laid out on a banana leaf, which animals come out of the bushes to take ----------
    draw(c, w, t, u) paints one frame in a box 300 by 290. w is what laid() made, t the seconds since the food was laid out,
    u the seconds since the player called the animals, or -1 while the food is still waiting. LURE.ends is when u is over.
@@ -2501,9 +2592,11 @@ function greet(gift){if(!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gif
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
   show('settings','<div class="card" id="team"><h2>Settings</h2><div class="scroll">'+sw('fx','Loose effects','Leaves, dust and splinters. Turn off if fights stutter.')+sw('map','Overview','The small map in the corner while you are zoomed in.')+sw('lag','Lag reading','Shown while playing together.')+
+    '<label class="sw"><span><b>Music</b>Plays during stages. A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.music?save.vol.music:0)+'"></label>'+
     '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
     '<h3>Your save</h3><p>Units, Seeds and stages live in this browser only. Safari and a home screen icon keep separate ones. Copy your save to move it, or to have a backup.</p><div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;for(const b of $('veil').querySelectorAll('input'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>{const v=+e.target.value;save.set.music=v?1:0;if(v)save.vol.music=v;trying=true;keep();hush();wakeSound()};
+  for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
   $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
     catch{pop('<h2>Copy this</h2><p>It is your whole save.</p><textarea class="field" readonly rows="5"></textarea>',[['Done']]);const a=$('sheet').querySelector('textarea');a.value=t;a.select()}};
@@ -2546,8 +2639,8 @@ function over(v){const own=mode!=='guest',won=v.won;
 async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
-new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
+new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={get tune(){return{ears,amp,loop,reel,rest}},ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>

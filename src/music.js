@@ -1,0 +1,85 @@
+/* The music: 8-bit tunes written out as notes and turned into sound on the player's own device, so they add nothing to load.
+   They have the voices of an old game console (two pulse waves, a triangle for the bass, noise for the drums) plus a duck.
+   SONGS   one per world. bpm is its speed; kick, snare and bass are one bar of 16 steps. In bass, 1 is the chord's root, 8 the root an octave up, 5 its fifth.
+   parts   [bars of melody, bars of chords, what's special about it], played in turn and then around again without a gap
+   melody  note.length for 16 steps: C5.2 is a C in octave 5 for two steps, - is a rest, q is a quack
+   chords  one per bar, or two that share it
+   duck    the duck sings the melody and the pulse wave does the answers
+   thick   a second voice below the melody. arp: a fast ripple of the chord. key: so many semitones higher. fill: ends on a drum roll */
+const SONGS={
+world1:(()=>{
+  const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.2 q.2 q.2 -.2','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.2 q.2 q.2 -.2',
+    'C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.2 q.2 q.2 -.2','A5.2 A5.1 A5.1 G5.2 A5.2 B5.2 B5.1 B5.1 A5.2 B5.2','C6.2 G5.2 E5.2 C5.2 q.2 q.1 q.1 q.2 -.2'],
+  a=['C','G C','F','G','C','G C','F G','C'],
+  B=['E5.3 E5.3 E5.2 A5.1 G5.1 E5.2 D5.2 E5.2','G5.3 G5.3 G5.2 B5.1 A5.1 G5.2 E5.2 G5.2','A5.3 A5.3 A5.2 C6.1 A5.1 G5.2 F5.2 A5.2','G5.3 E5.3 G5.2 -.2 q.1 q.1 q.2 q.2',
+    'E5.3 E5.3 E5.2 A5.1 G5.1 E5.2 D5.2 E5.2','G5.3 G5.3 G5.2 B5.1 A5.1 G5.2 E5.2 G5.2','A5.1 C6.1 A5.1 C6.1 A5.1 C6.1 A5.1 C6.1 D6.2 C6.2 A5.2 F5.2','G5.1 B5.1 G5.1 B5.1 A5.1 C6.1 A5.1 C6.1 B5.1 D6.1 B5.1 D6.1 G6.2 -.2'],
+  b=['Am','Em','F','C','Am','Em','F','G'];
+  return{bpm:150,kick:'x.....x.x.......',snare:'....x.......x...',bass:'1.8.5.8.1.8.5.8.',
+    parts:[[A,a,{arp:1}],[B,b,{fill:1}],[A,a,{duck:1}],[B,b,{arp:1,thick:1,fill:1}],[A,[...a.slice(0,7),'C F'],{arp:1,thick:1,key:2,fill:1}]]}})(),   // the last bar's F, two semitones up, is the G that leads back to the start in C
+};
+const chordOf=c=>{const m=c.at(-1)==='m',r=midi((m?c.slice(0,-1):c)+'0')%12;return[r,r+(m?3:4),r+7]};
+const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0),hertz=m=>440*2**((m-69)/12);
+/* Works through a song a few notes at a time and hands back control in between, so the game can do it in small bites. Its last value is the finished
+   loop. Sounds that ring past the end carry on at the beginning, which is what makes the loop seamless. */
+function*compose(song,rate){
+  const step=15/song.bpm,bars=song.parts.reduce((n,p)=>n+p[0].length,0),N=Math.round(bars*16*step*rate),out=new Float32Array(N);
+  const put=(at,sec,f)=>{const i0=Math.round(at*step*rate),n=Math.round(sec*rate);for(let i=0;i<n;i++)out[(i0+i)%N]+=f(i/rate,i/n)};
+  const soft=(k,t)=>Math.min(1,t/.002)*Math.min(1,(1-k)*12);   // no clicks at either end
+  /* A pulse wave with its corners rounded off just enough not to whistle */
+  const blep=(p,d)=>p<d?(p/=d,p+p-p*p-1):p>1-d?(p=(p-1)/d,p*p+p+p+1):0;
+  const pulse=(at,len,m,duty,vol,fall=5,shake=0)=>{let p=0;const f=hertz(m);put(at,len*step*.92,(t,k)=>{const d=f*(1+(shake&&t>.12?.007*Math.sin(t*38):0))/rate;p=(p+d)%1;
+    return vol*soft(k,t)*(.35+.65*Math.exp(-t*fall))*((p<duty?1:-1)+blep(p,d)-blep((p+1-duty)%1,d)+1-2*duty)})};
+  const bass=(at,len,m)=>{let p=0;const d=hertz(m)/rate;put(at,len*step*.85,(t,k)=>{p=(p+d)%1;return soft(k,t)*(.34*(4*Math.abs(p-.5)-1)+.05*Math.sign(p-.5))})};
+  /* The duck: a thin buzz that jumps up and sags, sent through two resonances shaped like an open beak */
+  const quack=(at,len,m,vol=1,sing)=>{let p=0;const f=hertz(m),z=[[0,0],[0,0]];put(at,Math.max(.11,len*step*.9),(t,k)=>{const d=f*(sing?1+.05*Math.exp(-t*60)-.1*Math.max(0,k-.75):.86+.3*Math.sin(Math.min(1,k*1.5)*Math.PI*.8))/rate;p=(p+d)%1;const x=(p<.12?1:-.136);let y=0;
+    [[1050+500*Math.sin(k*Math.PI),.16],[2500,.12]].forEach(([c,q],i)=>{const g=2*Math.sin(Math.PI*c/rate),s=z[i];s[0]+=g*s[1];s[1]+=g*(x-s[0]-2*q*s[1]);y+=s[1]*(i?.6:1)});
+    return vol*soft(k,t)*(.6*y+.12*x)*(1-.3*k)})};
+  let seed=1;const noise=()=>(seed=seed*16807%2147483647)/1073741823-1;
+  const hiss=(at,sec,vol,every,fall)=>{let v=0,c=0,last=0;put(at,sec,(t,k)=>{if(c--<=0){last=v;v=noise();c=every-1}return vol*soft(k,t)*Math.exp(-t*fall)*(every>1?v:v-last)})};
+  const hat=(at,v=1)=>hiss(at,.05,.07*v,1,70),snare=(at,v=1)=>{hiss(at,.14,.2*v,3,24);put(at,.07,(t,k)=>.2*v*soft(k,t)*Math.sin(2*Math.PI*(210*t-500*t*t)))},kick=at=>{put(at,.13,(t,k)=>.55*soft(k,t)*Math.sin(2*Math.PI*(52*t+4.2*(1-Math.exp(-t*32)))))};
+  let bar=0;
+  for(const[tune,chords,o]of song.parts)for(let i=0;i<tune.length;i++,bar++){const at=bar*16,key=o.key||0,cs=chords[i].split(' '),chord=s=>chordOf(cs[s*cs.length>>4]).map(n=>n+key),roll=o.fill&&i===tune.length-1;
+    let s=0;for(const w of tune[i].split(' ')){const[n,l]=w.split('.'),len=+l,c=chord(s);
+      if(n==='q'){const m=60+c[0]%12;o.duck?pulse(at+s,len*.7,m+12,.5,.12,9):quack(at+s,len,m+(s%4?0:2),.8)}
+      else if(n!=='-'){const m=midi(n)+key;
+        if(o.duck)quack(at+s,len,m-12,.85,1);
+        else{pulse(at+s,len,m,.25,.19,4,len>2);pulse(at+s+3,len,m,.125,.045);   // and its echo
+          if(o.thick){let h=m-3;while(!c.some(x=>(x-h)%12===0))h--;pulse(at+s,len,h,.5,.07,5)}}}
+      s+=len;yield bar/bars}
+    for(let s=0;s<16;s++){const c=chord(s),w=song.bass[s];
+      if(w!=='.'){const low=48+c[0]%12;bass(at+s,2,w==='8'?low+12:w==='5'?low+7-(low>55?12:0):low)}
+      if(o.arp)pulse(at+s,1,60+c[[0,1,2,1][s%4]]%12+(s%8>3?12:0),.125,.035,12);
+      if(song.kick[s]==='x'&&!(o.duck&&s%4))kick(at+s);
+      if(roll&&s>=8)snare(at+s,.4+.6*(s-8)/7);else if(song.snare[s]==='x')snare(at+s);
+      if(s%4===2)hat(at+s);else if(!o.duck&&s%2)hat(at+s,.35);
+      if(s%4===3)yield bar/bars}}
+  /* Evened out, then as loud as it goes */
+  let top=0;for(let i=0;i<N;i++){out[i]=Math.tanh(out[i]*1.15);top=Math.max(top,Math.abs(out[i]));if(i%5e4===0)yield 1}
+  for(let i=0;i<N;i++){out[i]*=.89/top;if(i%1e5===0)yield 1}
+  return out}
+
+/* ---------- playing it ---------- */
+/* Browsers only allow sound after a tap, and iPhones may take it away again (a call, another app), so every tap asks for it back if it's gone.
+   jam() runs every frame and compares what should be heard with what is. The tune plays from the start of a stage until it's left. */
+const TUNE_RATE=32000;
+let ears=null,amp=null,loop=null,reel=null,baking=false,trying=false,rest=0;   // reel: the finished tune. loop: it playing. trying: the volume is being set in Settings. rest: when to stop the audio altogether
+const loud=()=>save.set.music?(save.vol.music/100)**2*.8:0;
+function wakeSound(){if(!loud())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';   // ambient: the player's own music keeps playing, and the silent switch works
+    amp=ears.createGain();amp.gain.value=0;amp.connect(ears.destination)}catch{ears=null;return}
+  if(ears.state!=='running')ears.resume().catch(()=>{});if(!loop)rest=now()+3000;
+  if(!reel)bake()}
+for(const e of['touchend','click','keydown'])addEventListener(e,wakeSound,true);
+async function bake(){if(baking)return;baking=true;
+  const g=compose(SONGS.world1,TUNE_RATE);
+  let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
+  const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reel=b;baking=false}
+function jam(){if(!ears)return;const t=ears.currentTime;if(trying&&$('veil').dataset.is!=='settings')trying=false;
+  const v=!$('bot').hidden||trying?loud():0;
+  if(v&&!loop&&reel){loop=ears.createBufferSource();loop.buffer=reel;loop.loop=true;loop.connect(amp);loop.start();amp.gain.cancelScheduledValues(t);amp.gain.setValueAtTime(v,t);loop.v=v;rest=0;ears.resume().catch(()=>{})}
+  else if(v&&!reel)bake();
+  else if(loop&&v!==loop.v){amp.gain.setTargetAtTime(v,t,.06);if(v)loop.v=v;else{loop.stop(t+.4);loop=null;rest=now()+600}}
+  if(rest&&now()>rest){rest=0;ears.suspend().catch(()=>{})}}
+document.addEventListener('visibilitychange',()=>{if(ears&&loop)(document.hidden?ears.suspend():ears.resume()).catch(()=>{})});
+/* The note beside Menu, for silence in the middle of a fight */
+function hush(){const on=!!loud(),b=$('hush');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)}
+$('hush').onclick=()=>{if(loud())save.set.music=0;else{save.set.music=1;save.vol.music||=70}keep();hush();wakeSound()};
