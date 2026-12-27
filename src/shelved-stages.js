@@ -7,7 +7,7 @@ const SHELVED=[
   {n:'Bishan Park',area:'park',waves:15,hp:0.45,grow:1.17,early:0,seeds:180,ground:['#8fae49','#9dbb56','#84a340','#769438','#bdd474','#667f33'],
    lane:[[-40,300],{or:[[[230,300],[230,480],[340,640],[110,820],[310,1000],[220,1150],[220,1310]],[[700,300],[700,480],[860,640],[660,820],[890,1000],[770,1150],[770,1310]]]},[500,1310],[500,1510],[840,1510]],home:[895,1498],site:[52,272],
    off:[['pond',425,400,565,1200]],lay:{court:2,mat:4,bench:5,hop:1}},
-  {n:'East Coast Park',area:'park',waves:15,hp:1.1,grow:1.17,early:1,seeds:210,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],
+  {n:'East Coast Park',area:'beach',waves:15,hp:1.1,grow:1.17,early:1,seeds:210,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],
    lane:[[-40,1480],[860,1480],[860,1230],[140,1230],[140,970],[860,970,200],[860,470,200],[330,470,200],[330,970,200],[860,970,200],[860,470,200],[130,470],[130,290],[400,290]],home:[455,278],site:[52,1452],
    off:[['sea',0,1572,1000,1680]],lay:{towel:9,volley:2,castle:4}},
   {n:'Tengah New Town',area:'site',waves:15,hp:1,grow:1.18,early:1,seeds:240,ground:['#c08a58','#ca9665','#b57f4e','#9c6a3e','#ddb084','#7f5632'],front:'flats',

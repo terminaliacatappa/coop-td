@@ -260,6 +260,7 @@ const MAP={w:1000,h:1680};
    from   the building they come out of */
 const AREA={
   park:{n:'The parks',from:'b_park',road:[[8,'#9a7a58',0],[0,'#a9714f',2],[0,'#d9a57c',0],[-14,'#e4b790',0]],cast:['auntie','auntie','jogger','picnicker','cyclist','blower'],minis:['mower','organiser']},
+  beach:{n:'The beach',from:'b_beach',road:[[8,'#9a7a58',0],[0,'#a9714f',2],[0,'#d98f6c',0],[-14,'#e4a27f',0]],cast:['swimmer','swimmer','jogger','picnicker','cyclist','camper'],minis:['bbq','banana']},
   site:{n:'Construction sites',from:'b_human',road:[[10,'#7a5233',0],[0,'#8a6440',2],[0,'#c39a6b',0],[-12,'#cda678',0]],cast:['surveyor','surveyor','forklift','builder','chainsaw','barrow'],minis:['excavator','mixer']},
   shop:{n:'Shopping streets',from:'b_mall',road:[[13,'#8f8b94',2],[13,'#f1eee8',0],[1,'#3f3e4a',0],[-3,'#565563',0]],cast:['shopper','office','rider','tourist','influencer','luggage'],minis:['guard','taitai']}};
 /* The worlds, in the order they unlock. A world's stages share one place and take different routes through it.
@@ -279,8 +280,8 @@ const AREA={
           left or right edge, cross itself, and go over its own ground again: that is how humans do laps. {or:[...]} is a fork: one list of corners
           for each way, and humans take turns between the ways. After it they are back together. With several forks, the first ways go together, the
           second ways too, and so on. Keep it out of the top right corner, where the overview sits.
-   home   the banyan it ends at. site = where the humans come from.
-   off    ground nothing can be placed on, as [kind, left, top, right, bottom]: pond (round), sea, pit, or front (a row of buildings, named by `front`)
+   home   the banyan it ends at. site = where the humans come from. A lane that begins with a fork can have a second such building, site2.
+   off    ground nothing can be placed on, as [kind, left, top, right, bottom]: pond (round), river, sea, pit, or front (a row of buildings, named by `front`). Where the lane crosses water it gets a bridge.
    lay    things lying about, only for show: always flat on the ground, so nothing is mistaken for a unit */
 const WORLDS=[
   {n:'Botanic Gardens',all:{area:'park',waves:15,grow:1.17,early:0,ground:['#7fae4c','#8cba57','#76a545','#6a9a3c','#a2cc6c','#5f8a36'],lay:{mat:5,bench:6,hop:1}},stages:[
@@ -299,7 +300,41 @@ const WORLDS=[
     {n:'Orchid Garden',hp:2,early:1,seeds:270,cast:['tourist','jogger','influencer','cyclist','picnicker','blower'],   // four petals, half the humans walking them the other way round
      lane:[[-40,290],[500,290],[500,1190,110],{or:[[[160,1190,110],[160,850,110],[840,850,110],[840,530,110]],[[840,1190,110],[840,850,110],[160,850,110],[160,530,110]]]},[500,530,110],[500,1510],[790,1510]],home:[845,1498],site:[52,262],off:[]},
     {n:'Rain Forest',waves:20,hp:1.45,grow:1.15,early:1,seeds:350,boss:'planner',night:1,cast:['tourist','jogger','influencer','cyclist','picnicker','blower'],ground:['#4f7f5a','#598b64','#487552','#3b6546','#79a97f','#305540'],lay:{mat:3,bench:5,glow:9},   // at dusk: two ways that cross, then a ring walked nearly twice
-     lane:[[-40,1510],{or:[[[250,1510],[250,1400],[760,1170],[760,1060]],[[760,1510],[760,1400],[250,1170],[250,1060]]]},[500,1060],[500,920],[820,920,190],[820,520,190],[180,520,190],[180,920,190],[820,920,190],[820,520,190],[500,520],[500,290],[230,290]],home:[175,278],site:[52,1482],off:[['pond',325,615,675,825]]}]}];
+     lane:[[-40,1510],{or:[[[250,1510],[250,1400],[760,1170],[760,1060]],[[760,1510],[760,1400],[250,1170],[250,1060]]]},[500,1060],[500,920],[820,920,190],[820,520,190],[180,520,190],[180,920,190],[820,920,190],[820,520,190],[500,520],[500,290],[230,290]],home:[175,278],site:[52,1482],off:[['pond',325,615,675,825]]}]},
+  {n:'Bishan Park',all:{area:'park',waves:15,grow:1.2,early:1,minis:['excavator','organiser'],ground:['#8fae49','#9dbb56','#84a340','#769438','#bdd474','#667f33'],lay:{court:1,mat:4,bench:5,hop:1}},stages:[
+    {n:'Pond Gardens',hp:.75,seeds:250,cast:['uncle','jogger','dogwalker','picnicker','cyclist','blower'],   // two winding ways past the pond
+     lane:[[-40,300],{or:[[[230,300],[230,480],[340,640],[110,820],[310,1000],[220,1150],[220,1310]],[[700,300],[700,480],[860,640],[660,820],[890,1000],[770,1150],[770,1310]]]},[500,1310],[500,1510],[840,1510]],home:[895,1498],site:[52,272],off:[['pond',425,400,565,1200]]},
+    {n:'River Plains',hp:.88,seeds:260,cast:['jogger','uncle','cyclist','dogwalker','picnicker','blower'],   // over the river three times
+     lane:[[-40,300],[170,300],[170,1250,120],[500,1250,120],[500,470,120],[830,470,120],[830,1500],[320,1500]],home:[265,1488],site:[52,272],off:[['river',0,790,1000,920]]},
+    {n:'Twin Bridges',hp:.65,seeds:280,cast:['dogwalker','scooter','uncle','picnicker','cyclist','blower'],   // two ways that cross twice, each with a bridge of its own
+     lane:[[1040,1500],{or:[[[250,1500],[250,1260],[800,980],[800,760],[250,500],[250,350]],[[730,1500],[730,1290],[250,980],[250,760],[800,500],[800,350]]]},[500,350],[500,270]],home:[500,232],site:[948,1472],off:[['river',0,810,1000,930]]},
+    {n:'Dog Run',hp:1.15,seeds:300,cast:['dogwalker','jogger','scooter','picnicker','uncle','blower'],   // a big ring, and half the humans go round again
+     lane:[[-40,1500],[500,1500],[500,1200],[860,1200,200],[860,520,200],[140,520,200],[140,1200,200],{or:[[],[[860,1200,200],[860,520,200],[140,520,200],[140,1200,200]]]},[500,1200],[500,890]],home:[500,845],site:[52,1472],off:[]},
+    {n:'Lotus Ponds',hp:.65,seeds:310,cast:['uncle','scooter','dogwalker','cyclist','picnicker','blower'],   // two forks in a row
+     lane:[[-40,290],[500,290],[500,410],{or:[[[180,410,130],[180,820,130]],[[820,410,130],[820,820,130]]]},[500,820],[500,940],{or:[[[820,940,130],[820,1350,130]],[[180,940,130],[180,1350,130]]]},[500,1350],[500,1510],[790,1510]],home:[845,1498],site:[52,262],off:[['pond',310,505,690,725],['pond',310,1035,690,1255]]},
+    {n:'Recycle Hill',hp:.95,seeds:330,cast:['scooter','jogger','uncle','dogwalker','picnicker','blower'],   // hairpins down the hill
+     lane:[[-40,280],[660,280,60],[140,550,60],[860,770,60],[140,970,60],[860,1170,60],[140,1370,60],[140,1510,60],[770,1510]],home:[825,1498],site:[52,252],off:[]},
+    {n:'Heron Bend',hp:.9,seeds:350,cast:['dogwalker','cyclist','scooter','uncle','picnicker','blower'],   // to and fro over the river, with a choice of bridges
+     lane:[[-40,1510],[240,1510],[240,1250],[780,1250],[780,1000],{or:[[[240,1000]],[[780,740]]]},[240,740],[240,470],[770,470]],home:[825,458],site:[52,1482],off:[['river',440,0,570,1680]]},
+    {n:'Kallang River',waves:20,hp:1.7,grow:1.15,seeds:450,boss:'zumba',night:1,cast:['scooter','uncle','dogwalker','cyclist','picnicker','blower'],ground:['#5f7f55','#698b5e','#56754d','#446240','#8aaa78','#364f35'],lay:{court:1,mat:3,bench:5,glow:9},   // at dusk: either bank, then a ring around the banyan
+     lane:[[-40,290],[500,290],[500,430],{or:[[[180,430,120],[180,970,120]],[[820,430,120],[820,970,120]]]},[500,970],[500,1160],[840,1160,110],[840,1530,110],[160,1530,110],[160,1160,110],[840,1160,110],[840,1530,110],[160,1530,110],[160,1160,110],[500,1160],[500,1300]],home:[500,1345],site:[52,262],off:[['river',0,630,1000,760]]}]},
+  {n:'East Coast Park',all:{area:'beach',waves:15,grow:1.21,early:2,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],lay:{towel:9,volley:2,castle:4}},stages:[
+    {n:'Marine Cove',hp:1.1,seeds:350,cast:['swimmer','cyclist','blader','picnicker','jogger','camper'],   // a ring walked nearly twice
+     lane:[[-40,1480],[860,1480],[860,1230],[140,1230],[140,970],[860,970,200],[860,470,200],[330,470,200],[330,970,200],[860,970,200],[860,470,200],[130,470],[130,290],[400,290]],home:[455,278],site:[52,1452],off:[['sea',0,1572,1000,1680]]},
+    {n:'Big Splash',hp:.62,seeds:360,cast:['swimmer','blader','jogger','picnicker','cyclist','camper'],   // one long slide
+     lane:[[-40,290],[650,290,170],[650,520,170],[140,520,170],[140,750,170],[860,750,170],[860,980,170],[140,980,170],[140,1210,170],[860,1210,170],[860,1440,170],[420,1440]],home:[365,1428],site:[52,262],off:[['sea',0,1572,1000,1680]]},
+    {n:'Cyclist Park',hp:1.5,seeds:380,cast:['cyclist','blader','swimmer','jogger','picnicker','camper'],   // a figure of eight, nearly twice
+     lane:[[-40,1460],[820,1460,90],[820,1180,110],[180,620,110],[180,420,110],[820,420,110],[820,620,110],[180,1180,110],[180,1310,70],[820,1310,70],[820,1180,110],[180,620,110],[180,420,110],[500,420],[500,570]],home:[500,615],site:[52,1432],off:[['sea',0,1572,1000,1680]]},
+    {n:'Skate Park',hp:.45,seeds:400,cast:['blader','scooter','swimmer','cyclist','picnicker','camper'],   // four ways: round the rim, or through the bowl
+     lane:[[-40,1480],[500,1480],[500,1360],{or:[[[130,1360,160],[130,420,160]],[[500,1150],[310,1150,110],[310,650,110],[500,650]],[[870,1360,160],[870,420,160]],[[500,1150],[690,1150,110],[690,650,110],[500,650]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],off:[['sea',0,1572,1000,1680]]},
+    {n:'Lagoon Village',hp:.88,seeds:420,cast:['swimmer','uncle','tourist','picnicker','blader','camper'],   // round the lagoon, then straight across it
+     lane:[[-40,290],[160,290],[160,1200,160],[840,1200,160],[840,480,160],[500,480],[500,1470],[800,1470]],home:[855,1458],site:[52,262],off:[['pond',260,610,740,1110],['sea',0,1572,1000,1680]]},
+    {n:'Bedok Jetty',hp:.72,seeds:440,cast:['swimmer','tourist','blader','picnicker','cyclist','camper'],lay:{towel:8,volley:1,castle:4},   // they land at the jetty
+     from:'b_jetty',lane:[[1040,1480],[500,1480],[500,970],{or:[[[150,970,130],[150,600,130]],[[850,970,130],[850,600,130]]]},[500,600],[500,440],[170,440],[170,290],[500,290]],home:[555,278],site:[930,1462],off:[['pond',300,690,430,880],['pond',570,690,700,880],['sea',0,1100,1000,1680]]},
+    {n:'Fort Road',hp:.5,seeds:460,cast:['blader','swimmer','tourist','picnicker','cyclist','camper'],   // they come from both sides
+     lane:[{or:[[[-40,1480],[310,1480],[310,1240],[120,1240],[120,900],[370,900],[370,650],[120,650],[120,420]],[[1040,1480],[690,1480],[690,1240],[880,1240],[880,900],[630,900],[630,650],[880,650],[880,420]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],site2:[948,1452],off:[['pond',440,800,560,1160],['sea',0,1572,1000,1680]]},
+    {n:'Sunset Beach',waves:20,hp:1.05,grow:1.15,seeds:600,boss:'tycoon',night:1,cast:['swimmer','blader','tourist','cyclist','picnicker','camper'],ground:['#d99f7e','#e3ad8c','#cf9373','#b67a5e','#f2c9a8','#955f4a'],lay:{towel:7,volley:1,castle:4,glow:7},   // at dusk: from both sides, then a ring walked nearly twice
+     lane:[{or:[[[-40,1450]],[[1040,1450]]]},[500,1450],[500,1240],[830,1240,190],[830,700,190],[170,700,190],[170,1240,190],[830,1240,190],[830,700,190],[500,700],[500,490],[170,490],[170,290],[480,290]],home:[535,278],site:[52,1422],site2:[948,1422],off:[['pond',330,840,670,1090],['sea',0,1572,1000,1680]]}]}];
 /* Every world's stages in one row. A stage is known by its place here, counted from 1; players see `tag`, such as 2-3. */
 const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>({...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1})));
 const tagOf=n=>STAGES[n-1]?.tag||'';
@@ -502,7 +537,11 @@ const KIND=[
   {a:'excavator',n:'Excavator',sp:38,hp:1000,pay:110,w:90,lose:6,tough:1,boss:1},{a:'mixer',n:'Concrete Mixer',sp:42,hp:1150,pay:130,w:90,lose:6,tough:1,boss:1},
   {a:'guard',n:'Mall Security Chief',sp:46,hp:950,pay:110,w:70,lose:6,tough:1,boss:1},{a:'taitai',n:'Tai-Tai',sp:38,hp:1200,pay:130,w:80,lose:6,tough:1,boss:1},
   {a:'tycoon',n:'En Bloc Tycoon',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2},
-  {a:'planner',n:'Wedding Planner',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
+  {a:'planner',n:'Wedding Planner',sp:25,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2},
+  {a:'uncle',sp:66,hp:50,pay:6,w:28,lose:1},{a:'dogwalker',sp:84,hp:62,pay:8,w:34,lose:1},{a:'scooter',sp:150,hp:42,pay:7,w:28,lose:1},
+  {a:'swimmer',sp:76,hp:46,pay:6,w:28,lose:1},{a:'blader',sp:138,hp:44,pay:7,w:28,lose:1},{a:'camper',sp:50,hp:220,pay:18,w:32,lose:2},
+  {a:'bbq',n:'Barbecue King',sp:40,hp:1000,pay:110,w:80,lose:6,tough:1,boss:1},{a:'banana',n:'Banana Boat Captain',sp:42,hp:1150,pay:130,w:90,lose:6,tough:1,boss:1},
+  {a:'zumba',n:'Zumba Captain',sp:26,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
 const kind=Object.fromEntries(KIND.map((q,i)=>[q.a,i]));for(const q of KIND)q.a='h_'+q.a;
 
 /* How much a human is slowed right now, in percent. 100 is stunned, and beyond that it goes backwards: 200 is its normal speed the wrong way. */
@@ -549,7 +588,7 @@ function laneDist(x,y){let m=1e9;for(const s of strips)for(let i=1;i<s.length;i+
 /* No grid: only bases collide, on the ground. Leaves may overlap. */
 /* Has player p as many of unit k as they may? Plants still waiting for the host's word have no p, and are this device's own. */
 const enough=(p,k,list)=>PLANT[k].limit&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=PLANT[k].limit?'Only '+PLANT[k].limit+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';
-const OFF={pond:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
+const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
 function blocked(x,y,k,list){const r=PLANT[k].r;
@@ -1068,7 +1107,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-30-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-31-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 function newPeer(id){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
@@ -1234,14 +1273,14 @@ function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
     point(from.e)}}
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
-const deco=()=>[[AREA[M.area].from,SITE[0],SITE[1]*K,1],['b_plant',HOME[0],HOME[1]*K,1]];
+const deco=()=>[[M.from||AREA[M.area].from,SITE[0],SITE[1]*K,1],...M.site2?[[M.from||AREA[M.area].from,...M.site2,1]]:[],['b_plant',HOME[0],HOME[1]*K,1]];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
   /* Zoomed out, a phone held upright is filled edge to edge; a wide screen shows the whole map. */
   const far=cam.z<=zFit*1.01;zFit=(vh>vw?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
 const BG=1.6;
 function lane(g,rows){g.lineJoin='round';for(const[w,c,dy,dash]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;if(dash)g.setLineDash(dash);g.beginPath();for(const s of strips)s.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.restore()}}
-const roadC=q=>AREA[q.area].road[3][1],OFFC={pond:'#5fb2cf',sea:'#4aa6c8',pit:'#4a3a30',front:'#6a6480'};
+const roadC=q=>AREA[q.area].road[3][1],OFFC={pond:'#5fb2cf',river:'#5fb2cf',sea:'#4aa6c8',pit:'#4a3a30',front:'#6a6480'};
 /* Things lying flat on the ground, each drawn around 0,0 in units as seen on screen. For show only. */
 const box=(g,c,x,y,w,h,r=0)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},rim=(g,c,w,x,y,W,H,r=0)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.roundRect(x,y,W,H,r);g.stroke()};
 const LAY={
@@ -1280,24 +1319,26 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
   if(A==='shop'){   // paving, lighter and darker slabs, laid flat
     const a=50,b=30;for(let j=0;j*b<MAP.h;j++)for(let i=-1;i*a<W;i++){const q=rnd();if(q<.3){g.fillStyle=q<.15?C[1]:C[2];g.fillRect(i*a+j%2*25,j*b,a,b)}}
     g.strokeStyle=C[2];g.lineWidth=1.4;g.beginPath();for(let j=0;j*b<MAP.h;j++){g.moveTo(0,j*b);g.lineTo(W,j*b);for(let i=0;i<=W/a;i++){g.moveTo(i*a+j%2*25,j*b);g.lineTo(i*a+j%2*25,j*b+b)}}g.stroke()}
-  else{if(A==='park'&&!M.lay.towel){g.fillStyle=C[1];g.globalAlpha=.5;for(let i=-4;i<12;i+=2){g.beginPath();g.moveTo(i*140,0);g.lineTo(i*140+140,0);g.lineTo(i*140+640,MAP.h);g.lineTo(i*140+500,MAP.h);g.fill()}g.globalAlpha=1}   // mown stripes
+  else{if(A==='park'){g.fillStyle=C[1];g.globalAlpha=.5;for(let i=-4;i<12;i+=2){g.beginPath();g.moveTo(i*140,0);g.lineTo(i*140+140,0);g.lineTo(i*140+640,MAP.h);g.lineTo(i*140+500,MAP.h);g.fill()}g.globalAlpha=1}   // mown stripes
     for(let i=0;i<80;i++){g.fillStyle=i%2?C[1]:C[2];g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
-    const grass=A==='park'&&!M.lay.towel;for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=g.fillStyle=i%2?C[3]:C[4];if(grass){g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}else{g.beginPath();g.ellipse(x,y,1.5+rnd()*2.4,1.2+rnd()*1.2,0,0,7);g.fill()}}}
+    const grass=A==='park';for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=g.fillStyle=i%2?C[3]:C[4];if(grass){g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}else{g.beginPath();g.ellipse(x,y,1.5+rnd()*2.4,1.2+rnd()*1.2,0,0,7);g.fill()}}}
   for(const[k,x0,y0,x1,y1]of M.off||[]){const w=x1-x0,h=y1-y0,mx=(x0+x1)/2,my=(y0+y1)/2;g.save();
     if(k==='front')FRONT[M.front](g,h,rnd);
     else if(k==='pit'){box(g,'#8a7a66',x0-7,y0-7,w+14,h+14,3);box(g,'#5c4838',x0,y0,w,h);box(g,'#33271f',x0,y0+38,w,h-38);for(let q=x0+8;q<x1-6;q+=17)box(g,'#7a6350',q,y0,6,38);g.strokeStyle='#d9861f';g.lineWidth=5;for(const f of[.38,.68]){g.beginPath();g.moveTo(x0,y0+h*f+14);g.lineTo(x1,y0+h*f+14);g.stroke()}
       g.lineWidth=5;g.strokeStyle='#ffc93c';g.strokeRect(x0-4,y0-4,w+8,h+8);g.setLineDash([12,12]);g.strokeStyle='#2b2233';g.strokeRect(x0-4,y0-4,w+8,h+8)}
-    else{const shape=(q,dy=0)=>{g.beginPath();if(k==='pond')g.ellipse(mx,my+dy,w/2+q,h/2+q*K,0,0,7);else{g.moveTo(x0-q,y1+q+20);for(let x=x0-q;x<=x1+q;x+=10)g.lineTo(x,y0-q+(A==='park'?Math.sin(x/47)*7:0)+dy);g.lineTo(x1+q,y1+q);g.lineTo(x0-q,y1+q)}g.fill()};
+    else{const shape=(q,dy=0)=>{g.beginPath();if(k==='pond')g.ellipse(mx,my+dy,w/2+q,h/2+q*K,0,0,7);else if(k==='river'){const up=h>w,L=up?h:w,at=(d,e,o)=>{const v=Math.sin(d/90+e)*9+o;up?g.lineTo(x0+v,y0+d):g.lineTo(x0+d,y0+v+dy)};for(let d=-20;d<=L+20;d+=12)at(d,0,-q+4);for(let d=L+20;d>=-20;d-=12)at(d,.8,(up?w:h)+q-4)}else{g.moveTo(x0-q,y1+q+20);for(let x=x0-q;x<=x1+q;x+=10)g.lineTo(x,y0-q+(A!=='shop'?Math.sin(x/47)*7:0)+dy);g.lineTo(x1+q,y1+q);g.lineTo(x0-q,y1+q)}g.fill()};
       if(A==='shop'){box(g,'#8d8fa4',x0-14,y0-12,w+30,h+26,4);box(g,'#e6e8f0',x0-14,y0-14,w+30,h+24,4)}else{g.fillStyle=k==='sea'?'#d3b377':'#b9ad8c';shape(k==='sea'?14:8)}
-      g.fillStyle=k==='sea'&&A==='park'?'#eafaff':'#3f8fb0';shape(k==='sea'&&A==='park'?4:0);g.fillStyle=OFFC[k];shape(0,k==='sea'&&A==='park'?4:7);g.save();g.clip();g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=2.4;g.lineCap='round';for(let i=0;i<w*h/2600;i++){const x=x0+rnd()*w,y=y0+12+rnd()*(h-16),l=9+rnd()*15;g.beginPath();g.moveTo(x-l,y);g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}g.restore()}
+      g.fillStyle=k==='sea'&&A!=='shop'?'#eafaff':'#3f8fb0';shape(k==='sea'&&A!=='shop'?4:0);g.fillStyle=OFFC[k];shape(0,k==='sea'&&A!=='shop'?4:7);g.save();g.clip();g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=2.4;g.lineCap='round';for(let i=0;i<w*h/2600;i++){const x=x0+rnd()*w,y=y0+12+rnd()*(h-16),l=9+rnd()*15;g.beginPath();g.moveTo(x-l,y);g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}g.restore()}
     g.restore()}
+  const wet=g=>{g.beginPath();for(const[k,x0,y0,x1,y1]of M.off||[])if(k==='pond'){g.moveTo((x0+x1)/2+(x1-x0)/2+12,(y0+y1)/2);g.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2+12,(y1-y0)/2+10,0,0,7)}else if(k==='river'||k==='sea'&&A!=='shop')g.rect(x0-14,y0-14,x1-x0+28,y1-y0+28);g.clip()};   // where the lane needs a bridge
   /* Lying about: anywhere off the lane, clear of the buildings, water and each other */
   const put=[];for(const n in M.lay||{})for(let i=0;i<M.lay[n];i++)for(let q=0;q<60;q++){const big={court:95,volley:95,slab:80,glow:20,rose:75}[n]||45,x=60+rnd()*(W-120),y=(190+rnd()*(MAP.h-250))/K;
-    if(laneDist(x,y)<LANE+big*(n==='glow'?0:.9)||Math.hypot(x-HOME[0],y-HOME[1])<HOME[2]+big||Math.hypot(x-SITE[0],y-SITE[1])<60+big||(M.off||[]).some(o=>within(o,x,y,big))||put.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+big))continue;
+    if(laneDist(x,y)<LANE+big*(n==='glow'?0:.9)||Math.hypot(x-HOME[0],y-HOME[1])<HOME[2]+big||Math.hypot(x-SITE[0],y-SITE[1])<60+big||M.site2&&Math.hypot(x-M.site2[0],y-M.site2[1]/K)<60+big||(M.off||[]).some(o=>within(o,x,y,big))||put.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+big))continue;
     put.push([x,y,big]);g.save();g.translate(x,y*K);LAY[n](g,rnd);g.restore();break}
   g.lineCap='round';lane(g,D.road.map(([w,c,dy])=>[LANE*2+w,c,dy]));g.lineCap='butt';
+  g.save();wet(g);lane(g,[[LANE*2+20,'rgba(20,50,70,.35)',9],[LANE*2+16,'#6b4a2c',3],[LANE*2+16,'#94683f',0],[LANE*2+2,'#c9986a',0],[LANE*2+2,'rgba(90,55,30,.4)',0,[2,11]]]);g.restore();
   if(A==='site')lane(g,[[LANE*2-26,'rgba(90,58,28,.3)',0,[7,6]],[LANE*2-38,D.road[3][1],0]]);   // tyre marks
-  if(A==='park'&&!M.lay.towel)lane(g,[[LANE*2-14,'rgba(150,95,60,.22)',0,[1.6,17]]]);
+  if(A==='park')lane(g,[[LANE*2-14,'rgba(150,95,60,.22)',0,[1.6,17]]]);
   const crossings=[];
   if(A==='shop'){lane(g,[[3,'#f4efe2',0,[26,22]]]);
     const row=path.map((p,i)=>[p,path[i+1]||p]).filter(([a,b])=>a!==b);let n=0;const put=crossings;
