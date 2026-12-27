@@ -20,6 +20,8 @@ const CATS={
  clouded:{z:1.36,fat:.98,ear:.86,coat:'#d9b27c',dark:'#54391f',belly:'#fff1d8',eye:'#c9a13a',mark:'cloud',tail:'thick'},
  siamese:{z:.98,fat:.84,ear:1.3,coat:'#f3e6cf',dark:'#5a4034',belly:'#fbf3e2',eye:'#4f9fe0',mark:'point',tail:'long',big:1.12},
  black:{z:1.02,fat:.92,ear:1.12,coat:'#3a3542',dark:'#241f2b',belly:'#4d4658',eye:'#ffd23f',mark:'plain',tail:'long',big:1.2}};
+/* The awakened Kampung Cat's strays, thinner and smaller */
+Object.assign(CATS,{stray1:{z:.94,fat:.85,ear:1.1,coat:'#e39a4c',dark:'#b8692a',belly:'#fbe6c8',eye:'#7fae3a',mark:'tabby',tail:'kink'},stray2:{z:.94,fat:.85,ear:1.1,coat:'#4a4550',dark:'#2f2b36',belly:'#fffaf0',eye:'#d9b32a',mark:'plain',tail:'kink'}});
 const GINGER='#e8873a';
 function catHead(g,C,x,y,o){g.save();g.translate(x,y);g.rotate(o.tilt||0);const e=C.ear,shut=o.shut;paper(g,PX);
   for(const s of[-1,1]){poly(g,[[s*8.4,-2.5],[s*7.6-(s>0?0:.6),-7.5-6.2*e],[s*1.6,-7]],C.mark==='spots'||C.mark==='cloud'||C.mark==='point'?C.dark:C.mark==='patch'?(s<0?GINGER:C.dark):C.coat)}
