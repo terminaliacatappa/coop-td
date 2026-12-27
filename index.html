@@ -756,8 +756,10 @@ const ERRANDS=[
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they are back (0 = nobody sent)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    vol      how loud, 0 to 100: music. set.music is off while it's muted
-   clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',codes:[],clr:[],won:[],trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+   clr      names of stages that paid their first clear. won: ids of the last games paid for
+   stats    what this player has done, see noteStats(). time: seconds spent in battles. co: games played with others. units: picture name -> {g: games it was
+            placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -770,12 +772,16 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   const now=a=>Object.hasOwn(MOVED,a)?MOVED[a]:a,pick=x=>name(x)?now(x):'',yes=x=>x===true;
   for(const a of Object.keys(I).sort((a,b)=>n(obj(I[a]).c)-n(obj(I[b]).c)))if(name(a))inv[now(a)]={c:Math.max(1,Math.min(COPIES,n(obj(I[a]).c))),got:n(obj(I[a]).got)};
   for(const a of STARTERS)inv[a]||={c:1,got:0};
+  const D=obj(o.stats),R=obj(D.run),U=obj(D.units),units={};
+  for(const a of Object.keys(U))if(name(a)){const u=units[now(a)]||={g:0,n:0},x=obj(U[a]);u.g+=n(x.g);u.n+=n(x.n)}
+  const stats={time:n(D.time),co:n(D.co),units,best:Object.fromEntries(Object.entries(obj(D.best)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
+    run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))]}};
   /* From before the sound effects, when the button in a stage only stopped the music */
   const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
-    gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),
+    gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
     trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
       return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
     tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
@@ -1295,8 +1301,12 @@ let done=0,fresh=0,want=1;   // fresh: the stage this game just opened. want: th
    coopTdStage. Whoever has some knows the game, so they get a word about the new maps in place of the tutorials. */
 let moved=false;const knows=()=>{for(const k in save.tut)save.tut[k]||=1;keep()};
 try{done=Math.min(STAGES.length,Math.max(0,+localStorage.coopTdWorlds|0));if(!TRY&&localStorage.coopTdWorlds===undefined){localStorage.coopTdWorlds=0;if(+localStorage.coopTdStage>0){moved=true;knows()}}}catch{}if(TRY)done=STAGES.length;
+/* Highest wave cleared per stage, kept with the save. A cleared stage had all its waves cleared, which also fills this in for wins from before it was recorded. */
+function best(n,w){const q=STAGES[n-1],B=save.stats.best;if(!q||!(w>(Object.hasOwn(B,q.n)?B[q.n]:0)))return false;B[q.n]=w;return true}
+function fillBest(){let is=false;if(!TRY)for(let n=1;n<=done;n++)is=best(n,STAGES[n-1].waves)||is;if(is)keep()}
+fillBest();
 const opens=d=>Math.max(1,Math.min(STAGES.length,(d|0)+1));   // the last stage someone who cleared d stages may play
-function record(n){if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;try{if(!TRY)localStorage.coopTdWorlds=n}catch{}}
+function record(n){if(best(n,STAGES[n-1]?.waves))keep();if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;try{if(!TRY)localStorage.coopTdWorlds=n}catch{}}
 /* prog[p] is how many stages player p has cleared. A team plays only what everyone in it has unlocked. */
 let prog=[0,0,0,0];
 const team4=()=>mode==='host'||mode==='guest'?here:[0];
@@ -1323,7 +1333,7 @@ const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='a8d5',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='0120',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -1412,7 +1422,7 @@ function fromHost(l,m){
   else if(m.k==='locked')lost('That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
   else if(m.k==='full')lost('That game is full.');
   else if(m.k==='towers')V.towers=unpack(m.towers);
-  else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no)}}
+  else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no);else noteUnit(p.k)}}
   else if(m.k==='no')toast(String(m.no));
   else if(m.k==='s'){if(on)V.push(m)}
   else if(m.k==='bye')drop(l,true)}
@@ -1445,6 +1455,25 @@ function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;loc
   return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e),burn:burning(e),stink:smells(e),itch:e.itch|0})),pets:new Map(S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m,fx:riteOf(t)||t.load}])),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
     busy:S.queue.length+S.en.length,next:left(),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
+/* ---------- play stats: every device writes down its own player's, in save.stats ----------
+   The host and a solo player read them off the game, a guest off the newest snapshot (`i`: the game's id, `d`: waves cleared). A game counts from its first wave
+   until it is over, and only time with the page in view counts. Written to the browser when a wave starts or is cleared, and when the game ends or is left. */
+let unsaved=false,spare=0,lastWave=0;
+const flush=()=>{if(unsaved){unsaved=false;keep()}};
+const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[]};return T.run};
+/* Every wave up to this one is cleared. Non-stop waves can overlap, so a later one may be done first. */
+const through=()=>!S.lives?0:S.open.length?Math.min(...S.open)-1:S.wave;
+const gameNow=()=>mode==='guest'?on&&V.snaps[V.snaps.length-1]:S&&{i:S.id,w:S.wave,o:S.over,d:through()};
+function noteStats(dt){const s=gameNow(),T=save.stats;if(!s||!s.w){lastWave=0;return flush()}
+  let now1=!!s.o||s.w!==lastWave;lastWave=s.w;
+  if(best(stage,Math.min(s.d|0,s.w|0)))now1=unsaved=true;
+  if(!s.o){if(typeof s.i==='string'&&s.i&&(mode==='guest'||links.length)){const R=runOf(s.i);if(!R.co){R.co=true;T.co++;now1=unsaved=true}}
+    if(!document.hidden&&(spare+=dt)>=1){spare--;T.time++;unsaved=true}}
+  if(now1)flush()}
+/* This player placed unit k */
+function noteUnit(k){const s=gameNow(),a=PLANT[k]?.a;if(!a||!s||typeof s.i!=='string'||!s.i)return;const R=runOf(s.i),u=save.stats.units[a]||={g:0,n:0};u.n++;if(!R.units.includes(a)){R.units.push(a);u.g++}unsaved=true}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);
+
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
 let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastEye=0,lastRate=now(),netShots=[];
 function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
@@ -1455,9 +1484,10 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
       acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
-      const base={k:'s',t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
+      const base={k:'s',i:S.id,d:through(),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
       for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
       netShots=[]}}
+  noteStats(dt);
   if(mode==='guest'&&on&&links[0]&&n-lastEye>=200){lastEye=n;fast(links[0],{k:'cam',c:eye()})}
   if(links.length&&n-lastPing>=500){lastPing=n;for(const l of links){for(const[k,t]of l.sent)if(n-t>3000){l.sent.delete(k);l.lost++}
       const q=++l.seq;l.sent.set(q,n);fast(l,{k:'ping',n:q});
@@ -2491,7 +2521,7 @@ function point(e){const[x,y]=where(e,e.pointerType==='touch'?LIFT:0);ghost=x>-30
 function tellCur(){if(mode==='guest'&&links[0])fast(links[0],ghost?{k:'cur',x:Math.round(ghost.x),y:Math.round(ghost.y)}:{k:'cur'})}
 function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no){toast(no);sound('no')}
   else if(mode==='guest'){planted(pick);const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
-  else{const r=place(0,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);shareTowers()}}}
+  else{const r=place(0,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);noteUnit(pick);shareTowers()}}}
 const planted=k=>{sound(PLANT[k].pet?'pet':'plant',0,.8);cry(PLANT[k].a,.7,.2)};
 function drop1(){from=null;ghost=null;tellCur()}
 const kindOf=i=>PLANT[i].n+', '+spoken(PLANT[i])+': '+PLANT[i].d;
@@ -3381,7 +3411,7 @@ function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It re
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
 function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({done:TRY?0:done,maps:2,save}))));return'COOPTD.'+t+'.'+tally(t)}
 function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===2?Math.max(0,o.done|0):0,old:o.maps!==2&&o.done>0}:null}catch{return null}}
-function setDone(n){if(TRY)return;done=Math.min(STAGES.length,n);try{localStorage.coopTdWorlds=done}catch{}}
+function setDone(n){if(TRY)return;done=Math.min(STAGES.length,n);try{localStorage.coopTdWorlds=done}catch{}fillBest()}
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p></div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=fight}
 function lost(m){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p></div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=menu}
 const url=()=>{const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};

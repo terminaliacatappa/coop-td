@@ -54,6 +54,7 @@ A co-op tower defense for the browser.
 - The host's browser runs the game. Guests connect straight to it over WebRTC, up to 4 players.
 - Host and Join both lead to a lobby listing who is in. The host taps Start. Late joiners with the code go straight into the running game. A player who drops and returns keeps their colour.
 - PeerJS's free public server only introduces the players. There is no relay, so networks that block direct connections will fail to join.
+- `save.stats` records each player's time in battles, units placed, highest wave cleared per stage and games played with others; nothing shows it yet. `noteStats()` runs with the clock and `noteUnit()` on every placement. Guests read theirs from two fields in the host's snapshots, `i` and `d`.
 - Tutorials are in `src/coach.js`: a tour of the menu, a first battle on stage 1 (solo or together) and how to put the game on a phone's home screen. `TOURS` lists the steps; each works out from the game itself when it shows and when it is done, so changing the menu's buttons or the starting five may need a look there. New players get them once, and Settings replays them. `save.tut` keeps which were seen. On iPhone and iPad the home screen icon has a save of its own, so its guide has people copy theirs first, and the icon's first start offers to load it.
 - `?tour=off` leaves the tutorials out, for automated tests with a fresh save.
 - `?lag=100` delays everything that device sends by 100 ms, to try a worse connection.
