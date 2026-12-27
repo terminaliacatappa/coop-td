@@ -142,7 +142,7 @@ button:disabled{opacity:.5;cursor:default}
 #rush{flex:none;width:30px;height:30px;margin:0;accent-color:var(--ink)}
 #inp{width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;text-align:center;font:400 34px/1 "Lilita One",monospace;letter-spacing:6px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 /* Menus, reserve, pods */
-.panel button.pod,.pulls .seed{background:#8a4fc4;color:#fff}
+.panel button.pod,.pulls .seed{background:#8a4fc4;color:#fff}.panel button.lure,.pulls .seed.lures{background:#c2491d;color:#fff}.panel .row2 .pod,.panel .row2 .lure{padding:8px 6px;font-size:23px}
 .purse{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:7px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
 .purse>span,.paid,.big{display:flex;align-items:center;justify-content:center;gap:6px}
 .cur{width:20px;height:20px;flex:none}
@@ -161,7 +161,7 @@ button:disabled{opacity:.5;cursor:default}
 .loads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex-basis:100%;grid-column:1/-1}
 .loads.few{display:flex;gap:4px;flex-basis:auto;margin-left:auto}.card .loads.few button{width:44px}#who .loads.few+.pickb{margin-left:0}
 .card .loads button,.chips button{min-height:44px;padding:4px 6px;font:800 15px/1 Nunito,sans-serif;background:#fff;border:2px solid rgba(43,34,51,.3);box-shadow:none}
-.chips{display:flex;gap:5px}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
+.chips{display:flex;gap:5px}.card .chips.two button{flex:1 1 0;min-height:50px;font:400 20px/1 "Lilita One",Nunito,sans-serif}.chips.two small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
 .card .loads button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 .panel.wide .card#team:has(.chips),.panel.wide .card#team:has(>.purse){grid-template-rows:auto auto minmax(0,1fr)}
 .panel.wide .card#team:has(#tl){grid-template-rows:auto auto minmax(0,1fr) auto}
@@ -185,7 +185,7 @@ button:disabled{opacity:.5;cursor:default}
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
 .past{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(43,34,51,.2);font-size:14px}
 #sheet.pull{background:rgba(29,22,34,.94)}#sheet.pull h2{color:var(--paper);font-size:32px}
-#sheet #bp{background:none;box-shadow:none;color:var(--paper);font:700 16px/1.3 Nunito,sans-serif;display:grid;justify-items:center}#bp canvas{position:static;width:240px;height:280px;touch-action:auto}#bp.open{color:transparent}
+#sheet #bp{background:none;box-shadow:none;color:var(--paper);font:700 16px/1.3 Nunito,sans-serif;display:grid;justify-items:center}#bp canvas{position:static;width:240px;height:280px;touch-action:auto}#bp.open{color:transparent}#sheet #bp.call{margin:0 -20px;padding:0}#bp.call canvas{width:300px;height:290px}#bp.open span{visibility:hidden}
 #sheet.pull .panel.wide{grid-template-rows:auto auto auto;max-height:none}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px}.cards.one{grid-template-columns:180px;justify-content:center}
 .gc{align-content:start;padding:6px 2px;border:3px solid var(--t);border-radius:12px;background:var(--l);display:grid;justify-items:center;gap:2px;font:800 13px/1.15 Nunito,sans-serif;animation:deal .3s calc(var(--i)*.08s) backwards}
@@ -466,14 +466,16 @@ const TRY=Q.has('unlock'),KEY=TRY?'coopTdTry':'coopTdSave',COPIES=8,LOADS=3,MOVE
 /* seeds, sap  the two currencies
    inv      picture name -> {c: copies, at most COPIES, got: when it was first pulled}
    loads    three teams of picture names; load is the one in use
-   pods     my, ep: pulls since the last Mythic, and since the last Epic or better. spot: the spotlight Mythic. sure: the next Mythic is that one. log: past pulls
+   pods     my, ep: pulls since the last Mythic, and since the last Epic or better. spot: each side's spotlight Mythic. sure: that side's next Mythic is that one. log: past pulls
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:'',sure:false,log:[]},gift:'',codes:[],clr:[],won:[],set:{fx:1,map:1,lag:1}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],set:{fx:1,map:1,lag:1}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
-function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e12,Math.floor(+x)||0)),
+function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
     name=x=>typeof x==='string'&&/^\w{1,40}$/.test(x)&&x!=='__proto__',text=x=>typeof x==='string'&&/^[^<>&"]{1,80}$/.test(x);   // name: a unit's picture name, also of one this copy of the game doesn't have yet
+  /* One value per side. Saves from before the split hold a single one, which was about trees. */
+  const both=(ok,x)=>x&&typeof x==='object'?{pods:ok(x.pods),lures:ok(x.lures)}:{pods:ok(x),lures:ok(undefined)};
   o=obj(o);const f=freshSave(),P=obj(o.pods),I=obj(o.inv),inv={};
   /* Units that were replaced by another: whoever owned the old one has the new one, with the same copies */
   const now=a=>Object.hasOwn(MOVED,a)?MOVED[a]:a;
@@ -481,7 +483,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   for(const a of STARTERS)inv[a]||={c:1,got:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
-    pods:{my:n(P.my),ep:n(P.ep),spot:name(P.spot)?P.spot:'',sure:P.sure===true,log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
+    pods:{my:n(P.my),ep:n(P.ep),spot:both(x=>name(x)?now(x):'',P.spot),sure:both(x=>x===true,P.sure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
     gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),
     set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]]))}}
 let save;
@@ -531,19 +533,25 @@ const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 /* Adds the day's Seeds and gives back what shows it, or nothing if they were already given. */
 function daily(){if(save.gift===day())return null;const first=!save.gift;save.gift=day();save.seeds+=DAILY;keep();
-  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Seed Pods hold the rest: a pull costs 100 Seeds. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',[['Thanks']])}
+  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',[['Thanks']])}
 
-/* ---------- pulls: Rootbound's rates and pity ----------
-   Mythic 1.75%, Epic 12%, the rest Rare. Every 10th pull without one is at least Epic. From pull 45 without a Mythic its chance climbs 6 points a pull,
-   and pull 60 is a sure one. Half the Mythics are the spotlight one; if not, the next one is. Apotheotic has a roll of its own, 1 in 100,000. */
+/* ---------- pulls ----------
+   As in Rootbound, with lower odds because there is more to do with Rares here. Trees come out of Seed Pods, animals come for Lures.
+   RATE  epic, mythic: percent per pull; the rest is Rare. ep: at the latest every so many pulls one is at least Epic.
+         soft: from this pull without a Mythic on, its chance climbs `step` points a pull, and at `sure` it's certain. Both counts run on across the two sides.
+   Half the Mythics are the side's spotlight one; if not, that side's next one is. Apotheotic has a roll of its own, 1 in 100,000. */
+const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5};
+/* The two sides. The Ketapang roams like an animal, but it's a tree. */
+const SIDE={pods:{n:'Seed Pods',of:'Trees',one:'pod',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',one:'lure',ask:'Tap to call the animals',go:'Lure'}};
+const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods';
 const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
-const RANK=Object.keys(TIERS),pool=t=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t),any=a=>a[Math.random()*a.length|0];
-const spotlight=()=>{const p=pool('mythic'),k=kOf(save.pods.spot);return p.includes(k)?k:p[0]};
-const oddsOf=my=>my+1>=60?100:my+1>=45?1.75+(my+1-44)*6:1.75;
-function rollOne(){const G=save.pods;if(pool('apo').length&&Math.random()<1e-5)return grant(any(pool('apo')));
-  const m=oddsOf(G.my),r=Math.random()*100,t=r<m?'mythic':r<m+12||G.ep+1>=10?'epic':'rare';
-  if(t!=='mythic'){G.my++;if(t==='epic')G.ep=0;else G.ep++;return grant(any(pool(t)))}
-  const s=spotlight(),rest=pool('mythic').filter(k=>k!==s),hit=G.sure||!rest.length||Math.random()<.5;G.sure=!hit;G.my=G.ep=0;return grant(hit?s:any(rest))}
+const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t&&sideOf(PLANT[k])===side),any=a=>a[Math.random()*a.length|0];
+const spotlight=side=>{const p=pool('mythic',side),k=kOf(save.pods.spot[side]);return p.includes(k)?k:p[0]};
+const oddsOf=my=>my+1>=RATE.sure?100:my+1>=RATE.soft?RATE.mythic+(my+2-RATE.soft)*RATE.step:RATE.mythic;
+function rollOne(side){const G=save.pods,apo=pool('apo',side);if(apo.length&&Math.random()<RATE.apo)return grant(any(apo));
+  const my=pool('mythic',side),m=my.length?oddsOf(G.my):0,r=Math.random()*100,t=r<m?'mythic':r<m+RATE.epic||G.ep+1>=RATE.ep?'epic':'rare';
+  if(t!=='mythic'){G.my++;if(t==='epic')G.ep=0;else G.ep++;return grant(any(pool(t,side)))}
+  const s=spotlight(side),rest=my.filter(k=>k!==s),hit=G.sure[side]||!rest.length||Math.random()<.5;G.sure[side]=!hit;G.my=G.ep=0;return grant(hit?s:any(rest))}
 /* Adds a copy of unit k and says what it did */
 function grant(k){const P=PLANT[k],it=save.inv[P.a]||={c:TRY?1:0,got:Date.now()},r={k,tier:P.tier,isNew:!it.c,pot:0,sap:0};
   if(it.c>=COPIES)save.sap+=r.sap=SPARE[P.tier];else{it.c++;r.pot=it.c-1}
@@ -1499,7 +1507,7 @@ function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{c
   if($('veil').dataset.is==='team')hint()}}
 /* The team changed: the host and the other players hear about it, and whatever screen is open shows it. */
 function tellTeam(){if(mode!=='menu'){crew[me]=team;pots[me]=potsOf(team)}bar();if(mode==='host')shareLobby();else if(mode==='guest')send(links[0],{k:'team',t:team,q:potsOf(team)});drawLobby();drawMine();drawTeam()}
-const hint=()=>put('msg',team.length<TEAM&&PLANT.some((_,k)=>owned(k)&&!team.includes(k))?'Tap to add or remove, up to '+TEAM+'. Hold a unit to see its details.':team.length<TEAM?'That is everyone you own. Seed Pods hold more.':'Your team is full. Hold a unit to see its details.');
+const hint=()=>put('msg',team.length<TEAM&&PLANT.some((_,k)=>owned(k)&&!team.includes(k))?'Tap to add or remove, up to '+TEAM+'. Hold a unit to see its details.':team.length<TEAM?'That is everyone you own. Seed Pods and Lures bring more.':'Your team is full. Hold a unit to see its details.');
 /* Every tap counts at once, so a game that starts while someone is still choosing uses what they have. back is where Done leads. */
 function choose(back){show('team','<div class="card" id="team"><h2><span>Your team</span><span id="tn"></span></h2><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -1532,12 +1540,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Tower Defense</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><button class="pod" id="mP">Seed Pods</button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+purse());
-  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mP').onclick=pods;$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;if(gift)gift()}
+  show('menu','<h1>Tower Defense</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+purse());
+  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;if(gift)gift()}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button><button class="small" id="mB">Back</button>');
   $('mS').onclick=()=>{want=opens(done);solo()};$('mH').onclick=()=>{want=opens(done);host()};$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
-function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods();else if(is==='reserve')reserve()}
+function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve()}
 /* The same game open in another tab, such as someone testing both sides: take over what it saved. */
 addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&is==='menu')menu();else if($('sheet').hidden)redraw()});
 
@@ -1551,41 +1559,51 @@ function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length;
     return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+img(k)+(h?P.n+pips(potOf(k)):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):''}).join('');
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 /* One unit in full */
-function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>This '+T.n+' unit is still inside a Seed Pod.</p>',[['Close']]);
+function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q)+'</span></div><div class="scroll"><p>'+P.d[0].toUpperCase()+P.d.slice(1)+'.</p>'+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>Damage at level 1, 2, 3</small>'+[1,2,3].map(at).join(', ')+'</div></div>'+
     '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+
-    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol><p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy from a Seed Pod adds a level.')+'</small></p></div>',[['Close']],'tall')}
+    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol><p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
-/* ---------- Seed Pods ---------- */
-function pods(){const G=save.pods,s=spotlight(),my=pool('mythic'),apo=pool('apo')[0],yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';if(PLANT[s])G.spot=PLANT[s].a;
-  show('pods','<div class="card" id="team"><h2>Seed Pods</h2>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="150" height="190"></canvas><div><h3>Spotlight Mythic</h3><p>Half of all Mythics are the one you pick here. If yours isn\'t, the next one will be.</p></div></div>'+
+/* ---------- Seed Pods and Lures ---------- */
+let side='pods';   // the one on screen
+function pods(to){side=to;const D=SIDE[side],G=save.pods,s=spotlight(side),my=pool('mythic',side),apo=pool('apo',side)[0],yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';if(PLANT[s])G.spot[side]=PLANT[s].a;
+  show('pods','<div class="card" id="team"><div class="chips two" role="group" aria-label="What to pull">'+Object.entries(SIDE).map(([v,d])=>'<button data-v="'+v+'" aria-pressed="'+(v===side)+'">'+d.n+'<small>'+d.of+'</small></button>').join('')+'</div>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="'+(side==='pods'?150:260)+'" height="190"></canvas><div><h3>Spotlight Mythic</h3><p>'+(!my.length?'There are no Mythic '+D.of.toLowerCase()+' yet.':side==='pods'?'Half the Mythic trees are the one you pick. If yours isn\'t, the next one will be.':'Half the Mythic animals are the one you pick. If yours isn\'t, the next one will be.')+'</p></div></div>'+
     '<div class="spot" role="group" aria-label="Spotlight Mythic">'+my.map(k=>'<button data-k="'+k+'" aria-pressed="'+(k===s)+'">'+img(k)+PLANT[k].n+'</button>').join('')+'</div>'+
-    '<div class="pulls"><button class="seed" data-n="1"'+yes(1)+'>Pull 1<small>'+PULL+' Seeds</small></button><button class="seed" data-n="10"'+yes(10)+'>Pull 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>Pull 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>Pull 10<small>'+SAP*10+' Sap</small></button></div>'+
-    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'.'+(G.sure?' Your next Mythic is sure to be '+PLANT[s].n+'.':'')+'</p>'+
-    '<p><small>Mythic 1.75%, Epic 12%, Rare 86.25%. Every 10th pull is at least Epic. The Mythic chance climbs from pull 45, and pull 60 is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
-    '<details><summary>Pull history</summary>'+(G.log.filter(([a])=>kOf(a)>=0).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0);
-  $('veil').querySelector('.spot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=$('veil').querySelector('.scroll').scrollTop;G.spot=PLANT[+b.dataset.k].a;keep();pods();$('veil').querySelector('.scroll').scrollTop=y};
+    '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
+    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'.'+' Both counts are shared by Seed Pods and Lures.'+(G.sure[side]&&PLANT[s]?' Your next Mythic here is sure to be '+PLANT[s].n+'.':'')+'</p>'+
+    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
+    '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&sideOf(PLANT[kOf(a)])===side).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
+  $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
+  $('veil').querySelector('.spot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=$('veil').querySelector('.scroll').scrollTop;G.spot[side]=PLANT[+b.dataset.k].a;keep();pods(side);$('veil').querySelector('.scroll').scrollTop=y};
   $('veil').querySelector('.pulls').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pull(+b.dataset.n,!!b.dataset.s)}}
-/* Everything is decided and saved before the pod opens, so closing the game halfway loses nothing. */
-function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},rollOne);keep();if($('veil').dataset.is==='pods')pods();reveal(got,n,sap)}
+/* Everything is decided and saved before the pod opens or the animals come, so closing the game halfway loses nothing. */
+function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},()=>rollOne(side));keep();if($('veil').dataset.is==='pods')pods(side);reveal(got,n,sap)}
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0],s=$('sheet');s.hidden=false;s.className='pull';
+  if(side==='lures')return call(got,n,sap,TIERS[top].glow);
   s.innerHTML='<div class="panel"><button id="bp" aria-label="Open the seed pod"><canvas width="480" height="560"></canvas>Tap the pod to open it</button></div>';
   const cv=s.querySelector('canvas'),g=cv.getContext('2d'),t0=now();let p=calm()?.35:0,to=.35,last=t0;
   const draw=()=>{if(!cv.isConnected)return;const t=now(),dt=(t-last)/1000;last=t;p=Math.min(to,p+dt*(to>.35?calm()?9:.75:.9));g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,240,280);
     pod(g,120,185,1.2,to>.35?p:p+(p>=.35&&!calm()?Math.max(0,Math.sin((t-t0)/260))*.05:0),top,(t-t0)/1000);requestAnimationFrame(draw)};draw();
   $('bp').onclick=()=>{if(to>.35)return;to=1;const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
+/* The food waits on its leaf until the player calls. The eyes in the bushes already tell each animal's rarity. A second tap skips to the cards. */
+function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
+  s.innerHTML='<div class="panel"><button id="bp" class="call"><canvas width="600" height="580"></canvas><span>'+SIDE.lures.ask+'</span></button></div>';
+  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;const done=()=>{if(b.isConnected)cards(got,n,sap)};
+  const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();
+  b.onclick=()=>{if(!from){from=now();b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
 function rise(r,then){const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t0>2500)end()};setTimeout(end,6200)}
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
-  s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':'Your '+n+' pulls')+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
-    '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>Pull '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
+  s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
+    '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
+/*LURES*/
 /* Rootbound's seed pod, a ketapang fruit. x, y is its foot and s its size; 1 is about 120 px tall. p: up to .35 it drops in, then it shakes, and from .6 it splits. */
 function pod(c,x,y,s,p,tier,t){const g0=TIERS[tier].glow,glow=a=>g0+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0'),PI=Math.PI;c.save();
   const drop=Math.min(1,p/.35),open=p<.6?0:Math.min(1,(p-.6)/.25);c.translate(x,y-(1-drop*drop)*300*s-(drop<1?0:Math.abs(Math.sin(Math.min(1,(p-.35)/.08)*PI))*8*s));c.scale(s,s);
@@ -1665,6 +1683,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>

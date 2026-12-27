@@ -6,6 +6,7 @@ r = Path(__file__).parent
 page = (r / "src/index.src.html").read_text()
 page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])
 page = page.replace("/*KETAPANG*/", (r / "src/theket.js").read_text())
+page = page.replace("/*LURES*/", (r / "src/lures.js").read_text())
 page = page.replace("/*HEAVEN*/", (r / "src/theket.json").read_text())
 page = page.replace("/*THEKET*/", base64.b64encode((r / "src/theket.webp").read_bytes()).decode())
 page = page.replace("/*ATLAS*/", (r / "src/sprites.json").read_text())

@@ -142,7 +142,7 @@ button:disabled{opacity:.5;cursor:default}
 #rush{flex:none;width:30px;height:30px;margin:0;accent-color:var(--ink)}
 #inp{width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;text-align:center;font:400 34px/1 "Lilita One",monospace;letter-spacing:6px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 /* Menus, reserve, pods */
-.panel button.pod,.pulls .seed{background:#8a4fc4;color:#fff}
+.panel button.pod,.pulls .seed{background:#8a4fc4;color:#fff}.panel button.lure,.pulls .seed.lures{background:#c2491d;color:#fff}.panel .row2 .pod,.panel .row2 .lure{padding:8px 6px;font-size:23px}
 .purse{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:7px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
 .purse>span,.paid,.big{display:flex;align-items:center;justify-content:center;gap:6px}
 .cur{width:20px;height:20px;flex:none}
@@ -161,7 +161,7 @@ button:disabled{opacity:.5;cursor:default}
 .loads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex-basis:100%;grid-column:1/-1}
 .loads.few{display:flex;gap:4px;flex-basis:auto;margin-left:auto}.card .loads.few button{width:44px}#who .loads.few+.pickb{margin-left:0}
 .card .loads button,.chips button{min-height:44px;padding:4px 6px;font:800 15px/1 Nunito,sans-serif;background:#fff;border:2px solid rgba(43,34,51,.3);box-shadow:none}
-.chips{display:flex;gap:5px}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
+.chips{display:flex;gap:5px}.card .chips.two button{flex:1 1 0;min-height:50px;font:400 20px/1 "Lilita One",Nunito,sans-serif}.chips.two small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
 .card .loads button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 .panel.wide .card#team:has(.chips),.panel.wide .card#team:has(>.purse){grid-template-rows:auto auto minmax(0,1fr)}
 .panel.wide .card#team:has(#tl){grid-template-rows:auto auto minmax(0,1fr) auto}
@@ -185,7 +185,7 @@ button:disabled{opacity:.5;cursor:default}
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
 .past{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(43,34,51,.2);font-size:14px}
 #sheet.pull{background:rgba(29,22,34,.94)}#sheet.pull h2{color:var(--paper);font-size:32px}
-#sheet #bp{background:none;box-shadow:none;color:var(--paper);font:700 16px/1.3 Nunito,sans-serif;display:grid;justify-items:center}#bp canvas{position:static;width:240px;height:280px;touch-action:auto}#bp.open{color:transparent}
+#sheet #bp{background:none;box-shadow:none;color:var(--paper);font:700 16px/1.3 Nunito,sans-serif;display:grid;justify-items:center}#bp canvas{position:static;width:240px;height:280px;touch-action:auto}#bp.open{color:transparent}#sheet #bp.call{margin:0 -20px;padding:0}#bp.call canvas{width:300px;height:290px}#bp.open span{visibility:hidden}
 #sheet.pull .panel.wide{grid-template-rows:auto auto auto;max-height:none}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px}.cards.one{grid-template-columns:180px;justify-content:center}
 .gc{align-content:start;padding:6px 2px;border:3px solid var(--t);border-radius:12px;background:var(--l);display:grid;justify-items:center;gap:2px;font:800 13px/1.15 Nunito,sans-serif;animation:deal .3s calc(var(--i)*.08s) backwards}
@@ -473,14 +473,16 @@ const TRY=Q.has('unlock'),KEY=TRY?'coopTdTry':'coopTdSave',COPIES=8,LOADS=3,MOVE
 /* seeds, sap  the two currencies
    inv      picture name -> {c: copies, at most COPIES, got: when it was first pulled}
    loads    three teams of picture names; load is the one in use
-   pods     my, ep: pulls since the last Mythic, and since the last Epic or better. spot: the spotlight Mythic. sure: the next Mythic is that one. log: past pulls
+   pods     my, ep: pulls since the last Mythic, and since the last Epic or better. spot: each side's spotlight Mythic. sure: that side's next Mythic is that one. log: past pulls
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    clr      names of stages that paid their first clear. won: ids of the last games paid for */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:'',sure:false,log:[]},gift:'',codes:[],clr:[],won:[],set:{fx:1,map:1,lag:1}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,spot:{},sure:{},log:[]},gift:'',codes:[],clr:[],won:[],set:{fx:1,map:1,lag:1}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
-function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e12,Math.floor(+x)||0)),
+function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
     name=x=>typeof x==='string'&&/^\w{1,40}$/.test(x)&&x!=='__proto__',text=x=>typeof x==='string'&&/^[^<>&"]{1,80}$/.test(x);   // name: a unit's picture name, also of one this copy of the game doesn't have yet
+  /* One value per side. Saves from before the split hold a single one, which was about trees. */
+  const both=(ok,x)=>x&&typeof x==='object'?{pods:ok(x.pods),lures:ok(x.lures)}:{pods:ok(x),lures:ok(undefined)};
   o=obj(o);const f=freshSave(),P=obj(o.pods),I=obj(o.inv),inv={};
   /* Units that were replaced by another: whoever owned the old one has the new one, with the same copies */
   const now=a=>Object.hasOwn(MOVED,a)?MOVED[a]:a;
@@ -488,7 +490,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   for(const a of STARTERS)inv[a]||={c:1,got:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
-    pods:{my:n(P.my),ep:n(P.ep),spot:name(P.spot)?P.spot:'',sure:P.sure===true,log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
+    pods:{my:n(P.my),ep:n(P.ep),spot:both(x=>name(x)?now(x):'',P.spot),sure:both(x=>x===true,P.sure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
     gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),
     set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]]))}}
 let save;
@@ -538,19 +540,25 @@ const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 /* Adds the day's Seeds and gives back what shows it, or nothing if they were already given. */
 function daily(){if(save.gift===day())return null;const first=!save.gift;save.gift=day();save.seeds+=DAILY;keep();
-  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Seed Pods hold the rest: a pull costs 100 Seeds. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',[['Thanks']])}
+  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',[['Thanks']])}
 
-/* ---------- pulls: Rootbound's rates and pity ----------
-   Mythic 1.75%, Epic 12%, the rest Rare. Every 10th pull without one is at least Epic. From pull 45 without a Mythic its chance climbs 6 points a pull,
-   and pull 60 is a sure one. Half the Mythics are the spotlight one; if not, the next one is. Apotheotic has a roll of its own, 1 in 100,000. */
+/* ---------- pulls ----------
+   As in Rootbound, with lower odds because there is more to do with Rares here. Trees come out of Seed Pods, animals come for Lures.
+   RATE  epic, mythic: percent per pull; the rest is Rare. ep: at the latest every so many pulls one is at least Epic.
+         soft: from this pull without a Mythic on, its chance climbs `step` points a pull, and at `sure` it's certain. Both counts run on across the two sides.
+   Half the Mythics are the side's spotlight one; if not, that side's next one is. Apotheotic has a roll of its own, 1 in 100,000. */
+const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5};
+/* The two sides. The Ketapang roams like an animal, but it's a tree. */
+const SIDE={pods:{n:'Seed Pods',of:'Trees',one:'pod',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',one:'lure',ask:'Tap to call the animals',go:'Lure'}};
+const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods';
 const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
-const RANK=Object.keys(TIERS),pool=t=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t),any=a=>a[Math.random()*a.length|0];
-const spotlight=()=>{const p=pool('mythic'),k=kOf(save.pods.spot);return p.includes(k)?k:p[0]};
-const oddsOf=my=>my+1>=60?100:my+1>=45?1.75+(my+1-44)*6:1.75;
-function rollOne(){const G=save.pods;if(pool('apo').length&&Math.random()<1e-5)return grant(any(pool('apo')));
-  const m=oddsOf(G.my),r=Math.random()*100,t=r<m?'mythic':r<m+12||G.ep+1>=10?'epic':'rare';
-  if(t!=='mythic'){G.my++;if(t==='epic')G.ep=0;else G.ep++;return grant(any(pool(t)))}
-  const s=spotlight(),rest=pool('mythic').filter(k=>k!==s),hit=G.sure||!rest.length||Math.random()<.5;G.sure=!hit;G.my=G.ep=0;return grant(hit?s:any(rest))}
+const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t&&sideOf(PLANT[k])===side),any=a=>a[Math.random()*a.length|0];
+const spotlight=side=>{const p=pool('mythic',side),k=kOf(save.pods.spot[side]);return p.includes(k)?k:p[0]};
+const oddsOf=my=>my+1>=RATE.sure?100:my+1>=RATE.soft?RATE.mythic+(my+2-RATE.soft)*RATE.step:RATE.mythic;
+function rollOne(side){const G=save.pods,apo=pool('apo',side);if(apo.length&&Math.random()<RATE.apo)return grant(any(apo));
+  const my=pool('mythic',side),m=my.length?oddsOf(G.my):0,r=Math.random()*100,t=r<m?'mythic':r<m+RATE.epic||G.ep+1>=RATE.ep?'epic':'rare';
+  if(t!=='mythic'){G.my++;if(t==='epic')G.ep=0;else G.ep++;return grant(any(pool(t,side)))}
+  const s=spotlight(side),rest=my.filter(k=>k!==s),hit=G.sure[side]||!rest.length||Math.random()<.5;G.sure[side]=!hit;G.my=G.ep=0;return grant(hit?s:any(rest))}
 /* Adds a copy of unit k and says what it did */
 function grant(k){const P=PLANT[k],it=save.inv[P.a]||={c:TRY?1:0,got:Date.now()},r={k,tier:P.tier,isNew:!it.c,pot:0,sap:0};
   if(it.c>=COPIES)save.sap+=r.sap=SPARE[P.tier];else{it.c++;r.pot=it.c-1}
@@ -1873,7 +1881,7 @@ function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{c
   if($('veil').dataset.is==='team')hint()}}
 /* The team changed: the host and the other players hear about it, and whatever screen is open shows it. */
 function tellTeam(){if(mode!=='menu'){crew[me]=team;pots[me]=potsOf(team)}bar();if(mode==='host')shareLobby();else if(mode==='guest')send(links[0],{k:'team',t:team,q:potsOf(team)});drawLobby();drawMine();drawTeam()}
-const hint=()=>put('msg',team.length<TEAM&&PLANT.some((_,k)=>owned(k)&&!team.includes(k))?'Tap to add or remove, up to '+TEAM+'. Hold a unit to see its details.':team.length<TEAM?'That is everyone you own. Seed Pods hold more.':'Your team is full. Hold a unit to see its details.');
+const hint=()=>put('msg',team.length<TEAM&&PLANT.some((_,k)=>owned(k)&&!team.includes(k))?'Tap to add or remove, up to '+TEAM+'. Hold a unit to see its details.':team.length<TEAM?'That is everyone you own. Seed Pods and Lures bring more.':'Your team is full. Hold a unit to see its details.');
 /* Every tap counts at once, so a game that starts while someone is still choosing uses what they have. back is where Done leads. */
 function choose(back){show('team','<div class="card" id="team"><h2><span>Your team</span><span id="tn"></span></h2><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -1906,12 +1914,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Tower Defense</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><button class="pod" id="mP">Seed Pods</button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+purse());
-  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mP').onclick=pods;$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;if(gift)gift()}
+  show('menu','<h1>Tower Defense</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+purse());
+  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;if(gift)gift()}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button><button class="small" id="mB">Back</button>');
   $('mS').onclick=()=>{want=opens(done);solo()};$('mH').onclick=()=>{want=opens(done);host()};$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
-function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods();else if(is==='reserve')reserve()}
+function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve()}
 /* The same game open in another tab, such as someone testing both sides: take over what it saved. */
 addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&is==='menu')menu();else if($('sheet').hidden)redraw()});
 
@@ -1925,41 +1933,119 @@ function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length;
     return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+img(k)+(h?P.n+pips(potOf(k)):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):''}).join('');
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 /* One unit in full */
-function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>This '+T.n+' unit is still inside a Seed Pod.</p>',[['Close']]);
+function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q)+'</span></div><div class="scroll"><p>'+P.d[0].toUpperCase()+P.d.slice(1)+'.</p>'+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>Damage at level 1, 2, 3</small>'+[1,2,3].map(at).join(', ')+'</div></div>'+
     '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+
-    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol><p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy from a Seed Pod adds a level.')+'</small></p></div>',[['Close']],'tall')}
+    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol><p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
-/* ---------- Seed Pods ---------- */
-function pods(){const G=save.pods,s=spotlight(),my=pool('mythic'),apo=pool('apo')[0],yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';if(PLANT[s])G.spot=PLANT[s].a;
-  show('pods','<div class="card" id="team"><h2>Seed Pods</h2>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="150" height="190"></canvas><div><h3>Spotlight Mythic</h3><p>Half of all Mythics are the one you pick here. If yours isn\'t, the next one will be.</p></div></div>'+
+/* ---------- Seed Pods and Lures ---------- */
+let side='pods';   // the one on screen
+function pods(to){side=to;const D=SIDE[side],G=save.pods,s=spotlight(side),my=pool('mythic',side),apo=pool('apo',side)[0],yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';if(PLANT[s])G.spot[side]=PLANT[s].a;
+  show('pods','<div class="card" id="team"><div class="chips two" role="group" aria-label="What to pull">'+Object.entries(SIDE).map(([v,d])=>'<button data-v="'+v+'" aria-pressed="'+(v===side)+'">'+d.n+'<small>'+d.of+'</small></button>').join('')+'</div>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="'+(side==='pods'?150:260)+'" height="190"></canvas><div><h3>Spotlight Mythic</h3><p>'+(!my.length?'There are no Mythic '+D.of.toLowerCase()+' yet.':side==='pods'?'Half the Mythic trees are the one you pick. If yours isn\'t, the next one will be.':'Half the Mythic animals are the one you pick. If yours isn\'t, the next one will be.')+'</p></div></div>'+
     '<div class="spot" role="group" aria-label="Spotlight Mythic">'+my.map(k=>'<button data-k="'+k+'" aria-pressed="'+(k===s)+'">'+img(k)+PLANT[k].n+'</button>').join('')+'</div>'+
-    '<div class="pulls"><button class="seed" data-n="1"'+yes(1)+'>Pull 1<small>'+PULL+' Seeds</small></button><button class="seed" data-n="10"'+yes(10)+'>Pull 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>Pull 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>Pull 10<small>'+SAP*10+' Sap</small></button></div>'+
-    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'.'+(G.sure?' Your next Mythic is sure to be '+PLANT[s].n+'.':'')+'</p>'+
-    '<p><small>Mythic 1.75%, Epic 12%, Rare 86.25%. Every 10th pull is at least Epic. The Mythic chance climbs from pull 45, and pull 60 is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
-    '<details><summary>Pull history</summary>'+(G.log.filter(([a])=>kOf(a)>=0).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0);
-  $('veil').querySelector('.spot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=$('veil').querySelector('.scroll').scrollTop;G.spot=PLANT[+b.dataset.k].a;keep();pods();$('veil').querySelector('.scroll').scrollTop=y};
+    '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
+    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'.'+' Both counts are shared by Seed Pods and Lures.'+(G.sure[side]&&PLANT[s]?' Your next Mythic here is sure to be '+PLANT[s].n+'.':'')+'</p>'+
+    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
+    '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&sideOf(PLANT[kOf(a)])===side).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
+  $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
+  $('veil').querySelector('.spot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=$('veil').querySelector('.scroll').scrollTop;G.spot[side]=PLANT[+b.dataset.k].a;keep();pods(side);$('veil').querySelector('.scroll').scrollTop=y};
   $('veil').querySelector('.pulls').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pull(+b.dataset.n,!!b.dataset.s)}}
-/* Everything is decided and saved before the pod opens, so closing the game halfway loses nothing. */
-function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},rollOne);keep();if($('veil').dataset.is==='pods')pods();reveal(got,n,sap)}
+/* Everything is decided and saved before the pod opens or the animals come, so closing the game halfway loses nothing. */
+function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},()=>rollOne(side));keep();if($('veil').dataset.is==='pods')pods(side);reveal(got,n,sap)}
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0],s=$('sheet');s.hidden=false;s.className='pull';
+  if(side==='lures')return call(got,n,sap,TIERS[top].glow);
   s.innerHTML='<div class="panel"><button id="bp" aria-label="Open the seed pod"><canvas width="480" height="560"></canvas>Tap the pod to open it</button></div>';
   const cv=s.querySelector('canvas'),g=cv.getContext('2d'),t0=now();let p=calm()?.35:0,to=.35,last=t0;
   const draw=()=>{if(!cv.isConnected)return;const t=now(),dt=(t-last)/1000;last=t;p=Math.min(to,p+dt*(to>.35?calm()?9:.75:.9));g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,240,280);
     pod(g,120,185,1.2,to>.35?p:p+(p>=.35&&!calm()?Math.max(0,Math.sin((t-t0)/260))*.05:0),top,(t-t0)/1000);requestAnimationFrame(draw)};draw();
   $('bp').onclick=()=>{if(to>.35)return;to=1;const b=$('bp');b.classList.add('open');setTimeout(()=>{if(b.isConnected)top==='apo'?rise(got.find(r=>r.tier==='apo'),()=>cards(got,n,sap)):cards(got,n,sap)},calm()?150:1050)};$('bp').focus({preventScroll:true})}
+/* The food waits on its leaf until the player calls. The eyes in the bushes already tell each animal's rarity. A second tap skips to the cards. */
+function call(got,n,sap,top){const s=$('sheet'),w=LURE.laid(got.map(r=>[groupOf(PLANT[r.k]),TIERS[r.tier].glow])),end=calm()?.15:LURE.ends(w.many);
+  s.innerHTML='<div class="panel"><button id="bp" class="call"><canvas width="600" height="580"></canvas><span>'+SIDE.lures.ask+'</span></button></div>';
+  const b=$('bp'),g=b.querySelector('canvas').getContext('2d'),t0=now();let from=0;const done=()=>{if(b.isConnected)cards(got,n,sap)};
+  const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();
+  b.onclick=()=>{if(!from){from=now();b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
 function rise(r,then){const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t0>2500)end()};setTimeout(end,6200)}
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
-  s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':'Your '+n+' pulls')+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
-    '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>Pull '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
+  s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
+    '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
+/* ---------- Lures: food laid out on a banana leaf, which animals come out of the bushes to take ----------
+   draw(c, w, t, u) paints one frame in a box 300 by 290. w is what laid() made, t the seconds since the food was laid out,
+   u the seconds since the player called the animals, or -1 while the food is still waiting. LURE.ends is when u is over.
+   In order: the smell drifts off, eyes open in the bushes in the colour of each animal's rarity, paws and hands grab the food, and it lights up. */
+const LURE=(()=>{
+/* A colour part of the way to white, so that the light heats up instead of greying in. */
+const pale=(h,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+255*k).toString(16).padStart(2,'0')).join('');
+const PI=Math.PI,on=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a))),soft=x=>x*x*(3-2*x),mix=(a,b,f)=>a+(b-a)*f;
+const oval=(c,x,y,a,b,f,r=0)=>{c.beginPath();c.ellipse(x,y,a,b,r,0,PI*2);c.fillStyle=f;c.fill()};
+const shape=(c,f,d)=>{c.fillStyle=f;c.fill(new Path2D(d))},line=(c,s,w,d)=>{c.strokeStyle=s;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(d))};
+const tone=(hex,a)=>hex+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
+/* The food, each about 56 wide around 0, 0 */
+const FOOD={
+  papaya:{kind:'fruit',draw(c){c.rotate(-.35);oval(c,0,0,29,17,'#5f8f35');oval(c,0,-1,27,15,'#e9a531');oval(c,0,-1,24,12.5,'#f47f35');oval(c,1,-.5,14,6,'#c9511f');
+    for(let i=0;i<13;i++)oval(c,-10+(i%7)*3.6,i<7?-2.5:1.8,1.9,1.6,'#2b2a26');oval(c,-14,-7,6,1.6,'rgba(255,240,210,.55)',-.35)}},
+  bananas:{kind:'fruit',draw(c){for(const[r,f,g]of[[.42,'#e0a91f','#c98f14'],[.12,'#f3c22e','#d9a01c'],[-.2,'#ffd84a','#e6b428']]){c.save();c.translate(-19,-15);c.rotate(r);shape(c,g,'M0 0C3 20 18 31 41 27 43 26 43 23 41 22 24 22 13 14 8 -1z');shape(c,f,'M2 0C6 17 20 27 41 25 43 24 42 22 41 22 24 22 13 14 8 -1z');oval(c,41.5,24.3,2.2,2.2,'#4a3a22');c.restore()}
+    shape(c,'#7f7a2c','M-24 -25l7 -2 5 13 -9 4z')}},
+  mangosteens:{kind:'fruit',draw(c){const cap=(x,y)=>{for(const r of[-1.2,-.4,.4,1.2])oval(c,x+Math.sin(r)*7,y-Math.cos(r)*2.5,5.5,3.2,'#6f9440',r);line(c,'#54702c',3,'M'+x+' '+(y-3)+'v-5')};
+    oval(c,-13,-3,16,15,'#5a2145');oval(c,-14,-5,13,11,'#74305a');cap(-13,-16);oval(c,14,5,17,14,'#5a2145');oval(c,14,3,15,11,'#a63a5c');oval(c,14,3,11.5,8.5,'#fff8ee');
+    for(let i=0;i<6;i++){const a=i*PI/3;line(c,'#e3d2c4',1.3,'M14 3L'+(14+Math.cos(a)*11)+' '+(3+Math.sin(a)*8))}oval(c,-19,-9,4,2.2,'rgba(255,230,245,.4)',-.5)}},
+  melon:{kind:'fruit',draw(c){c.rotate(.12);shape(c,'#3f7d38','M-29 -8A30 30 0 0 0 29 -8z');shape(c,'#d6e8a8','M-26 -8A26.5 26.5 0 0 0 26 -8z');shape(c,'#ea4b4b','M-23.5 -8A23.5 23.5 0 0 0 23.5 -8z');shape(c,'#f67a6d','M-23.5 -8L23.5 -8 22.5 -4 -22.5 -4z');
+    for(const[x,y]of[[-13,0],[-5,3],[4,0],[12,2],[-1,10],[7,9],[-9,8]])oval(c,x,y,1.5,2.3,'#33222a')}},
+  drumstick:{kind:'meat',draw(c){c.rotate(-.5);line(c,'#fff3dc',7,'M8 1h17');oval(c,27,-3,5,4.5,'#fff3dc');oval(c,27,4,5,4.5,'#f1dfc0');shape(c,'#9a4f1e','M14 -4C5 -20 -25 -21 -28 0 -26 20 4 19 14 5z');shape(c,'#c4702c','M13 -4C4 -18 -22 -19 -25 -1 -23 13 3 14 13 3z');
+    line(c,'rgba(255,226,170,.7)',3.2,'M-19 -7C-14 -13 -6 -14 0 -11');for(const[x,y]of[[-10,3],[-2,-2],[-17,2],[2,5]])oval(c,x,y,1.5,1.2,'#8a4419')}},
+  fish:{kind:'meat',draw(c){c.rotate(.1);shape(c,'#4f7f9c','M17 0L31 -14C28 -5 28 5 31 13z');shape(c,'#4f7f9c','M-7 -11C0 -21 9 -19 12 -9z');shape(c,'#5f93b0','M-29 1C-21 -15 5 -17 20 -1 6 17 -20 15 -29 1z');shape(c,'#dbe9ee','M-28 3C-19 9 6 9 20 -1 6 17 -20 15 -28 3z');
+    line(c,'#416f8a',2,'M-15 -8C-11 -3 -11 5 -15 10');oval(c,-21,-1,2.9,2.9,'#fff');oval(c,-21,-1,1.5,1.5,'#1d2730');for(const x of[-6,1,8])line(c,'rgba(255,255,255,.55)',1.5,'M'+x+' -6q3.5 4 0 8');shape(c,'#4f7f9c','M-6 3C-2 5 0 9 -1 13 -6 12 -9 8 -10 4z')}},
+  satay:{kind:'meat',draw(c){for(const[y,r]of[[-9,-.1],[2,.04],[12,-.05]]){c.save();c.translate(0,y);c.rotate(r);line(c,'#d9b982',2.4,'M-31 0H31');for(let i=0;i<4;i++){const x=-17+i*11;c.beginPath();c.roundRect(x-5.5,-5.5,11,11,4);c.fillStyle=i%2?'#a4541f':'#8a4118';c.fill();line(c,'rgba(255,205,130,.75)',1.8,'M'+(x-2.5)+' -2.8h4');line(c,'#5a2a12',1.3,'M'+(x-2)+' 3l4 -2')}c.restore()}}},
+  steak:{kind:'meat',draw(c){c.rotate(-.12);shape(c,'#8f2a2c','M-28 4C-30 -14 -9 -20 8 -17 24 -15 32 -4 27 8 21 20 4 15 -7 18 -18 21 -27 15 -28 4z');shape(c,'#f7dfca','M-28 0C-28 -15 -9 -21 8 -18 24 -16 31 -5 26 4 20 14 4 11 -7 14 -18 17 -27 10 -28 0z');shape(c,'#d14a45','M-23 0C-23 -11 -8 -16 7 -14 20 -12 26 -4 21 2 16 9 3 7 -8 10 -16 12 -22 8 -23 0z');
+    oval(c,-11,-3,6,5,'#fff3dc');oval(c,-11,-3,2.8,2.2,'#d9b28c');line(c,'rgba(255,225,210,.75)',1.9,'M1 -9q6 3 5 9M10 -8q5 3 4 7')}}};
+const KINDS={fruit:['papaya','bananas','mangosteens','melon'],meat:['drumstick','fish','satay','steak']};
+/* Who eats what and takes it with which limb, by the family names of groupOf(). Any family not named here is a dark paw after fruit. */
+const DINER={Cats:['meat','paw'],Primates:['fruit','hand']},COAT={paw:[['#d98b45','#a85f27'],['#8f8a82','#5f5a55'],['#c9a26a','#7a5a32']],hand:[['#5d4536','#c99a7c'],['#33333c','#6f6a72'],['#b0733c','#e2b48f']],shade:[['#3b3340','#2b2233']]};
+/* Lays out one piece of food per animal. guests is a list of [family, rarity colour]. */
+function laid(guests){const many=guests.length>1,used={},pick=k=>{const a=KINDS[k];used[k]=(used[k]??(Math.random()*4|0))+1;return a[used[k]%4]};
+  return{many,guests:guests.map(([family,glow],i)=>{const[k,limb]=DINER[family]||['fruit','shade'],coat=COAT[limb],row=i%2,n=Math.ceil(guests.length/2),j=(i>>1)-(n-1)/2;
+    return{food:pick(k),limb,coat:coat[Math.random()*coat.length|0],glow,wait:many?i*.045:0,
+      x:many?120+j*32+(row?7:-7):120,y:many?186+row*24:190,z:many?.78:1.55,tilt:many?(i*1.7%1-.5)*.5:0,
+      ex:many?120+j*36+(row?9:-9):120,ey:many?84+row*31-Math.abs(j)*-5:98,e:many?.7:1.5}})}}
+const wilds=Array.from({length:46},(_,i)=>{const a=PI*(1.04-(i%23)/22*1.08),r=i<23?104:84,h=(i*7.31)%1;return[120+Math.cos(a)*r*(1.02+h*.1),136-Math.sin(a)*(r-6+h*14),a,.85+h*.5,['#1f3d2a','#29502f','#18301f'][i%3],h]});
+function bushes(c,t,u){oval(c,120,118,98,84,'#0d1812');const stir=u<0?0:Math.max(0,1-Math.abs(u-.7)/.7);
+  for(const[x,y,a,z,f,h]of wilds){c.save();c.translate(x,y);c.rotate(-a+PI+Math.sin(t*(1.2+h)+h*9)*.05+Math.sin(u*34+h*20)*.1*stir);c.scale(z,z);shape(c,f,'M-16 0C-4 -16 22 -14 38 0 22 14 -4 16 -16 0z');line(c,'rgba(140,190,120,.2)',1.5,'M-10 0H32');c.restore()}}
+function leaf(c,bob){c.save();c.translate(120,204+bob);oval(c,0,16,104,20,'rgba(0,0,0,.3)');shape(c,'#3d7a35','M-108 6C-80 -30 70 -38 110 -4 84 34 -64 42 -108 6z');shape(c,'#5fa347','M-104 4C-76 -28 66 -35 106 -5 80 27 -62 34 -104 4z');line(c,'#a9d679',3.5,'M-104 5Q0 -7 106 -4');
+  for(let i=-7;i<8;i++){const x=i*13;line(c,'rgba(61,122,53,.55)',1.5,'M'+x+' -1L'+(x+10)+' '+(-24+Math.abs(i)*2.2)+'M'+x+' 1L'+(x+10)+' '+(26-Math.abs(i)*2.6))}c.restore()}
+function eyes(c,g,u){const o=on(u,.25+g.wait,.42+g.wait)*(1-Math.max(0,1-Math.abs(u-.78-g.wait)/.06));if(o<=0)return;c.save();c.translate(g.ex,g.ey);c.scale(g.e,g.e);
+  for(const d of[-1,1]){const x=d*9;const h=c.createRadialGradient(x,0,1,x,0,17);h.addColorStop(0,tone(g.glow,.55*o));h.addColorStop(1,tone(g.glow,0));c.fillStyle=h;c.fillRect(x-17,-17,34,34);
+    oval(c,x,0,6,5.5*o,g.glow,d*.2);if(g.limb==='hand'){oval(c,x,0,2.9,2.9*o,'#1a1418')}else oval(c,x,0,1.5,4.6*o,'#1a1418');oval(c,x-1.7,-1.7*o,1.1,1.1*o,'#fff')}c.restore()}
+/* From the bushes to the food and back. at = how far along, 0 at the bushes and 1 at the food. */
+const reachAt=(g,u)=>{const v=u-.95-g.wait;return v<0?0:v<.22?soft(v/.22):v<.32?1:1-soft(on(v,.32,.62))},took=(g,u)=>u-.95-g.wait>.24;
+/* Limbs start out in the shade of the bushes. An animal on its own is big enough to use both, one from each side of its face. */
+function limb(c,g,u,m){const k=reachAt(g,u);if(k<=0)return;const x0=g.ex+m*(g.many?9:52),y0=g.ey+(g.many?12:34),x=mix(x0,g.x+m*(g.many?0:24),k),y=mix(y0,g.y-(g.many?10*g.z:8),k),w=g.many?15:25,a=Math.atan2(y-y0,x-x0+.01),[fur,dark]=g.coat;
+  const f=c.createLinearGradient(x0,y0,mix(x0,x,.8),mix(y0,y,.8));f.addColorStop(0,tone(dark,0));f.addColorStop(1,fur);c.lineCap='round';c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+m*w*.5,mix(y0,y,.55),x,y);c.stroke();
+  c.save();c.globalAlpha=on(k,0,.3);c.translate(x,y);c.rotate(g.many?a-PI/2:m*.3);c.scale(w/27,w/27);
+  if(g.limb==='hand'){for(const q of[-.75,-.27,.2,.62]){c.save();c.rotate(-q);line(c,dark,6.5,'M0 4V'+(20-Math.abs(q)*5));c.restore()}line(c,dark,6,m<0?'M11 0L19 9':'M-11 0L-19 9');oval(c,0,3,13,11,dark);oval(c,0,-3,14,9,fur)}
+  else{if(g.limb==='paw')for(const q of[-26,-16])line(c,dark,4,'M-10 '+q+'Q0 '+(q+6)+' 10 '+q);for(const q of[-10,0,10])line(c,'#fff8ea',2.5,'M'+q+' 14v7');oval(c,0,4,18,14,fur);for(const q of[-10,0,10])oval(c,q,12,6.5,7,fur);for(const q of[-5,5])line(c,dark,2,'M'+q+' 10v6')}
+  c.restore()}
+function dish(c,g,t,u){const k=reachAt(g,u),taken=took(g,u);if(taken&&k<.12)return;const land=on(t,g.wait*2,.32+g.wait*2),drop=(1-soft(land))*-190,hop=land<1?0:Math.abs(Math.sin(on(t,.32+g.wait*2,.52+g.wait*2)*PI))*-9;
+  c.save();c.translate(taken?mix(g.ex,g.x,k):g.x,(taken?mix(g.ey+14*g.e,g.y,k):g.y+drop+hop)+(u<0?Math.sin(t*2.4+g.x)*.8:0));c.scale(g.z,g.z);c.rotate(g.tilt);oval(c,0,17,25,5,taken?'rgba(0,0,0,0)':'rgba(20,50,20,.32)');FOOD[g.food].draw(c);c.restore()}
+function crumbs(c,g,u,i){const v=u-1.18-g.wait;if(v<0||v>.55)return;const n=g.many?6:16;for(let j=0;j<n;j++){const a=-PI*(.1+.8*((j*.618+i*.37)%1)),s=(g.many?55:95)*(.6+(j*.41)%1*.6);oval(c,g.x+Math.cos(a)*s*v*1.5,g.y+Math.sin(a)*s*v*1.5+190*v*v,2.4*(1-v),2.4*(1-v),FOOD[g.food].kind==='fruit'?j%2?'#ffb84a':'#f2604a':j%2?'#e8b27a':'#a4541f')}}
+function smell(c,t,u){const a=.32*on(t,.5,1.1)*(u<0?1:1-on(u,.7,1))*(1+(u<0?0:1.3*on(u,0,.3)));if(a<=0)return;for(let i=0;i<3;i++){const x=88+i*32,l=[];for(let j=0;j<13;j++)l.push((j?'L':'M')+(x+Math.sin(t*2.6+i*2-j*.55)*(2+j*.75))+' '+(166-j*7-(u<0?0:on(u,0,.6)*14)));
+    const f=c.createLinearGradient(0,166,0,78);f.addColorStop(0,'rgba(255,240,200,0)');f.addColorStop(.35,tone('#fff0c8',a));f.addColorStop(1,'rgba(255,240,200,0)');line(c,f,4.5,l.join(''))}}
+function blaze(c,u,glow,ends){const k=soft(on(u,1.35,ends));if(k<=0)return;c.save();c.translate(120,150);c.save();c.rotate(u*.5);c.fillStyle=tone(glow,.4*k);for(let i=0;i<14;i++){c.rotate(PI/7);c.beginPath();c.moveTo(0,0);c.lineTo(-9,-150*k);c.lineTo(9,-150*k);c.fill()}c.restore();
+  const f=c.createRadialGradient(0,0,4,0,0,125*k+5);f.addColorStop(0,tone(pale(glow,on(k,.45,1)),Math.min(1,1.3*k)));f.addColorStop(.3,tone(glow,.85*k));f.addColorStop(1,tone(glow,0));c.fillStyle=f;c.fillRect(-150,-162,300,290);c.restore()}
+const ends=many=>many?2.25:1.95;
+function draw(c,w,t,u,top){c.save();c.translate(30,12);bushes(c,t,u);for(const g of w.guests)eyes(c,g,u);const pull=u<0?0:Math.sin(on(u,1.1,1.5)*PI*3)*3;leaf(c,pull);
+  for(const g of w.guests)dish(c,g,t,u);smell(c,t,u);w.guests.forEach((g,i)=>{for(const m of g.many?[i%4<2?1:-1]:[-1,1])limb(c,g,u,m);crumbs(c,g,u,i)});if(u>=0)blaze(c,u,top,ends(w.many));c.restore()}
+/* The still picture on the Lures screen: some of everything */
+function plate(c){leaf(c,0);const a=[['bananas',66,186,.95],['fish',120,176,1.05],['papaya',172,188,.95],['drumstick',84,212,.95],['mangosteens',130,214,.85],['satay',170,216,.7]];for(const[f,x,y,z]of a){c.save();c.translate(x,y);c.scale(z,z);oval(c,0,17,25,5,'rgba(20,50,20,.32)');FOOD[f].draw(c);c.restore()}}
+return{FOOD,DINER,laid,draw,plate,ends}})();
+
 /* Rootbound's seed pod, a ketapang fruit. x, y is its foot and s its size; 1 is about 120 px tall. p: up to .35 it drops in, then it shakes, and from .6 it splits. */
 function pod(c,x,y,s,p,tier,t){const g0=TIERS[tier].glow,glow=a=>g0+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0'),PI=Math.PI;c.save();
   const drop=Math.min(1,p/.35),open=p<.6?0:Math.min(1,(p-.6)/.25);c.translate(x,y-(1-drop*drop)*300*s-(drop<1?0:Math.abs(Math.sin(Math.min(1,(p-.35)/.08)*PI))*8*s));c.scale(s,s);
@@ -2039,6 +2125,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;loca
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
 new ResizeObserver(resize).observe($('stage'));resize();menu();frame();
 const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))join(h);
-window.TD={ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={ways,strips,routes,togo,bosses,kind,AREA,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>
