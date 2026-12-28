@@ -124,7 +124,7 @@ async function fetchGames(){
     const headers=account?{Authorization:'Bearer '+account.token}:{};
     const res=await inTime(8000,fetch(target,{headers,cache:'no-store',redirect:'error'}));
     if(res.status===429){waitBrowse((await res.json()).retry);return}
-    if(res.status===401){forgetAccount();gamesCache='Session expired. Sign in again or refresh as a guest.';return}
+    if(res.status===401){forgetAccount();loginScreen();toast('Session expired. Sign in again.');return}
     if(!res.ok)throw Error();
     gamesCache=await res.json()
   }catch{gamesCache='Directory unavailable. You can still join with a code.'}

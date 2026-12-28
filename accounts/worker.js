@@ -34,10 +34,10 @@ export default {
    const p=await req.json(),op=new URL(req.url).pathname;
    const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args);
    const profile=id=>sql('SELECT id,name,colour,rev,telegram IS NOT NULL AS linked FROM players WHERE id=?',id).first();
-   const session=async(id,extra=[])=>{
+   const session=async(id,extra=[],created=false)=>{
      const token=random(32);
      await db.batch([...extra,sql('INSERT INTO sessions VALUES(?,?,?)',await hash(token),id,Date.now()+30*86400000)]);
-     return reply({player:await profile(id),token})
+     return reply({player:await profile(id),token,created})
    };
    const valid=typeof p.name==='string'&&/^[\p{L}\p{N} _-]{0,16}$/u.test(p.name)&&Number.isInteger(p.colour)&&p.colour>=0&&p.colour<8;
    const key=typeof p.key==='string'&&/^[a-f0-9]{48}$/.test(p.key)?await hash(p.key):null;
@@ -47,10 +47,17 @@ export default {
      return await session(id,[sql('INSERT INTO players(id,recovery,name,colour) VALUES(?,?,?,?)',id,key,p.name,p.colour)])
    }
    let tg;
-   if(op==='/link'||op==='/telegram'){
+   if(op==='/link'||op==='/telegram'||op==='/continue'){
      if(!env.BOT_ID)return fail('Telegram linking is not configured yet.');
      tg=await telegram(p.data,env.BOT_ID);
      if(!tg)return fail('Reopen Catappa through Telegram and try again.')
+   }
+   if(op==='/continue'){
+     if(!valid||!key)return fail('Check your profile.');
+     const candidate='CT-'+random(6).toUpperCase();
+     await sql('INSERT INTO players(id,recovery,name,colour,telegram) VALUES(?,?,?,?,?) ON CONFLICT(telegram) DO NOTHING',candidate,key,p.name,p.colour,tg).run();
+     const id=await sql('SELECT id FROM players WHERE telegram=?',tg).first('id');
+     return await session(id,[],id===candidate)
    }
    if(op==='/login'||op==='/telegram'){
      const row=tg?await sql('SELECT id FROM players WHERE telegram=?',tg).first():key&&await sql('SELECT id FROM players WHERE recovery=?',key).first();

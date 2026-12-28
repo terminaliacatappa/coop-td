@@ -1,4 +1,5 @@
 {
+ "vars":{"BOT_ID":"9178274518"},
  "name":"catappa-accounts","main":"worker.js","compatibility_date":"2026-01-15",
  "d1_databases":[{"binding":"DB","database_name":"catappa-accounts","database_id":"ffa838f3-38de-4dd3-ba15-572458bc2cc2"}],
  "ratelimits":[{"name":"LIMIT","namespace_id":"57391","simple":{"limit":30,"period":60}}],

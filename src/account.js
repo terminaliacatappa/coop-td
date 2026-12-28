@@ -1,6 +1,24 @@
 const accountURL=location.hostname==='127.0.0.1'?'http://127.0.0.1:8788':'https://catappa-accounts.terminaliacatappa.workers.dev';
 let account=null;
 try{const a=JSON.parse(localStorage.catappaAccount);if(!TRY&&a?.player?.id&&a.token){account=a;preference=cleanPlayer(a.player)}}catch{}
+let accountGameStarted=false;
+function loginScreen(){
+  stop();mode='menu';bars(false);
+  const telegram=!!tg?.initData;
+  show('login','<h1>Catappa</h1><div class="card"><h2>Welcome</h2><p>Sign in to play. Your progress stays on this device until you choose to sync.</p>'+(telegram?'<small>Telegram creates an account if you haven’t linked one. Already have a Catappa account? Use your key first, then link Telegram in Manage account.</small>':'')+'</div>'+
+    (telegram?'<button class="main" id="tgLogin">Continue with Telegram</button>':'')+
+    '<button id="register" class="'+(telegram?'small':'main')+'">Create account</button><button id="loginKey">Sign in with key</button>'+
+    (account?'<button class="small" id="retrySession">Retry connection</button>':''));
+  if(telegram)$('tgLogin').onclick=()=>accountAction('continue',{data:tg.initData,key:newPrivateKey(),...preference});
+  $('register').onclick=()=>issueKey('create');
+  $('loginKey').onclick=()=>enterKey('login');
+  if(account)$('retrySession').onclick=verifySession
+}
+function verifySession(){
+  if(!account)return loginScreen();
+  show('login','<div class="card">Checking your account…</div>');
+  accountAction('me',{},enterGame)
+}
 function forgetAccount(){
   account=null;preference=cleanPlayer(null);
   try{localStorage.removeItem('catappaAccount');preference=cleanPlayer(JSON.parse(localStorage.coopTdPlayer))}catch{}
@@ -13,38 +31,46 @@ async function accountAction(op,p={},after=accountMenu){
     if(account)headers.Authorization='Bearer '+account.token;
     const res=await fetch(accountURL+'/'+op,{headers,method:'POST',body:JSON.stringify(p),signal:abort.signal,redirect:'error'});
     const data=await res.json();
-    if(res.status===401)forgetAccount();
-    if(!res.ok)return pop('<h2>Account</h2><p id="accError"></p>',[['Back',accountMenu]]),put('accError',data.error);
+    if(res.status===401){forgetAccount();loginScreen();toast('Session expired. Sign in again.');return}
+    if(!res.ok)return pop('<h2>Account</h2><p id="accError"></p>',[['Back',accountBack]]),put('accError',data.error);
     if(['history','download','upload'].includes(op)){shut();after(data);return}
     if(data.player){
       account={token:data.token||account.token,player:data.player};
       preference=cleanPlayer(data.player);
       try{localStorage.catappaAccount=JSON.stringify(account)}catch{toast('Signed in for this session only')}
     }else forgetAccount();
-    shut();after()
+    shut();
+    if(!account)return loginScreen();
+    if(data.created&&op==='continue'){
+      pop('<h2>Welcome to Catappa</h2><p>Keep this private key in a password manager to sign in outside Telegram. Never share it.</p><textarea readonly class="field" rows="3" id="privateKey"></textarea><button class="pickb" id="copyKey">Copy private key</button>',[['Continue',enterGame]],'account');
+      return displayKey(p.key)
+    }
+    if(data.token)return enterGame();
+    after()
   }catch{
-    pop('<h2>Connection interrupted</h2><p>Check your connection. Check Last upload before retrying an upload. If you created or changed a key, keep it and try signing in. Your local save is untouched.</p>',[['Back',accountMenu]])
+    pop('<h2>Connection interrupted</h2><p>Check your connection. Check Last upload before retrying an upload. If you created or changed a key, keep it and try signing in. Your local save is untouched.</p>',[['Back',accountBack]])
   }finally{clearTimeout(timer)}
 }
+function accountBack(){if($('veil').dataset.is==='login'||!account)loginScreen();else accountMenu()}
+function newPrivateKey(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')}
 function issueKey(op){
-  const key=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
+  const key=newPrivateKey();
   pop('<h2>Save your private key</h2><p>Keep this in a password manager. Anyone with it can sign in. We can’t show it again.</p><textarea readonly class="field" rows="3" id="privateKey"></textarea><button class="pickb" id="copyKey">Copy private key</button>'+(op==='rotate'?'<p>This replaces your key and signs out other devices.</p>':''),
-    [['I saved it · '+(op==='create'?'Create account':'Replace key'),()=>accountAction(op,{key,...preference})],['Cancel',accountMenu]]);
+    [['I saved it · '+(op==='create'?'Create account':'Replace key'),()=>accountAction(op,{key,...preference})],['Cancel',accountBack]]);
+  displayKey(key)
+}
+function displayKey(key){
   const field=$('privateKey');field.value=key;
   $('copyKey').onclick=async()=>{try{await navigator.clipboard.writeText(key);put('copyKey','Copied')}catch{field.select()}}
 }
 function enterKey(op){
   const label=op==='login'?'Sign in':op==='unlink'?'Unlink Telegram':'Delete account';
   pop('<h2>'+label+'</h2><p>'+(op==='delete'?'Permanently delete this identity, all cloud backups and all sessions. Your local game stays. ':op==='unlink'?'Other devices will be signed out. ':'')+'Enter your private key.</p><input id="enterKey" type="password" class="field" autocomplete="off" autocapitalize="none">',
-    [[label,()=>accountAction(op,{key:input.value.trim().toLowerCase()})],['Cancel',accountMenu]]);
+    [[label,()=>accountAction(op,{key:input.value.trim().toLowerCase()})],['Cancel',accountBack]]);
   const input=$('enterKey');input.focus()
 }
 function accountMenu(){
-  if(!account){
-    const actions=[['Create account',()=>issueKey('create')],['Sign in with key',()=>enterKey('login')]];
-    if(tg?.initData)actions.push(['Sign in with Telegram',()=>accountAction('telegram',{data:tg.initData})]);
-    pop('<h2>Catappa account</h2><p>Keep your player ID, name and colour across devices. Use Cloud saves to upload or download progress manually.</p>',[...actions,['Keep playing as guest']]);return
-  }
+  if(!account)return loginScreen();
   const p=account.player;
   pop('<h2>Your account</h2><p>Public player ID</p><b id="accountID"></b><button class="pickb" id="copyId">Copy ID</button><p id="accountName"></p><small>Sessions last 30 days. Cloud saves are manual.</small>',
     [['Cloud saves',accountCloud],['Edit player',()=>profile(accountMenu)],['Refresh profile',()=>accountAction('me')],['Manage account',manageAccount],['Sign out',()=>accountAction('logout',{},()=>toast('Signed out'))],['Done']]);
