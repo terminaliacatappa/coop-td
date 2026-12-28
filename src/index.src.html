@@ -722,7 +722,7 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
    Follows Rootbound. Kept in this browser as one object, with units by picture name so the order of PLANT may change.
    ?unlock is a sandbox with a save of its own: every unit owned, every stage open and plenty of Seeds. It never touches the real save. */
 const TRY=Q.has('unlock'),KEY=TRY?'coopTdTry':'coopTdSave',COPIES=8,LOADS=3,MOVED={t_fishtail:'t_tembusu'},FULL=Q.get('unlock')==='full';   // ?unlock=full: the sandbox with every unit at full potential, Rares awakened
-/* Errands: units that aren't in the team in use go out four at a time and bring something back after some hours of real time.
+/* Errands: units go out four at a time, and still fight while away, and bring something back after some hours of real time.
    TRIPS are the three that can run at once: h = hours, pay = the most it brings, of what. Every errand asks for four kinds of unit (`wants`: a family, a class
    or a rarity), one unit fills one of them, and each filled one adds to the pay, see tripPay(). Always with a Rare or two, so they keep their use.
    Pay is small next to winning stages on purpose. Add errands at the end; `id` is what saves hold. */
@@ -2356,7 +2356,7 @@ const wantIcon=w=>BADGE[w]?crest(w):'<i class="wd" style="background:'+(Object.v
 const wantList=(wants,got)=>'<span class="wants">'+wants.map((w,i)=>'<span class="'+(got&&got[i]?'yes':'')+'">'+wantIcon(w)+w+(got&&got[i]?' ✓':'')+'</span>').join('')+'</span>';
 const home4=()=>save.trips.filter(q=>q.end&&q.end<=Date.now()).length;
 function errands(){const y=$('veil').dataset.is==='errands'?$('veil').querySelector('.scroll').scrollTop:0;
-  show('errands','<div class="card" id="team"><h2>Errands</h2>'+purse()+'<div class="scroll"><p>Send four units you aren\'t using. They need no looking after, and the right kinds bring back more, up to three times as much.</p>'+save.trips.map((q,i)=>{const T=TRIPS[i],E=errandOf(q),left=q.end-Date.now(),out=q.end>0,pics='<span class="four">'+unitsOf(q).map(img).join('')+'</span>',got=out&&filled(E.wants,unitsOf(q).map(k=>PLANT[k]));
+  show('errands','<div class="card" id="team"><h2>Errands</h2>'+purse()+'<div class="scroll"><p>Send any four units. They still fight for you while they\'re away, need no looking after, and the right kinds bring back more, up to three times as much.</p>'+save.trips.map((q,i)=>{const T=TRIPS[i],E=errandOf(q),left=q.end-Date.now(),out=q.end>0,pics='<span class="four">'+unitsOf(q).map(img).join('')+'</span>',got=out&&filled(E.wants,unitsOf(q).map(k=>PLANT[k]));
     return'<div class="trip"><h3>'+E.n+'</h3>'+wantList(E.wants,got)+(out?pics:'')+(out&&left>0?'<div class="bar2"><i style="width:'+Math.round(100*(1-left/(T.h*36e5)))+'%"></i></div><p>Back in '+span(left)+' with '+earned(q,i)+' '+curName(T.of)+'</p><button class="plain" data-back="'+i+'">Call them back</button>':
       out?'<button class="get" data-get="'+i+'">'+curPic(T.of)+'Collect '+earned(q,i)+' '+curName(T.of)+'</button>':'<p>'+T.h+' hours, '+tripPay(T,0)+' to '+T.pay+' '+curName(T.of)+'</p><button class="send" data-send="'+i+'">Choose four</button>')+'</div>'}).join('')+'</div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const box=$('veil').querySelector('.scroll');box.scrollTop=y;
@@ -2365,15 +2365,15 @@ function errands(){const y=$('veil').dataset.is==='errands'?$('veil').querySelec
 /* The pay is worked out when it's collected, then a different errand takes this one's place. */
 function collectTrip(i){const q=save.trips[i],T=TRIPS[i];if(!q.end||q.end>Date.now())return;const n=earned(q,i),E=errandOf(q);save[T.of]+=n;const free=ERRANDS.filter(e=>!save.trips.some(o=>o.go===e.id));
   save.trips[i]={go:any(free).id,units:[],end:0};keep();errands();pop('<h2>They\'re back!</h2><p class="big">'+curPic(T.of)+'+'+n+' '+curName(T.of)+'</p><p>'+E.n+': done.</p>',[['Thanks']])}
-/* Choosing the four. Units of the team in use stay home, and so does anyone already out. */
+/* Choosing the four. Anyone already out on another errand stays out of it. */
 function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
-  const use=loadout(save.load),free=byCost(PLANT.map((_,k)=>k).filter(k=>owned(k)&&!use.includes(k)&&!tripOf(PLANT[k].a)&&PLANT[k].tier!=='apo')),rows=a=>a.map(k=>PLANT[k]);
+  const free=byCost(PLANT.map((_,k)=>k).filter(k=>owned(k)&&!tripOf(PLANT[k].a)&&PLANT[k].tier!=='apo')),rows=a=>a.map(k=>PLANT[k]);
   show('sendout','<div class="card" id="team"><h2>'+E.n+'</h2><div id="tw"></div><div id="tiles"></div><p id="msg" role="status"></p></div><div class="row2"><button class="small" id="mA">Pick for me</button><button class="small" id="mB">Back</button></div><button class="main" id="mK"></button>');
   $('veil').firstChild.classList.add('wide','send4');$('mB').onclick=errands;
   $('tiles').innerHTML=free.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+TIERS[P.tier].n+' '+kin(P).toLowerCase()+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'</button>'}).join('');
   const draw=()=>{const got=filled(E.wants,rows(four)),pay=tripPay(T,got.filter(Boolean).length);$('tw').innerHTML=wantList(E.wants,got);for(const b of $('tiles').children)b.setAttribute('aria-pressed',four.includes(+b.dataset.k));
     $('mK').disabled=four.length<CREW;$('mK').textContent=four.length<CREW?'Choose '+(CREW-four.length)+' more':'Send for '+pay+' '+curName(T.of);$('mA').disabled=free.length<CREW};
-  put('msg',free.length<CREW?'You need four units outside the team you use, and you have '+free.length+'. Pull some more first.':'They are away for '+T.h+' hours. Your current team stays home.');
+  put('msg',free.length<CREW?'You need four units that aren\'t already out, and you have '+free.length+'. Pull some more first.':'They are away for '+T.h+' hours, and can still fight in the meantime.');
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;if(four.includes(k))four=four.filter(o=>o!==k);else if(four.length<CREW)four.push(k);else return put('msg','Four are enough. Tap one of them to take it out.');draw()};
   /* Fills the wanted kinds with the lowest rarity that fits, then tops up the same way, so better units stay free. */
   $('mA').onclick=()=>{const left=[...free].sort((a,b)=>RANK.indexOf(PLANT[a].tier)-RANK.indexOf(PLANT[b].tier)||PLANT[a].cost-PLANT[b].cost);four=[];
