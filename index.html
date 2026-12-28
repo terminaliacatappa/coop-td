@@ -763,7 +763,7 @@ const ERRANDS=[
    clr      names of stages that paid their first clear. won: ids of the last games paid for
    stats    what this player has done, see noteStats(). time: seconds spent in battles. co: games played with others. units: picture name -> {g: games it was
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -785,7 +785,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
-    gift:text(o.gift)?o.gift:'',codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
+    gift:text(o.gift)?o.gift:'',hi:o.hi?1:0,codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
     trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
       return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
     tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
@@ -832,7 +832,7 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
 const row=t=>grown(t.k,t.q|0);
 
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
-const DAILY=2000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
+const DAILY=2000,WORLD=1500,WELCOME=10000;   // WELCOME: once per save, 100 pulls   // WORLD: once, for clearing the last stage of a world
 const seedsFor=n=>STAGES[n-1].seeds;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
@@ -842,6 +842,9 @@ function drawPaid(won){const p=$('paid');if(!p)return;p.hidden=!won||!paid;if(!p
 const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 /* Adds the day's Seeds and gives back what shows it, or nothing if they were already given. */
+/* The welcome gift, once per save, also for saves from before it existed */
+function welcome(){if(save.hi||TRY)return null;save.hi=1;save.seeds+=WELCOME;keep();
+  return then=>pop('<h2>Welcome gift</h2><p class="big">'+seedPic+'+'+num(WELCOME)+' Seeds</p><p>That\'s 100 pulls in Seed Pods or Lures. Have fun!</p>',[['Thanks',then]])}
 function daily(){if(save.gift===day())return null;const first=!save.gift;save.gift=day();save.seeds+=DAILY;keep();
   return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',first&&APP&&IOS?[['Start fresh'],['Load my save',()=>loadScreen()]]:[['Thanks']])}
 
@@ -901,12 +904,14 @@ function feed(w){const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||
 /* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
 const canSend=()=>!S.over&&!S.queue.length&&(S.rush||!S.en.length)&&more();
 const more=()=>S.free||S.wave<M.waves;
+/* The last five waves of every stage after 1-4 are a little tougher: 4% more health on the first of them, up to 20% on the last and beyond. */
+const late=n=>stage>4&&n>M.waves-5?1+.04*Math.min(5,n-(M.waves-5)):1;
 function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.wave,m=n+M.early;S.next=S.rush&&more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
   const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
   const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02)}
   for(const k of bosses(n))q.push({t:t+=1.5,k});
   const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
-  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)});S.queue.sort((a,b)=>a.t-b.t)}
+  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n: the stage's boss on its last wave, otherwise a miniboss every fifth wave from the tenth, more of them long after a win */
 function bosses(n){const A=M.minis||AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
   if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
@@ -1337,7 +1342,7 @@ const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='0ba6',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='6a96',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2660,7 +2665,7 @@ function shut(){const s=$('sheet');s.hidden=true;s.className='';s.innerHTML=''}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('sheet').className)shut()});
 
 /* ---------- the menu ---------- */
-function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);const gift=daily();
+function menu(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);const hi=welcome(),dg=daily(),gift=hi?()=>hi(dg):dg;
   show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
   $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button><button class="small" id="mB">Back</button>');
@@ -3418,7 +3423,7 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sIn').onclick=()=>loadScreen();
   $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
-    const day0=save.gift,codes=save.codes;save=mend({gift:day0,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
+    const day0=save.gift,codes=save.codes,hi=save.hi;save=mend({gift:day0,hi,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
   $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);if(o.old)knows();keep();setDone(o.done);shut();menu();pop('<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save is from before the new maps, so stages start from 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
