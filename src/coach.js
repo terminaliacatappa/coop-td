@@ -92,9 +92,9 @@ $('coach').addEventListener('click',e=>{if(!$('coach').classList.contains('block
 const APP=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,DROID=/Android/.test(navigator.userAgent);
 let offer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e});addEventListener('appinstalled',()=>{offer=null;toast('Catappa is on your home screen.',3000)});
-const canPin=()=>!APP&&!TRY&&(IOS||DROID);
+const canPin=()=>!TRY&&(tg?supports('8.0'):!APP&&(IOS||DROID));
 const played=()=>done>0||save.clr.length>0||save.sap>0||save.pods.log.length>0||Object.keys(save.inv).length>STARTERS.length;
-function pinGuide(then){seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
+function pinGuide(then){if(tg)return tg.addToHomeScreen();seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
   const steps=IOS?[...(old?['<b>Copy your save.</b> The icon starts with a new save, so take yours along.<button class="pickb" id="pCopy">Copy save</button>']:[]),
       safari?'Tap <b>•••</b> beside the address bar, then <b>Share</b>. On older versions, <b>Share</b> is in the bar itself.':'Open this page in <b>Safari</b>. Tap <b>•••</b> beside the address bar, then <b>Share</b>.',
       'Scroll down and tap <b>Add to Home Screen</b>.','Leave <b>Open as Web App</b> on and tap <b>Add</b>.',
@@ -106,4 +106,4 @@ function pinGuide(then){seenIt('icon');const old=IOS&&played(),li=a=>'<ol class=
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
 /* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */
 function greet(gift){
-  if(!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gift);else if(gift)gift()}
+  if(!tg&&!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gift);else if(gift)gift()}

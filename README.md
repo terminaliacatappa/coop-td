@@ -71,3 +71,23 @@ A co-op tower defense for the browser.
 - Volumes are in Settings (`save.vol.music`, `save.vol.fx`), and the note beside Menu silences both (`save.set.sound`).
 
 - The icon is Rootbound's Ketapang at maximum potential inside its shield, drawn with Rootbound's own art code. `favicon.png` is a simpler version for browser tabs. Raise the `?v=` numbers when the icon changes, so browsers fetch the new one.
+
+### Telegram and device sync
+
+Configure the Main Mini App for @catappatowerbot in BotFather with https://terminaliacatappa.github.io/coop-td/?telegram=1 . Use https://t.me/catappatowerbot?startapp=ABCD to open a room with code ABCD. Normal browser launches skip the Telegram SDK. Fullscreen and home screen prompts depend on client support.
+
+In Settings → Sync saves, choose Send save on the source and Receive save on the destination. Keep both screens open. Enter the eight digits and check the six-digit confirmation on both devices before sending. A pairing expires after two minutes. Preview the incoming snapshot before replacing your save. Undo last sync keeps one previous save on this device. The transfer uses a separate PeerJS connection with the game's relay fallback. Copy save and Load save remain available if WebRTC is blocked.
+
+Telegram backup is opt-in and tied to the bot and Telegram account. Back up after playing and restore before switching devices. Sync transfers complete snapshots, including settings, without merging or background writes. Avoid using two open copies during a restore. Test builds with ?unlock disable sync.
+
+During a co-op battle the host can open Menu to copy the active room code or share an invite. The menu shows open seats and the required stage. Full rooms disable both buttons until someone leaves.
+
+### Public games and player colours (room 37)
+
+Fight → Player stores a display name and colour preference on this device. In a room, the host assigns distinct colours. The roster travels with lobby messages. A player who replaces someone in a seat inherits that seat's deployments. In battle, Players lists deployments by unit and level. Choose a player to mark their bases, pets and overview dots. Tap their name to clear the marks.
+
+Rooms start private. A host can choose List publicly in the lobby or battle menu. Fight → Find games refreshes every 12 seconds. Selecting a game uses the regular join flow and stage checks. Full games are hidden. Games expire 45 seconds after the last successful heartbeat. Making a game private stops listing it but does not revoke a code already shared. A replacement host can opt into public listing after handover.
+
+The directory is a separate Cloudflare Worker under directory/. Deploy it before the web build. Its production URL in src/players.js must match the Worker, and directory/worker.js accepts the GitHub Pages origin. Each room protocol version has its own SQLite Durable Object, capped at 200 listings. The directory stores advertised summaries and a temporary listing token. The data is host-reported, so the actual game still decides admission. No public account verification or moderation is included.
+
+For local testing run `npx wrangler dev --config directory/wrangler.jsonc --var LOCAL:1 --port 8787` and serve the built page at http://127.0.0.1:8191/. Run `node directory/check.mjs --expiry` to check publishing, full rooms, reopening, removal and expiry. Leave LOCAL unset in production. If the directory is offline, private invite codes still work.
