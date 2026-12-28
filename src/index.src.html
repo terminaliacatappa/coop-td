@@ -640,7 +640,7 @@ function inside(P,r,t,ax,ay,x,y){const dx=x-t.x,dy=y-t.y,d=Math.hypot(dx,dy);if(
   const l=Math.hypot(ax-t.x,ay-t.y)||1,u=((ax-t.x)*dx+(ay-t.y)*dy)/l,v=Math.abs((ax-t.x)*dy-(ay-t.y)*dx)/l;   // along the aim, and sideways from it
   return P.hit==='column'?u>=0&&u<=r&&v<=P.wide/2:d<=r&&Math.atan2(v,u)<=P.arc*Math.PI/360}
 /* Difficulty: every human's health is multiplied by the entry for the number of players here when the wave starts. */
-const HARD=[1,2.5,4,5.5],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave, unless the stage has its own `grow`
+const HARD=[1,3,5.5,8.5],GROW=1.2;   // 1, 2, 3, 4 players; health growth per wave, unless the stage has its own `grow`
 /* Real seconds between a cleared wave and the next one starting by itself. The first wave waits for the button. */
 const BREAK=30;
 const START=250,SPEEDS=[1,2,3,5,7];  // gold each player begins with; what the host's speed button steps through
@@ -870,7 +870,7 @@ function daily(){if(save.gift===day())return null;const first=!save.gift;save.gi
 const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5,secret:{base:.3,soft:200,step:.05,sure:360}};
 /* The two sides. The Ketapang roams like an animal, but it's a tree. Units with a `world` on their row join both once the player has reached that world. */
 const SIDE={pods:{n:'Seed Pods',of:'Trees',it:'tree',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',it:'animal',ask:'Tap to call the animals',go:'Lure'}};
-const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods',reached=w=>TRY||!w||w<=STAGES[opens(done)-1].world;
+const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods',reached=w=>TRY||!w||w<=STAGES[opens(Math.max(done,prior))-1].world;
 const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,secret:300,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
 const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t&&sideOf(PLANT[k])===side&&reached(PLANT[k].world)),any=a=>a[Math.random()*a.length|0];
 /* The spotlight of each rarity: which fields of the save hold the pick and the promise. Without a pick it's the first one of the newest world reached. */
@@ -1318,16 +1318,27 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
 
 /* ---------- progress: how many stages are cleared, kept in this browser ---------- */
 let done=0,fresh=0,want=1;   // fresh: the stage this game just opened. want: the stage the host picked, though a teammate may hold it back.
-/* Stage progress started over with the three worlds; everything else a player had stays. Progress on the maps before that is left where it was, under
-   coopTdStage. Whoever has some knows the game, so they get a word about the new maps in place of the tutorials. */
-let moved=false;const knows=()=>{for(const k in save.tut)save.tut[k]||=1;keep()};
-try{done=Math.min(STAGES.length,Math.max(0,+localStorage.coopTdWorlds|0));if(!TRY&&localStorage.coopTdWorlds===undefined){localStorage.coopTdWorlds=0;if(+localStorage.coopTdStage>0){moved=true;knows()}}}catch{}if(TRY)done=STAGES.length;
+/* Campaign 3 starts at 1-1. Keep the old counter intact for cached pages.
+   prior preserves access to parks and pulls, never to campaign stages. */
+const CAMPAIGN='coopTdCampaign3',stageCount=n=>Math.max(0,Math.min(STAGES.length,n|0));
+let prior=0,notifyReset=false;
+function storeCampaign(){if(!TRY)try{localStorage[CAMPAIGN]=JSON.stringify({done,prior})}catch{}}
+if(TRY)done=STAGES.length;
+else try{
+  const state=JSON.parse(localStorage[CAMPAIGN]||'null');
+  if(state){done=stageCount(state.done);prior=stageCount(state.prior)}
+  else{
+    prior=stageCount(localStorage.coopTdWorlds);
+    notifyReset=localStorage[KEY]!==undefined||localStorage.coopTdWorlds!==undefined||+localStorage.coopTdStage>0;
+    if(!notifyReset)storeCampaign()
+  }
+}catch{}
 /* Highest wave cleared per stage, kept with the save. A cleared stage had all its waves cleared, which also fills this in for wins from before it was recorded. */
 function best(n,w){const q=STAGES[n-1],B=save.stats.best;if(!q||!(w>(Object.hasOwn(B,q.n)?B[q.n]:0)))return false;B[q.n]=w;return true}
 function fillBest(){let is=false;if(!TRY)for(let n=1;n<=done;n++)is=best(n,STAGES[n-1].waves)||is;if(is)keep()}
 fillBest();
 const opens=d=>Math.max(1,Math.min(STAGES.length,(d|0)+1));   // the last stage someone who cleared d stages may play
-function record(n){if(best(n,STAGES[n-1]?.waves))keep();if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;try{if(!TRY)localStorage.coopTdWorlds=n}catch{}}
+function record(n){if(best(n,STAGES[n-1]?.waves))keep();if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;storeCampaign()}
 /* prog[p] is how many stages player p has cleared. A team plays only what everyone in it has unlocked. */
 let prog=[0,0,0,0];
 const team4=()=>mode==='host'||mode==='guest'?here:[0];
@@ -1350,7 +1361,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-35-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-36-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2715,12 +2726,12 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
     const day0=save.gift,codes=save.codes,hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
-  $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);if(o.old)knows();keep();setDone(o.done);shut();menu();pop('<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save is from before the new maps, so stages start from 1-1.':'')+'</p>',[['Done']])}}
+  $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);keep();setDone(o.done,o.prior);shut();menu();pop('<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
-function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({done:TRY?0:done,maps:2,save}))));return'COOPTD.'+t+'.'+tally(t)}
-function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===2?Math.max(0,o.done|0):0,old:o.maps!==2&&o.done>0}:null}catch{return null}}
-function setDone(n){if(TRY)return;done=Math.min(STAGES.length,n);try{localStorage.coopTdWorlds=done}catch{}fillBest()}
+function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({done:TRY?0:done,maps:3,prior:TRY?0:prior,save}))));return'COOPTD.'+t+'.'+tally(t)}
+function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===3?stageCount(o.done):0,prior:stageCount(o.maps===3?o.prior:o.maps===2?o.done:0),old:o.maps!==3}:null}catch{return null}}
+function setDone(n,previous=0){if(TRY)return;done=n;prior=previous;storeCampaign();fillBest()}
 /* Shown on every screen of hosting or joining, and when it fails: phones on different kinds of network often can't reach each other. */
 const NET='<p class="net">Everyone must be on Wi-Fi, or everyone on mobile data. Best: all join one phone\'s hotspot. Work or office Wi-Fi often doesn\'t work.</p>';
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'+NET+'</div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=fight}
@@ -2751,9 +2762,18 @@ function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?
 async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
-new ResizeObserver(resize).observe($('stage'));resize();hush();menu();frame();
+new ResizeObserver(resize).observe($('stage'));resize();hush();
+function enterGame(){
+menu();frame();
 const h=location.hash.slice(1).toUpperCase();let reopen=false;try{reopen=!!sessionStorage.coopTdHost;delete sessionStorage.coopTdHost}catch{}
 if(reopen){want=opens(done);host()}else if(/^[A-Z]{4}$/.test(h))newest(h,()=>join(h));
+}
+if(notifyReset)pop('<h2>Back to Stage 1-1</h2><p>We’ve made co-op battles harder. Everyone’s main stages now start again at <b>1-1</b>, in solo and co-op.</p><p>You keep your units, currencies, parks, records and everything else in your save.</p>',[['Got it',()=>{
+  // Another tab may have acknowledged the notice and cleared stages already.
+  try{if(localStorage[CAMPAIGN]!==undefined)return location.reload()}catch{}
+  storeCampaign();enterGame()
+}]],"campaign");
+else enterGame();
 window.TD={VER,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 }
 </script></body></html>

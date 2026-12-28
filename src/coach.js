@@ -105,5 +105,5 @@ function pinGuide(then){seenIt('icon');const old=IOS&&played(),li=a=>'<ol class=
     [...(offer?[['Add it now',()=>{const o=offer;offer=null;o.prompt();then&&then()}]]:[]),[then?'Keep playing here':'Done',then]],'tall');
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
 /* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */
-function greet(gift){if(moved){moved=false;return pop('<h2>New maps!</h2><p>Every world is now one place with eight stages, each on a route of its own. <b>World 1 is the '+WORLDS[0].n+'.</b></p><p>Stages start again from 1-1. You keep all your units, Seeds and Sap, and first clears pay double again.</p>',[['Let\'s go',()=>gift&&gift()]])}
+function greet(gift){
   if(!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gift);else if(gift)gift()}
