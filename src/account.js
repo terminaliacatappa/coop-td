@@ -5,7 +5,7 @@ let accountGameStarted=false;
 function loginScreen(){
   stop();mode='menu';bars(false);
   const telegram=!!tg?.initData;
-  show('login','<h1>Catappa</h1><div class="card"><h2>Welcome</h2><p>Sign in to play. Your progress stays on this device until you choose to sync.</p>'+(telegram?'<small>Telegram creates an account if you haven’t linked one. Already have a Catappa account? Use your key first, then link Telegram in Manage account.</small>':'')+'</div>'+
+  show('login','<h1>Catappa</h1><div class="card"><h2>Welcome</h2><p>Sign in to play. Saves stay on this device until you sync.</p>'+(telegram?'<small>Telegram creates an account if you haven’t linked one. Already have a Catappa account? Use your key first, then link Telegram in Manage account.</small>':'')+'</div>'+
     (telegram?'<button class="main" id="tgLogin">Continue with Telegram</button>':'')+
     '<button id="register" class="'+(telegram?'small':'main')+'">Create account</button><button id="loginKey">Sign in with key</button>'+
     (account?'<button class="small" id="retrySession">Retry connection</button>':''));
@@ -81,7 +81,7 @@ function manageAccount(){
   const actions=[['Replace private key',()=>issueKey('rotate')]];
   if(account.player.linked)actions.push(['Unlink Telegram',()=>enterKey('unlink')]);
   else if(tg?.initData)actions.push(['Link Telegram',()=>accountAction('link',{data:tg.initData})]);
-  pop('<h2>Manage account</h2><p>Keep your private key safe. Only share the public player ID.</p>',[...actions,['Delete account',()=>enterKey('delete')],['Back',accountMenu]])
+  pop('<h2>Manage account</h2><p>Share only your public player ID. Keep your key private.</p>',[...actions,['Delete account',()=>enterKey('delete')],['Back',accountMenu]])
 }
 
 // Only explicit actions transfer snapshots. Opening this screen only reads metadata.
@@ -97,6 +97,6 @@ function accountCloud(){
     }]];
     if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot))]);
     if(items.length>1)buttons.push(['Previous saves',()=>pop('<h2>Previous saves</h2><p>Choose a version to preview.</p>',[...items.slice(1).map((item,i)=>[backupInfo(item),()=>accountAction('download',{slot:i+1,rev},r=>previewSave(r.snapshot))]),['Cancel']])]);
-    pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>Manual only. Downloading lets you preview before replacing local progress.</small>',[...buttons,['Back',accountMenu]])
+    pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>Manual sync. Preview before replacing your save.</small>',[...buttons,['Back',accountMenu]])
   })
 }

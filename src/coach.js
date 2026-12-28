@@ -21,22 +21,22 @@ const lookTo=(x,y,z=zMid)=>{const to={x,y:y*K-50/z,z};glide.x=glide.y=0;if(calm(
 const onIt=t=>({x:t.x,y:t.y,r:PLANT[t.k].r+7});
 const TOURS={
   menu:[
-    {say:'<b>Welcome to Catappa!</b>Humans are coming to cut down your banyan. Trees and animals will stop them. Here is a quick look around.',btn:'Show me'},
-    {at:()=>[$('mT'),$('mV')],say:'<b>Your units</b>Team is where you pick up to '+TEAM+' units to bring into a stage. Reserve shows everyone, and what they do.',btn:'Next'},
-    {at:()=>[$('mP'),$('mL')],say:()=>'<b>Get new units</b>Trees grow from Seed Pods, and animals come for Lures. A pull costs '+PULL+' Seeds, and you have '+num(save.seeds)+'. Extra copies make a unit stronger.',btn:'Next'},
-    {at:()=>[$('mPk')],say:'<b>Park</b>Plant your trees here and they drop Seeds every day. Animals you own come to visit, and each brings a small gift.',btn:'Next'},
-    {at:()=>[$('mE')],say:'<b>Errands</b>Later on, send units on errands. They still fight while away, and bring back Seeds or Sap after a few hours.',btn:'Next'},
-    {at:()=>[$('mF')],say:'<b>Ready?</b>Winning stages pays Seeds and opens new stages. Tap Fight.',done:()=>$('veil').dataset.is!=='menu',open:1}],
+    {say:'<b>Welcome to Catappa!</b>Defend your banyan with trees and animals.',btn:'Show me'},
+    {at:()=>[$('mT'),$('mV')],say:'<b>Your units</b>Choose up to '+TEAM+' units in Team. View abilities in Reserve.',btn:'Next'},
+    {at:()=>[$('mP'),$('mL')],say:()=>'<b>Get new units</b>Seed Pods give trees. Lures give animals. Each pull costs '+PULL+' Seeds.',btn:'Next'},
+    {at:()=>[$('mPk')],say:'<b>Park</b>Collect daily Seeds from trees and gifts from visitors.',btn:'Next'},
+    {at:()=>[$('mE')],say:'<b>Errands</b>Send units for Seeds or Sap. They can still fight.',btn:'Next'},
+    {at:()=>[$('mF')],say:'<b>Ready?</b>Tap Fight to start a stage.',done:()=>$('veil').dataset.is!=='menu',open:1}],
   fight:[
-    {go:()=>lookTo(HOME[0],HOME[1]),at:()=>({x:HOME[0],y:HOME[1],r:HOME[2]+14}),say:()=>'<b>Protect the banyan</b>Humans follow the lane to this tree. Each one that gets in costs you lives, and you have '+cur.lives+'.',btn:'Next'},
-    {go:()=>{const e=entry();lookTo(e.x,e.y/K+50/zMid/K)},wait:()=>cheap()!==undefined,aside:cheap,say:()=>'<b>Place a unit</b>Drag the '+PLANT[cheap()].n+' from the bar to the ground beside the lane.',done:()=>own4().length>0},
-    {wait:()=>tall()!==undefined,aside:tall,say:()=>'<b>Add another</b>'+(PLANT[tall()].pet?'':'Trees stay put but reach very far. ')+'Drag the '+PLANT[tall()].n+' to any free spot near the lane.',btn:'Skip this',done:()=>own4().length>1||tall()===undefined},
-    {at:()=>mode==='guest'?null:[$('go')],say:()=>mode==='guest'?'<b>All set</b>The host sends the first wave.':'<b>All set</b>Tap Start to send the first wave.',done:()=>cur.wave>0},
-    {say:()=>'<b>Here they come</b>Every human you stop pays gold. Drag the ground to look around, and '+(touch?'pinch':'scroll')+' to zoom.',btn:'Got it'},
-    {wait:()=>!!grows(),at:()=>{const t=grows();return!t?null:t.id===sel?[$('sUp')]:onIt(t)},say:()=>{const t=grows();return!t?'':t.id===sel?'<b>Make it stronger</b>Tap Upgrade. You can do it twice for each unit.':'<b>Spend your gold</b>Tap the ground under your '+PLANT[t.k].n+' to select it.'},btn:'Later',done:()=>own4().some(t=>t.id>0&&t.l>1)},
-    {wait:()=>!!obeys(),at:()=>{const t=obeys();return!t?null:t.id===sel?[$('aims')]:onIt(t)},say:()=>{const t=obeys();return!t?'':t.id===sel?'<b>Give orders</b>Pick who it aims for. Its instinct is fine to begin with.':'<b>Give orders</b>Tap your '+PLANT[t.k].n+' to choose who it aims for. Cats never listen.'},btn:'Got it'},
-    {wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>The next wave</b>'+pace()+(mode==='guest'?'':(rush?'':' Tap Start to send it sooner.')+' The '+cur.speed+'× button speeds up the game.'),btn:'Got it'},
-    {say:()=>'<b>You\'re on your own now</b>A miniboss leads waves 10 and 15. Hold out for all '+M.waves+' waves to win Seeds and open the next stage. Good luck!',btn:'Let\'s go',last:1}]};
+    {go:()=>lookTo(HOME[0],HOME[1]),at:()=>({x:HOME[0],y:HOME[1],r:HOME[2]+14}),say:()=>'<b>Protect the banyan</b>You have '+cur.lives+' lives. Stop enemies before they reach the tree.',btn:'Next'},
+    {go:()=>{const e=entry();lookTo(e.x,e.y/K+50/zMid/K)},wait:()=>cheap()!==undefined,aside:cheap,say:()=>'<b>Place a unit</b>Drag '+PLANT[cheap()].n+' beside the path.',done:()=>own4().length>0},
+    {wait:()=>tall()!==undefined,aside:tall,say:()=>'<b>Add another</b>Drag '+PLANT[tall()].n+' near the path.',btn:'Skip this',done:()=>own4().length>1||tall()===undefined},
+    {at:()=>mode==='guest'?null:[$('go')],say:()=>mode==='guest'?'<b>Wave 1</b>Waiting for the host.':'<b>Wave 1</b>Tap Start.',done:()=>cur.wave>0},
+    {say:()=>'<b>Defeat enemies for gold</b>Drag to move, '+(touch?'pinch':'scroll')+' to zoom.',btn:'Got it'},
+    {wait:()=>!!grows(),at:()=>{const t=grows();return!t?null:t.id===sel?[$('sUp')]:onIt(t)},say:()=>{const t=grows();return!t?'':t.id===sel?'<b>Upgrade</b>Tap Upgrade. Limit 2 per unit.':'<b>Upgrade</b>Tap the base of '+PLANT[t.k].n+'.'},btn:'Later',done:()=>own4().some(t=>t.id>0&&t.l>1)},
+    {wait:()=>!!obeys(),at:()=>{const t=obeys();return!t?null:t.id===sel?[$('aims')]:onIt(t)},say:()=>{const t=obeys();return!t?'':t.id===sel?'<b>Targeting</b>Choose a target priority.':'<b>Targeting</b>Tap '+PLANT[t.k].n+' to change targets.'},btn:'Got it'},
+    {wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>Next wave</b>'+pace()+(mode==='guest'?'':' Tap '+cur.speed+'× to change speed.'),btn:'Got it'},
+    {say:()=>'<b>Minibosses on waves 10 and 15</b>Clear all '+M.waves+' waves to earn Seeds.',btn:'Let\'s go',last:1}]};
 let tour='',at4=0,begun=-1,shown='',lay4=null;
 function endTour(){const n=tour;tour='';quietly();if(n)seenIt(n)}
 function quietly(){if(!shown)return;shown='';$('coach').hidden=true;$('veil').inert=false}
@@ -50,7 +50,7 @@ function goodSpot(k){const P=mine(k),b=$('cSay').getBoundingClientRect(),o=cv.ge
 /* Which tour belongs on the screen right now */
 function which(){if(!$('sheet').hidden)return'';const is=$('veil').dataset.is;if(is==='menu'||tour==='menu'&&is==='fight')return due('menu')?'menu':'';
   if(is==='fight')return due('fight')?'solo':'';return!is&&mode!=='menu'&&on&&stage===1&&cur&&!cur.over&&due('fight')?'fight':''}
-const PICK={at:()=>[$('mS')],say:'<b>Your first battle</b>Start with Solo. Host and Join are for playing with friends.',open:1};
+const PICK={at:()=>[$('mS')],say:'<b>Your first battle</b>Choose Solo, or play co-op with friends.',open:1};
 let game4=null;
 function coach(){if(QUIET||!$('coach'))return;const w=which();if(!w){if(tour==='menu'&&$('sheet').hidden)endTour();if(tour==='fight'&&(mode==='menu'||cur&&cur.over))tour='';return quietly()}   // a battle left or lost starts its tutorial over
   if(w==='solo'){tour='';return present('solo',PICK)}
@@ -107,7 +107,7 @@ function pinStatus(state){
   const b=$('mI');
   if(!b||pinSkipped||$('pinTip')||QUIET||tg.initDataUnsafe?.start_param)return;
   const card=document.createElement('div');card.id='pinTip';card.className='card';
-  card.innerHTML='<b>Launch Catappa in one tap</b><small>Add a home screen shortcut to open the game in Telegram.</small><div class="row2"><button class="pickb">Add icon</button><button class="pickb">Not now</button></div>';
+  card.innerHTML='<b>Add Catappa to your home screen?</b><div class="row2"><button class="pickb">Add icon</button><button class="pickb">Not now</button></div>';
   b.before(card);b.hidden=true;
   const [add,later]=card.querySelectorAll('button');
   later.onclick=()=>{skipPin();b.hidden=false};
@@ -128,13 +128,13 @@ function pinGuide(then){if(tg){
     try{tg.addToHomeScreen()}catch{toast('Could not open the home screen prompt.')}
     return
   }seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
-  const steps=IOS?[...(old?['<b>Copy your save.</b> The icon starts with a new save, so take yours along.<button class="pickb" id="pCopy">Copy save</button>']:[]),
+  const steps=IOS?[...(old?['<b>Copy your save.</b> The app uses a separate save.<button class="pickb" id="pCopy">Copy save</button>']:[]),
       safari?'Tap <b>•••</b> beside the address bar, then <b>Share</b>. On older versions, <b>Share</b> is in the bar itself.':'Open this page in <b>Safari</b>. Tap <b>•••</b> beside the address bar, then <b>Share</b>.',
       'Scroll down and tap <b>Add to Home Screen</b>.','Leave <b>Open as Web App</b> on and tap <b>Add</b>.',
       old?'Open Catappa from the new icon and choose <b>Load my save</b>.':'Open Catappa from the new icon and play there.']
     :offer?['Tap <b>Add it now</b> below, then <b>Install</b>.','Open Catappa from the new icon. Your progress comes along.']
     :['Tap <b>⋮</b> at the top of the browser.','Tap <b>Add to Home screen</b> or <b>Install app</b>, and confirm.','Open Catappa from the new icon. If you use the same browser, your progress comes along.'];
-  pop('<h2>Put Catappa on your home screen</h2><div class="scroll"><p>It opens full screen, like an app'+(IOS?', and your progress is safer there':'')+'.</p>'+(IOS&&!old?'<p><b>Best done before you start:</b> the icon keeps its own progress, separate from this page.</p>':'')+li(steps)+(IOS?'<p><small>Invite links open in the browser. In the app, use Fight, Join and type the code instead.</small></p>':'')+'</div>',
+  pop('<h2>Add to Home Screen</h2><div class="scroll">'+(IOS&&!old?'<p>The app and browser use separate saves.</p>':'')+li(steps)+(IOS?'<p><small>In the app, enter invite codes under Fight → Join code.</small></p>':'')+'</div>',
     [...(offer?[['Add it now',()=>{const o=offer;offer=null;o.prompt();then&&then()}]]:[]),[then?'Keep playing here':'Done',then]],'tall');
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
 /* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */

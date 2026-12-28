@@ -15,7 +15,7 @@ function readRoster(list){
 }
 function profile(back=fight){
   let chosen=preference.colour;
-  pop('<h2>Your player</h2><label>Display name<input id="nickname" class="field" maxlength="16" placeholder="Use colour name" autocomplete="off"></label><div id="shades">'+shades.map((c,i)=>'<button aria-label="'+shadeNames[i]+'" style="background:'+c+'"></button>').join('')+'</div><small>Use letters, numbers, spaces, _ or -. If your colour is taken, you’ll get another for that room.</small>',
+  pop('<h2>Your player</h2><label>Display name<input id="nickname" class="field" maxlength="16" placeholder="Use colour name" autocomplete="off"></label><div id="shades">'+shades.map((c,i)=>'<button aria-label="'+shadeNames[i]+'" style="background:'+c+'"></button>').join('')+'</div><small>Use letters, numbers, spaces, _ or -. Colour taken? This room assigns a free one.</small>',
     [['Save player',()=>{
       const next={name:playerName(value.value),colour:chosen};
       if(account)return accountAction('profile',{...next,rev:account.player.rev},back);
@@ -31,7 +31,7 @@ function profile(back=fight){
 function inspectPlayers(){
   if(highlight!==-1)return focusPlayer(-1);
   const towers=cur?.towers||[],players=[...new Set([me,...here,...towers.map(t=>t.p)])];
-  pop('<h2>Deployments</h2><div class="scroll"><small>Tap a player to highlight their units. The battle keeps going.</small>'+players.map(p=>{
+  pop('<h2>Deployments</h2><div class="scroll"><small>Tap to highlight units. Battle continues.</small>'+players.map(p=>{
     const counts=new Map();let n=0;
     for(const t of towers)if(t.p===p){n++;const key=PLANT[t.k].n+' Lv.'+t.l;counts.set(key,(counts.get(key)||0)+1)}
     return '<button class="owner" style="--owner:'+COL[p]+'"><b>'+NAME[p]+(p===me?' (you)':here.includes(p)?'':' (away)')+' · '+n+'</b><small>'+([...counts].map(([k,v])=>v>1?v+' × '+k:k).join(' · ')||'No units deployed')+'</small></button>'
@@ -74,7 +74,7 @@ function removeListing({code,token}){
 }
 function toggleList(){
   if(listing)return unlist();
-  pop('<h2>List this game?</h2><p>Your name, join code, stage, wave and player count will be public. Anyone with the stage unlocked can join. You can make the room private again at any time.</p>',
+  pop('<h2>List this game?</h2><p>Shows your name, code, stage, wave and player count. Anyone with this stage unlocked can join. Hide the room anytime.</p>',
     [['List game',()=>{if(mode!=='host')return;
       listing={code,token:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')};advertise()
     }],['Stay private']])

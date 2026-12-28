@@ -214,6 +214,14 @@ button:disabled{opacity:.5;cursor:default}
 .pulls{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding-bottom:5px}.card .pulls button{min-height:54px;font-size:20px;box-shadow:0 4px 0 var(--ink);border:2px solid var(--ink)}.card .pulls button:not(.seed){background:#ffdf9e}
 .pulls small,#rA small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
+.counts,.odds>div{background:#fbefc4;border-radius:12px;padding:10px;font-size:14px}
+.counts>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:4px}
+.counts span{white-space:nowrap}.counts b{font-weight:900}
+.odds>div{display:grid;gap:8px;text-align:left}.odds ul{padding-left:18px;margin:4px 0}
+.odds summary{justify-content:space-between;text-decoration:none;border-block:1px solid #2b22332b}
+.odds summary:after{content:'+';font-size:22px}.odds[open] summary:after{content:'−'}
+.lits button span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:400px){.hero canvas{width:52px;height:auto}.hero p{font-size:14px}.lits img{width:34px;height:34px}}
 .past{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(43,34,51,.2);font-size:14px}
 #sheet.pull{background:rgba(29,22,34,.94)}#sheet.pull h2{color:var(--paper);font-size:32px}
 #sheet #bp{background:none;box-shadow:none;color:var(--paper);font:700 16px/1.3 Nunito,sans-serif;display:grid;justify-items:center}#bp canvas{position:static;width:240px;height:280px;touch-action:auto}#bp.open{color:transparent}#sheet #bp.call{margin:0 -20px;padding:0}#bp.call canvas{width:300px;height:290px}#bp.open span{visibility:hidden}
@@ -1628,7 +1636,7 @@ function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
   team=crew[me]||team;room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
 /* The host has lost every guest at once: either they all left, or this phone lost its connection and one of them has taken over */
 function orphan(){pop('<h2>Lost the other players</h2><p>If your connection dropped, one of them may have taken over the game. You can join them, or carry on alone.</p>',[['Join them',()=>{const c=code;stop();mode='menu';newest(c,()=>join(c,now()+90000))}],['Keep playing']],'orphan')}
-const pace=()=>rush?'Non-stop waves: a new one every '+BREAK+' seconds, or at once when the host taps Start.':'Waves come '+BREAK+' seconds after the last one is cleared.';
+const pace=()=>rush?'Waves start every '+BREAK+'s.':'Next wave starts '+BREAK+'s after a clear.';
 function stop(){unlist();roster=[];gen++;lastKf=null;mig=null;waitFor=null;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();team=loadout(save.load);ghost=null;from=null;fingers.clear();sel=0;V.reset()}
 function restart(){fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
@@ -2348,7 +2356,7 @@ function hurt(n){const el=$('hurt');if(!el)return;if(n===null||n===undefined){li
   el.classList.toggle('low',n>0&&n<=5);livesWas=n}
 function hud(v){tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
-  if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
+  if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(v.busy?'New wave every '+BREAK+'s.':'Waves start automatically.'+(mode==='guest'?'':' Tap Start to skip the wait.'),2200)}
   $('swap').hidden=v.over||fixed();
   team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<mine(k).cost||!!enough(me,k,[...v.towers,...V.pend.values()]))});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
@@ -2511,7 +2519,7 @@ function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{c
   if($('veil').dataset.is==='team')hint()}}
 /* The team changed: the host and the other players hear about it, and whatever screen is open shows it. */
 function tellTeam(){if(mode!=='menu'){crew[me]=team;pots[me]=potsOf(team)}bar();if(mode==='host')shareLobby();else if(mode==='guest')send(links[0],{k:'team',t:team,q:potsOf(team)});drawLobby();drawMine();drawTeam()}
-const hint=()=>put('msg',team.length<TEAM&&PLANT.some((_,k)=>owned(k)&&!team.includes(k))?'Tap to add or remove, up to '+TEAM+'. Hold a unit to see its details.':team.length<TEAM?'That is everyone you own. Seed Pods and Lures bring more.':'Your team is full. Hold a unit to see its details.');
+const hint=()=>put('msg',team.length>=TEAM?'Team full. Tap a unit to remove it.':'Tap to add or remove units.');
 /* Every tap counts at once, so a game that starts while someone is still choosing uses what they have. back is where Done leads. */
 function choose(back){show('team','<div class="card" id="team"><h2><span>Your team</span><span id="tn"></span></h2><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -2522,10 +2530,10 @@ function choose(back){show('team','<div class="card" id="team"><h2><span>Your te
   $('tiles').onpointerup=$('tiles').onpointercancel=$('tiles').onpointerleave=$('tiles').onscroll=()=>clearTimeout(timer);$('tiles').oncontextmenu=e=>e.preventDefault();
   $('tiles').onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);const k=+b.dataset.k,has=team.includes(k);
     if(has&&team.length===1)return put('msg','Keep at least one.');
-    if(!has&&team.length>=TEAM)return put('msg','Your team is full. Tap one with a tick to take it out first.');
+    if(!has&&team.length>=TEAM)return put('msg','Team full. Remove a unit first.');
     if(fixed())return back();
     team=has?team.filter(o=>o!==k):byCost([...team,k]);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
-    put('msg',team.every(o=>grown(o,potOf(o)).cost>START)?'You start with '+START+' gold, so bring something you can afford at first.':has?PLANT[k].n+' is out.':PLANT[k].n+' '+PLANT[k].d+'.')};
+    put('msg',team.every(o=>grown(o,potOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':PLANT[k].n+(has?' removed.':' added.'))};
   hint();drawTeam()}
 /* Dots show which other players have a plant in their team. */
 function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length+' / '+slots());$('tl').innerHTML=loads();wireLoads($('tl'));
@@ -2625,12 +2633,12 @@ const wantIcon=w=>BADGE[w]?crest(w):'<i class="wd" style="background:'+(Object.v
 const wantList=(wants,got)=>'<span class="wants">'+wants.map((w,i)=>'<span class="'+(got&&got[i]?'yes':'')+'">'+wantIcon(w)+w+(got&&got[i]?' ✓':'')+'</span>').join('')+'</span>';
 const home4=()=>save.trips.filter(q=>q.end&&q.end<=Date.now()).length;
 function errands(){const y=$('veil').dataset.is==='errands'?$('veil').querySelector('.scroll').scrollTop:0;
-  show('errands','<div class="card" id="team"><h2>Errands</h2>'+purse()+'<div class="scroll"><p>Send any four units. They still fight for you while they\'re away, need no looking after, and the right kinds bring back more, up to three times as much.</p>'+save.trips.map((q,i)=>{const T=TRIPS[i],E=errandOf(q),left=q.end-Date.now(),out=q.end>0,pics='<span class="four">'+unitsOf(q).map(img).join('')+'</span>',got=out&&filled(E.wants,unitsOf(q).map(k=>PLANT[k]));
-    return'<div class="trip"><h3>'+E.n+'</h3>'+wantList(E.wants,got)+(out?pics:'')+(out&&left>0?'<div class="bar2"><i style="width:'+Math.round(100*(1-left/(T.h*36e5)))+'%"></i></div><p>Back in '+span(left)+' with '+earned(q,i)+' '+curName(T.of)+'</p><button class="plain" data-back="'+i+'">Call them back</button>':
-      out?'<button class="get" data-get="'+i+'">'+curPic(T.of)+'Collect '+earned(q,i)+' '+curName(T.of)+'</button>':'<p>'+T.h+' hours, '+tripPay(T,0)+' to '+T.pay+' '+curName(T.of)+'</p><button class="send" data-send="'+i+'">Choose four</button>')+'</div>'}).join('')+'</div></div><button class="main" id="mK">Done</button>');
+  show('errands','<div class="card" id="team"><h2>Errands</h2>'+purse()+'<div class="scroll"><p>Send 4 units. Match traits for up to 3× rewards. Units can still fight.</p>'+save.trips.map((q,i)=>{const T=TRIPS[i],E=errandOf(q),left=q.end-Date.now(),out=q.end>0,pics='<span class="four">'+unitsOf(q).map(img).join('')+'</span>',got=out&&filled(E.wants,unitsOf(q).map(k=>PLANT[k]));
+    return'<div class="trip"><h3>'+E.n+'</h3>'+wantList(E.wants,got)+(out?pics:'')+(out&&left>0?'<div class="bar2"><i style="width:'+Math.round(100*(1-left/(T.h*36e5)))+'%"></i></div><p>'+span(left)+' left · '+earned(q,i)+' '+curName(T.of)+'</p><button class="plain" data-back="'+i+'">Recall</button>':
+      out?'<button class="get" data-get="'+i+'">'+curPic(T.of)+'Collect '+earned(q,i)+' '+curName(T.of)+'</button>':'<p>'+T.h+'h · '+tripPay(T,0)+'–'+T.pay+' '+curName(T.of)+'</p><button class="send" data-send="'+i+'">Choose 4</button>')+'</div>'}).join('')+'</div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const box=$('veil').querySelector('.scroll');box.scrollTop=y;
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{send:s,get:g,back:c}=b.dataset;if(s)sendOut(+s);else if(g)collectTrip(+g);
-    else if(c)pop('<h2>Call them back?</h2><p>They come home at once, but with nothing.</p>',[['Leave them'],['Call them back',()=>{Object.assign(save.trips[+c],{units:[],end:0});keep();team=loadout(save.load);bar();errands()}]])}}
+    else if(c)pop('<h2>Recall?</h2><p>End this errand without rewards?</p>',[['Keep going'],['Recall',()=>{Object.assign(save.trips[+c],{units:[],end:0});keep();team=loadout(save.load);bar();errands()}]])}}
 /* The pay is worked out when it's collected, then a different errand takes this one's place. */
 function collectTrip(i){const q=save.trips[i],T=TRIPS[i];if(!q.end||q.end>Date.now())return;const n=earned(q,i),E=errandOf(q);save[T.of]+=n;const free=ERRANDS.filter(e=>!save.trips.some(o=>o.go===e.id));
   save.trips[i]={go:any(free).id,units:[],end:0};keep();errands();pop('<h2>They\'re back!</h2><p class="big">'+curPic(T.of)+'+'+n+' '+curName(T.of)+'</p><p>'+E.n+': done.</p>',[['Thanks']])}
@@ -2642,8 +2650,8 @@ function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
   $('tiles').innerHTML=free.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+TIERS[P.tier].n+' '+kin(P).toLowerCase()+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'</button>'}).join('');
   const draw=()=>{const got=filled(E.wants,rows(four)),pay=tripPay(T,got.filter(Boolean).length);$('tw').innerHTML=wantList(E.wants,got);for(const b of $('tiles').children)b.setAttribute('aria-pressed',four.includes(+b.dataset.k));
     $('mK').disabled=four.length<CREW;$('mK').textContent=four.length<CREW?'Choose '+(CREW-four.length)+' more':'Send for '+pay+' '+curName(T.of);$('mA').disabled=free.length<CREW};
-  put('msg',free.length<CREW?'You need four units that aren\'t already out, and you have '+free.length+'. Pull some more first.':'They are away for '+T.h+' hours, and can still fight in the meantime.');
-  $('tiles').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;if(four.includes(k))four=four.filter(o=>o!==k);else if(four.length<CREW)four.push(k);else return put('msg','Four are enough. Tap one of them to take it out.');draw()};
+  put('msg',free.length<CREW?'Available units · '+free.length+' / '+CREW:T.h+'h · Match one trait per unit.');
+  $('tiles').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;if(four.includes(k))four=four.filter(o=>o!==k);else if(four.length<CREW)four.push(k);else return put('msg','Tap a selected unit to remove it.');draw()};
   /* Fills the wanted kinds with the lowest rarity that fits, then tops up the same way, so better units stay free. */
   $('mA').onclick=()=>{const left=[...free].sort((a,b)=>RANK.indexOf(PLANT[a].tier)-RANK.indexOf(PLANT[b].tier)||PLANT[a].cost-PLANT[b].cost);four=[];
     for(const w of E.wants.map((w,j)=>[left.filter(k=>fits(PLANT[k],w)).length,w]).sort((a,b)=>a[0]-b[0]).map(a=>a[1])){const now=filled(E.wants,rows(four)).filter(Boolean).length,k=left.find(k=>!four.includes(k)&&fits(PLANT[k],w)&&filled(E.wants,rows([...four,k])).filter(Boolean).length>now);if(k!==undefined)four.push(k)}
@@ -2748,8 +2756,8 @@ function pkDraw(){const c=$('pk');if(!c)return;const box=c.parentNode,W0=box.cli
 function pkLoop(){const v=$('veil');if(v.hidden||v.dataset.is!=='park'||!$('pk')){pkRaf=0;pkT=0;return}pkRaf=requestAnimationFrame(pkLoop);pkDraw()}
 function pkPay(n,x,y){save.seeds+=n;keep();pkFloats.push({x,y,n,t:now()});sound('gift',0,.8);const p=$('veil').querySelector('.purse');if(p)p.outerHTML=purse();pkSay()}
 function pkSay(){const m=$('pkMsg');if(!m)return;const G=save.park,w=parkW,vis=G.vis.filter(v=>v[1]===w).length,left=pkWaiting(w),has=G.spots[w-1].some(habAt),all=pkWaiting();
-  m.textContent=!has?'Tap a spot to plant a tree, or add a pond, rocks or a beach. Trees drop Seeds every day, and what you add decides who visits.':
-    (vis?vis+(vis>1?' animals are':' animal is')+' visiting today. ':'No visitors today. ')+(left?'Tap a gift or a seed to collect it.':'All collected here.')+' Visitors leave at midnight.';$('pkAll').disabled=!all}
+  m.textContent=!has?'Tap a spot to plant a tree or add a habitat. Trees give Seeds daily.':
+    (vis?vis+(vis>1?' visitors':' visitor')+' until midnight. ':'No visitors today. ')+(left?'Tap to collect gifts and Seeds.':'All collected.');$('pkAll').disabled=!all}
 /* Taps: a visitor's gift, the shadow, a tree's seed, then the spot itself */
 function pkTap(e){const r=$('pk').getBoundingClientRect(),x=(e.clientX-r.left-pkView.x)/pkView.s,y=(e.clientY-r.top-pkView.y)/pkView.s,G=save.park,w=parkW,near=(a,b,d)=>Math.hypot(a-x,b-y)<d;
   for(const o of pkActors)if(!o.ghost&&o.top!==undefined&&(near(o.x,(o.y+o.top)/2,44)||near(o.x,o.top-16,30))){const P=PLANT[o.k],v=G.vis[o.j];if(v&&!v[3]){v[3]=1;pkPay(giftOf(o.k),o.x,o.top-20)}else toast(P.n+' is visiting today.');return}
@@ -2767,7 +2775,7 @@ function park(w=parkW){parkDay();const open=parks();parkW=open.includes(w)?w:ope
 function pkPick(w,i){const G=save.park,cur=G.spots[w-1][i],at=a=>{for(const p of parks()){const j=G.spots[p-1].indexOf(a);if(j>=0)return p}return 0};
   const trees=rareFirst(PLANT.map((_,k)=>k).filter(k=>owned(k)&&sideOf(PLANT[k])==='pods')),who=h=>[...new Set(PLANT.filter(P=>sideOf(P)==='lures'&&habOf(P).includes(h)).map(P=>famOf(P).toLowerCase()))];
   const feat=Object.entries(FEATS).map(([f,n])=>{const a=who(f);return'<button data-f="'+f+'" aria-pressed="'+(cur===f)+'"><span class="feat '+f+'"></span>'+n+'<small>'+a.slice(0,3).join(', ')+(a.length>3?' and more':'')+'</small></button>'}).join('');
-  show('parkpick','<div class="card" id="team"><h2><span>Spot '+(i+1)+'</span><span>'+WORLDS[w-1].n+'</span></h2><p>Every tree drops Seeds each day: more for rarer trees and higher potential. A pond, rocks or a beach brings the animals that live there.</p><div id="tiles">'+feat+
+  show('parkpick','<div class="card" id="team"><h2><span>Spot '+(i+1)+'</span><span>'+WORLDS[w-1].n+'</span></h2><p>Rarity and Potential increase daily Seeds. Habitats attract visitors.</p><div id="tiles">'+feat+
     trees.map(k=>{const P=PLANT[k],p=at(P.a);return'<button data-t="'+P.a+'" aria-pressed="'+(cur===P.a)+'" '+tint(P)+'>'+img(k)+P.n+'<small>+'+giftOf(k)+' a day</small>'+(p&&cur!==P.a?'<small>'+(p===w?'In this park':'In World '+p)+'</small>':'')+'</button>'}).join('')+
     '</div></div><div class="row2"><button class="small" id="pkClr"'+(cur?'':' disabled')+'>Clear spot</button><button class="small" id="mB">Back</button></div>');
   $('veil').firstChild.classList.add('wide','pkpick');$('mB').onclick=()=>park(w);$('pkClr').onclick=()=>{G.spots[w-1][i]='';keep();park(w)};
@@ -2775,12 +2783,25 @@ function pkPick(w,i){const G=save.park,cur=G.spots[w-1][i],at=a=>{for(const p of
 
 /* ---------- Seed Pods and Lures ---------- */
 let side='pods';   // the one on screen
+function pullInfo(G,apo){
+  const count=(label,n)=>'<span>'+label+' <b>'+num(n)+'</b></span>';
+  const special=(k,rate)=>'<li>'+PLANT[k].n+' · 1 in '+num(Math.round(1/rate))+'</li>';
+  const extra=(apo===undefined?'':special(apo,RATE.apo))+ownRolls().map(k=>special(k,RATE.own)).join('');
+  const Q=RATE.secret;
+  return '<div class="counts"><small>Pulls since last drop · Both tabs</small><div>'+count('Epic+',G.ep)+count('Mythic',G.my)+count('Secret',G.sec)+'</div></div>'+
+    '<details class="odds"><summary>More · Pull odds</summary><div>'+
+    '<p><b>Base rates</b><br>Rare '+(100-RATE.mythic-RATE.epic)+'% · Epic '+RATE.epic+'% · Mythic '+RATE.mythic+'%</p>'+
+    '<p><b>Epic or better</b> by pull '+RATE.ep+'.</p>'+
+    '<p><b>Mythic</b> odds rise from pull '+RATE.soft+'. Guaranteed at '+RATE.sure+'.</p>'+
+    (secrets().length?'<p><b>Secret</b> · '+Q.base+'% on either tab. Odds rise from pull '+Q.soft+'. Guaranteed at '+Q.sure+'.</p>':'')+
+    (extra?'<section><b>Separate rolls</b><ul>'+extra+'</ul>These drops leave all counters unchanged.</section>':'')+
+    '<p><b>Duplicates</b> add 1 Potential. After level '+(COPIES-1)+', they give Sap.</p></div></details>'
+}
 function pods(to){side=to;const D=SIDE[side],G=save.pods,apo=pool('apo',side)[0],yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';
-  show('pods','<div class="card" id="team"><div class="chips two" role="group" aria-label="What to pull">'+Object.entries(SIDE).map(([v,d])=>'<button data-v="'+v+'" aria-pressed="'+(v===side)+'">'+d.n+'<small>'+d.of+'</small></button>').join('')+'</div>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="'+(side==='pods'?150:260)+'" height="190"></canvas><div><h3>Your spotlights</h3><p>Half the Epic and Mythic '+D.of.toLowerCase()+' are the ones you pick. If one isn\'t, the next of its rarity will be.</p></div></div>'+
-    '<div class="lits">'+['epic','mythic'].map(t=>{const k=spotlight(side,t),T=TIERS[t];return k===undefined?'':'<button data-t="'+t+'" '+tint(PLANT[k])+'>'+img(k)+'<span><b class="tier">'+T.n+'</b>'+PLANT[k].n+'<small>'+(G[LIT[t][1]][side]?'Your next one, for sure':'Tap to change')+'</small></span></button>'}).join('')+'</div>'+
+  show('pods','<div class="card" id="team"><div class="chips two" role="group" aria-label="What to pull">'+Object.entries(SIDE).map(([v,d])=>'<button data-v="'+v+'" aria-pressed="'+(v===side)+'">'+d.n+'<small>'+d.of+'</small></button>').join('')+'</div>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="'+(side==='pods'?150:260)+'" height="190"></canvas><div><h3>Spotlights</h3><p>Your pick has a 50% chance. Miss once and it’s guaranteed on the next pull of that rarity.</p></div></div>'+
+    '<div class="lits">'+['epic','mythic'].map(t=>{const k=spotlight(side,t),T=TIERS[t];return k===undefined?'':'<button data-t="'+t+'" '+tint(PLANT[k])+'>'+img(k)+'<span><b class="tier">'+T.n+'</b>'+PLANT[k].n+'<small>'+(G[LIT[t][1]][side]?'Guaranteed next':'Change')+'</small></span></button>'}).join('')+'</div>'+
     '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
-    '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'. Since your last Secret: '+G.sec+'. All three counts are shared by Seed Pods and Lures.</p>'+
-    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+(ownRolls().length?' '+ownRolls().map(k=>PLANT[k].n).join(' and ')+(ownRolls().length>1?' are Secrets, each with':' is a Secret with')+' a roll of its own on every pull: 1 in 50,000.':'')+(secrets().length?' Every pull, on any side, also has a '+RATE.secret.base+'% chance of a Secret. It climbs from pull '+RATE.secret.soft+' without one, and pull '+RATE.secret.sure+' is a sure one.':'')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
+    pullInfo(G,apo)+
     '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||PLANT[kOf(a)].tier==='secret')).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
   $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
@@ -2857,11 +2878,11 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
 /*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
-  show('settings','<div class="card" id="team"><h2>Settings</h2><div class="scroll">'+sw('fx','Loose effects','Leaves, dust and splinters. Turn off if fights stutter.')+sw('map','Overview','The small map in the corner while you are zoomed in.')+sw('lag','Lag reading','Shown while playing together.')+
-    '<label class="sw"><span><b>Music</b>A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.sound&&save.set.music?save.vol.music:0)+'"></label>'+
-    '<label class="sw"><span><b>Sound effects</b>Attacks, animal calls, pulls and buttons.</span><input type="range" id="sFx" min="0" max="100" step="5" value="'+(save.set.sound?save.vol.fx:0)+'"></label>'+
+  show('settings','<div class="card" id="team"><h2>Settings</h2><div class="scroll">'+sw('fx','Particles','Turn off to reduce lag.')+sw('map','Overview','Show minimap when zoomed in.')+sw('lag','Latency','Show ping in co-op.')+
+    '<label class="sw"><span><b>Music</b>Muted in silent mode.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.sound&&save.set.music?save.vol.music:0)+'"></label>'+
+    '<label class="sw"><span><b>Sound effects</b>Battle and menu sounds.</span><input type="range" id="sFx" min="0" max="100" step="5" value="'+(save.set.sound?save.vol.fx:0)+'"></label>'+
     '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
-    (TRY?'':'<button class="pickb" id="accountBtn">Catappa account</button>')+'<h3>Your save</h3><p>Progress stays on this device unless you share it.</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
+    (TRY?'':'<button class="pickb" id="accountBtn">Catappa account</button>')+'<h3>Your save</h3><p>Saves stay local until you sync.</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>volume('music',+e.target.value);$('sFx').oninput=e=>volume('fx',+e.target.value);$('sFx').onchange=()=>sound('call a_kampung');
   for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
   $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
@@ -2884,7 +2905,7 @@ function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({don
 function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===3?stageCount(o.done):0,prior:stageCount(o.maps===3?o.prior:o.maps===2?o.done:0),old:o.maps!==3}:null}catch{return null}}
 function setDone(n,previous=0){if(TRY)return;done=n;prior=previous;storeCampaign();fillBest()}
 /* Shown on every screen of hosting or joining, and when it fails: phones on different kinds of network often can't reach each other. */
-const NET='<p class="net">Everyone must be on Wi-Fi, or everyone on mobile data. Best: all join one phone\'s hotspot. Work or office Wi-Fi often doesn\'t work.</p>';
+const NET='<p class="net">Trouble connecting? Try the same phone hotspot.</p>';
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'+NET+'</div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=fight}
 function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=menu}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
@@ -2910,7 +2931,7 @@ function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
   const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===hostP&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+n+(tag?' <small>'+tag+'</small>':'')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
   const c=$('who').querySelector('.pickb');if(c)c.onclick=()=>choose(lobby);wireLoads($('who'));
   if(mode==='guest')put('pace',pace());
-  put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
+  put('msg',mode==='host'?(here.length>1?'Start when ready.':'Share the code to invite friends.'):'Waiting for host.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">'+NET+'</div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)newest(c,()=>join(c));else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
 function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?'won':'lost');
@@ -2935,7 +2956,7 @@ accountGameStarted=true;menu();frame();
 const h=(tg?.initDataUnsafe?.start_param||location.hash.slice(1)).toUpperCase();let reopen=false;try{reopen=!!sessionStorage.coopTdHost;delete sessionStorage.coopTdHost}catch{}
 if(reopen){want=opens(done);host()}else if(/^[A-Z]{4}$/.test(h))newest(h,()=>join(h));
 }
-if(notifyReset)pop('<h2>Back to Stage 1-1</h2><p>We’ve made co-op battles harder. Everyone’s main stages now start again at <b>1-1</b>, in solo and co-op.</p><p>You keep your units, currencies, parks, records and everything else in your save.</p>',[['Got it',()=>{
+if(notifyReset)pop('<h2>Back to Stage 1-1</h2><p>Co-op difficulty increased. Main stages reset to <b>1-1</b> for everyone.</p><p>All other progress is unchanged.</p>',[['Got it',()=>{
   // Another tab may have acknowledged the notice and cleared stages already.
   try{if(localStorage[CAMPAIGN]!==undefined)return location.reload()}catch{}
   storeCampaign();verifySession()
