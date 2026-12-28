@@ -591,7 +591,9 @@ const PLANT=[
      Damage is at level 1 and grows with her, like her scratch. A huge flip doesn't count as heavy. */
   {n:'Candy',a:'a_candy',tier:'secret',own:1,cost:600,limit:1,r:18,up:160,dmg:32,cd:.4,hit:'one',stubborn:1,pet:'chase',run:220,awake:1e9,nap:0,c:'#c4ec80',
     flip:{cd:3.5,light:[160,.4],heavy:[.19,6,420,45,1],huge:[.01,20],anchor:[1800,2,40],bomb:[1500,2.5,95]},
-    d:"Scratch — Strike one enemy at a time.|Flip — Every 3.5s, throw an object. Light objects deal 160 damage and stun for 0.4s. Heavy objects deal 420 splash damage and stun for 1s.|Anchor — Deal 1,800 splash damage to the group around the enemy with the most current HP. Stun for 2s.|Bomb — After 2.5s, deal 1,500 damage in a large area.|Odds — Light 80%, heavy 19%, anchor or bomb 1% (equal chance). After 5 flips without a heavy object, the next is heavy. After 19 flips without an anchor or bomb, the next is one of those instead."}];
+    d:"Scratch — Strike one enemy at a time.|Flip — Every 3.5s, throw an object. Light objects deal 160 damage and stun for 0.4s. Heavy objects deal 420 splash damage and stun for 1s.|Anchor — Deal 1,800 splash damage to the group around the enemy with the most current HP. Stun for 2s.|Bomb — After 2.5s, deal 1,500 damage in a large area.|Odds — Light 80%, heavy 19%, anchor or bomb 1% (equal chance). After 5 flips without a heavy object, the next is heavy. After 19 flips without an anchor or bomb, the next is one of those instead."},
+  {n:'Void Deck Cat',a:'a_void',tier:'secret',cost:100,limit:1,r:22,up:220,dmg:28,cd:.4,hit:'one',stubborn:1,pet:'chase',run:240,awake:1e9,nap:0,c:'#8995a2',deck:true,
+    d:"Resident — Attack one enemy. Cannot upgrade.|Foster — When a wave starts, replace your foster with a random non-Secret cat (Lv. 1, P0). Calico can fetch up to 3 gifts.|Protective Instinct — Your team shares 9 lives. When an enemy enters the last 20% of its path, spend 1 life to hit it for 4× damage and Stun it for 3s. Once per enemy.|Temperamental — Gain 20% attack speed per life spent.|Feeding Time — At 0 lives, stop attacking and fostering. Animals based in range skip naps.|Second Helping — In Endless, Foster stays active even at 0 lives. Lives do not reset."}];
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
@@ -695,7 +697,7 @@ const WAKE={
   t_saga:{n:'Lucky red seeds',d:"Gain +1% damage for each enemy defeated in range, up to +100%.",dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy','a_void'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* What every player owns from the start, by picture name. No Merchants among them. Also the team of anyone who hasn't chosen one. */
@@ -1000,7 +1002,15 @@ const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT
 const LIT={epic:['espot','esure'],mythic:['spot','sure']};
 const spotlight=(side,t='mythic')=>{const p=pool(t,side),k=kOf(save.pods[LIT[t][0]][side]);return p.includes(k)?k:p.reduce((a,b)=>(PLANT[b].world||0)>(PLANT[a].world||0)?b:a,p[0])};
 const lit=(t,side)=>{const s=spotlight(side,t),rest=pool(t,side).filter(k=>k!==s),sure=save.pods[LIT[t][1]],hit=sure[side]||!rest.length||Math.random()<.5;sure[side]=!hit;return hit?s:any(rest)};
-const rareOf=side=>{const w=Object.keys(LIT).map(t=>spotlight(side,t)).filter(k=>PLANT[k]).map(k=>PLANT[k].world||0);return any(pool('rare',side).flatMap(k=>[k,...w.filter(x=>x===(PLANT[k].world||0)).map(()=>k)]))};
+// Reroll the candidate list on each draw so a ten-pull respects newly maxed units.
+function rareOf(side){
+  const all=pool('rare',side);
+  if(Math.random()<.5){
+    const useful=all.filter(k=>(save.inv[PLANT[k].a]?.c||0)<COPIES);
+    if(useful.length)return any(useful)
+  }
+  return any(all)
+}
 const oddsOf=my=>my+1>=RATE.sure?100:my+1>=RATE.soft?RATE.mythic+(my+2-RATE.soft)*RATE.step:RATE.mythic;
 const ownRolls=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].own),secrets=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier==='secret'&&!PLANT[k].own),secretOdds=n=>{const Q=RATE.secret;return n+1>=Q.sure?100:n+1>=Q.soft?Q.base+(n+2-Q.soft)*Q.step:Q.base};
 function rollOne(side){const G=save.pods,apo=pool('apo',side);if(apo.length&&Math.random()<RATE.apo)return grant(any(apo));
@@ -1024,7 +1034,7 @@ const mine=k=>grown(k,pots[me]?.[k]|0);
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[]}}
+function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],deckUsed:0}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* Only present teammates split the bonus. Use 24ths of a coin for exact quarter, eighth and twelfth shares. */
 function merchantShare(p,n,players){
@@ -1062,12 +1072,12 @@ function bosses(n){const A=M.minis||AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n
   if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const q=pots[p]?.[k]|0,P=grown(k,q),no=(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
-  S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
+  S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
 function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
   if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
-  else if(what==='up'){if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
+  else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
   else if(what==='aim'&&ordersOf(PLANT[t.k]).includes(to)){t.o=to;t.prey=0}
   return''}
 /* pct = percent of the human's full health on top of dmg. floor = at least this much, except to tough ones. most = [who has lost how much so far, percent of full health]
@@ -1455,7 +1465,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       t.pose=POSE.hit;t.busy=S.t+.2;t.m=aim[0].at[0]<t.px?-1:1}}}
 /* Animals that belong to a unit besides itself: an awakened Kampung Cat's strays, which live beside its basket and behave just like it, and The Clowder's nine.
    On the wire each goes by its unit's id and some sixteenths. */
-const palsOf=t=>PLANT[t.k].gang||row(t).trick?.pals||0,numbers=n=>Array.from({length:n},(_,i)=>i+1),strayId=(t,i)=>t.id+i/16;
+const palsOf=t=>PLANT[t.k].deck?(t.foster?1:0):PLANT[t.k].gang||row(t).trick?.pals||0,numbers=n=>Array.from({length:n},(_,i)=>i+1),strayId=(t,i)=>t.id+i/16;
 const strayHome=(t,i)=>PLANT[t.k].gang?{x:t.x+gangOf(t.k)[i-1][0],y:t.y+gangOf(t.k)[i-1][1]/K}:{x:t.x+(i===1?-20:20),y:t.y+9};
 const strayPals=t=>t.pals||=numbers(palsOf(t)).map(i=>{const G=PLANT[t.k].gang,q={id:G?strayId(t,i):t.id,p:t.p,k:t.k,o:G?instinct(clanOf(t.k)[i-1]):t.o,cd:0,...strayHome(t,i)};settle(q);return q});
 function strays(t,P,r,dmg,quick){for(const q of strayPals(t)){q.l=t.l;q.cd-=TICK*quick;roam(q,P,r,dmg*P.trick.share,quick)}}
@@ -1466,6 +1476,60 @@ function clowder(t,r,dmg,near,quick){const burst=near.length&&!t.on;t.on=near.le
 function prideOf(p,list){let m=0;const on=list.find(t=>t.p===p&&PLANT[t.k].pride);if(on)return on.status===2?0:row(on).pride[on.l];
   for(const k of crew[p]||[])if(PLANT[k].pride)m=Math.max(m,grown(k,pots[p]?.[k]|0).pride[0]);return m}
 const isCat=t=>CATS.includes(PLANT[t.k].a)&&!PLANT[t.k].pride;
+// The resident and its single foster share a deployment slot. The guest cat has
+// its own combat row, never the resident's Potential, levels or attack-speed stacks.
+const fosterPool=PLANT.map((P,k)=>k).filter(k=>isCat({k})&&['rare','epic','mythic'].includes(PLANT[k].tier));
+function changeFoster(t,k){
+  t.pals=[];t.foster=0;S.fresh=1;
+  if(k==null)return;
+  t.foster=k+1;
+  const cat={id:strayId(t,1),k,p:t.p,l:1,q:0,o:instinct(PLANT[k]),cd:0,...strayHome(t,1)};
+  settle(cat);t.pals.push(cat)
+}
+function skipNap(t,P){
+  t.nap=0;
+  if(P.pet==='chase'||P.pet==='fetch')t.out=0
+}
+function deckTick(boxes,crossings){
+  const guards=boxes.filter(t=>t.status!==2);
+  if(guards.length&&S.deckUsed<9){
+    for(const e of crossings){
+      if(S.deckUsed>=9)break;
+      if(e.hp<=0)continue;
+      const t=guards[S.deckUsed%guards.length],P=row(t);
+      e.guarded=true;S.deckUsed++;S.fresh=1;
+      struck(e,{by:t.id,dmg:4*P.dmg,source:P,stun:3,hard:true});
+      S.shots.push([t.id,-48,Math.round(e.at[0]),Math.round(e.at[1])])
+    }
+  }
+  for(const t of boxes){
+    t.n=S.deckUsed;
+    if(t.n===9&&!S.free&&t.foster)changeFoster(t,null);
+    if(S.wave>t.since&&S.wave!==t.fosterWave&&S.open.includes(S.wave)){
+      t.fosterWave=S.wave;
+      if(t.n<9||S.free)changeFoster(t,any(fosterPool))
+    }
+  }
+  if(S.deckUsed===9&&guards.length){
+    for(const t of S.towers)if(PLANT[t.k].pet&&guards.some(b=>Math.hypot(t.x-b.x,t.y-b.y)<=reach(b))){
+      const P=PLANT[t.k];
+      skipNap(t,P);
+      t.pals?.forEach((q,i)=>skipNap(q,P.gang?clanOf(t.k)[i]:PLANT[q.k]))
+    }
+  }
+}
+function deckAttack(t,P,r,dmg,quick){
+  if(t.n<9){
+    t.cd-=TICK*quick*.2*t.n;
+    const first=S.hits.length;roam(t,P,r,dmg,quick);tagHits(first,P)
+  }else{
+    t.px=t.ox=t.x;t.py=t.oy=t.y;t.z=t.oz=0;t.pose=POSE.sit;t.on=0
+  }
+  const cat=t.pals?.[0];if(!cat)return;
+  const C=PLANT[cat.k],start=S.hits.length;
+  cat.cd-=TICK*quick;
+  roam(cat,C,C.up,C.dmg,quick);tagHits(start,C)
+}
 /* Nine lives: a human at the banyan's door is dragged back to where they came in, as long as a Clowder has cats left for it. True if so. */
 function rescue(e){for(const t of S.towers){const P=PLANT[t.k];if(!P.nine)continue;const used=S.nine[t.p]|0,n=KIND[e.k].tough?P.tough:1;if(used+n>P.nine)continue;
     S.nine[t.p]=t.n=used+n;S.fresh=1;e.d=wayAt(e.d)[1];e.drag=true;S.shots.push([t.id,-10,Math.round(e.at[0]),Math.round(e.at[1]),P.nine-used-n]);return true}return false}
@@ -1477,10 +1541,18 @@ function dawn(t,T){if(!T.dawn)return 1;if(t.day!==S.wave){t.day=S.wave;t.up=S.t;
 function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp,way}=S.queue.shift();S.en.push({id:nid++,k,w,d:ways[(way|0)%ways.length][0],hp,max:hp})}
   if(FIELD[M.world])worldTick();
-  for(const e of S.en){const h=held(e);e.d+=speedOf(e.k,h)*TICK;if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}if(e.aloft&&!S.towers.some(t=>t.id===e.aloft&&t.dash?.e===e))e.aloft=0;e.at=e.aloft?[-999,-999]:at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
+  const boxes=S.towers.filter(t=>PLANT[t.k].deck),crossings=boxes.length&&S.deckUsed<9?[]:null;
+  for(const e of S.en){const h=held(e),before=e.d;e.d+=speedOf(e.k,h)*TICK;
+    if(crossings&&!e.aloft&&!e.drag&&!e.guarded&&e.d>before){
+      const [start,end]=wayAt(before),line=start+.8*(end-start);
+      if(before<line&&e.d>=line)crossings.push(e)
+    }
+    if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}if(e.aloft&&!S.towers.some(t=>t.id===e.aloft&&t.dash?.e===e))e.aloft=0;e.at=e.aloft?[-999,-999]:at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
   for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of S.en)if(!o.stink&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=e.stink[2])reek(o,e.stink);
+  if(boxes.length)deckTick(boxes,crossings);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
   for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),quick=(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T);
+    if(P.deck){deckAttack(t,P,r,dmg,quick);continue}
     const startHit=S.hits.length;
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
@@ -1515,6 +1587,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
+  if(was!==S.open.length)for(const t of boxes)if(t.foster&&!S.open.includes(t.fosterWave))changeFoster(t,null);
   if(was&&!S.open.length){S.zones=[];if(!more()){S.over=S.won=true;S.hits=[];S.next=null}}
   if(!S.lives){S.over=true;if(listing)advertise();S.queue=[];S.hits=[]}}
 
@@ -1563,7 +1636,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-44-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-45-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -1634,7 +1707,7 @@ function fromGuest(l,m){
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do,m.to);if(no)send(l,{k:'no',no});shareTowers()}
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
-const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n])=>({n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:potIn(q)}));
+const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.foster?[t.n||0,t.foster]:t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n,f])=>({foster:PLANT[k]?.deck&&fosterPool.includes(f-1)?f:0,n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:potIn(q)}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
   if(mode==='host'){toast(playerLabel(l.pid)+' left');shareLobby();if(on&&S){keepAll();if(!links.length&&!leftBy.has(l.who))orphan()}}   // the others learn at once who is next in line
@@ -1887,7 +1960,9 @@ const ZOO=/*ZOO*/;for(const n in ZOO)ART[n]=ZOO[n];   // this game's own drawing
 const FOLK=/*FOLK*/;for(const n in FOLK)ART[n]=FOLK[n];   // and World 1's humans and buildings, on a third
 const GROVE=/*GROVE*/;for(const n in GROVE)ART[n]=GROVE[n];   // trees of the worlds' own rosters, painted by Rootbound's code
 const HEAVEN=/*HEAVEN*/;for(const n in HEAVEN)ART[n]=HEAVEN[n];   // The Ketapang, its fruit and its dead, painted by Rootbound's code
-const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;wood.src='data:image/webp;base64,/*GROVES*/';folk.src='data:image/webp;base64,/*HUMANS*/';im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';sky.src='data:image/webp;base64,/*THEKET*/';
+/*VOID_SHEET*/
+const deckArt=new Set(['a_void','d_void','d_meal','d_resident']);
+const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;wood.src='data:image/webp;base64,/*GROVES*/';folk.src='data:image/webp;base64,/*HUMANS*/';im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';sky.src='data:image/webp;base64,/*THEKET*/';
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
@@ -2013,7 +2088,7 @@ const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
 function plant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
 /* An animal wherever it is now. At home it faces the lane and sits in its basket or crate. */
 const trails=new Map(),looks=new Map(),facing=t=>{let m=looks.get(t.id);if(!m||m[1]!==stage)looks.set(t.id,m=[laneSpot(t.x,t.y)[0]<t.x-4?-1:1,stage]);return m[0]};
-const strayOf=(o,i)=>({...o,...strayHome(o,i),id:strayId(o,i),...(PLANT[o.k].gang?{art:palArt(o.k,i),face:gangOf(o.k)[i-1][2]}:{l:o.l-1,art:'a_stray'+i})});   // strays are drawn like their cat, one level smaller
+const strayOf=(o,i)=>PLANT[o.k].deck?(o.foster?{...strayHome(o,i),id:strayId(o,i),k:o.foster-1,l:1,p:o.p,q:0,visitor:true}:null):({...o,...strayHome(o,i),id:strayId(o,i),...(PLANT[o.k].gang?{art:palArt(o.k,i),face:gangOf(o.k)[i-1][2]}:{l:o.l-1,art:'a_stray'+i})});   // strays are drawn like their cat, one level smaller
 const spotOf=t=>cur&&cur.pets&&cur.pets.get(t.id)||{x:t.x,y:t.y,z:0,pose:0,m:1};
 const atHome=(t,p)=>Math.hypot(p.x-t.x,p.y-t.y)<2&&!p.z;
 function animal(t,time){if(PLANT[t.k].gang&&!t.art)return;   // only its cats show
@@ -2028,6 +2103,11 @@ function animal(t,time){if(PLANT[t.k].gang&&!t.art)return;   // only its cats sh
   if(P.pet==='gulp'&&!h){const q=trails.get(t.id),a=q&&q.a||0,bite=p.pose===POSE.hit;cx.save();cx.translate(p.x+(bite?m*5:0),y-6*z);cx.rotate(m*Math.max(-1.15,Math.min(1.15,a)));const o=ART.d_pyhead[bite?2:Math.sin(time/420+t.id)>.72?1:0];cx.scale(m*z/2,z/2);cx.drawImage(sheet('d_pyhead'),o[0],o[1],o[2],o[3],-o[4],-o[5],o[2],o[3]);cx.restore();return}
   /* The awakened bat's friends */
   if(P.pet==='swoop'&&!h&&row(t).trick?.camp)for(const s of[-1,1])spr(P.a,p.x-m*14,y-p.z+s*24,(f<6?2+(run+1+(s>0))%4:f),m,z*.86);
+  if(P.deck){
+    if(t.n===9){spr('d_meal',t.x+5,t.y*K+7,Math.floor(time/360)%2,1,z);return}
+    if(h&&(f<2||f===8)){spr('a_void',p.x,y,0,m,z);return}
+    if(f<2){spr('d_resident',p.x,y,0,m,z);return}
+  }
   spr(t.art||P.a,p.x,y-p.z-up-(h&&!t.art?4:0),f,m,z);if(p.pose===POSE.carry&&P.pet!=='snatch'&&P.pet!=='gulp')spr(P.beans?'d_beans':P.gifts?'d_gift':'d_snack',p.x+m*24*z,y-9*z,0,1,z);
   if(p.pose===POSE.rest&&groupOf(P)==='Cats'&&P.pet!=='lure'||p.pose===POSE.rest&&P.pet==='lure'&&h)for(let i=0;i<(P.gang?+/[258]$/.test(t.art):2);i++){const k=(time/1900+i/2+t.id*.3)%1;cx.globalAlpha=(1-k)*.9;cx.font='400 '+(9+k*7)+'px "Lilita One",sans-serif';cx.fillStyle='#fff6df';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.lineJoin='round';const X=p.x+m*(12+k*9),Y=y-24*z-k*20;cx.strokeText('z',X,Y);cx.fillText('z',X,Y);cx.globalAlpha=1}}
 /* The python's body lies along the way its head went, in bends that stay where they are while it slides through them. A meal shows as a bulge. */
@@ -2048,7 +2128,8 @@ function tow(e,t){const w=KIND[e.k].w,x=e.x-e.m*(w*.4+16);oval(x,e.y,12,'rgba(60
 /* The ring of golden light around an awakened unit's base */
 function glory(o,t){const r=PLANT[o.k].r+3,y=o.y*K;oval(o.x,y,r,null,'rgba(43,34,51,.55)',4);oval(o.x,y,r,null,'#ffd447',2.2);for(let i=0;i<3;i++){const a=t/900+i*2.094,X=o.x+Math.cos(a)*r,Y=y+Math.sin(a)*r*K,q=2.6+Math.sin(t/180+i*2)*.9;cx.fillStyle='#fffdf0';cx.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?q*.45:q*1.7;cx.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}cx.fill()}}
 function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';if(mode!=='solo')oval(t.x,y,r,null,'#302437',6/sc);
-  oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
+  oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].deck){if(t.n===9||!atHome(t,spotOf(t))||spotOf(t).pose===POSE.hit)spr('d_void',t.x,t.n===9?y-7:y)}
+  else if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
 function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
 /* The mark of a boosted plant: an arrow up, beside its base */
@@ -2320,6 +2401,7 @@ const LOOK={
   a_tortie:{hit(x,y,q){claws(x,y-22,q,3,20,2.4,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_poppy:{hit(x,y,q){claws(x,y-24,q,4,36,3.4,'#fff6df');claws(x,y-24,{...q,m:-q.m},3,30,2.8,'#e8873a');spray('fur',3,x,y-16,60,{vh:30,g:120})}},
   a_freddie:{},   // hearts over whoever stops to stroke him, like Oyen
+  a_void:{hit(x,y,q){claws(x,y-20,q,3,20,2.3,'#fff7e7')}},
   a_candy:{hit(x,y,q){claws(x,y-22,q,3,20,2.4,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_kampung:{hit(x,y,q){claws(x,y-22,q,3,18,2.2,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_singapura:{hit(x,y,q){claws(x,y-22,q,1,30,3.4,'#ffe14d');claws(x,y-22,{...q,m:-q.m},1,30,3.4,'#ffe14d')}},
@@ -2354,6 +2436,8 @@ function drawShots(E,t){
       if(b.fuse){const w=.6+.4*Math.sin(t/45+b.x);disc(b.x+8*b.z,b.y-19*b.z,3.4*b.z*w,'rgba(255,176,32,.6)');disc(b.x+8*b.z,b.y-19*b.z,1.5*b.z,'#fff2a8')}}
     /* Dropped from the sky */
     else if(b.plunge){cx.globalAlpha=1;cx.save();cx.translate(b.x,b.y-64*(1-k*k));cx.rotate(k*2.6);spr0(b.plunge);cx.restore()}
+    else if(b.pounce){const f=Math.min(1,k*2),m=b.pounce;cx.globalAlpha=Math.min(1,(1-k)*2);
+      spr('a_void',b.x-m*(1-f)*60,b.y-38*Math.sin(f*Math.PI),f<1?7:6,m,1.2)}
     /* One of the octopus's arms */
     else if(b.arm){const[X,Y]=b.arm,q=Math.min(1,k*3)*(k>.6?1-(k-.6)*1.6:1),x=X+(b.x-X)*q,y=Y+(b.y-Y)*q;cx.globalAlpha=1;cx.lineCap='round';for(const[w,c]of[[9,'#2b2233'],[6.4,'#a8482f'],[1.8,'#f2cdb0']]){cx.lineWidth=w;cx.strokeStyle=c;cx.beginPath();cx.moveTo(X,Y);cx.quadraticCurveTo((X+x)/2,(Y+y)/2-26*(1-k),x,y);cx.stroke()}}
     /* Down the python's throat */
@@ -2399,6 +2483,7 @@ const FLIP=[0,1,2,3,4,5,6].map(i=>({i,up:[40,40,40,70,70,0,90][i],spin:[2.2,2.6,
 const TRICK={
   '-44'(o,P,x,y,m,t,v){const i=Math.floor(m/1000),s=m%1000/100,p=spotOf(o),L=FLIP[i];   // Candy flips something: from her paws, or the anchor from the sky
     fly.push(i===5?{L,P,on:0,x,y,h:300,bx:x,by:y,end:0,t,ms:s*1000/v,z:1,turn:0}:{L,P,on:0,x:p.x+p.m*8,y:p.y*K,h:14,bx:x,by:y,end:0,t,ms:s*1000/v,z:1,turn:rand(0,7)});if(i===5)bits.push({x,y,t,ms:s*1000/v,z:1,omen:30,shade:1})},
+  '-48'(o,P,x,y){bits.push({t:now(),ms:350,x,y,pounce:x>o.x?1:-1});claws(x,y-18,{m:x>o.x?1:-1,z:1.3},3,34,3,'#fff7e7');wash(x,y,45,'255,205,80',{ms:330});spray('fur',5,x,y-10,60,{vh:55,g:160})},
   '-47'(o,P,x,y){const q={z:1.1,m:o.m||1};claws(x,y-22,q,3,30,2.8,'#fff6df');claws(x,y-22,{...q,m:-q.m},2,26,2.4,'#b08d5e');spray('fur',3,x,y-14,55,{vh:30,g:120})},   // Fred swipes, up after a poop
   '-41'(o,P,x,y,m,t,v){bits.push({x,y,t,ms:P.poop[4]*1000/v,z:1,omen:22,poop:1});spray('puff',4,x,y,50,{vh:6,g:0,spin:0,rot:0})},   // Fred leaves a poop
   '-42'(o,P,x,y){const q={z:1.3,m:1};claws(x,y-26,q,5,44,3.8,'#fff6df');claws(x,y-26,{...q,m:-1},5,44,3.8,'#e8873a');bit('paw',x,y-34,{ms:2000,vh:0,z:1.4});cry('a_poppy',.9)},   // Poppy pins them
@@ -2452,7 +2537,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   fieldEffects(v,t,T);
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
     if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*(P.trick?.webs||1)*1000/v.speed);continue}
@@ -2562,8 +2647,8 @@ const drawn=()=>{if(!im.naturalWidth||!zoo.naturalWidth||!wood.naturalWidth||!sk
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
-  const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':t.n?', +'+Math.round(row(t).trick.grow[0]*t.n*100)+'% grown':'')+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=$('sSell').hidden=!mine;
+  const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':t.n?', +'+Math.round(row(t).trick.grow[0]*t.n*100)+'% grown':'')+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
   const can=mine?ordersOf(PLANT[t.k]):[];$('aims').hidden=!can.length;if(!can.length)return;
   html($('aimB'),can.map(i=>'<button data-o="'+i+'">'+AIM[i].n+'</button>').join(''));for(const b of $('aimB').children){const on=String(+b.dataset.o===t.o);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
@@ -2784,7 +2869,7 @@ function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+ruleText(R)+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
-    '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+' · Lv. 1 / 2 / 3</small>'+[1,2,3].map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
+    '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+(P.deck?' · Lv. 1</small>':' · Lv. 1 / 2 / 3</small>')+(P.deck?[1]:[1,2,3]).map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
     reminders(P,R,as)+
     '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
@@ -2962,6 +3047,7 @@ function pullInfo(G,apo){
   return '<div class="counts"><small>Pulls since last drop · Both tabs</small><div>'+count('Epic+',G.ep)+count('Mythic',G.my)+count('Secret',G.sec)+'</div></div>'+
     '<details class="odds"><summary>More · Pull odds</summary><div>'+
     '<p><b>Base rates</b><br>Rare '+(100-RATE.mythic-RATE.epic)+'% · Epic '+RATE.epic+'% · Mythic '+RATE.mythic+'%</p>'+
+    '<p><b>Rare</b> · 50% draw from unowned or below-P7 Rares when available. Otherwise, draw from all eligible Rares. Spotlights don’t affect Rares.</p>'+
     '<p><b>Epic or better</b> by pull '+RATE.ep+'.</p>'+
     '<p><b>Mythic</b> odds rise from pull '+RATE.soft+'. Guaranteed at '+RATE.sure+'.</p>'+
     (secrets().length?'<p><b>Secret</b> · '+Q.base+'% on either tab. Odds rise from pull '+Q.soft+'. Guaranteed at '+Q.sure+'.</p>':'')+
@@ -3001,7 +3087,7 @@ function call(all,n,sap,top){const got=all.filter(r=>PLANT[r.k].pet&&r.tier!=='a
 /* The rarest ones get a moment of their own before the cards */
 function unveil(got,n,sap){const then=()=>cards(got,n,sap),of=t=>got.find(r=>r.tier===t),apo=of('apo'),sec=of('secret');apo?rise(apo,then):sec?prowl(sec,then):then()}
 /* Secret: nine pairs of eyes open in the dark, one after the other, then the lights go on. Tap to skip after a moment. */
-function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):P.a==='a_candy'?[[0,0,1]]:GANG,eyes=P.a==='a_candy'?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
+function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):(P.deck||P.a==='a_candy')?[[0,0,1]]:GANG,eyes=(P.deck||P.a==='a_candy')?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
   s.innerHTML='<button><span class="dark">'+G.map(([x,y],i)=>'<i style="left:'+(50+x*.75)+'%;top:'+(50+y*1.3)+'%;--c:'+eyes[i]+';--i:'+i+'"></i>').join('')+'</span><canvas></canvas><b>'+P.n+'</b><em>'+TIERS[P.tier].n+'</em></button>';
   const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected){uncue();then()}};b.onclick=()=>{if(now()-t0>1200)end()};setTimeout(end,calm()?2500:6500)}

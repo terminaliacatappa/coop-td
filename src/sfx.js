@@ -140,7 +140,7 @@ const SFX={
 /* A cat's call lasts as long as every other cat's. What differs is how high it is, which follows the cat's size, and the shape. */
 const meow=(from,mid,to,o={})=>[['v',from,to,.36,.7,0,{mid,m:MEW,...o}]];
 const CALLS={
-  a_singapura:meow(780,960,720),a_calico:meow(680,850,620,{wob:[24,.045]}),a_kampung:meow(630,760,520),
+  a_singapura:meow(780,960,720),a_calico:meow(680,850,620,{wob:[24,.045]}),a_kampung:meow(630,760,520),a_void:meow(545,810,470),
   a_clowder:[...meow(760,930,700),...meow(610,700,470),...meow(500,590,420,{wob:[22,.03]})],
   a_siamese:meow(600,680,430,{wob:[11,.05],m:[[600,1200],[1900,1300]]}),a_black:meow(590,560,390,{m:OW}),a_oyen:meow(520,590,480,{trem:25}),
   a_leopard:meow(450,530,370,{wob:[30,.05],m:[[600,1000],[1700,1250]]}),a_fishing:meow(370,430,300,{wob:[26,.05],m:[[560,900],[1500,1150]]}),
@@ -260,7 +260,7 @@ function lureSounds(w,got,top){uncue();const g=w.many?.42:1;if(calm())return cue
 /* Buttons that don't have a sound of their own */
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.disabled&&!b.closest('#pal,#sel')&&!['bp','hush','go'].includes(b.id)&&!b.closest('.rise'))sound('tap',0,.6)},true);
 /* Fatty, Poppy and Fred sound like the cats they fight like, and each meows in a voice of their own */
-Object.assign(SFX,{a_tortie:SFX.a_kampung,a_poppy:SFX.a_clouded,a_freddie:SFX.a_oyen});
+Object.assign(SFX,{a_void:SFX.a_kampung,a_tortie:SFX.a_kampung,a_poppy:SFX.a_clouded,a_freddie:SFX.a_oyen});
 Object.assign(CALLS,{a_tortie:meow(720,900,650,{wob:[26,.05]}),a_poppy:meow(560,650,450),a_freddie:meow(400,460,320,{wob:[16,.04]}),a_trio:[...meow(720,900,650),...meow(560,650,450),...meow(400,460,320)]});
 /* Candy sounds like the Kampung Cat when she scratches. What she flips makes a sound of its own where it lands, all of them low: a knock, a crash, a clang and a boom */
 Object.assign(SFX,{a_candy:SFX.a_kampung,
