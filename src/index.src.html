@@ -813,7 +813,7 @@ const cleanPots=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}
 /* The errand unit a (a picture name) is out on right now, if any */
 const tripOf=a=>save.trips.find(q=>q.end>Date.now()&&q.units.includes(a));
 /* Loadout i as PLANT numbers. Units that left the game, aren't owned or are out on an errand are skipped. */
-const loadout=i=>clean(save.loads[i].map(kOf).filter(k=>k>=0&&owned(k)&&!tripOf(PLANT[k].a)));
+const loadout=i=>clean(save.loads[i].map(kOf).filter(k=>k>=0&&owned(k)));   // units out on errands still fight
 /* What each level of potential adds. Rootbound's steps, minus health, which units don't have here; range stands in for a Mythic's flowering and fruiting forms.
    dmg, up: share added. cd, cost: multiplied. fx: how strong the unit's effects are in total. A unit without effects gets `or` more damage instead. */
 const LEVELS={
@@ -2279,12 +2279,11 @@ function choose(back){show('team','<div class="card" id="team"><h2><span>Your te
   let timer=0,long=false;const tile=e=>e.target.closest('button');
   $('tiles').onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
   $('tiles').onpointerup=$('tiles').onpointercancel=$('tiles').onpointerleave=$('tiles').onscroll=()=>clearTimeout(timer);$('tiles').oncontextmenu=e=>e.preventDefault();
-  $('tiles').onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);const k=+b.dataset.k,has=team.includes(k),trip=!has&&tripOf(PLANT[k].a);
-    if(trip)return put('msg',PLANT[k].n+' is out on an errand, back in '+span(trip.end-Date.now())+'.');
+  $('tiles').onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);const k=+b.dataset.k,has=team.includes(k);
     if(has&&team.length===1)return put('msg','Keep at least one.');
     if(!has&&team.length>=TEAM)return put('msg','Your team is full. Tap one with a tick to take it out first.');
     if(fixed())return back();
-    team=has?team.filter(o=>o!==k):byCost([...team,k]);save.loads[save.load]=[...new Set([...team.map(o=>PLANT[o].a),...save.loads[save.load].filter(tripOf)])].slice(0,TEAM);keep();tellTeam();
+    team=has?team.filter(o=>o!==k):byCost([...team,k]);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
     put('msg',team.every(o=>grown(o,potOf(o)).cost>START)?'You start with '+START+' gold, so bring something you can afford at first.':has?PLANT[k].n+' is out.':PLANT[k].n+' '+PLANT[k].d+'.')};
   hint();drawTeam()}
 /* Dots show which other players have a plant in their team. */
