@@ -1361,14 +1361,13 @@ async function newest(then,go){stop();mode='menu';waiting('Connecting…');const
 setInterval(async()=>{const lone=()=>mode==='host'&&!on&&!links.length&&$('veil').dataset.is==='lobby'&&$('sheet').hidden;if(!lone()||document.hidden)return;const v=await liveRoom();
   if(lone()&&behind(v))pop('<h2>New version</h2><p>The game was just updated. Friends on the new version can\'t find this room. Update to open a new one with a new code.</p>',[['Update',()=>{stop();mode='menu';update(v,'host')}],['Later']])},30000);
 /* A relay (TURN) carries the game when two networks refuse a direct link, as mobile networks often do. RELAY is an address that answers with a
-   list of ICE servers in JSON (an array, or {iceServers:[...]}), such as a TURN service's credentials link. Empty means direct only.
+   list of ICE servers in JSON (an array, or {iceServers:[...]} as Cloudflare's TURN gives it), such as a small worker that hands out credentials. Empty means direct only.
    ?relay=URL tries another for a test. If it can't be reached in 5 s the game connects directly as before. */
-const RELAY='',RELAY_URL=Q.get('relay')||RELAY;let relayList=null,relayAt=0;
-async function relays(){if(!RELAY_URL)return[];if(relayList&&now()-relayAt<6e5)return relayList;
+const RELAY='',RELAY_URL=Q.get('relay')||RELAY;   // fetched fresh on every host and join, since a TURN service's credentials expire (Cloudflare's after a few hours)
+async function relays(){if(!RELAY_URL)return[];
   try{const o=await inTime(5000,fetch(RELAY_URL,{cache:'no-store'}).then(r=>r.json())),a=Array.isArray(o)?o:o&&Array.isArray(o.iceServers)?o.iceServers:[];
     const ok=u=>typeof u==='string'&&/^(turns?|stun):/.test(u);
-    relayList=a.map(x=>x&&typeof x==='object'?{urls:(Array.isArray(x.urls)?x.urls:[x.urls]).filter(ok),...(typeof x.username==='string'?{username:x.username}:{}),...(typeof x.credential==='string'?{credential:x.credential}:{})}:null).filter(x=>x&&x.urls.length).slice(0,8);
-    relayAt=now();return relayList}catch{return[]}}
+    return a.map(x=>x&&typeof x==='object'?{urls:(Array.isArray(x.urls)?x.urls:[x.urls]).filter(ok),...(typeof x.username==='string'?{username:x.username}:{}),...(typeof x.credential==='string'?{credential:x.credential}:{})}:null).filter(x=>x&&x.urls.length).slice(0,8)}catch{return[]}}
 function newPeer(id,relay=[]){const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},...relay]}};
   const s=Q.get('peer');if(s){const[h,p]=s.split(':');Object.assign(o,{host:h,port:+p,path:'/',secure:false})}   // ?peer=localhost:9000 for local tests
   return id?new Peer(id,o):new Peer(o)}
