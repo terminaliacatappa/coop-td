@@ -145,6 +145,9 @@ button:disabled{opacity:.5;cursor:default}
 #inp{width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;text-align:center;font:400 34px/1 "Lilita One",monospace;letter-spacing:6px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 /* Menus, reserve, pods */
 .panel button.errand{background:#3f8a6a;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px}.errand small{font:800 14px/1 Nunito,sans-serif}.errand .ready{padding:5px 9px;border-radius:20px;background:var(--sun);color:var(--ink)}
+.panel button.park{background:#6f9a2e}
+.panel.wide .card#team.parkc{display:flex;flex-direction:column}#pkBox{position:relative;height:clamp(260px,calc(100vh - 340px),760px);height:clamp(260px,calc(100dvh - 340px),760px);border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#6a9a3c}#pk{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}#pkMsg{min-height:40px;font-size:15px}
+.panel.wide.pkpick .card#team{grid-template-rows:auto auto minmax(0,1fr)}.pkpick #tiles img{opacity:1}.pkpick .card>p{font-size:14px;text-align:left}.feat{display:block;width:52px;height:40px;border-radius:50%/40%;border:2px solid var(--ink)}.feat.pond{background:radial-gradient(#5fb0cf 55%,#b9ad8c 60%)}.feat.rocks{background:radial-gradient(circle at 35% 30%,#c4c0c8,#9a96a0 45%,#6e6a72)}.feat.beach{background:linear-gradient(#4fb3cf 42%,#f4fbff 42% 48%,#efdca6 48%)}
 .trip{display:grid;gap:8px;padding:11px;border:2px solid rgba(43,34,51,.3);border-radius:12px;background:#fff}.card .trip h3,.trip p{margin:0}
 .wants{display:flex;flex-wrap:wrap;gap:5px}.wants>span{display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 5px;border:2px dashed rgba(43,34,51,.35);border-radius:20px;font-size:13px}.wants .yes{border:2px solid #3f8a2f;background:#e1f1d2}
 .wd{width:13px;height:13px;margin:0 2px;border-radius:50%;border:2px solid var(--ink)}
@@ -759,12 +762,15 @@ const ERRANDS=[
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they are back (0 = nobody sent)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
+   park     spots: per world, SPOTS entries, each '', a feature in FEATS or a tree's picture name. day: the day today's visitors came. fell: trees whose
+            Seeds were collected today. vis: today's visitors as [picture name, world, spot (-1 the lawn), collected 0/1]. ghost: [picture name, world, spot] or []
    vol      how loud, 0 to 100: music. set.music is off while it's muted
    clr      names of stages that paid their first clear. won: ids of the last games paid for
    stats    what this player has done, see noteStats(). time: seconds spent in battles. co: games played with others. units: picture name -> {g: games it was
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
+const SPOTS=6,FEATS={pond:'Pond',rocks:'Rocks',beach:'Beach'};   // the park: places per world's park, and what can lie in one besides a tree (see parkDay())
 const WELCOME=10000;   // 100 pulls: a new save starts with them, and older saves get them once as a gift (welcome())
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -790,6 +796,10 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
       return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
     tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
+    park:(()=>{const G=obj(o.park),seen=new Set(),at=x=>Math.max(1,Math.min(WORLDS.length,n(x))),spot=x=>Math.max(-1,Math.min(SPOTS-1,Math.floor(+x)||0));   // a tree stands in one spot at most
+      return{spots:WORLDS.map((_,w)=>{const a=arr(arr(G.spots)[w]);return Array.from({length:SPOTS},(_,i)=>{const x=a[i];if(Object.hasOwn(FEATS,x))return x;if(!name(x)||seen.has(now(x)))return'';seen.add(now(x));return now(x)})}),
+        day:text(G.day)?G.day:'',fell:[...new Set(arr(G.fell).filter(name).map(now))].slice(0,200),vis:arr(G.vis).filter(v=>Array.isArray(v)&&name(v[0])).slice(0,8).map(v=>[now(v[0]),at(v[1]),spot(v[2]),v[3]?1:0]),
+        ghost:Array.isArray(G.ghost)&&name(G.ghost[0])?[now(G.ghost[0]),at(G.ghost[1]),spot(G.ghost[2])]:[]}})(),
     set:Object.fromEntries(Object.keys(f.set).map(k=>[k,k in obj(o.set)?o.set[k]?1:0:f.set[k]])),
     vol:Object.fromEntries(Object.keys(f.vol).map(k=>[k,k in obj(o.vol)?Math.min(100,n(o.vol[k])):f.vol[k]]))}}
 let save;
@@ -1343,7 +1353,7 @@ const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='60ea',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='c266',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2667,8 +2677,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;tuneWave=0;mode='menu';setStage(opens(done));bars(false);const hi=welcome(),dg=daily(),gift=hi?()=>hi(dg):dg;
-  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
-  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
+  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
+  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="main" id="mS">Solo</button><button id="mH">Host</button><button id="mJ">Join</button><button class="small" id="mB">Back</button>');
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
@@ -2745,8 +2755,128 @@ function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
     for(const k of left)if(four.length<CREW&&!four.includes(k))four.push(k);draw()};
   $('mK').onclick=()=>{if(four.length<CREW)return;Object.assign(q,{units:four.map(k=>PLANT[k].a),end:Date.now()+T.h*36e5});keep();errands()};draw()}
 /* Times on screen keep up, and someone coming home shows without a tap. */
-setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='menu'&&$('mE'))tripBadge()},15000);
+setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='menu'&&$('mE')){tripBadge();parkDay();pkBadge()}},15000);
 function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).length;$('mE').innerHTML='Errands'+(n?'<small class="ready">'+n+' back</small>':out?'<small>'+out+' out</small>':'')}
+
+/* ---------- the park ----------
+   One park for every world reached, with SPOTS places in it (PARK). A spot holds one of the player's trees (each tree in one spot at most, across
+   all parks) or a feature from FEATS. Every planted tree drops Seeds once a day. Each day up to VISIT owned animals come by, one more at 6 and at 12
+   spots filled, picked by what the parks offer them (HAB): trees, water, rocks, a beach, or for some just the lawn. Each brings a gift, and they all
+   leave at midnight. Now and then (GHOST) an animal the player doesn't have yet passes through as a shadow.
+   GIFT: Seeds at potential 0 for a tree's drop and for an animal's gift, by rarity. Each level of potential adds STEP of that, so an awakened Rare
+   comes close to a Mythic. Trees give half as much again and give every day, which quietly favours pulling for trees.
+   Only for this player's own screen: nothing about it is sent to anyone. */
+const VISIT=3,GHOST=.25,GIFT={tree:{rare:6,epic:12,mythic:24,secret:36,apo:60},animal:{rare:4,epic:8,mythic:16,secret:24,apo:40}},STEP={rare:.4,epic:.15,mythic:.1,secret:.1,apo:.1};
+const HAB={Cats:['lawn'],Primates:['tree'],Dogs:['lawn'],Fowl:['lawn'],Mynas:['lawn','tree'],Crows:['lawn','beach'],
+  Hornbills:['tree'],Squirrels:['tree'],Civets:['tree'],Colugos:['tree'],Owls:['tree'],Bats:['tree'],Spiders:['tree'],Sunbirds:['tree'],Koels:['tree'],
+  Eagles:['tree','rocks'],Snakes:['rocks','tree'],Lizards:['rocks','pond'],Pangolins:['rocks','tree'],
+  Otters:['pond','beach'],Herons:['pond','beach'],Kingfishers:['pond','tree'],Swans:['pond'],Waterhens:['pond'],Toads:['pond'],Turtles:['pond'],Snakeheads:['pond'],Crocodiles:['pond','beach'],
+  Crabs:['beach'],Mudskippers:['beach'],'Sea cucumbers':['beach'],'Horseshoe crabs':['beach'],Porcupinefish:['beach'],Rays:['beach'],'Sea turtles':['beach'],Octopuses:['beach'],Dolphins:['beach']};
+const habOf=P=>HAB[P.kin||groupOf(P)]||['lawn'],famOf=P=>P.kin||groupOf(P);
+/* The scene is PW x PH units, drawn as it is (no squashing). PARK: the spots, LAWN: where animals of the lawn hang about, TRAIL: the path through it */
+const PW=600,PH=800,PARK=[[165,270],[435,305],[150,495],[445,530],[170,720],[430,755]],LAWN=[[300,215],[300,440],[300,660]],TRAIL=[[305,850],[280,720],[318,610],[288,500],[312,390],[286,270],[306,150],[298,-40]];
+const parks=()=>WORLDS.map((_,i)=>i+1).filter(w=>reached(w));
+/* The tree in spot s as a PLANT number, if it's a tree the player still owns */
+const treeAt=s=>{const k=s&&!Object.hasOwn(FEATS,s)?kOf(s):-1;return k>=0&&sideOf(PLANT[k])==='pods'&&owned(k)?k:-1};
+const habAt=s=>Object.hasOwn(FEATS,s)?s:treeAt(s)>=0?'tree':'';
+/* What a tree drops a day, or what an animal brings, at its potential now */
+const giftOf=k=>{const P=PLANT[k];return Math.max(1,Math.round(GIFT[sideOf(P)==='pods'?'tree':'animal'][P.tier]*(1+potOf(k)*STEP[P.tier])))};
+/* Every place in the parks that offers each habitat, as [world, spot]. Each park's lawn is spot -1. */
+function offers(){const at={tree:[],pond:[],rocks:[],beach:[],lawn:[]};for(const w of parks()){at.lawn.push([w,-1]);save.park.spots[w-1].forEach((s,i)=>{const h=habAt(s);if(h)at[h].push([w,i])})}return at}
+const weigh=(a,f)=>{let s=a.reduce((t,x)=>t+f(x),0)*Math.random();for(const x of a){s-=f(x);if(s<0)return x}return a[a.length-1]};
+const placeFor=(P,at)=>any(at[weigh(habOf(P).filter(h=>at[h].length),h=>at[h].length)]);
+/* A new day: the trees drop again and new visitors come, picked by what the parks offer now. The more places fit an animal, the likelier it comes. */
+function parkDay(){const G=save.park,d=day();if(G.day===d)return;G.day=d;G.fell=[];const at=offers(),fit=P=>habOf(P).reduce((t,h)=>t+at[h].length,0),
+    filled=at.tree.length+at.pond.length+at.rocks.length+at.beach.length,ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&fit(PLANT[k]));
+  const left=ks.filter(k=>owned(k)&&!tripOf(PLANT[k].a));let n=VISIT+(filled>=6)+(filled>=12);G.vis=[];
+  while(n-->0&&left.length){const k=weigh(left,k=>fit(PLANT[k]));left.splice(left.indexOf(k),1);G.vis.push([PLANT[k].a,...placeFor(PLANT[k],at),0])}
+  const wild=ks.filter(k=>!owned(k)&&['rare','epic','mythic'].includes(PLANT[k].tier)&&reached(PLANT[k].world)),k=wild.length&&Math.random()<GHOST?any(wild):-1;
+  G.ghost=k>=0?[PLANT[k].a,...placeFor(PLANT[k],at)]:[];keep()}
+/* Gifts still waiting, in park w or in all of them */
+function pkWaiting(w){const G=save.park;let n=G.vis.filter(v=>!v[3]&&(!w||v[1]===w)).length;for(const p of w?[w]:parks())for(const s of G.spots[p-1])if(treeAt(s)>=0&&!G.fell.includes(s))n++;return n}
+function pkBadge(){const b=$('mPk');if(!b)return;const n=pkWaiting();b.innerHTML='Park'+(n?'<small class="ready">'+n+(n>1?' gifts':' gift')+'</small>':'')}
+
+/* Drawing. Pictures are the battle's own, at 2 px per unit. */
+function pkPic(g,n,x,y,f=0,m=1,z=1,sway=0){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length];g.save();g.translate(x,y);if(sway)g.transform(1,0,sway,1,0,0);g.scale(m*z/2,z/2);g.drawImage(im,q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);g.restore()}
+/* A picture as a dark shadow, for the animal passing through */
+const pkShades=new Map();
+function pkDark(g,n,x,y,f,m,z){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length],key=n+'/'+(f%F.length);let c=pkShades.get(key);
+  if(!c){c=document.createElement('canvas');c.width=q[2];c.height=q[3];const d=c.getContext('2d');d.drawImage(im,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);d.globalCompositeOperation='source-in';d.fillStyle='#2b2233';d.fillRect(0,0,q[2],q[3]);pkShades.set(key,c)}
+  g.save();g.translate(x,y);g.scale(m*z/2,z/2);g.globalAlpha=.55;g.drawImage(c,-q[4],-q[5]);g.restore()}
+const SEED=[new Path2D('M10 1.5C16 5 17.5 12 10 18.5 2.5 12 4 5 10 1.5z'),new Path2D('M10 1.5C14 4 15.4 7 15 9.2 11.5 7.6 8.5 7.6 5 9.2 4.6 7 6 4 10 1.5z')];
+function pkSeed(g,x,y,s){g.save();g.translate(x-10*s,y-19*s);g.scale(s,s);g.fillStyle='rgba(255,246,223,.55)';g.beginPath();g.arc(10,10,13,0,7);g.fill();g.lineWidth=1.6;g.strokeStyle='#2b2233';g.fillStyle='#a63a56';g.fill(SEED[0]);g.stroke(SEED[0]);g.fillStyle='#9cba44';g.fill(SEED[1]);g.restore()}
+/* The ground of world w's park: its colours and grass, without the path */
+const pkLands=new Map();
+function pkLand(w){let c=pkLands.get(w);if(c)return c;const A=WORLDS[w-1].all,C=A.ground,sand=A.area==='beach';c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');
+  let s=w*977+13;const rnd=()=>(s=s*16807%2147483647)/2147483647;g.fillStyle=C[0];g.fillRect(0,0,PW,PH);
+  for(let i=0;i<40;i++){g.fillStyle=i%2?C[1]:C[2];g.beginPath();g.ellipse(rnd()*PW,rnd()*PH,40+rnd()*60,(26+rnd()*24)*K,0,0,7);g.fill()}
+  for(let i=0;i<420;i++){const x=rnd()*PW,y=rnd()*PH;g.strokeStyle=g.fillStyle=i%2?C[3]:C[4];if(sand){g.beginPath();g.ellipse(x,y,1.5+rnd()*2,1+rnd(),0,0,7);g.fill()}else{g.lineWidth=1.6;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}}
+  pkLands.set(w,c);return c}
+function pkTrail(g,w){const sand=WORLDS[w-1].all.area==='beach',line=()=>{g.beginPath();g.moveTo(...TRAIL[0]);for(let i=1;i<TRAIL.length-1;i++){const[a,b]=TRAIL[i],[c,d]=TRAIL[i+1];g.quadraticCurveTo(a,b,(a+c)/2,(b+d)/2)}g.lineTo(...TRAIL[TRAIL.length-1])};
+  g.lineCap=g.lineJoin='round';for(const[wd,col,dash]of sand?[[56,'rgba(60,40,10,.2)'],[50,'#7a5434'],[44,'#b08550'],[44,'rgba(70,45,25,.4)',[2,12]]]:[[58,'rgba(60,40,10,.16)'],[52,'#c7ad78'],[44,'#dcc596']]){g.lineWidth=wd;g.strokeStyle=col;g.setLineDash(dash||[]);line();g.stroke()}g.setLineDash([])}
+/* A spot as it lies on the ground: empty, or a pond, rocks or a beach */
+function pkFlat(g,s,x,y,t){const el=(rx,ry,c,dy=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y+dy,rx,ry,0,0,7);g.fill()};
+  if(s==='pond'){el(98,48,'#b9ad8c');el(90,41,'#3f8fb0');el(86,36,'#5fb0cf',-3);g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=2.4;g.lineCap='round';for(const[a,b,l]of[[-40,-10,16],[20,8,20],[44,-16,12]]){const o=Math.sin(t/900+a)*3;g.beginPath();g.moveTo(x+a-l+o,y+b);g.quadraticCurveTo(x+a+o,y+b-4,x+a+l+o,y+b);g.stroke()}
+    for(const[a,b]of[[-58,12],[50,18]]){g.fillStyle='#5c9a3a';g.beginPath();g.ellipse(x+a,y+b,13,7,0,.5,6.6);g.lineTo(x+a,y+b);g.fill()}}
+  else if(s==='rocks'){el(84,30,'rgba(60,40,10,.18)',10);for(const[a,b,r]of[[-42,6,28],[2,-4,38],[40,10,24],[16,22,16],[-14,24,12]]){g.fillStyle='#6e6a72';g.beginPath();g.ellipse(x+a,y+b,r,r*.72,0,0,7);g.fill();g.fillStyle='#9a96a0';g.beginPath();g.ellipse(x+a-1,y+b-3,r*.9,r*.6,0,0,7);g.fill();g.fillStyle='#c4c0c8';g.beginPath();g.ellipse(x+a-r*.3,y+b-r*.3,r*.35,r*.2,-.3,0,7);g.fill()}}
+  else if(s==='beach'){el(108,52,'#c9ac6c',4);el(104,48,'#efdca6');g.save();g.beginPath();g.ellipse(x,y,104,48,0,0,7);g.clip();const sea=y-4+Math.sin(t/1100)*3;g.fillStyle='#4fb3cf';g.beginPath();g.moveTo(x-110,y-60);g.lineTo(x+110,y-60);for(let a=110;a>=-110;a-=10)g.lineTo(x+a,sea+Math.sin(a/14+t/700)*3);g.fill();
+    g.strokeStyle='#f4fbff';g.lineWidth=4;g.beginPath();for(let a=-110;a<=110;a+=10)g.lineTo(x+a,sea+Math.sin(a/14+t/700)*3);g.stroke();g.restore();for(const[a,b]of[[-50,22],[38,30]]){g.fillStyle='#f3c8b4';g.beginPath();g.arc(x+a,y+b,5,Math.PI,0);g.fill()}}
+  else{g.setLineDash([8,7]);g.lineWidth=3;g.strokeStyle='rgba(255,246,223,.85)';g.beginPath();g.ellipse(x,y,52,26,0,0,7);g.stroke();g.setLineDash([]);g.fillStyle='rgba(255,246,223,.9)';g.fillRect(x-11,y-2.5,22,5);g.fillRect(x-2.5,y-11,5,22)}}
+/* How big a picture is drawn: trees fit 200 units high, animals stay readable but within 110 wide */
+const pkTreeZ=a=>{const q=ART[a][0];return Math.min(1.05,400/q[3],340/q[2])},pkZ=a=>{const q=ART[a][0];return Math.min(1.3,220/q[2],180/q[3])};
+const dropAt=(i,k)=>[PARK[i][0]+PLANT[k].r*1.5+18,PARK[i][1]+10];
+
+/* The animals on screen: who visits park w today, each wandering about its spot */
+let parkW=1,pkActors=[],pkFloats=[],pkView={s:1,x:0,y:0},pkT=0,pkRaf=0;
+function pkCast(w){const G=save.park,o=G.vis.map((v,j)=>({a:v[0],i:v[2],j,w:v[1]})).filter(o=>o.w===w);if(G.ghost.length&&G.ghost[1]===w)o.push({a:G.ghost[0],i:G.ghost[2],j:9,ghost:1});
+  pkActors=o.filter(o=>kOf(o.a)>=0).map(o=>{const[hx,hy]=o.i<0?LAWN[o.j%LAWN.length]:[PARK[o.i][0],PARK[o.i][1]+(habAt(G.spots[w-1][o.i])==='tree'?30:0)];
+    return{...o,k:kOf(o.a),hx,hy,x:hx+(Math.random()-.5)*90,y:hy+(Math.random()-.5)*30,tx:hx,ty:hy,wait:Math.random()*2,m:Math.random()<.5?-1:1}})}
+function pkMove(o,dt){if(o.wait>0){o.wait-=dt;return}const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy),sp=(o.ghost?26:40)*dt;
+  if(d<=sp){o.x=o.tx;o.y=o.ty;o.wait=1.5+Math.random()*3.5;const a=Math.random()*6.283,r=Math.sqrt(Math.random());o.tx=Math.max(40,Math.min(PW-40,o.hx+Math.cos(a)*90*r));o.ty=Math.max(90,Math.min(PH-20,o.hy+Math.sin(a)*36*r));return}
+  o.x+=dx/d*sp;o.y+=dy/d*sp;if(Math.abs(dx)>.5)o.m=dx<0?-1:1}
+function pkDraw(){const c=$('pk');if(!c)return;const box=c.parentNode,W0=box.clientWidth,H0=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W0||!H0)return;
+  if(save.park.day!==day()){parkDay();pkCast(parkW);pkSay()}
+  if(c.width!==Math.round(W0*dpr)||c.height!==Math.round(H0*dpr)){c.width=Math.round(W0*dpr);c.height=Math.round(H0*dpr)}
+  const g=c.getContext('2d'),t=now(),dt=Math.min(.1,(t-(pkT||t))/1000),w=parkW,G=save.park,spots=G.spots[w-1];pkT=t;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);const cov=Math.max(W0/PW,H0/PH);g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(pkLand(w),(W0-PW*cov)/2,(H0-PH*cov)/2,PW*cov,PH*cov);
+  const s=Math.min(W0/PW,H0/PH),ox=(W0-PW*s)/2,oy=(H0-PH*s)/2;pkView={s,x:ox,y:oy};g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
+  pkTrail(g,w);spots.forEach((q,i)=>{if(treeAt(q)<0)pkFlat(g,Object.hasOwn(FEATS,q)?q:'',...PARK[i],t)});
+  const items=[];spots.forEach((q,i)=>{const k=treeAt(q);if(k>=0)items.push([PARK[i][1],()=>{const[x,y]=PARK[i];g.fillStyle='rgba(60,40,10,.25)';g.beginPath();g.ellipse(x,y,PLANT[k].r*1.6,PLANT[k].r*.8,0,0,7);g.fill();pkPic(g,q,x,y,0,1,pkTreeZ(q),Math.sin(t/620+i)*.018)}])});
+  for(const o of pkActors){pkMove(o,dt);items.push([o.y,()=>{const P=PLANT[o.k],walk=o.wait<=0,up=P.fly&&walk?P.fly*.9+Math.sin(t/160+o.j)*2:0,z=pkZ(o.a),f=walk?(P.fly?7:2+Math.floor(t/85+o.j*3)%4):Math.sin(t/700+o.j*2)>.55?1:0;
+    g.fillStyle='rgba(60,40,10,'+(o.ghost?.12:.25)+')';g.beginPath();g.ellipse(o.x,o.y,13*z,6*z,0,0,7);g.fill();if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up,f,o.m,z);o.top=o.y-up-ART[o.a][0][5]/2*z}])}
+  items.sort((a,b)=>a[0]-b[0]);for(const[,f]of items)f();
+  /* On top of everything, so nothing hides them: what can be collected */
+  spots.forEach((q,i)=>{const k=treeAt(q);if(k>=0&&!G.fell.includes(q)){const[x,y]=dropAt(i,k);pkSeed(g,x,y+Math.sin(t/400+i)*2,1.5)}});
+  for(const o of pkActors)if(!o.ghost&&G.vis[o.j]&&!G.vis[o.j][3]&&o.top!==undefined)pkPic(g,'d_gift',o.x,o.top-6+Math.sin(t/300+o.j)*3,0,1,1.3);
+  pkFloats=pkFloats.filter(f=>t-f.t<1100);g.font='400 26px "Lilita One",Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
+  for(const f of pkFloats){const a=(t-f.t)/1100,y=f.y-a*50;g.globalAlpha=1-a*a;g.lineWidth=6;g.strokeStyle='#2b2233';g.strokeText('+'+f.n,f.x,y);g.fillStyle='#fff6df';g.fillText('+'+f.n,f.x,y);g.globalAlpha=1}}
+function pkLoop(){const v=$('veil');if(v.hidden||v.dataset.is!=='park'||!$('pk')){pkRaf=0;pkT=0;return}pkRaf=requestAnimationFrame(pkLoop);pkDraw()}
+function pkPay(n,x,y){save.seeds+=n;keep();pkFloats.push({x,y,n,t:now()});sound('gift',0,.8);const p=$('veil').querySelector('.purse');if(p)p.outerHTML=purse();pkSay()}
+function pkSay(){const m=$('pkMsg');if(!m)return;const G=save.park,w=parkW,vis=G.vis.filter(v=>v[1]===w).length,left=pkWaiting(w),has=G.spots[w-1].some(habAt),all=pkWaiting();
+  m.textContent=!has?'Tap a spot to plant a tree, or add a pond, rocks or a beach. Trees drop Seeds every day, and what you add decides who visits.':
+    (vis?vis+(vis>1?' animals are':' animal is')+' visiting today. ':'No visitors today. ')+(left?'Tap a gift or a seed to collect it.':'All collected here.')+' Visitors leave at midnight.';$('pkAll').disabled=!all}
+/* Taps: a visitor's gift, the shadow, a tree's seed, then the spot itself */
+function pkTap(e){const r=$('pk').getBoundingClientRect(),x=(e.clientX-r.left-pkView.x)/pkView.s,y=(e.clientY-r.top-pkView.y)/pkView.s,G=save.park,w=parkW,near=(a,b,d)=>Math.hypot(a-x,b-y)<d;
+  for(const o of pkActors)if(!o.ghost&&o.top!==undefined&&(near(o.x,(o.y+o.top)/2,44)||near(o.x,o.top-16,30))){const P=PLANT[o.k],v=G.vis[o.j];if(v&&!v[3]){v[3]=1;pkPay(giftOf(o.k),o.x,o.top-20)}else toast(P.n+' is visiting today.');return}
+  for(const o of pkActors)if(o.ghost&&o.top!==undefined&&near(o.x,(o.y+o.top)/2,44)){const P=PLANT[o.k];return pop('<h2>A shadow passed by</h2><p>An animal you don\'t have yet came through: a '+TIERS[P.tier].n+' from the '+famOf(P)+' family. Lures could bring one.</p>',[['Nice']])}
+  for(let i=0;i<SPOTS;i++){const q=G.spots[w-1][i],k=treeAt(q);if(k>=0&&!G.fell.includes(q)){const[a,b]=dropAt(i,k);if(near(a,b-14,30)){G.fell.push(q);return pkPay(giftOf(k),a,b-30)}}}
+  for(let i=0;i<SPOTS;i++){const[a,b]=PARK[i],tree=treeAt(G.spots[w-1][i])>=0;if(Math.abs(x-a)<80&&y>b-(tree?190:50)&&y<b+50)return pkPick(w,i)}}
+function pkAll(){const G=save.park;let n=0;for(const v of G.vis){const k=kOf(v[0]);if(!v[3]&&k>=0){v[3]=1;n+=giftOf(k)}}
+  for(const w of parks())for(const q of G.spots[w-1]){const k=treeAt(q);if(k>=0&&!G.fell.includes(q)){G.fell.push(q);n+=giftOf(k)}}if(n)pkPay(n,PW/2,PH/2);else keep()}
+function park(w=parkW){parkDay();const open=parks();parkW=open.includes(w)?w:open[0];
+  show('park','<div class="card parkc" id="team"><h2><span>Park</span><span>'+WORLDS[parkW-1].n+'</span></h2>'+purse()+(open.length>1?'<div class="chips" id="pkW">'+open.map(n=>'<button data-w="'+n+'" aria-pressed="'+(n===parkW)+'">World '+n+'</button>').join('')+'</div>':'')+
+    '<div id="pkBox"><canvas id="pk" aria-label="The park"></canvas></div><p id="pkMsg" role="status"></p></div><div class="row2"><button class="small" id="pkAll">Collect all</button><button class="small" id="mK">Done</button></div>');
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('pkAll').onclick=pkAll;$('pk').onpointerup=pkTap;if($('pkW'))$('pkW').onclick=e=>{const b=e.target.closest('button');if(b)park(+b.dataset.w)};
+  pkCast(parkW);pkSay();if(!pkRaf)pkLoop()}
+/* Choosing what goes in a spot. A tree already planted elsewhere moves here. */
+function pkPick(w,i){const G=save.park,cur=G.spots[w-1][i],at=a=>{for(const p of parks()){const j=G.spots[p-1].indexOf(a);if(j>=0)return p}return 0};
+  const trees=rareFirst(PLANT.map((_,k)=>k).filter(k=>owned(k)&&sideOf(PLANT[k])==='pods')),who=h=>[...new Set(PLANT.filter(P=>sideOf(P)==='lures'&&habOf(P).includes(h)).map(P=>famOf(P).toLowerCase()))];
+  const feat=Object.entries(FEATS).map(([f,n])=>{const a=who(f);return'<button data-f="'+f+'" aria-pressed="'+(cur===f)+'"><span class="feat '+f+'"></span>'+n+'<small>'+a.slice(0,3).join(', ')+(a.length>3?' and more':'')+'</small></button>'}).join('');
+  show('parkpick','<div class="card" id="team"><h2><span>Spot '+(i+1)+'</span><span>'+WORLDS[w-1].n+'</span></h2><p>Every tree drops Seeds each day: more for rarer trees and higher potential. A pond, rocks or a beach brings the animals that live there.</p><div id="tiles">'+feat+
+    trees.map(k=>{const P=PLANT[k],p=at(P.a);return'<button data-t="'+P.a+'" aria-pressed="'+(cur===P.a)+'" '+tint(P)+'>'+img(k)+P.n+'<small>+'+giftOf(k)+' a day</small>'+(p&&cur!==P.a?'<small>'+(p===w?'In this park':'In World '+p)+'</small>':'')+'</button>'}).join('')+
+    '</div></div><div class="row2"><button class="small" id="pkClr"'+(cur?'':' disabled')+'>Clear spot</button><button class="small" id="mB">Back</button></div>');
+  $('veil').firstChild.classList.add('wide','pkpick');$('mB').onclick=()=>park(w);$('pkClr').onclick=()=>{G.spots[w-1][i]='';keep();park(w)};
+  $('tiles').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{f,t:a}=b.dataset;if(a)for(const s of G.spots)for(let j=0;j<SPOTS;j++)if(s[j]===a)s[j]='';G.spots[w-1][i]=f||a;sound('plant',0,.7);keep();park(w)}}
 
 /* ---------- Seed Pods and Lures ---------- */
 let side='pods';   // the one on screen
@@ -3056,6 +3186,7 @@ const SFX={
   no:[['q',165,150,.09,.35,0],['q',131,120,.14,.35,.1]],
   wave:[['p',392,0,.11,.35,0],['p',392,0,.06,.35,.14],['p',523,0,.3,.38,.22,{fall:5,wob:[6,.01]}],['t',262,0,.3,.4,.22,{fall:5}]],
   coin:[['p',988,0,.05,.28,0],['p',1319,0,.16,.28,.05,{fall:14}]],
+  gift:[['s',196,104,.16,.9,0,{fall:12}],['n',1800,700,.08,.3,0,{fall:22}],['t',262,0,.22,.28,.08,{fall:9}]],   // collecting in the park: soft and low
   gone:[['s',520,190,.09,.5,0,{fall:18}],['n',7000,3000,.05,.25,0]],
   leak:[['q',330,220,.14,.45,0],['q',247,150,.26,.45,.13],['s',95,50,.3,.8,.13]],
   mini:[['z',98,0,.3,.55,0],['z',98,0,.12,.55,.34],['z',117,110,.55,.6,.48],['s',60,45,.7,.7,.4]],
@@ -3149,7 +3280,7 @@ function effect(layers,rate){
 /* ---------- when they are heard ----------
    Each sound is worked out once and evened out to the same loudness. The waiting ones are made a few at a time while nothing else is going on. */
 const LONG={'Pod shake':.6,'Rare reveal':.9,'Epic reveal':1.1,'Mythic reveal':2,'New plant fanfare':1.5,'Ketapang gathers light':2.5,'Ketapang radiant slam':4.6,'Ketapang sky blast':2.8,'Ketapang fruit lands':.8,'Ketapang elder lands':4};   // Rootbound's, in seconds
-const UI=['tap','no','plant','pet','up','sell','coin','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);   // made first, before anything needs them
+const UI=['tap','no','plant','pet','up','sell','coin','gift','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);   // made first, before anything needs them
 const takes=new Map(),wanted=new Set();let effects=null,crowded=null,recent=[],started={},cues=[],heardWave=-1,nextCall=0,lastCall='',hushed=0;
 const level=()=>save.set.sound?(save.vol.fx/100)**2*.9:0;
 /* k is a name in SFX, 'call ' and an animal's, or one of Rootbound's */
@@ -3336,6 +3467,7 @@ const TOURS={
     {say:'<b>Welcome to Catappa!</b>Humans are coming to cut down your banyan. Trees and animals will stop them. Here is a quick look around.',btn:'Show me'},
     {at:()=>[$('mT'),$('mV')],say:'<b>Your units</b>Team is where you pick up to '+TEAM+' units to bring into a stage. Reserve shows everyone, and what they do.',btn:'Next'},
     {at:()=>[$('mP'),$('mL')],say:()=>'<b>Get new units</b>Trees grow from Seed Pods, and animals come for Lures. A pull costs '+PULL+' Seeds, and you have '+num(save.seeds)+'. Extra copies make a unit stronger.',btn:'Next'},
+    {at:()=>[$('mPk')],say:'<b>Park</b>Plant your trees here and they drop Seeds every day. Animals you own come to visit, and each brings a small gift.',btn:'Next'},
     {at:()=>[$('mE')],say:'<b>Errands</b>Later on, send units you aren\'t using on errands. They bring back Seeds or Sap after a few hours.',btn:'Next'},
     {at:()=>[$('mF')],say:'<b>Ready?</b>Winning stages pays Seeds and opens new stages. Tap Fight.',done:()=>$('veil').dataset.is!=='menu',open:1}],
   fight:[

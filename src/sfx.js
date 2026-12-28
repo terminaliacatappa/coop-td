@@ -110,6 +110,7 @@ const SFX={
   no:[['q',165,150,.09,.35,0],['q',131,120,.14,.35,.1]],
   wave:[['p',392,0,.11,.35,0],['p',392,0,.06,.35,.14],['p',523,0,.3,.38,.22,{fall:5,wob:[6,.01]}],['t',262,0,.3,.4,.22,{fall:5}]],
   coin:[['p',988,0,.05,.28,0],['p',1319,0,.16,.28,.05,{fall:14}]],
+  gift:[['s',196,104,.16,.9,0,{fall:12}],['n',1800,700,.08,.3,0,{fall:22}],['t',262,0,.22,.28,.08,{fall:9}]],   // collecting in the park: soft and low
   gone:[['s',520,190,.09,.5,0,{fall:18}],['n',7000,3000,.05,.25,0]],
   leak:[['q',330,220,.14,.45,0],['q',247,150,.26,.45,.13],['s',95,50,.3,.8,.13]],
   mini:[['z',98,0,.3,.55,0],['z',98,0,.12,.55,.34],['z',117,110,.55,.6,.48],['s',60,45,.7,.7,.4]],
@@ -203,7 +204,7 @@ function effect(layers,rate){
 /* ---------- when they are heard ----------
    Each sound is worked out once and evened out to the same loudness. The waiting ones are made a few at a time while nothing else is going on. */
 const LONG={'Pod shake':.6,'Rare reveal':.9,'Epic reveal':1.1,'Mythic reveal':2,'New plant fanfare':1.5,'Ketapang gathers light':2.5,'Ketapang radiant slam':4.6,'Ketapang sky blast':2.8,'Ketapang fruit lands':.8,'Ketapang elder lands':4};   // Rootbound's, in seconds
-const UI=['tap','no','plant','pet','up','sell','coin','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);   // made first, before anything needs them
+const UI=['tap','no','plant','pet','up','sell','coin','gift','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);   // made first, before anything needs them
 const takes=new Map(),wanted=new Set();let effects=null,crowded=null,recent=[],started={},cues=[],heardWave=-1,nextCall=0,lastCall='',hushed=0;
 const level=()=>save.set.sound?(save.vol.fx/100)**2*.9:0;
 /* k is a name in SFX, 'call ' and an animal's, or one of Rootbound's */

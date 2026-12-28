@@ -24,6 +24,7 @@ const TOURS={
     {say:'<b>Welcome to Catappa!</b>Humans are coming to cut down your banyan. Trees and animals will stop them. Here is a quick look around.',btn:'Show me'},
     {at:()=>[$('mT'),$('mV')],say:'<b>Your units</b>Team is where you pick up to '+TEAM+' units to bring into a stage. Reserve shows everyone, and what they do.',btn:'Next'},
     {at:()=>[$('mP'),$('mL')],say:()=>'<b>Get new units</b>Trees grow from Seed Pods, and animals come for Lures. A pull costs '+PULL+' Seeds, and you have '+num(save.seeds)+'. Extra copies make a unit stronger.',btn:'Next'},
+    {at:()=>[$('mPk')],say:'<b>Park</b>Plant your trees here and they drop Seeds every day. Animals you own come to visit, and each brings a small gift.',btn:'Next'},
     {at:()=>[$('mE')],say:'<b>Errands</b>Later on, send units you aren\'t using on errands. They bring back Seeds or Sap after a few hours.',btn:'Next'},
     {at:()=>[$('mF')],say:'<b>Ready?</b>Winning stages pays Seeds and opens new stages. Tap Fight.',done:()=>$('veil').dataset.is!=='menu',open:1}],
   fight:[
