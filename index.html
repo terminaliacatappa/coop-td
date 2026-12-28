@@ -485,7 +485,7 @@ const PLANT=[
   {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'},
   /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
      bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
-  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,limit:1,r:34,up:640,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
+  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,limit:1,r:34,up:450,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
     d:'nine community cats that all rush out at once, each with the attack of the cat it looks like. Your other cats attack faster while it\'s in your team, and faster still once it\'s placed. Nine times a battle, one of them grabs a human who is about to get through and drags them back to the start. One per player'},
   /* World 1, the Botanic Gardens. `world` puts a unit in that world's own pulls, trees and animals together. */
   {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:'its ripe pods burst with a bang and fling their seeds out in a wide fan'},
@@ -1358,7 +1358,7 @@ const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='7475',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='4b02',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
