@@ -17,6 +17,15 @@ world1:(()=>{
   b=['Am','Em','F','C','Am','Em','F','G'];
   return{bpm:150,kick:'x.....x.x.......',snare:'....x.......x...',bass:'1.8.5.8.1.8.5.8.',
     parts:[[A,a,{arp:1}],[B,b,{fill:1}],[A,a,{duck:1}],[B,b,{arp:1,thick:1,fill:1}],[A,[...a.slice(0,7),'C F'],{arp:1,thick:1,key:2,fill:1}]]}})(),   // the last bar's F, two semitones up, is the G that leads back to the start in C
+/* Worlds 2 and 3 play their first tune until wave 10 starts, then their `b` tune (see jam()) */
+// Bishan Park 1: River Walk
+world2:{"bpm":118,"swing":0.22,"kick":"x.......x.......","snare":"....x.......x...","bass":"1...5...8...5...","parts":[[["F4.2 A4.2 C5.4 A4.2 G4.2 F4.4","G4.2 A4.2 A#4.2 A4.2 G4.4 -.4","A4.2 C5.2 D5.4 C5.2 A4.2 F4.4","G4.4 E4.2 C4.2 -.4 q.2 q.2","F4.2 A4.2 C5.4 A4.2 G4.2 F4.4","D5.2 C5.2 A4.2 F4.2 G4.4 -.4","A4.2 A#4.2 C5.4 D5.2 C5.2 A4.4","F4.6 -.2 q.2 q.2 -.4"],["F","C","Dm","C","F","A#","F C","F"],{"arp":1}],[["D5.4 C5.2 A4.2 C5.4 A4.4","A#4.4 A4.2 G4.2 A4.8","D5.4 C5.2 A4.2 F4.4 A4.4","G4.6 A4.2 G4.4 -.4","D5.4 C5.2 A4.2 C5.4 A4.4","A#4.4 A4.2 G4.2 F4.4 D4.4","E4.2 F4.2 G4.2 A4.2 A#4.2 C5.2 D5.2 E5.2","F5.8 -.8"],["Dm","A#","Dm","C","Dm","A#","C","F"],{"thick":1,"fill":1}]]},
+// Bishan Park 2: Otter Romp
+world2b:{"bpm":160,"kick":"x...x.x.x...x...","snare":"....x.......x...","bass":"1.8.1.8.5.8.5.8.","parts":[[["G4.1 G4.1 B4.2 D5.2 B4.2 C5.2 A4.2 -.4","A4.1 A4.1 C5.2 E5.2 C5.2 D5.2 B4.2 -.4","G4.1 G4.1 B4.2 D5.2 G5.2 F#5.2 D5.2 B4.4","C5.2 A4.2 F#4.2 D4.2 q.2 q.1 q.1 q.2 -.2","G4.1 G4.1 B4.2 D5.2 B4.2 C5.2 A4.2 -.4","A4.1 A4.1 C5.2 E5.2 C5.2 D5.2 B4.2 -.4","E5.2 D5.2 C5.2 B4.2 A4.2 B4.2 C5.2 D5.2","G4.4 D4.2 G4.2 q.2 q.2 -.4"],["G","Am D","G","D","G","Am D","C D","G"],{"arp":1}],[["B4.2 B4.1 B4.1 C5.2 D5.2 E5.4 D5.4","C5.2 C5.1 C5.1 B4.2 A4.2 B4.8","B4.2 B4.1 B4.1 C5.2 D5.2 G5.4 E5.4","D5.2 C5.2 B4.2 A4.2 q.2 q.2 q.2 -.2","B4.2 B4.1 B4.1 C5.2 D5.2 E5.4 D5.4","C5.2 C5.1 C5.1 B4.2 A4.2 G4.8","A4.2 B4.2 C5.2 D5.2 E5.2 F#5.2 G5.4","G5.4 D5.4 G4.4 -.4"],["Em","C","Em","D","Em","C","Am D","G"],{"duck":1,"fill":1}]]},
+// East Coast Park 1: Sea Breeze
+world3:{"bpm":108,"swing":0.3,"bell":1,"kick":"x..x....x..x....","snare":"................","hat":"..x...x...x.x.x.","bass":"1..5..8.1..5..8.","parts":[[["E5.2 D5.2 C5.4 G4.4 A4.4","C5.2 D5.2 E5.4 D5.8","F5.2 E5.2 D5.4 A4.4 B4.4","C5.4 B4.4 G4.8","E5.2 D5.2 C5.4 G4.4 A4.4","C5.2 D5.2 E5.4 G5.8","F5.2 E5.2 D5.2 C5.2 B4.4 D5.4","C5.12 -.4"],["C","C","Dm","G","C","Em","Dm G","C"],{}],[["A4.3 C5.3 E5.2 D5.4 C5.4","G4.3 B4.3 D5.2 C5.4 B4.4","F4.3 A4.3 C5.2 B4.4 A4.4","G4.8 -.8","A4.3 C5.3 E5.2 D5.4 C5.4","E5.3 D5.3 C5.2 B4.4 C5.4","D5.4 C5.4 B4.4 G4.4","C5.8 -.8"],["Am","G","F","G","Am","Em","F G","C"],{"arp":1}]]},
+// East Coast Park 2: Sandcastle Rush
+world3b:{"bpm":168,"kick":"x...x...x...x...","snare":"....x.......x.x.","bass":"1.5.8.5.1.5.8.5.","parts":[[["D5.2 D5.1 D5.1 A4.2 D5.2 E5.2 F#5.2 E5.2 D5.2","C#5.2 C#5.1 C#5.1 A4.2 C#5.2 D5.2 E5.2 D5.2 C#5.2","B4.2 B4.1 B4.1 G4.2 B4.2 C#5.2 D5.2 C#5.2 B4.2","A4.2 E5.2 C#5.2 A4.2 q.2 q.2 q.2 -.2","D5.2 D5.1 D5.1 A4.2 D5.2 E5.2 F#5.2 E5.2 D5.2","C#5.2 C#5.1 C#5.1 A4.2 C#5.2 D5.2 E5.2 F#5.2 G5.2","F#5.2 E5.2 D5.2 B4.2 G4.2 A4.2 B4.2 C#5.2","D5.4 A4.4 D4.4 -.4"],["D","A","G","A","D","A","G A","D"],{"arp":1}],[["F#5.4 E5.4 D5.4 A4.4","G4.2 B4.2 D5.2 G5.2 F#5.4 E5.4","F#5.4 E5.4 D5.4 B4.4","A4.2 C#5.2 E5.2 A5.2 G5.4 E5.4","F#5.4 E5.4 D5.4 A4.4","G4.2 B4.2 D5.2 G5.2 F#5.4 D5.4","E5.2 F#5.2 G5.2 F#5.2 E5.2 D5.2 C#5.2 E5.2","D5.8 q.2 q.2 -.4"],["D","G","Bm","A","D","G","Em A","D"],{"duck":1,"fill":1}]]},
 menu:(()=>{
   const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.8','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.8','C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.8','A5.2 A5.2 G5.2 A5.2 B5.4 A5.2 B5.2','C6.4 G5.4 E5.4 q.2 q.2'],a=['C','G C','F','G','C','G C','F G','C'],
   B=['E5.6 A5.2 G5.4 E5.4','G5.6 B5.2 A5.4 G5.4','A5.6 C6.2 A5.4 F5.4','G5.8 E5.4 -.4','E5.6 A5.2 G5.4 E5.4','G5.6 B5.2 D6.4 B5.4','C6.4 A5.4 F5.4 A5.4','G5.4 A5.4 B5.4 -.4'],b=['Am','Em','F','C','Am','Em','F','G'];
@@ -70,6 +79,7 @@ function*compose(song,rate){
    jam() runs every frame and compares what should be heard with what is: one tune in the menus, another from the start of a stage until it's left.
    Tunes fade out under each other, and step back while something is won, lost or pulled. */
 const TUNE_RATE=32000,reels={};
+var tuneWave=0;   // the wave on this screen, set by hud(), so every player's tune changes at wave 10
 let ears=null,amp=null,loop=null,baking=false,rest=0;   // reels: the finished tunes. loop: the one playing. rest: when to stop the audio altogether
 const loud=()=>save.set.sound&&save.set.music?(save.vol.music/100)**2*.8:0;
 function wakeSound(){if(!loud()&&!level())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';   // ambient: the player's own music keeps playing, and the silent switch works
@@ -81,10 +91,10 @@ async function bake(name){baking=true;
   let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
   const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reels[name]=b;baking=false}
 const pulling=()=>!$('sheet').hidden&&$('sheet').classList.contains('pull');
-function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),tune=SONGS['world'+M.world]?'world'+M.world:'world1',want=loud()?stage?tune:'menu':'';
+function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=SONGS['world'+M.world]?'world'+M.world:'world1',tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,want=loud()?stage?tune:'menu':'';
   if(loop&&loop.name!==want){loop.fade.gain.setTargetAtTime(0,t,.12);loop.src.stop(t+.8);loop=null;rest=Math.max(rest,now()+1000)}
   if(want&&!loop&&reels[want]){const src=ears.createBufferSource(),fade=ears.createGain();src.buffer=reels[want];src.loop=true;src.connect(fade);fade.connect(amp);src.start();loop={src,fade,name:want};ears.resume().catch(()=>{})}
-  if(want&&!baking){const n=[want,'menu',tune].find(n=>!reels[n]);if(n)bake(n)}
+  if(want&&!baking){const n=[want,'menu',tune,base+'b'].find(n=>SONGS[n]&&!reels[n]);if(n)bake(n)}
   if(v!==amp.v){amp.gain.cancelScheduledValues(t);amp.gain.setTargetAtTime(v,t,.06);amp.v=v}
   if(loop||stage&&level())rest=0;else if(!rest)rest=now()+1500;else if(now()>rest&&ears.state==='running')ears.suspend().catch(()=>{});
   rehearse()}
