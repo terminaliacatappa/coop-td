@@ -432,9 +432,9 @@ const CLASS=[['Merchant',P=>P.loot||P.gifts||P.rent],['Charmer',P=>P.charm],['St
 /* Whom a unit goes for. `aim` on its row is its instinct, First if it has none. Its owner can order another by tapping the unit.
    by sorts the humans in range. Ties, and Crowd before swarm() has counted, go to the one furthest along. */
 const life=e=>e.hp-(e.due||0);   // what is left of a human once the shots already flying at it land
-const AIM=[{n:'First',say:'the human closest to escaping',by:()=>0},{n:'Last',say:'the human furthest from escaping',by:(a,b)=>togo(b.d)-togo(a.d)},
-  {n:'Toughest',say:'the strongest human',by:(a,b)=>b.max-a.max},{n:'Weakest',say:'the human easiest to finish off',by:(a,b)=>life(a)-life(b)},
-  {n:'Crowd',say:'where it hits the most humans',by:()=>0,crowd:1}];
+const AIM=[{n:'First',say:'closest to exit',by:()=>0},{n:'Last',say:'farthest from exit',by:(a,b)=>togo(b.d)-togo(a.d)},
+  {n:'Toughest',say:'highest max HP',by:(a,b)=>b.max-a.max},{n:'Weakest',say:'lowest HP after incoming hits',by:(a,b)=>life(a)-life(b)},
+  {n:'Crowd',say:'most targets hit',by:()=>0,crowd:1}];
 const instinct=P=>Math.max(0,AIM.findIndex(a=>a.n===P.aim));
 /* The orders a unit takes, as AIM numbers. None for one that hits everything in range anyway, or is too `stubborn` to listen: then nothing
    about orders is shown. Crowd is only for units that can hit several humans with one shot. */
@@ -455,118 +455,118 @@ const TIERS={rare:{n:'Rare',c:'#4f9a3f',l:'#e1f1d2',glow:'#7ed957'},epic:{n:'Epi
    Damage grows 1.6x and range 1.08x per level. What each attack looks like is in LOOK.
    Trees stand still and reach far: 260 at the very least. Animals are the small, mobile units: strong for their price, but their range is 180 at most. */
 const PLANT=[
-  {n:'Tembusu',a:'t_tembusu',tier:'rare',cost:150,r:18,up:480,dmg:45,cd:1.5,v:620,hit:'one',c:'#f28a22',d:'sends out the fruit bats that feed on its berries, each swooping very far after one human'},
-  {n:'Rambutan',a:'t_rambutan',tier:'rare',cost:180,r:19,up:340,dmg:25,cd:1.3,v:700,hit:'one',many:3,c:'#e0342e',d:'throws hairy fruit at three humans at once'},
-  {n:'Mangosteen',a:'t_mangosteen',tier:'rare',cost:200,r:18,up:360,dmg:47,cd:1.6,v:650,hit:'burst',aim:'Crowd',blast:58,c:'#7b2f5e',d:'lobs fruit that splits open and splashes a small area'},
-  {n:'Coconut',a:'t_coconut',tier:'rare',cost:240,r:16,up:620,dmg:153,cd:2.6,v:1000,hit:'one',aim:'Toughest',c:'#8a5a34',d:'hurls coconuts at the toughest human, almost anywhere'},
-  {n:'Angsana',a:'t_angsana',tier:'rare',cost:270,r:24,up:420,dmg:53,cd:1.7,v:650,hit:'column',aim:'Crowd',wide:54,c:'#d8c46a',d:'spins round winged pods straight through a line of humans'},
-  {n:'Bungor',a:'t_bungor',tier:'rare',cost:300,r:20,up:270,dmg:26,cd:2,v:420,hit:'around',boost:[25,40,55],c:'#b77be0',d:'scatters blossom that makes trees and animals in its range hit harder, teammates\' too'},
-  {n:'Durian',a:'t_durian',tier:'epic',cost:320,r:25,up:400,dmg:111,cd:2.6,v:560,hit:'burst',aim:'Crowd',blast:88,c:'#8a9a3a',d:'lobs a huge spiky fruit that bursts where it lands'},
-  {n:'Ramin',a:'t_ramin',tier:'epic',cost:300,r:30,up:280,dmg:32,cd:1.5,v:520,hit:'around',c:'#8a6a4c',d:'drives roots up through the ground all around it'},
-  {n:'Cempedak',a:'t_cempedak',tier:'mythic',cost:380,r:27,up:420,dmg:71,cd:2.7,v:560,hit:'burst',aim:'Crowd',many:3,blast:54,c:'#d9b83a',d:'lobs three heavy fruits at separate targets'},
-  {n:'Sea Poison Tree',a:'t_seapoison',tier:'epic',cost:420,r:27,up:440,dmg:151,cd:3.8,v:440,hit:'column',aim:'Crowd',wide:60,stun:1.2,c:'#7f9a4a',d:'rolls a heavy box fruit that stuns everyone in its way'},
-  {n:'Ketapang',a:'t_ketapang',tier:'mythic',cost:450,r:36,up:300,dmg:77,cd:2.4,v:620,hit:'around',c:'#d9542b',d:'slams the ground and showers its whole range in red leaves'},
-  {n:'Camphor',a:'t_camphor',tier:'mythic',cost:470,r:24,up:720,dmg:123,cd:2.8,v:900,hit:'column',aim:'Crowd',wide:48,c:'#e8a070',d:'spins winged seeds through a line right across the map'},
-  {n:'Tualang',a:'t_tualang',tier:'mythic',cost:520,r:34,up:520,dmg:68,cd:1.5,v:480,hit:'one',many:4,c:'#f2b52a',slow:[25,2],d:'sends bee swarms far after four humans, slowing them'},
-  {n:'Pulai',a:'t_pulai',tier:'epic',cost:250,r:22,up:400,dmg:25,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:74,hex:[30,4],c:'#fffaf0',d:'lobs sticky sap that marks humans: they take 30% more damage, and your team focuses on them'},
-  {n:'Kapok',a:'t_kapok',tier:'epic',cost:350,r:33,up:370,dmg:80,cd:2.1,v:460,hit:'cone',aim:'Crowd',arc:56,c:'#fff6df',d:'bursts its pods and blasts seed fluff out in a wide fan'},
-  {n:'Gaharu',a:'t_gaharu',tier:'mythic',cost:300,r:22,up:260,dmg:18,cd:2.2,v:150,hit:'around',limit:2,rent:[[40,10],[65,17],[100,26]],c:'#cdb4dc',d:'its precious resin pays you after every wave, more the longer it stands, and its smoke stings all around. Two per player'},
+  {n:'Tembusu',a:'t_tembusu',tier:'rare',cost:150,r:18,up:480,dmg:45,cd:1.5,v:620,hit:'one',c:'#f28a22',d:"Strike — Hit one enemy."},
+  {n:'Rambutan',a:'t_rambutan',tier:'rare',cost:180,r:19,up:340,dmg:25,cd:1.3,v:700,hit:'one',many:3,c:'#e0342e',d:"Volley — Hit up to 3 enemies."},
+  {n:'Mangosteen',a:'t_mangosteen',tier:'rare',cost:200,r:18,up:360,dmg:47,cd:1.6,v:650,hit:'burst',aim:'Crowd',blast:58,c:'#7b2f5e',d:"Splash — Hit all enemies at the impact point."},
+  {n:'Coconut',a:'t_coconut',tier:'rare',cost:240,r:16,up:620,dmg:153,cd:2.6,v:1000,hit:'one',aim:'Toughest',c:'#8a5a34',d:"Strike — Hit one enemy."},
+  {n:'Angsana',a:'t_angsana',tier:'rare',cost:270,r:24,up:420,dmg:53,cd:1.7,v:650,hit:'column',aim:'Crowd',wide:54,c:'#d8c46a',d:"Pierce — Hit each enemy in a line."},
+  {n:'Bungor',a:'t_bungor',tier:'rare',cost:300,r:20,up:270,dmg:26,cd:2,v:420,hit:'around',boost:[25,40,55],c:'#b77be0',d:"Pulse — Hit all enemies in range.|Boost — Other allies in range deal {boost}% more damage."},
+  {n:'Durian',a:'t_durian',tier:'epic',cost:320,r:25,up:400,dmg:111,cd:2.6,v:560,hit:'burst',aim:'Crowd',blast:88,c:'#8a9a3a',d:"Splash — Hit all enemies at the impact point."},
+  {n:'Ramin',a:'t_ramin',tier:'epic',cost:300,r:30,up:280,dmg:32,cd:1.5,v:520,hit:'around',c:'#8a6a4c',d:"Pulse — Hit all enemies in range."},
+  {n:'Cempedak',a:'t_cempedak',tier:'mythic',cost:380,r:27,up:420,dmg:71,cd:2.7,v:560,hit:'burst',aim:'Crowd',many:3,blast:54,c:'#d9b83a',d:"Volley — Target up to 3 separate groups. Each hit deals splash damage."},
+  {n:'Sea Poison Tree',a:'t_seapoison',tier:'epic',cost:420,r:27,up:440,dmg:151,cd:3.8,v:440,hit:'column',aim:'Crowd',wide:60,stun:1.2,c:'#7f9a4a',d:"Pierce — Hit each enemy in a line. Stun for {stun}s."},
+  {n:'Ketapang',a:'t_ketapang',tier:'mythic',cost:450,r:36,up:300,dmg:77,cd:2.4,v:620,hit:'around',c:'#d9542b',d:"Pulse — Hit all enemies in range."},
+  {n:'Camphor',a:'t_camphor',tier:'mythic',cost:470,r:24,up:720,dmg:123,cd:2.8,v:900,hit:'column',aim:'Crowd',wide:48,c:'#e8a070',d:"Pierce — Hit each enemy in a line."},
+  {n:'Tualang',a:'t_tualang',tier:'mythic',cost:520,r:34,up:520,dmg:68,cd:1.5,v:480,hit:'one',many:4,c:'#f2b52a',slow:[25,2],d:"Volley — Hit up to 4 enemies. Slow by {slow}% for 2s."},
+  {n:'Pulai',a:'t_pulai',tier:'epic',cost:250,r:22,up:400,dmg:25,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:74,hex:[30,4],c:'#fffaf0',d:"Splash — Hit all enemies at impact. Hex them for 4s (+{hex}% damage taken)."},
+  {n:'Kapok',a:'t_kapok',tier:'epic',cost:350,r:33,up:370,dmg:80,cd:2.1,v:460,hit:'cone',aim:'Crowd',arc:56,c:'#fff6df',d:"Cone — Hit each enemy in a 56° arc."},
+  {n:'Gaharu',a:'t_gaharu',tier:'mythic',cost:300,r:22,up:260,dmg:18,cd:2.2,v:150,hit:'around',limit:2,rent:[[40,10],[65,17],[100,26]],c:'#cdb4dc',d:"Pulse — Hit all enemies in range.|Merchant — After each full wave, gain {rent} gold. Increase this payout by {raise} gold per wave."},
   /* Animals. `r` and the spot they're placed on are their home; what moves is up to `pet`, see roam(). run = speed.
      Cats do as they please, so they're stubborn. Primates take orders, except the loris, which grabs whoever comes by. */
-  {n:'Kampung Cat',a:'a_kampung',tier:'rare',cost:50,r:16,up:110,dmg:11,cd:.45,hit:'one',stubborn:1,pet:'chase',run:210,awake:6,nap:2.5,c:'#fff6df',d:'chases one human and keeps scratching, then naps'},
-  {n:'Singapura',a:'a_singapura',tier:'rare',cost:120,r:15,up:140,dmg:38,cd:.12,hit:'one',many:5,stubborn:1,pet:'dart',run:330,nap:1.1,c:'#fff6df',d:'tiny and fast, scratches up to five humans in one dash'},
-  {n:'Oyen',a:'a_oyen',tier:'epic',cost:140,r:19,up:120,dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,c:'#ffb35c',d:'lies on the path, and humans stop to stroke its belly'},
-  {n:'Leopard Cat',a:'a_leopard',tier:'epic',cost:210,r:18,up:165,dmg:156,cd:1.3,hit:'one',aim:'Toughest',stubborn:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',d:'leaps far onto the toughest human'},
-  {n:'Long-tailed Macaque',a:'a_macaque',tier:'rare',cost:80,limit:4,r:16,up:130,dmg:22,cd:.5,hit:'one',loot:[3,6,10],pet:'rob',run:200,c:'#ffe14d',d:'snatches food from humans, which earns you extra gold'},
-  {n:'Banded Langur',a:'a_langur',tier:'rare',cost:120,r:16,up:130,dmg:23,cd:.9,v:520,hit:'one',aim:'Weakest',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',d:'hops onto trees in its range and throws half-eaten figs from there'},
-  {n:'Pig-tailed Macaque',a:'a_pigtail',tier:'rare',cost:180,r:18,up:165,dmg:74,cd:.7,hit:'column',aim:'Crowd',wide:50,pet:'charge',run:330,c:'#e3c48a',d:'charges through a line of humans, then walks back'},
-  {n:'Proboscis Monkey',a:'a_proboscis',tier:'epic',cost:260,r:21,up:150,dmg:102,cd:1,hit:'burst',aim:'Crowd',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',d:'belly-flops onto the path and flattens whoever is there'},
-  {n:'Silvered Langur',a:'a_silver',tier:'rare',cost:110,r:17,up:140,dmg:35,cd:1.5,v:240,hit:'cone',aim:'Crowd',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',d:'runs up, turns around and farts at everyone in front of its bottom'},
+  {n:'Kampung Cat',a:'a_kampung',tier:'rare',cost:50,r:16,up:110,dmg:11,cd:.45,hit:'one',stubborn:1,pet:'chase',run:210,awake:6,nap:2.5,c:'#fff6df',d:"Pursuit — Chase and strike one enemy at a time. After 6s of pursuit, return home and rest for 2.5s."},
+  {n:'Singapura',a:'a_singapura',tier:'rare',cost:120,r:15,up:140,dmg:38,cd:.12,hit:'one',many:5,stubborn:1,pet:'dart',run:330,nap:1.1,c:'#fff6df',d:"Dash — Strike up to {many} different enemies, then return home."},
+  {n:'Oyen',a:'a_oyen',tier:'epic',cost:140,r:19,up:120,dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,c:'#ffb35c',d:"Charm — Rest on the path. Hit nearby enemies and stun them for {stun}s."},
+  {n:'Leopard Cat',a:'a_leopard',tier:'epic',cost:210,r:18,up:165,dmg:156,cd:1.3,hit:'one',aim:'Toughest',stubborn:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',d:"Pounce — Leap to one enemy. Prioritize the highest maximum HP."},
+  {n:'Long-tailed Macaque',a:'a_macaque',tier:'rare',cost:80,limit:4,r:16,up:130,dmg:22,cd:.5,hit:'one',loot:[3,6,10],pet:'rob',run:200,c:'#ffe14d',d:"Merchant — Strike an enemy and gain {loot} gold if it has not been robbed. Each enemy pays once."},
+  {n:'Banded Langur',a:'a_langur',tier:'rare',cost:120,r:16,up:130,dmg:23,cd:.9,v:520,hit:'one',aim:'Weakest',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',d:"Volley — Throw fruit at up to 2 enemies. Can attack from a nearby tree."},
+  {n:'Pig-tailed Macaque',a:'a_pigtail',tier:'rare',cost:180,r:18,up:165,dmg:74,cd:.7,hit:'column',aim:'Crowd',wide:50,pet:'charge',run:330,c:'#e3c48a',d:"Charge — Hit each enemy in a line, then walk home."},
+  {n:'Proboscis Monkey',a:'a_proboscis',tier:'epic',cost:260,r:21,up:150,dmg:102,cd:1,hit:'burst',aim:'Crowd',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',d:"Pounce — Leap to a group and hit all enemies at the landing point."},
+  {n:'Silvered Langur',a:'a_silver',tier:'rare',cost:110,r:17,up:140,dmg:35,cd:1.5,v:240,hit:'cone',aim:'Crowd',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',d:"Cone — Approach a group and hit each enemy in a 70° arc."},
   {n:'Calico',a:'a_calico',tier:'epic',cost:110,limit:4,r:16,up:115,dmg:10,cd:.45,hit:'one',stubborn:1,pet:'fetch',run:200,awake:5,nap:2,gifts:3,
-    luck:[[.4,.1,6,10,40],[.3,.14,10,18,60],[.2,.18,16,26,90]],c:'#fff6df',d:'scratches one human at a time, and wanders off for presents: a dead rat, some coins, or a rare jackpot'},
-  {n:'Black Cat',a:'a_black',tier:'epic',cost:130,r:16,up:140,dmg:29,cd:1.6,hit:'burst',blast:42,hex:[25,4],stubborn:1,pet:'cross',run:150,omen:4,c:'#b79be8',d:'crosses the path in front of humans. Whoever walks over that spot has bad luck: they take 25% more damage, and your team focuses on them'},
-  {n:'Dusky Langur',a:'a_dusky',tier:'epic',cost:160,r:17,up:145,dmg:33,cd:4.6,hit:'burst',aim:'Crowd',blast:72,stun:1.6,charm:1,pet:'show',run:180,c:'#ff9d3c',d:'holds up its bright orange baby, and humans stop to take photos'},
-  {n:'Rain Tree',a:'t_rain',tier:'mythic',cost:480,r:35,up:340,dmg:37,cd:2.2,v:520,hit:'around',haste:[20,30,40],c:'#8fd0f0',d:'a huge umbrella whose showers wash over its whole range and make trees and animals there attack faster, teammates\' too'},
+    luck:[[.4,.1,6,10,40],[.3,.14,10,18,60],[.2,.18,16,26,90]],c:'#fff6df',d:"Pursuit — Strike one enemy at a time.|Merchant — Fetch up to 3 gifts per wave. Each gift yields gold, a jackpot or nothing."},
+  {n:'Black Cat',a:'a_black',tier:'epic',cost:130,r:16,up:140,dmg:29,cd:1.6,hit:'burst',blast:42,hex:[25,4],stubborn:1,pet:'cross',run:150,omen:4,c:'#b79be8',d:"Trap — Leave a curse on the path for 4s. Hit enemies that cross it and Hex them for 4s (+{hex}% damage taken)."},
+  {n:'Dusky Langur',a:'a_dusky',tier:'epic',cost:160,r:17,up:145,dmg:33,cd:4.6,hit:'burst',aim:'Crowd',blast:72,stun:1.6,charm:1,pet:'show',run:180,c:'#ff9d3c',d:"Charm — Approach a group. Hit nearby enemies and stun them for {stun}s."},
+  {n:'Rain Tree',a:'t_rain',tier:'mythic',cost:480,r:35,up:340,dmg:37,cd:2.2,v:520,hit:'around',haste:[20,30,40],c:'#8fd0f0',d:"Pulse — Hit all enemies in range.|Haste — Other allies in range attack {haste}% faster."},
   /* Apotheotic. See ascend() for what it does. By level: crop = sea almonds in a volley, ripen = seconds each takes.
      slam   every = seconds between slams, first = until the first. r = size of the impact, gap = between pillars, pairs = pillars each way, beams, blast = size of a beam's explosion
      fall   pairs = pairs of husks each way, gap = between them, r = size of each landing, most = percent of full health one fall can take from a human */
   {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:1,r:30,up:340,dmg:112,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:1,stubborn:1,pet:'god',run:75,burn:[1.2,8,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
     slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[40,50,60]},
-    c:'#fff3c0',d:'the one that ascended. It floats around its home, rains burning sea almonds, slams down in pillars of light, and calls its dead to fall on the path. One per player'},
-  {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:19,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[15,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:'yowls at humans until they lose their nerve: they take 15% more damage, and your team focuses on them'},
-  {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[35,.6],gum:3,c:'#ff8fbd',d:'lobs bubbles of chewing gum that burst into sticky puddles, and humans wade through them slowly'},
-  {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:'pops its pods and showers everyone around it in hard red seeds'},
-  {n:'Slow Loris',a:'a_loris',tier:'epic',cost:190,r:15,up:140,dmg:51,cd:.6,hit:'one',slow:[60,.4],stubborn:1,pet:'cling',run:60,hold:6,c:'#e8932e',d:'creeps to the path, grabs the strongest human that passes and won\'t let go, biting and slowing it all the way'},
-  {n:'Clouded Leopard',a:'a_clouded',tier:'mythic',cost:340,r:20,up:180,dmg:209,cd:1.5,hit:'one',aim:'Toughest',many:4,stubborn:1,pet:'spree',run:230,air:.3,arch:42,c:'#ffd9a0',d:'leaps onto the toughest human, then springs from one to the next, up to four in a row'},
-  {n:'Orangutan',a:'a_orang',tier:'mythic',cost:400,r:24,up:160,dmg:201,cd:1.9,v:560,hit:'cone',aim:'Crowd',arc:140,long:115,stun:.7,pet:'gas',front:1,run:120,c:'#e08a3c',d:'walks up with a whole branch and swings it, knocking everyone in front of it silly'},
-  {n:'Small-clawed Otter',a:'a_smallclaw',tier:'rare',cost:70,r:14,up:135,dmg:17,cd:1,v:430,hit:'one',kin:'Otters',pet:'pelt',long:85,run:170,c:'#a9adb3',d:'juggles pebbles, runs up to a human and throws them'},
-  {n:'Smooth-coated Otters',a:'a_otter',tier:'rare',cost:170,r:18,up:170,dmg:55,cd:1.2,hit:'column',aim:'Crowd',wide:52,long:260,kin:'Otters',pet:'stream',run:250,c:'#8fd0e6',d:'the whole family pours down the path against the crowd, biting everyone it runs through'},
-  {n:'Pied Hornbill',a:'a_pied',tier:'epic',cost:200,r:16,up:175,dmg:52,cd:2,v:200,hit:'burst',aim:'Crowd',blast:56,drops:3,kin:'Hornbills',pet:'bomb',run:220,c:'#f4dfa4',d:'flies out over the path and drops three figs on the thickest crowds before it lands again'},
-  {n:'White-handed Gibbon',a:'a_gibbon',tier:'epic',cost:220,r:17,up:165,dmg:22,cd:2.4,v:300,hit:'around',blast:125,haste:[15,22,30],pet:'sing',run:170,air:.5,arch:44,c:'#ffe08a',d:'swings into a tree and sings at the top of its voice: it hurts human ears, and trees and animals in its range attack faster, teammates\' too'},
-  {n:'Rhinoceros Hornbill',a:'a_rhino',tier:'mythic',cost:380,r:22,up:180,dmg:155,cd:1.6,hit:'column',aim:'Crowd',wide:74,kin:'Hornbills',pet:'swoop',run:330,c:'#ff9d3c',d:'swoops through a whole line of humans with its great bill, turns, and does it again on the way back'},
-  {n:'Berembang',a:'t_berembang',tier:'mythic',cost:440,r:32,up:300,dmg:40,cd:2,v:260,hit:'around',stun:1.4,every:7,charm:1,c:'#eaff7a',d:'the mangrove where fireflies gather. They swarm over its whole range, and every few seconds they all light up at once and humans stop to stare'},
-  {n:'Sunda Pangolin',a:'a_pangolin',tier:'rare',cost:140,r:16,up:150,dmg:38,cd:1.3,v:520,hit:'column',aim:'Crowd',wide:36,long:130,slow:[25,1.2],kin:'Pangolins',pet:'gas',front:1,run:150,c:'#f08aa0',d:'rolls up to the path in a ball, then shoots out its long, sticky tongue at a whole line of humans, which slows them'},
-  {n:'Fishing Cat',a:'a_fishing',tier:'epic',cost:240,r:18,up:160,dmg:72,cd:.9,hit:'burst',aim:'Crowd',blast:64,slow:[30,1.8],stubborn:1,pet:'flop',run:190,air:.5,arch:52,c:'#8fd0e6',d:'dives into the crowd as if it were a river, and everyone it splashes trudges on slowly in wet shoes'},
-  {n:'Malayan Tiger',a:'a_tiger',tier:'mythic',cost:580,r:27,up:180,dmg:600,cd:1.6,hit:'one',aim:'Toughest',blast:130,stun:1.5,every:9,stubborn:1,pet:'stalk',run:150,air:.36,arch:40,c:'#ff9d3c',d:'roars, and everyone around it freezes. Then it pounces on the toughest human in its range, again and again, and only goes home when nobody is left'},
-  {n:'Petai',a:'t_petai',tier:'epic',cost:380,r:25,up:340,dmg:62,cd:2,v:480,hit:'cone',aim:'Crowd',arc:50,stink:[.22,3],c:'#a5d95a',d:'flings its stink beans out in a wide fan. The smell clings to humans and goes on hurting them'},
-  {n:'Flame of the Forest',a:'t_flame',tier:'epic',cost:280,r:29,up:380,dmg:44,cd:2.4,v:420,hit:'burst',aim:'Crowd',blast:64,gum:3,scorch:[.3,2.5],c:'#ff6a2e',d:'drops a carpet of blazing petals on the path that burns for a while, and sets whoever walks into it on fire'},
-  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'},
+    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 8 damage plus 1.2% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 0.6s."},
+  {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:19,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[15,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc. Hex them for 3s (+{hex}% damage taken)."},
+  {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[35,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once. Apply {slow}% Slow while inside and for 0.6s afterward."},
+  {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:"Pulse — Hit all enemies in range."},
+  {n:'Slow Loris',a:'a_loris',tier:'epic',cost:190,r:15,up:140,dmg:51,cd:.6,hit:'one',slow:[60,.4],stubborn:1,pet:'cling',run:60,hold:6,c:'#e8932e',d:"Latch — Bite the nearby enemy with the most current HP for up to 6s. Each bite slows by {slow}% for 0.4s."},
+  {n:'Clouded Leopard',a:'a_clouded',tier:'mythic',cost:340,r:20,up:180,dmg:209,cd:1.5,hit:'one',aim:'Toughest',many:4,stubborn:1,pet:'spree',run:230,air:.3,arch:42,c:'#ffd9a0',d:"Pounce — Leap between up to 4 different enemies, striking each once."},
+  {n:'Orangutan',a:'a_orang',tier:'mythic',cost:400,r:24,up:160,dmg:201,cd:1.9,v:560,hit:'cone',aim:'Crowd',arc:140,long:115,stun:.7,pet:'gas',front:1,run:120,c:'#e08a3c',d:"Cone — Hit each enemy in a 140° arc. Stun for {stun}s."},
+  {n:'Small-clawed Otter',a:'a_smallclaw',tier:'rare',cost:70,r:14,up:135,dmg:17,cd:1,v:430,hit:'one',kin:'Otters',pet:'pelt',long:85,run:170,c:'#a9adb3',d:"Strike — Approach one enemy and throw a pebble at it."},
+  {n:'Smooth-coated Otters',a:'a_otter',tier:'rare',cost:170,r:18,up:170,dmg:55,cd:1.2,hit:'column',aim:'Crowd',wide:52,long:260,kin:'Otters',pet:'stream',run:250,c:'#8fd0e6',d:"Charge — Move against the flow of the path. Hit each enemy crossed."},
+  {n:'Pied Hornbill',a:'a_pied',tier:'epic',cost:200,r:16,up:175,dmg:52,cd:2,v:200,hit:'burst',aim:'Crowd',blast:56,drops:3,kin:'Hornbills',pet:'bomb',run:220,c:'#f4dfa4',d:"Bombard — Drop 3 figs in succession. Each deals splash damage."},
+  {n:'White-handed Gibbon',a:'a_gibbon',tier:'epic',cost:220,r:17,up:165,dmg:22,cd:2.4,v:300,hit:'around',blast:125,haste:[15,22,30],pet:'sing',run:170,air:.5,arch:44,c:'#ffe08a',d:"Pulse — Attack from a perch, hitting nearby enemies.|Haste — Other allies in range attack {haste}% faster."},
+  {n:'Rhinoceros Hornbill',a:'a_rhino',tier:'mythic',cost:380,r:22,up:180,dmg:155,cd:1.6,hit:'column',aim:'Crowd',wide:74,kin:'Hornbills',pet:'swoop',run:330,c:'#ff9d3c',d:"Swoop — Hit each enemy in a line on the outward and return flights."},
+  {n:'Berembang',a:'t_berembang',tier:'mythic',cost:440,r:32,up:300,dmg:40,cd:2,v:260,hit:'around',stun:1.4,every:7,charm:1,c:'#eaff7a',d:"Pulse — Hit all enemies in range. Once every 7s, the attack also stuns for {stun}s."},
+  {n:'Sunda Pangolin',a:'a_pangolin',tier:'rare',cost:140,r:16,up:150,dmg:38,cd:1.3,v:520,hit:'column',aim:'Crowd',wide:36,long:130,slow:[25,1.2],kin:'Pangolins',pet:'gas',front:1,run:150,c:'#f08aa0',d:"Pierce — Hit each enemy in a line. Slow by {slow}% for 1.2s."},
+  {n:'Fishing Cat',a:'a_fishing',tier:'epic',cost:240,r:18,up:160,dmg:72,cd:.9,hit:'burst',aim:'Crowd',blast:64,slow:[30,1.8],stubborn:1,pet:'flop',run:190,air:.5,arch:52,c:'#8fd0e6',d:"Pounce — Hit all enemies at the landing point. Slow by {slow}% for 1.8s."},
+  {n:'Malayan Tiger',a:'a_tiger',tier:'mythic',cost:580,r:27,up:180,dmg:600,cd:1.6,hit:'one',aim:'Toughest',blast:130,stun:1.5,every:9,stubborn:1,pet:'stalk',run:150,air:.36,arch:40,c:'#ff9d3c',d:"Pounce — Repeatedly leap at enemies, prioritizing the highest maximum HP.|Roar — Stun nearby enemies for {stun}s. Cooldown 9s."},
+  {n:'Petai',a:'t_petai',tier:'epic',cost:380,r:25,up:340,dmg:62,cd:2,v:480,hit:'cone',aim:'Crowd',arc:50,stink:[.22,3],c:'#a5d95a',d:"Cone — Hit each enemy in a 50° arc. Poison deals 22% of attack damage per second for 3s."},
+  {n:'Flame of the Forest',a:'t_flame',tier:'epic',cost:280,r:29,up:380,dmg:44,cd:2.4,v:420,hit:'burst',aim:'Crowd',blast:64,gum:3,scorch:[.3,2.5],c:'#ff6a2e',d:"Trap — Leave burning petals for 3s. Hit enemies on contact. Burn deals 30% of attack damage per second for 2.5s."},
+  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:"Strike — Hit one enemy anywhere on the map."},
   /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
      bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
   {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,limit:1,r:34,up:450,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
-    d:'nine community cats that all rush out at once, each with the attack of the cat it looks like. Your other cats attack faster while it\'s in your team, and faster still once it\'s placed. Nine times a battle, one of them grabs a human who is about to get through and drags them back to the start. One per player'},
+    d:"Pack — Deploy 9 cats. Each uses its own attacks and effects.|Pride — Your other cats attack {bench}% faster while this unit is on your team. Replace that bonus with {pride}% while deployed.|Nine Lives — Spend 1 life to return an escaping enemy to the start. Bosses and minibosses cost 3 lives. You have 9 lives per battle."},
   /* World 1, the Botanic Gardens. `world` puts a unit in that world's own pulls, trees and animals together. */
-  {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:'its ripe pods burst with a bang and fling their seeds out in a wide fan'},
-  {n:'Chinese Banyan',a:'t_banyan',world:1,tier:'epic',cost:290,r:26,up:360,dmg:84,cd:2.6,v:520,hit:'one',many:3,stun:1.1,c:'#a98d6c',d:'lets its hanging roots down on three humans at once, and they wrap around them and hold them in place'},
-  {n:'Brazil Nut Tree',a:'t_brazil',world:1,tier:'epic',cost:400,r:28,up:470,dmg:112,cd:2.8,v:600,hit:'burst',aim:'Crowd',blast:58,split:[125,.45],c:'#a5673a',d:'drops a pod as heavy as a cannonball far away. It cracks open where it lands, and the nuts inside fly on into everyone around'},
-  {n:'Plantain Squirrel',a:'a_squirrel',world:1,tier:'rare',cost:60,r:14,up:140,dmg:10,cd:1.1,hit:'burst',blast:30,stun:.6,stubborn:1,kin:'Squirrels',pet:'cross',run:230,omen:5,c:'#c98a5a',d:'buries nuts in the path. Humans trip over them and fall flat on their faces'},
-  {n:'Red Junglefowl',a:'a_fowl',world:1,tier:'rare',cost:90,r:16,up:135,dmg:26,cd:.55,hit:'one',aim:'First',kin:'Fowl',pet:'stalk',run:170,air:.3,arch:24,c:'#f5bf4a',d:'flutters up at humans with its spurs first, one kick after another, and doesn\'t go home until they are all gone'},
-  {n:'Oriental Whip Snake',a:'a_whip',world:1,tier:'rare',cost:110,r:14,up:155,dmg:29,cd:.5,hit:'one',aim:'First',kin:'Snakes',pet:'lurk',long:85,run:140,c:'#8fdc5a',d:'waits beside the path looking like a vine, and strikes in a flash at anyone who passes'},
-  {n:'Changeable Lizard',a:'a_calotes',world:1,tier:'rare',cost:130,r:15,up:130,dmg:12,cd:.45,hit:'one',rage:[.15,12],kin:'Lizards',pet:'chase',run:200,awake:1e9,nap:0,c:'#ff7a45',d:'gets redder and angrier with every bite, and bites harder and harder until there is nobody left to fight'},
-  {n:'Olive-backed Sunbird',a:'a_sunbird',world:1,tier:'rare',cost:160,r:14,up:165,dmg:15,cd:.4,hit:'one',haste:[10,15,20],kin:'Sunbirds',pet:'flit',fly:16,run:260,c:'#ffcf2e',d:'hovers from face to face jabbing with its thin bill, and dusts trees and animals in its range with pollen so that they attack faster, teammates\' too'},
-  {n:'Scops Owl',a:'a_owl',world:1,tier:'rare',cost:180,r:16,up:175,dmg:74,cd:1.1,hit:'one',aim:'Weakest',cull:1.5,kin:'Owls',pet:'leap',fly:20,run:210,air:.4,arch:34,c:'#e0a060',d:'drops down without a sound on the weakest human. The less health they have left, the harder it hits'},
-  {n:'Palm Civet',a:'a_civet',world:1,tier:'rare',cost:190,limit:4,r:17,up:150,dmg:34,cd:.5,hit:'one',stubborn:1,gifts:3,beans:[8,14,22],kin:'Civets',pet:'fetch',run:200,awake:6,nap:2,c:'#c9a27a',d:'eats the fruit of the trees around it and leaves you kopi luwak, the most expensive coffee in the world. Every different kind of tree in its range makes it worth more. It bites, too'},
-  {n:'White-throated Kingfisher',a:'a_kingfisher',world:1,tier:'epic',cost:180,r:16,up:180,dmg:100,cd:1.2,hit:'one',aim:'Toughest',pct:2,kin:'Kingfishers',pet:'leap',fly:22,run:260,air:.5,arch:74,c:'#22a8d8',d:'climbs high above the toughest human and dives in bill first. The more health they have to begin with, the more it hurts'},
-  {n:'Water Monitor',a:'a_monitor',world:1,tier:'epic',cost:260,r:22,up:165,dmg:58,cd:1,hit:'around',blast:74,kin:'Lizards',pet:'sweep',run:120,c:'#f0cf5a',d:'strolls into the crowd and lashes its heavy tail all the way around'},
-  {n:'Sunda Colugo',a:'a_colugo',world:1,tier:'epic',cost:310,r:18,up:180,dmg:86,cd:1.5,hit:'column',aim:'Crowd',wide:72,stun:1,kin:'Colugos',pet:'swoop',run:210,c:'#d9a88c',d:'spreads its skin like a kite and glides over a whole line of humans. With their faces covered they don\'t dare take another step'},
-  {n:'Mute Swan',a:'a_swan',world:1,tier:'epic',cost:350,r:21,up:175,dmg:185,cd:1.8,hit:'column',aim:'Crowd',wide:96,long:230,stun:1.4,charm:1,brood:['d_cygnet',2],kin:'Swans',pet:'stream',run:105,c:'#ffffff',d:'parades up the path with its cygnets behind it. Humans stop to admire it, and that is when it beats them with its wings'},
-  {n:'Reticulated Python',a:'a_python',world:1,tier:'mythic',cost:650,r:27,up:100,dmg:300,cd:.45,hit:'one',aim:'Toughest',stubborn:1,gulp:.3,feast:[.03,30],digest:6,long:54,kin:'Snakes',pet:'gulp',run:150,c:'#e8bb3c',d:'snakes up and down the whole path, biting everyone it meets. Anyone at 30% health or less is swallowed whole. Then it goes home to digest, and comes back bigger and stronger after every meal'},
+  {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:"Cone — Hit each enemy in a 46° arc."},
+  {n:'Chinese Banyan',a:'t_banyan',world:1,tier:'epic',cost:290,r:26,up:360,dmg:84,cd:2.6,v:520,hit:'one',many:3,stun:1.1,c:'#a98d6c',d:"Volley — Hit up to 3 enemies. Stun each for {stun}s."},
+  {n:'Brazil Nut Tree',a:'t_brazil',world:1,tier:'epic',cost:400,r:28,up:470,dmg:112,cd:2.8,v:600,hit:'burst',aim:'Crowd',blast:58,split:[125,.45],c:'#a5673a',d:"Splash — Hit all enemies at impact. After 0.3s, hit a wider area for 45% damage."},
+  {n:'Plantain Squirrel',a:'a_squirrel',world:1,tier:'rare',cost:60,r:14,up:140,dmg:10,cd:1.1,hit:'burst',blast:30,stun:.6,stubborn:1,kin:'Squirrels',pet:'cross',run:230,omen:5,c:'#c98a5a',d:"Trap — Place nuts on the path for 5s. Hit enemies that cross them and stun for {stun}s."},
+  {n:'Red Junglefowl',a:'a_fowl',world:1,tier:'rare',cost:90,r:16,up:135,dmg:26,cd:.55,hit:'one',aim:'First',kin:'Fowl',pet:'stalk',run:170,air:.3,arch:24,c:'#f5bf4a',d:"Pounce — Leap at one enemy at a time. Keep attacking until no targets remain."},
+  {n:'Oriental Whip Snake',a:'a_whip',world:1,tier:'rare',cost:110,r:14,up:155,dmg:29,cd:.5,hit:'one',aim:'First',kin:'Snakes',pet:'lurk',long:85,run:140,c:'#8fdc5a',d:"Ambush — Wait beside the path and strike one enemy within reach."},
+  {n:'Changeable Lizard',a:'a_calotes',world:1,tier:'rare',cost:130,r:15,up:130,dmg:12,cd:.45,hit:'one',rage:[.15,12],kin:'Lizards',pet:'chase',run:200,awake:1e9,nap:0,c:'#ff7a45',d:"Rage — Each bite gains +15% damage, including the first. Stack up to 12 times. Reset upon returning home with no targets."},
+  {n:'Olive-backed Sunbird',a:'a_sunbird',world:1,tier:'rare',cost:160,r:14,up:165,dmg:15,cd:.4,hit:'one',haste:[10,15,20],kin:'Sunbirds',pet:'flit',fly:16,run:260,c:'#ffcf2e',d:"Flurry — Jab one enemy up to 4 times before seeking another.|Haste — Other allies in range attack {haste}% faster."},
+  {n:'Scops Owl',a:'a_owl',world:1,tier:'rare',cost:180,r:16,up:175,dmg:74,cd:1.1,hit:'one',aim:'Weakest',cull:1.5,kin:'Owls',pet:'leap',fly:20,run:210,air:.4,arch:34,c:'#e0a060',d:"Pounce — Strike one enemy. Deal 1.5% more damage for each 1% of HP it has lost."},
+  {n:'Palm Civet',a:'a_civet',world:1,tier:'rare',cost:190,limit:4,r:17,up:150,dmg:34,cd:.5,hit:'one',stubborn:1,gifts:3,beans:[8,14,22],kin:'Civets',pet:'fetch',run:200,awake:6,nap:2,c:'#c9a27a',d:"Pursuit — Strike one enemy at a time.|Merchant — Fetch up to 3 loads per wave. Each earns {beans} gold plus 2 per different tree type in range."},
+  {n:'White-throated Kingfisher',a:'a_kingfisher',world:1,tier:'epic',cost:180,r:16,up:180,dmg:100,cd:1.2,hit:'one',aim:'Toughest',pct:2,kin:'Kingfishers',pet:'leap',fly:22,run:260,air:.5,arch:74,c:'#22a8d8',d:"Pounce — Strike one enemy. Deal bonus damage equal to 2% of its maximum HP."},
+  {n:'Water Monitor',a:'a_monitor',world:1,tier:'epic',cost:260,r:22,up:165,dmg:58,cd:1,hit:'around',blast:74,kin:'Lizards',pet:'sweep',run:120,c:'#f0cf5a',d:"Sweep — Move into a group and hit all nearby enemies."},
+  {n:'Sunda Colugo',a:'a_colugo',world:1,tier:'epic',cost:310,r:18,up:180,dmg:86,cd:1.5,hit:'column',aim:'Crowd',wide:72,stun:1,kin:'Colugos',pet:'swoop',run:210,c:'#d9a88c',d:"Swoop — Hit enemies on the outward and return flights. Stun for {stun}s."},
+  {n:'Mute Swan',a:'a_swan',world:1,tier:'epic',cost:350,r:21,up:175,dmg:185,cd:1.8,hit:'column',aim:'Crowd',wide:96,long:230,stun:1.4,charm:1,brood:['d_cygnet',2],kin:'Swans',pet:'stream',run:105,c:'#ffffff',d:"Charge — Move along the path. Hit each enemy crossed and stun for {stun}s."},
+  {n:'Reticulated Python',a:'a_python',world:1,tier:'mythic',cost:650,r:27,up:100,dmg:300,cd:.45,hit:'one',aim:'Toughest',stubborn:1,gulp:.3,feast:[.03,30],digest:6,long:54,kin:'Snakes',pet:'gulp',run:150,c:'#e8bb3c',d:"Patrol — Move along the entire path and bite nearby enemies.|Devour — Swallow an enemy at 30% HP or less, then digest for 6s. Gain +3% damage per meal, up to 30 meals."},
   /* World 2, Bishan Park */
-  {n:'Neem',a:'t_neem',world:2,tier:'rare',cost:240,r:20,up:310,dmg:35,cd:2.1,v:520,hit:'cone',aim:'Crowd',arc:52,hex:[20,3],c:'#a9cf5a',d:'shakes its bitter leaves over a whole crowd. Whoever has the taste in their mouth takes more damage from everything'},
-  {n:'Keruing',a:'t_keruing',world:2,tier:'epic',cost:330,r:25,up:430,dmg:16,cd:2.6,v:460,hit:'burst',aim:'Crowd',many:2,blast:54,whirl:[4,.28],c:'#e0b869',d:'sends down two winged fruits that keep spinning where they land, and cut everyone around them again and again'},
-  {n:'Belian',a:'t_belian',world:2,tier:'epic',cost:450,r:30,up:560,dmg:420,cd:3.6,v:760,hit:'burst',aim:'Toughest',blast:40,stun:1.5,firm:1,c:'#a8765a',d:'drops a beam of ironwood, a wood so heavy that it sinks. Whoever it hits stands still for the full time, even the biggest of them'},
-  {n:'White-breasted Waterhen',a:'a_waterhen',world:2,tier:'rare',cost:50,r:14,up:135,dmg:17,cd:.7,hit:'column',aim:'Crowd',wide:34,kin:'Waterhens',pet:'charge',run:290,c:'#d7e07a',d:'panics, and runs straight through the legs of everyone in its way'},
-  {n:'Javan Myna',a:'a_myna',world:2,tier:'rare',cost:80,r:14,up:140,dmg:14,cd:.3,hit:'one',kin:'Mynas',pet:'chase',fly:14,run:230,awake:7,nap:1.4,c:'#f0b428',d:'thinks every meal is its own, and pecks at one human after another until they let go of it'},
-  {n:'Asian Toad',a:'a_toad',world:2,tier:'rare',cost:100,r:16,up:145,dmg:23,cd:1.1,hit:'burst',aim:'Crowd',blast:58,stink:[.2,3],kin:'Toads',pet:'flop',run:110,air:.46,arch:44,c:'#c9a35c',d:'hops into the crowd belly first. The poison on its skin keeps stinging for seconds'},
-  {n:'Golden Orb-weaver',a:'a_spider',world:2,tier:'rare',cost:120,r:14,up:145,dmg:14,cd:1.6,hit:'burst',blast:46,slow:[45,1],stubborn:1,kin:'Spiders',pet:'cross',run:150,omen:5,c:'#f2d98a',d:'spins a golden web across the path. Everyone who walks into it gets stuck and has to pull themselves free'},
-  {n:'Softshell Turtle',a:'a_softshell',world:2,tier:'rare',cost:140,r:17,up:165,dmg:118,cd:1.7,hit:'one',aim:'Toughest',bite:.8,kin:'Turtles',pet:'lurk',long:84,run:70,c:'#b9c08a',d:'waits by the path, flat as a pancake, then shoots out its long neck and holds on to a human by the toe'},
-  {n:'Fruit Bat',a:'a_bat',world:2,tier:'rare',cost:170,r:15,up:175,dmg:40,cd:1.4,hit:'column',aim:'Crowd',wide:50,slow:[25,1.5],kin:'Bats',pet:'swoop',run:320,c:'#e2543a',d:'flies over a whole line of humans and lets go of everything it ate. It is sticky, and they slow down to look at the mess'},
-  {n:'Asian Koel',a:'a_koel',world:2,tier:'rare',cost:200,r:15,up:170,dmg:58,cd:2.2,v:320,hit:'around',blast:120,stun:.6,kin:'Koels',pet:'sing',fly:16,run:200,air:.45,arch:40,c:'#c8d8ff',d:'sits in the tree with the most humans around it and calls as if it were five in the morning. They all have to cover their ears'},
-  {n:'Singapore Special',a:'a_dog',world:2,tier:'epic',cost:170,r:18,up:150,dmg:40,cd:.42,hit:'one',bark:[8,95,1.2],kin:'Dogs',pet:'chase',run:240,awake:9,nap:1.6,c:'#f0b46a',d:'the island\'s own mongrel, and nobody\'s fool. It bites, and every few seconds it barks so loudly that humans close by run back the way they came, once each'},
-  {n:'Grey Heron',a:'a_heron',world:2,tier:'epic',cost:230,r:18,up:180,dmg:72,cd:1.1,hit:'one',aim:'Toughest',still:[.6,3],kin:'Herons',pet:'lurk',fly:20,long:95,run:170,c:'#ffc24a',d:'stands beside the path like a statue. The longer nothing has moved it, the harder the one stab that ends the wait'},
-  {n:'Spitting Cobra',a:'a_cobra',world:2,tier:'epic',cost:300,r:18,up:165,dmg:112,cd:2,v:420,hit:'cone',aim:'Crowd',arc:40,long:150,hex:[35,4],kin:'Snakes',pet:'gas',front:1,run:130,c:'#d8ec8a',d:'rears up and sprays venom into a whole row of faces. While their eyes sting, everything hurts them more'},
-  {n:'Giant Snakehead',a:'a_toman',world:2,tier:'epic',cost:370,r:21,up:170,dmg:128,cd:1.7,hit:'burst',aim:'Crowd',blast:80,stun:.9,kin:'Snakeheads',pet:'flop',run:120,air:.55,arch:80,c:'#6fc3cc',d:'a fish as long as a leg that can breathe on land, and knows it. It leaps out of its pond onto the crowd and knocks them all off their feet'},
-  {n:'Changeable Hawk-Eagle',a:'a_eagle',world:2,tier:'mythic',cost:640,r:26,up:180,dmg:230,cd:.7,hit:'burst',blast:82,stun:1,stubborn:1,kin:'Eagles',pet:'snatch',run:250,air:.42,arch:30,c:'#ecd9b6',d:'picks a human up by the collar, carries them back over the path and drops them on the thickest crowd. Bosses are too heavy to lift, so they get its claws'},
+  {n:'Neem',a:'t_neem',world:2,tier:'rare',cost:240,r:20,up:310,dmg:35,cd:2.1,v:520,hit:'cone',aim:'Crowd',arc:52,hex:[20,3],c:'#a9cf5a',d:"Cone — Hit each enemy in a 52° arc. Hex them for 3s (+{hex}% damage taken)."},
+  {n:'Keruing',a:'t_keruing',world:2,tier:'epic',cost:330,r:25,up:430,dmg:16,cd:2.6,v:460,hit:'burst',aim:'Crowd',many:2,blast:54,whirl:[4,.28],c:'#e0b869',d:"Volley — Target up to 2 groups. Each impact hits 4 times, 0.28s apart."},
+  {n:'Belian',a:'t_belian',world:2,tier:'epic',cost:450,r:30,up:560,dmg:420,cd:3.6,v:760,hit:'burst',aim:'Toughest',blast:40,stun:1.5,firm:1,c:'#a8765a',d:"Splash — Hit all enemies at impact. Stun for {stun}s, even against bosses and minibosses."},
+  {n:'White-breasted Waterhen',a:'a_waterhen',world:2,tier:'rare',cost:50,r:14,up:135,dmg:17,cd:.7,hit:'column',aim:'Crowd',wide:34,kin:'Waterhens',pet:'charge',run:290,c:'#d7e07a',d:"Charge — Hit each enemy in a line."},
+  {n:'Javan Myna',a:'a_myna',world:2,tier:'rare',cost:80,r:14,up:140,dmg:14,cd:.3,hit:'one',kin:'Mynas',pet:'chase',fly:14,run:230,awake:7,nap:1.4,c:'#f0b428',d:"Pursuit — Peck one enemy at a time. After 7s of pursuit, return home and rest for 1.4s."},
+  {n:'Asian Toad',a:'a_toad',world:2,tier:'rare',cost:100,r:16,up:145,dmg:23,cd:1.1,hit:'burst',aim:'Crowd',blast:58,stink:[.2,3],kin:'Toads',pet:'flop',run:110,air:.46,arch:44,c:'#c9a35c',d:"Pounce — Hit all enemies at the landing point. Poison deals 20% of attack damage per second for 3s."},
+  {n:'Golden Orb-weaver',a:'a_spider',world:2,tier:'rare',cost:120,r:14,up:145,dmg:14,cd:1.6,hit:'burst',blast:46,slow:[45,1],stubborn:1,kin:'Spiders',pet:'cross',run:150,omen:5,c:'#f2d98a',d:"Trap — Leave a web for {web}s. Hit enemies that cross it and slow them by {slow}% for 1s."},
+  {n:'Softshell Turtle',a:'a_softshell',world:2,tier:'rare',cost:140,r:17,up:165,dmg:118,cd:1.7,hit:'one',aim:'Toughest',bite:.8,kin:'Turtles',pet:'lurk',long:84,run:70,c:'#b9c08a',d:"Ambush — Bite one enemy within reach. Stun for 0.8s."},
+  {n:'Fruit Bat',a:'a_bat',world:2,tier:'rare',cost:170,r:15,up:175,dmg:40,cd:1.4,hit:'column',aim:'Crowd',wide:50,slow:[25,1.5],kin:'Bats',pet:'swoop',run:320,c:'#e2543a',d:"Swoop — Hit enemies on the outward and return flights. Slow by {slow}% for 1.5s."},
+  {n:'Asian Koel',a:'a_koel',world:2,tier:'rare',cost:200,r:15,up:170,dmg:58,cd:2.2,v:320,hit:'around',blast:120,stun:.6,kin:'Koels',pet:'sing',fly:16,run:200,air:.45,arch:40,c:'#c8d8ff',d:"Pulse — Call from a perch. Hit nearby enemies and stun them for {stun}s."},
+  {n:'Singapore Special',a:'a_dog',world:2,tier:'epic',cost:170,r:18,up:150,dmg:40,cd:.42,hit:'one',bark:[8,95,1.2],kin:'Dogs',pet:'chase',run:240,awake:9,nap:1.6,c:'#f0b46a',d:"Pursuit — Bite one enemy at a time.|Bark — Force nearby enemies to retreat for 1.2s. Cooldown 8s. Each enemy can be frightened once."},
+  {n:'Grey Heron',a:'a_heron',world:2,tier:'epic',cost:230,r:18,up:180,dmg:72,cd:1.1,hit:'one',aim:'Toughest',still:[.6,3],kin:'Herons',pet:'lurk',fly:20,long:95,run:170,c:'#ffc24a',d:"Ambush — Strike one enemy. Gain +60% damage per second since the last strike, up to +180%."},
+  {n:'Spitting Cobra',a:'a_cobra',world:2,tier:'epic',cost:300,r:18,up:165,dmg:112,cd:2,v:420,hit:'cone',aim:'Crowd',arc:40,long:150,hex:[35,4],kin:'Snakes',pet:'gas',front:1,run:130,c:'#d8ec8a',d:"Cone — Hit each enemy in a 40° arc. Hex them for 4s (+{hex}% damage taken)."},
+  {n:'Giant Snakehead',a:'a_toman',world:2,tier:'epic',cost:370,r:21,up:170,dmg:128,cd:1.7,hit:'burst',aim:'Crowd',blast:80,stun:.9,kin:'Snakeheads',pet:'flop',run:120,air:.55,arch:80,c:'#6fc3cc',d:"Pounce — Hit all enemies at the landing point. Stun for {stun}s."},
+  {n:'Changeable Hawk-Eagle',a:'a_eagle',world:2,tier:'mythic',cost:640,r:26,up:180,dmg:230,cd:.7,hit:'burst',blast:82,stun:1,stubborn:1,kin:'Eagles',pet:'snatch',run:250,air:.42,arch:30,c:'#ecd9b6',d:"Carry — Lift an enemy and drop it farther back on the path. Hit the target and deal splash damage. Stun enemies at impact for {stun}s. If no enemy can be lifted, strike one for 150% damage."},
   /* World 3, East Coast Park */
-  {n:'Screwpine',a:'t_screwpine',world:3,tier:'rare',cost:240,r:18,up:330,dmg:40,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:46,split:[95,.5],c:'#f0923a',d:'throws an orange fruit that looks like a pineapple and breaks up like a puzzle. The pieces fly into everyone around'},
-  {n:'She-oak',a:'t_sheoak',world:3,tier:'epic',cost:340,r:24,up:470,dmg:66,cd:2.6,v:620,hit:'column',aim:'Crowd',wide:86,gust:[.9,150],c:'#a9c8b4',d:'lets the sea wind through its needles. The gust runs a long way and blows every human back once'},
-  {n:'Grey Mangrove',a:'t_avicennia',world:3,tier:'epic',cost:430,r:27,up:420,dmg:58,cd:2.8,v:700,hit:'burst',aim:'Crowd',many:3,blast:52,stun:.8,c:'#8fae98',d:'its roots grow upwards. They shoot out of the ground under three crowds at once, and whoever stands there is stuck'},
-  {n:'Hermit Crab',a:'a_hermit',world:3,tier:'rare',cost:50,r:14,up:130,dmg:20,cd:.6,hit:'one',kin:'Crabs',pet:'chase',run:120,awake:14,nap:1,c:'#8d92cf',d:'carries its home along, so it is never in a hurry, and pinches the nearest toe'},
-  {n:'Fiddler Crab',a:'a_fiddler',world:3,tier:'rare',cost:90,r:14,up:135,dmg:46,cd:1.1,hit:'one',aim:'First',bite:.35,kin:'Crabs',pet:'chase',run:190,awake:12,nap:1,c:'#fff0dc',d:'one of its claws is as big as the rest of it. Whoever it pinches stops for a moment to shout'},
-  {n:'Mudskipper',a:'a_mudskipper',world:3,tier:'rare',cost:110,r:15,up:150,dmg:21,cd:1,hit:'burst',aim:'Crowd',blast:52,slow:[30,1.5],kin:'Mudskippers',pet:'flop',run:150,air:.4,arch:34,c:'#a8926a',d:'a fish that would rather walk. It skips into the crowd and leaves everyone up to their ankles in mud'},
-  {n:'House Crow',a:'a_crow',world:3,tier:'rare',cost:130,r:15,up:165,dmg:21,cd:.45,hit:'one',aim:'Toughest',grudge:[.25,8],kin:'Crows',pet:'chase',fly:18,run:250,awake:10,nap:1.4,c:'#8f94b8',d:'never forgets a face. Every peck at the same human hurts more than the one before'},
-  {n:'Sandfish',a:'a_cucumber',world:3,tier:'rare',cost:150,r:15,up:150,dmg:36,cd:1.9,v:380,hit:'cone',aim:'Crowd',arc:46,long:130,slow:[50,2],front:1,kin:'Sea cucumbers',pet:'gas',run:70,c:'#fff6e0',d:'not a fish but a sea cucumber. When it feels threatened, it squirts sticky threads out of its behind, and humans always make it feel threatened'},
-  {n:'Horseshoe Crab',a:'a_horseshoe',world:3,tier:'rare',cost:170,r:16,up:160,dmg:100,cd:1.4,hit:'column',aim:'Crowd',wide:44,kin:'Horseshoe crabs',pet:'charge',run:250,c:'#d6a860',d:'older than the dinosaurs, and has never learnt to turn. It ploughs straight through whoever is in its way'},
-  {n:'Porcupinefish',a:'a_puffer',world:3,tier:'rare',cost:200,r:16,up:160,dmg:48,cd:1.3,hit:'around',blast:62,kin:'Porcupinefish',pet:'sweep',run:130,c:'#f3dba6',d:'floats into the crowd with the sweetest face on the beach, and then blows itself up into a ball of spines'},
-  {n:'Blue-spotted Ray',a:'a_ray',world:3,tier:'epic',cost:190,r:18,up:170,dmg:66,cd:.35,hit:'one',aim:'Toughest',many:3,sting:[.3,3],hex:[25,3],nap:2.2,kin:'Rays',pet:'dart',run:300,c:'#58b4f5',d:'glides out, stings three humans over its own back, and is home again before they feel it. The venom keeps hurting and leaves them weak'},
-  {n:'Hawksbill Turtle',a:'a_hawksbill',world:3,tier:'epic',cost:260,r:22,up:155,dmg:86,cd:1,hit:'one',aim:'Toughest',pct:4,kin:'Sea turtles',pet:'chase',run:85,awake:1e9,nap:0,c:'#e8a850',d:'has a beak made for cracking coral. Every bite takes a share of the human\'s full health, so the tough ones feel it most'},
-  {n:'Day Octopus',a:'a_octopus',world:3,tier:'epic',cost:320,r:20,up:165,dmg:66,cd:1.5,hit:'one',many:8,blast:88,stun:.5,stubborn:1,kin:'Octopuses',pet:'sweep',run:130,c:'#e07a56',d:'has an arm for everybody. It walks into the crowd and slaps up to eight humans at the same time'},
-  {n:'Pink Dolphin',a:'a_dolphin',world:3,tier:'epic',cost:380,r:22,up:180,dmg:76,cd:2,hit:'burst',aim:'Crowd',blast:66,slow:[30,1.5],hops:3,kin:'Dolphins',pet:'flop',run:210,air:.48,arch:86,c:'#ffb3c0',d:'three leaps, three crowds, three enormous splashes, and then it goes home for a fish'},
-  {n:'Saltwater Crocodile',a:'a_croc',world:3,tier:'mythic',cost:680,r:28,up:175,dmg:120,cd:1.3,hit:'burst',aim:'Toughest',blast:60,stun:1,spin:1.6,drag:95,kin:'Crocodiles',pet:'deathroll',run:170,air:.34,arch:14,c:'#a9b36a',d:'looks like a log until it doesn\'t. It grabs the toughest human and spins with them in a death roll, back along the path and right through everyone behind them. Bosses are rolled on the spot'},
+  {n:'Screwpine',a:'t_screwpine',world:3,tier:'rare',cost:240,r:18,up:330,dmg:40,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:46,split:[95,.5],c:'#f0923a',d:"Splash — Hit all enemies at impact. After 0.3s, hit a wider area for 50% damage."},
+  {n:'She-oak',a:'t_sheoak',world:3,tier:'epic',cost:340,r:24,up:470,dmg:66,cd:2.6,v:620,hit:'column',aim:'Crowd',wide:86,gust:[.9,150],c:'#a9c8b4',d:"Pierce — Hit each enemy in a line. Force each to retreat for 0.9s, once per enemy."},
+  {n:'Grey Mangrove',a:'t_avicennia',world:3,tier:'epic',cost:430,r:27,up:420,dmg:58,cd:2.8,v:700,hit:'burst',aim:'Crowd',many:3,blast:52,stun:.8,c:'#8fae98',d:"Volley — Target up to 3 groups. Each impact deals splash damage and stuns for {stun}s."},
+  {n:'Hermit Crab',a:'a_hermit',world:3,tier:'rare',cost:50,r:14,up:130,dmg:20,cd:.6,hit:'one',kin:'Crabs',pet:'chase',run:120,awake:14,nap:1,c:'#8d92cf',d:"Pursuit — Pinch one enemy at a time. After 14s of pursuit, return home and rest for 1s."},
+  {n:'Fiddler Crab',a:'a_fiddler',world:3,tier:'rare',cost:90,r:14,up:135,dmg:46,cd:1.1,hit:'one',aim:'First',bite:.35,kin:'Crabs',pet:'chase',run:190,awake:12,nap:1,c:'#fff0dc',d:"Pursuit — Pinch one enemy at a time. Each pinch stuns for 0.35s."},
+  {n:'Mudskipper',a:'a_mudskipper',world:3,tier:'rare',cost:110,r:15,up:150,dmg:21,cd:1,hit:'burst',aim:'Crowd',blast:52,slow:[30,1.5],kin:'Mudskippers',pet:'flop',run:150,air:.4,arch:34,c:'#a8926a',d:"Pounce — Hit all enemies at the landing point. Slow by {slow}% for 1.5s."},
+  {n:'House Crow',a:'a_crow',world:3,tier:'rare',cost:130,r:15,up:165,dmg:21,cd:.45,hit:'one',aim:'Toughest',grudge:[.25,8],kin:'Crows',pet:'chase',fly:18,run:250,awake:10,nap:1.4,c:'#8f94b8',d:"Grudge — Each previous peck by this crow against the same enemy grants +25% damage, up to +200%."},
+  {n:'Sandfish',a:'a_cucumber',world:3,tier:'rare',cost:150,r:15,up:150,dmg:36,cd:1.9,v:380,hit:'cone',aim:'Crowd',arc:46,long:130,slow:[50,2],front:1,kin:'Sea cucumbers',pet:'gas',run:70,c:'#fff6e0',d:"Cone — Hit each enemy in a 46° arc. Slow by {slow}% for 2s."},
+  {n:'Horseshoe Crab',a:'a_horseshoe',world:3,tier:'rare',cost:170,r:16,up:160,dmg:100,cd:1.4,hit:'column',aim:'Crowd',wide:44,kin:'Horseshoe crabs',pet:'charge',run:250,c:'#d6a860',d:"Charge — Hit each enemy in a line."},
+  {n:'Porcupinefish',a:'a_puffer',world:3,tier:'rare',cost:200,r:16,up:160,dmg:48,cd:1.3,hit:'around',blast:62,kin:'Porcupinefish',pet:'sweep',run:130,c:'#f3dba6',d:"Sweep — Move into a group and hit all nearby enemies."},
+  {n:'Blue-spotted Ray',a:'a_ray',world:3,tier:'epic',cost:190,r:18,up:170,dmg:66,cd:.35,hit:'one',aim:'Toughest',many:3,sting:[.3,3],hex:[25,3],nap:2.2,kin:'Rays',pet:'dart',run:300,c:'#58b4f5',d:"Dash — Sting up to 3 enemies. Poison deals 30% of attack damage per second for 3s. Hex each target for 3s (+{hex}% damage taken)."},
+  {n:'Hawksbill Turtle',a:'a_hawksbill',world:3,tier:'epic',cost:260,r:22,up:155,dmg:86,cd:1,hit:'one',aim:'Toughest',pct:4,kin:'Sea turtles',pet:'chase',run:85,awake:1e9,nap:0,c:'#e8a850',d:"Pursuit — Bite one enemy at a time. Deal bonus damage equal to 4% of its maximum HP."},
+  {n:'Day Octopus',a:'a_octopus',world:3,tier:'epic',cost:320,r:20,up:165,dmg:66,cd:1.5,hit:'one',many:8,blast:88,stun:.5,stubborn:1,kin:'Octopuses',pet:'sweep',run:130,c:'#e07a56',d:"Sweep — Hit up to 8 nearby enemies. Stun each for {stun}s."},
+  {n:'Pink Dolphin',a:'a_dolphin',world:3,tier:'epic',cost:380,r:22,up:180,dmg:76,cd:2,hit:'burst',aim:'Crowd',blast:66,slow:[30,1.5],hops:3,kin:'Dolphins',pet:'flop',run:210,air:.48,arch:86,c:'#ffb3c0',d:"Pounce — Leap up to 3 times. Each landing hits nearby enemies and slows them by {slow}% for 1.5s."},
+  {n:'Saltwater Crocodile',a:'a_croc',world:3,tier:'mythic',cost:680,r:28,up:175,dmg:120,cd:1.3,hit:'burst',aim:'Toughest',blast:60,stun:1,spin:1.6,drag:95,kin:'Crocodiles',pet:'deathroll',run:170,air:.34,arch:14,c:'#a9b36a',d:"Death roll — Drag one enemy backward for 1.6s. Slow bosses and minibosses instead of dragging them. Every 0.3s, hit the target and deal 60% damage to nearby enemies. Finish with one hit for 200% damage and stun for {stun}s."},
   /* Secret, with a pull roll of its own (RATE.own), apart from the Secret odds and spotlights. Three cats that rush out together from their basket, each with a row of
      its own in TRIO; `dmg` is a percentage of theirs. */
   {n:'Fatty, Poppy, Fred',a:'a_trio',tier:'secret',own:1,cost:650,limit:1,r:30,up:220,dmg:100,cd:1,hit:'one',many:3,stubborn:1,pet:'clowder',gang:3,run:240,c:'#f6d2a8',
-    d:'three cats who lived together. Fatty, the feistiest, scratches one human very fast. Poppy, the toughest, swipes at everyone in front of her, and every few seconds pins up to five of them, bosses too, for one huge swipe. Fred, lazy as ever, lies on the path to be stroked, and after every five humans he stops he leaves a poop that stuns and poisons whoever steps in it, then gets up and swipes at them for a while. One per player'},
+    d:"Fatty — Deal 40 damage to one enemy every 0.25s. After 9s of pursuit, rest for 0.8s.|Poppy — Hit nearby enemies for 140 damage every 1.8s. Every 8s, pin up to 5 enemies, including bosses, for 2s. Then deal 500 damage to each.|Fred — Deal 18 damage to nearby enemies and stun them for 1.4s. After every 5 enemies stunned, leave a trap for 10s. It stuns for 2s and deals 40 poison damage per second for 5s. Fred then hits nearby enemies for 110 damage every 2.6s for 15s."},
   /* Secret, with a pull roll of its own like Fatty, Poppy, Fred. Scratches like the Kampung Cat, and every flip.cd seconds flips something off the shelf at the humans.
      flip: light [damage, stun] for a mug, bottle or brush, at one human;
            heavy [chance, sure on this flip without one, damage, reach, stun] for a cupboard or table, on a crowd;
@@ -574,7 +574,7 @@ const PLANT=[
      Damage is at level 1 and grows with her, like her scratch. A huge flip doesn't count as heavy. */
   {n:'Candy',a:'a_candy',tier:'secret',own:1,cost:600,limit:1,r:18,up:160,dmg:32,cd:.4,hit:'one',stubborn:1,pet:'chase',run:220,awake:1e9,nap:0,c:'#c4ec80',
     flip:{cd:3.5,light:[160,.4],heavy:[.19,6,420,45,1],huge:[.01,20],anchor:[1800,2,40],bomb:[1500,2.5,95]},
-    d:'wears her avocado cone everywhere. She scratches one human, and every few seconds flips something off the shelf at them: mostly a mug, a bottle or a brush, sometimes a whole cupboard or table onto a crowd, and once in a while a ship\'s anchor or a bomb. One per player'}];
+    d:"Scratch — Strike one enemy at a time.|Flip — Every 3.5s, throw an object. Light objects deal 160 damage and stun for 0.4s. Heavy objects deal 420 splash damage and stun for 1s.|Anchor — Deal 1,800 splash damage to the group around the enemy with the most current HP. Stun for 2s.|Bomb — After 2.5s, deal 1,500 damage in a large area.|Odds — Light 80%, heavy 19%, anchor or bomb 1% (equal chance). After 5 flips without a heavy object, the next is heavy. After 19 flips without an anchor or bomb, the next is one of those instead."}];
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
@@ -634,48 +634,48 @@ const CLAN=['a_oyen','a_kampung','a_black','a_siamese','a_clouded','a_leopard','
    loud     [share more damage for every call in a row, most calls that count]
    grow     [share more damage for every human that falls in its range, most humans that count] */
 const WAKE={
-  a_kampung:{n:'Stray friends',d:'two strays move in and hunt along with it',dmg:.1,pals:2,share:.5},
-  a_singapura:{n:'Drain cat',d:'slips through the drains: comes up right beside a human, scratches up to eight of them, and is home again in a blink',dmg:.1,drain:1,many:8},
-  a_macaque:{n:'Give that back!',d:'whoever it robs runs back the way they came to look for their food',dmg:.4,back:2.5},
-  a_langur:{n:'Borrowed fruit',d:'throws the fruit of the tree it sits on, with part of that tree\'s damage and its slow or mark',dmg:.15,host:.3},
-  a_pigtail:{n:'Coconut picker',d:'every charge sends a coconut rolling back along the path, through everyone in its way',dmg:.1,roll:[300,260,.4]},
-  a_silver:{n:'It lingers',d:'the smell sticks to humans, hurts them, and spreads to everyone they come near',dmg:.1,stink:[.22,4,46]},
-  t_tembusu:{n:'The whole colony',d:'bats remember where the food is: every hit on the same human brings more of them, and hurts more than the last',dmg:.1,itch:[.25,12]},
-  t_rambutan:{n:'All tangled up',d:'its hairs tie the humans it hits together, and each feels part of what hurts the others',dmg:.1,tie:[.3,3]},
-  t_mangosteen:{n:'Queen of fruits',d:'feeds the banyan: you get a life back after every wave, up to the 20 you began with',dmg:.25,heal:1},
-  t_coconut:{n:'Lights out',d:'knocks out anyone it leaves with less than a fifth of their health',dmg:.1,ko:.2},
-  t_angsana:{n:'There and back',d:'its pods turn around at the end and fly through everyone again',dmg:.1,again:.5},
-  t_bungor:{n:'In full bloom',d:'trees in its range reach further too, teammates\' as well',dmg:.2,far:[12,16,20]},
-  a_siamese:{n:'Cat choir',d:'up to four other cats that live in its range wake up and yowl along, which makes it hurt more',dmg:.1,chorus:.3},
-  t_jelutong:{n:'Bubble gum',d:'as its gum dries it blows a bubble that pops, hurts, and throws each human back once',dmg:.15,bubble:[.8,60,.5]},
-  a_smallclaw:{n:'Skipping stones',d:'its pebbles skip on to three more humans close by',dmg:.15,skip:[3,95,.7]},
-  a_otter:{n:'Wet paws',d:'leaves the path so slippery that whoever it runs through falls over, once each',dmg:.1,slip:.9},
-  a_pangolin:{n:'Bowling ball',d:'after every lick it curls up again and rolls right through the humans in front of it, and back',dmg:.1,bowl:.6},
-  t_rubber:{n:'Bang!',d:'every fourth time all of its pods burst at once and hit everyone in its range',dmg:.1,all:4},
-  a_squirrel:{n:'A whole hoard',d:'buries three nuts along the path instead of one',dmg:.1,hoard:58},
-  a_fowl:{n:'Cock-a-doodle-doo',d:'crows at the start of every wave and kicks three times as hard for the next ten seconds',dmg:.15,dawn:[10,3]},
-  a_whip:{n:'Only a vine',d:'nobody sees it coming: its first bite on each human hurts five times as much',dmg:.1,first:5},
-  a_calotes:{n:'Seeing red',d:'when it is at its reddest it flares up, and humans close by run back the way they came, once each',dmg:.15,scare:[80,1.3]},
-  a_sunbird:{n:'Cross-pollination',d:'trees in its range get twice as much out of its pollen',dmg:.2,pollen:2},
-  a_owl:{n:'Night shift',d:'when it finishes somebody off it goes straight on to the next, without flying home',dmg:.1,chain:1},
-  a_civet:{n:'Strong coffee',d:'every load of coffee wakes up all units in its range, and they attack again at once',dmg:.2,roast:1},
-  t_screwpine:{n:'Washed ashore',d:'what is left of the fruit rolls on, back along the path and through everyone in its way',dmg:.1,roll:[260,230,.6]},
-  a_hermit:{n:'Moving house',d:'finds a bigger shell after every wave, and hits harder for the rest of the battle, up to twelve shells',dmg:.1,house:[.09,12]},
-  a_fiddler:{n:'The big claw',d:'every fourth pinch hits four times as hard',dmg:.1,snap:[4,4]},
-  a_mudskipper:{n:'Mudflat',d:'the mud stays where it lands, and whoever wades into it gets hurt and slowed down too',dmg:.1,mud:[3.5,.5]},
-  a_crow:{n:'The whole murder',d:'tells the other crows. Whoever it pecks is marked and takes more damage from everything',dmg:.15,mob:[20,2.5]},
-  a_cucumber:{n:'Grows right back',d:'has a second load ready half a second after the first',dmg:.05,again:[.5,.8]},
-  a_horseshoe:{n:'450 million years',d:'has learnt to turn after all: it ploughs all the way back again',dmg:.1,turn:1},
-  a_puffer:{n:'Spines that stay',d:'leaves its spines in everyone it hits, and they go on hurting',dmg:.1,spines:[.25,3]},
-  t_neem:{n:'Bitter medicine',d:'a human who falls with its bitter taste in their mouth hurts everyone close by and passes the taste on',dmg:.1,pass:[1.4,70]},
-  a_waterhen:{n:'Zigzag',d:'can\'t decide where to hide, so after every dash it runs at three more humans',dmg:.1,zig:3},
-  a_myna:{n:'The evening roost',d:'every tenth peck brings the whole roost down on everyone in its range',dmg:.15,flock:[10,5]},
-  a_toad:{n:'After the rain',d:'doesn\'t stop at one hop: it lands on three crowds before it goes home',dmg:.1,hops:3},
-  a_spider:{n:'Golden silk',d:'its webs hold three times as long, so there is soon one around every corner',dmg:.15,webs:3},
-  a_softshell:{n:'Never lets go',d:'keeps biting the same toe three more times',dmg:.1,clamp:[3,.32,.5]},
-  a_bat:{n:'The whole camp',d:'two friends fly along on either side and cover twice the width',dmg:.15,camp:2},
-  a_koel:{n:'Koo-OOO!',d:'every call is louder than the last, up to six of them, until there is nobody left to wake',dmg:.1,loud:[.2,6]},
-  t_saga:{n:'Lucky red seeds',d:'grows stronger with every human that falls in its range, for as long as it stands',dmg:.1,grow:[.01,100]}};
+  a_kampung:{n:'Stray friends',d:"Summon 2 strays. Each deals 50% attack damage.",dmg:.1,pals:2,share:.5},
+  a_singapura:{n:'Drain cat',d:"Travel through drains and strike up to 8 enemies.",dmg:.1,drain:1,many:8},
+  a_macaque:{n:'Give that back!',d:"Force each robbed enemy to retreat for 2.5s, once per enemy.",dmg:.4,back:2.5},
+  a_langur:{n:'Borrowed fruit',d:"While perched, add 30% of the tree’s damage to each hit and apply its Slow and Hex effects.",dmg:.15,host:.3},
+  a_pigtail:{n:'Coconut picker',d:"After charging, roll a coconut back along the path for 40% damage.",dmg:.1,roll:[300,260,.4]},
+  a_silver:{n:'It lingers',d:"Poison spreads to nearby enemies and deals 22% attack damage per second for 4s.",dmg:.1,stink:[.22,4,46]},
+  t_tembusu:{n:'The whole colony',d:"Deal +25% damage per previous hit on the same enemy, up to 12 stacks.",dmg:.1,itch:[.25,12]},
+  t_rambutan:{n:'All tangled up',d:"Link targets for 3s. When a linked enemy takes damage, each other linked enemy takes 30% of that damage.",dmg:.1,tie:[.3,3]},
+  t_mangosteen:{n:'Queen of fruits',d:"After each full wave, restore 1 life, up to the starting total. This effect does not stack.",dmg:.25,heal:1},
+  t_coconut:{n:'Lights out',d:"Defeat targets left below 20% HP after a hit. Against bosses and minibosses, the threshold is 2.5%.",dmg:.1,ko:.2},
+  t_angsana:{n:'There and back',d:"Hit enemies again on the return trip for 50% damage.",dmg:.1,again:.5},
+  t_bungor:{n:'In full bloom',d:"Nearby trees without Boost gain 12/16/20% range.",dmg:.2,far:[12,16,20]},
+  a_siamese:{n:'Cat choir',d:"Wake up to 4 nearby cats. Gain +30% damage per cat awakened.",dmg:.1,chorus:.3},
+  t_jelutong:{n:'Bubble gum',d:"When the puddle expires, deal 80% splash damage. Force enemies to retreat for 0.5s, once per enemy.",dmg:.15,bubble:[.8,60,.5]},
+  a_smallclaw:{n:'Skipping stones',d:"Bounce up to 3 more times for 70% damage per bounce.",dmg:.15,skip:[3,95,.7]},
+  a_otter:{n:'Wet paws',d:"Stun each enemy for 0.9s, once per enemy.",dmg:.1,slip:.9},
+  a_pangolin:{n:'Bowling ball',d:"Roll out and back. Deal 60% damage on each pass.",dmg:.1,bowl:.6},
+  t_rubber:{n:'Bang!',d:"Every fourth attack also hits all enemies in range.",dmg:.1,all:4},
+  a_squirrel:{n:'A whole hoard',d:"Place 2 additional traps, one on each side.",dmg:.1,hoard:58},
+  a_fowl:{n:'Cock-a-doodle-doo',d:"Deal triple damage during the first 10s of each wave.",dmg:.15,dawn:[10,3]},
+  a_whip:{n:'Only a vine',d:"The first bite against each enemy deals 5× damage.",dmg:.1,first:5},
+  a_calotes:{n:'Seeing red',d:"At full Rage, force nearby enemies to retreat for 1.3s. Reset Rage.",dmg:.15,scare:[80,1.3]},
+  a_sunbird:{n:'Cross-pollination',d:"Double the Haste bonus for trees.",dmg:.2,pollen:2},
+  a_owl:{n:'Night shift',d:"After a kill, leap to another target.",dmg:.1,chain:1},
+  a_civet:{n:'Strong coffee',d:"On returning with coffee, reset attack cooldowns and end rest for allies in range.",dmg:.2,roast:1},
+  t_screwpine:{n:'Washed ashore',d:"Roll back along the path for 60% damage.",dmg:.1,roll:[260,230,.6]},
+  a_hermit:{n:'Moving house',d:"Gain +9% damage per wave, up to +108%.",dmg:.1,house:[.09,12]},
+  a_fiddler:{n:'The big claw',d:"Every fourth pinch deals 4× damage.",dmg:.1,snap:[4,4]},
+  a_mudskipper:{n:'Mudflat',d:"Leave mud for 3.5s. It deals 50% damage and applies Slow.",dmg:.1,mud:[3.5,.5]},
+  a_crow:{n:'The whole murder',d:"Hex each target for 2.5s (+20% damage taken).",dmg:.15,mob:[20,2.5]},
+  a_cucumber:{n:'Grows right back',d:"Repeat the cone attack after 0.5s for 80% damage.",dmg:.05,again:[.5,.8]},
+  a_horseshoe:{n:'450 million years',d:"Hit enemies again on the return charge.",dmg:.1,turn:1},
+  a_puffer:{n:'Spines that stay',d:"Poison deals 25% attack damage per second for 3s.",dmg:.1,spines:[.25,3]},
+  t_neem:{n:'Bitter medicine',d:"When a Hexed enemy dies, spread Hex to nearby enemies and deal 140% damage to them.",dmg:.1,pass:[1.4,70]},
+  a_waterhen:{n:'Zigzag',d:"Dash 3 additional times.",dmg:.1,zig:3},
+  a_myna:{n:'The evening roost',d:"Every tenth peck hits all enemies in range for 5× damage.",dmg:.15,flock:[10,5]},
+  a_toad:{n:'After the rain',d:"Leap 3 times in succession.",dmg:.1,hops:3},
+  a_spider:{n:'Golden silk',d:"Webs last 3 times as long.",dmg:.15,webs:3},
+  a_softshell:{n:'Never lets go',d:"Bite 3 additional times at 0.32s intervals for 50% damage each.",dmg:.1,clamp:[3,.32,.5]},
+  a_bat:{n:'The whole camp',d:"Double the width of the flight path.",dmg:.15,camp:2},
+  a_koel:{n:'Koo-OOO!',d:"Gain +20% damage per consecutive call, up to 6 stacks.",dmg:.1,loud:[.2,6]},
+  t_saga:{n:'Lucky red seeds',d:"Gain +1% damage for each enemy defeated in range, up to +100%.",dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
 const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
@@ -886,7 +886,7 @@ const LEVELS={
 LEVELS.far=LEVELS.high.map(L=>L.up?{dmg:L.up}:L);
 const levelsOf=P=>LEVELS[P.up>=H?'far':['mythic','secret','apo'].includes(P.tier)?'high':'low'];
 const EFFECT=['slow','stun','boost','haste','pride','hex','loot','luck','rent','beans'],hasEffect=P=>EFFECT.some(e=>P[e]);
-function levelText(P,L){const pc=x=>Math.round(x*100)+'%',a=[];if(L.dmg)a.push('+'+pc(L.dmg)+' damage');if(L.up)a.push('+'+pc(L.up)+' range');if(L.cd)a.push('attacks '+pc(1/L.cd-1)+' faster');if(L.cost)a.push('costs '+pc(1-L.cost)+' less gold');
+function levelText(P,L){const pc=x=>Math.round(x*100)+'%',a=[];if(L.dmg)a.push('+'+pc(L.dmg)+' damage');if(L.up)a.push('+'+pc(L.up)+' range');if(L.cd)a.push('+'+pc(1/L.cd-1)+' attack speed');if(L.cost)a.push('−'+pc(1-L.cost)+' cost');
   if(L.fx)a.push(hasEffect(P)?(P.loot||P.luck||P.rent||P.beans?'earns ':'effect ')+pc(L.fx-1)+(P.loot||P.luck||P.rent||P.beans?' more':' stronger')+(L.fx>1.3?' in total':''):'+'+pc(L.or)+' damage');const t=a.join(', ');return t[0].toUpperCase()+t.slice(1)}
 /* The PLANT row of unit k at potential q, with its numbers worked out. Everything that reads a placed unit's numbers goes through row(). */
 const ROWS=new Map();
@@ -1453,7 +1453,7 @@ const PRE='samsara-coop-td-39-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='7edc',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='cffa',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2782,8 +2782,7 @@ function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;i
   else{const r=place(me,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);noteUnit(pick);shareTowers()}}}
 const planted=k=>{sound(PLANT[k].pet?'pet':'plant',0,.8);cry(PLANT[k].a,.7,.2)};
 function drop1(){from=null;ghost=null;tellCur()}
-const kindOf=i=>PLANT[i].n+', '+spoken(PLANT[i])+': '+PLANT[i].d;
-const about=i=>toast(kindOf(i)+(PLANT[i].pet?'. Drag its home onto the map.':'. Drag it onto the map.'),3200);
+const about=i=>toast(PLANT[i].n+' · '+typeOf(PLANT[i]),1600);
 /* Phones now and then never tell the page that a finger was lifted, for instance when a swipe turns into one of their own gestures.
    A carried plant would then block the bar for good, and a lost finger the map. So whatever is still held is let go when
    a new first finger comes down, when no finger is left on the screen, and when the page goes out of sight. */
@@ -2793,14 +2792,14 @@ const noneLeft=e=>{if(e.touches.length)return;const f=from,ids=[...fingers.keys(
 for(const n of['touchend','touchcancel'])addEventListener(n,noneLeft,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)letAllGo()});
 $('pal').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||from||!cur||mode==='menu'||e.button)return;
-  touch=e.pointerType==='touch';pick=team[[...$('pal').children].indexOf(b)];sel=0;edge=0;from={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,e};try{$('pal').setPointerCapture(e.pointerId)}catch{}});
-$('pal').addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;from.e=e;if(Math.hypot(e.clientX-from.x,e.clientY-from.y)>10&&!from.drag){from.drag=true;toast(kindOf(pick),2600)}if(from.drag&&cur)point(e)});
+  touch=e.pointerType==='touch';pick=team[[...$('pal').children].indexOf(b)];sel=0;edge=0;from={id:e.pointerId,x:e.clientX,y:e.clientY,since:performance.now(),drag:false,e};try{$('pal').setPointerCapture(e.pointerId)}catch{}});
+$('pal').addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;from.e=e;if(Math.hypot(e.clientX-from.x,e.clientY-from.y)>10&&!from.drag){from.drag=true;$('toast').classList.remove('on')}if(from.drag&&cur)point(e)});
 $('pal').addEventListener('pointerup',e=>{if(!from||e.pointerId!==from.id)return;
-  try{if(!from.drag)about(pick);
+  try{if(!from.drag){if(performance.now()-from.since>=450){$('toast').classList.remove('on');detail(pick)}else about(pick)}
     else{point(e);if(e.clientY<cv.getBoundingClientRect().bottom)put1()}}   // let go back on the bar: nothing is placed
   finally{drop1()}});   // whatever goes wrong, the hand is empty again
 $('pal').addEventListener('pointercancel',e=>{if(from&&e.pointerId===from.id)drop1()});
-$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!e.detail)about(team[[...$('pal').children].indexOf(b)])});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!e.detail)detail(team[[...$('pal').children].indexOf(b)])});
 
 /* ---------- the map: drag to look around, pinch or wheel to zoom, tap a base to choose that plant ---------- */
 const fingers=new Map();let tap=null,lastMove=0;
@@ -2848,7 +2847,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag trees and animals from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
+function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 /* The switch for non-stop waves, shown to whoever runs the game */
 const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path. The host can also send the next one at once.</span></label>';
 function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
@@ -2949,13 +2948,40 @@ function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length,opt=(v,n,on)=
     return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+(P.world?'<span class="wn" aria-label="From World '+P.world+'">'+P.world+'</span>':'')+img(k)+(h?P.n+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 /* One unit in full */
+// Resolve rule values from the same potential-adjusted row used in combat.
+function ruleText(R){
+  const value=key=>{
+    if(key==='rent'||key==='raise')return R.rent.map(pair=>pair[key==='rent'?0:1]).join('/');
+    if(key==='slow'||key==='hex')return R[key][0];
+    if(key==='bench')return R.pride[0];
+    if(key==='pride')return R.pride.slice(1).join('/');
+    if(key==='web')return R.omen*(R.trick?.webs||1);
+    return Array.isArray(R[key])?R[key].join('/'):R[key]
+  };
+  const rules=R.d.replace(/\{(\w+)\}/g,(_,key)=>value(key));
+  return rules.split('|').map(line=>{const [keyword,text]=line.split(' — ');return '<p><b>'+keyword+'</b> — '+text+'</p>'}).join('')
+}
+function reminders(P,R,as){
+  const notes=[];
+  if(P.flip||P.a==='a_trio')notes.push('Listed ability damage is base damage at level 1.');
+  if(P.luck)R.luck.forEach(([miss,jack,min,max,win],i)=>notes.push('Lv. '+(i+1)+' · '+min+'–'+max+' gold. Jackpot '+Math.round(jack*100)+'% ('+win+' gold). No gold '+Math.round(miss*100)+'%.'));
+  if(P.loot||P.gifts||P.rent)notes.push('Each teammate also gains half the gold earned.');
+  if(P.pride||P.rent||P.haste||P.boost||P.beans||P.loot)notes.push('Values separated by / apply at levels 1, 2 and 3.');
+  if(P.boost||P.haste)notes.push('Only the strongest bonus of this type applies.');
+  if(P.hex)notes.push('Units that follow orders prioritize Hexed enemies unless they apply Hex.');
+  if(P.slow)notes.push('Slow reduces movement speed. Bosses and minibosses halve the reduction.');
+  if(P.stun&&!P.firm)notes.push('Stuns last 40% as long against bosses and minibosses.');
+  if(P.pct||P.pet==='god')notes.push('Bosses and minibosses take ⅛ of the damage based on max HP.');
+  if(P.stun)notes.push('Stun stops movement. Most stuns cannot apply again for '+CALM+'s after it ends.');
+  return '<p>'+(as.length?'Default target · '+AIM[instinct(P)].n+' ('+AIM[instinct(P)].say+')':'Automatic targeting')+(P.limit?' · Limit '+P.limit+' per player':'')+'</p>'+notes.map(n=>'<p><small>'+n+'</small></p>').join('')
+}
 function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?'A Secret can turn up in any pull, though hardly ever.':!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
-  pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll"><p>'+P.d[0].toUpperCase()+P.d.slice(1)+'.</p>'+
+  pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+ruleText(R)+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
-    '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?isTrio(k)?'Damage of each, next to their own, at level 1, 2, 3':'Damage of each, next to the cat it fights like, at level 1, 2, 3':'Damage at level 1, 2, 3')+'</small>'+[1,2,3].map(l=>at(l)+(P.gang?'%':'')).join(', ')+'</div></div>'+
-    '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+(P.gang?isTrio(k)?'<p>Fatty scratches one human '+(1/TRIO[0].cd)+' times a second for '+TRIO[0].dmg+'. Poppy swipes everyone in front of her for '+TRIO[1].dmg+' every '+TRIO[1].cd+' s, and every '+TRIO[1].grab[0]+' s holds up to '+TRIO[1].grab[1]+' of them, bosses too, for '+TRIO[1].grab[2]+' s before one swipe of '+TRIO[1].grab[3]+' each. Fred lies on the path like Oyen, and after every '+TRIO[2].poop[0]+' humans he stops he leaves a poop: whoever steps in it is stunned '+TRIO[2].poop[1]+' s and poisoned, '+TRIO[2].poop[2]+' a second for '+TRIO[2].poop[3]+' s. Then he gets up for '+TRIO[2].up[0]+' s and swipes everyone around him for '+TRIO[2].up[1]+' every '+TRIO[2].up[2]+' s, like a slower Poppy without her hold, before he lies down on the path again. All at level 1.</p>':'<p>The nine fight like '+CLAN.slice(0,-1).map(C=>C.n).join(', ')+' and '+CLAN.at(-1).n+', with their stuns, slows and curses.</p>':'')+(P.flip?(F=>'<p>Every '+F.cd+' s she flips something at the humans. Most often a mug, a bottle or a brush: '+F.light[0]+' to one human. '+Math.round(F.heavy[0]*100)+'% of the time a cupboard or a table: '+F.heavy[2]+' to everyone it lands on, and a '+F.heavy[4]+' s stun. If '+(F.heavy[1]-1)+' flips in a row aren\'t one of those, the next one is. '+Math.round(F.huge[0]*100)+'% of the time, and for sure if '+(F.huge[1]-1)+' in a row weren\'t, something huge: a ship\'s anchor on the toughest human, '+F.anchor[0]+' to everyone right under it and a '+F.anchor[1]+' s stun, or a bomb that goes off '+F.bomb[1]+' s after it lands, '+F.bomb[0]+' to everyone in a wide circle. All at level 1.</p>')(P.flip):'')+(P.pride?'<p>Your other cats attack '+R.pride[0]+'% faster while it is in your team, and '+R.pride.slice(1).join(', ')+'% faster once it is placed at level 1, 2, 3.</p><p>Nine lives: up to '+P.nine+' times a battle it drags a human back to the start who would have got through. Minibosses and bosses take '+P.tough+' of the nine.</p>':'')+
-    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d[0].toUpperCase()+P.wake.d.slice(1)+'. Also +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
+    '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+' · Lv. 1 / 2 / 3</small>'+[1,2,3].map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
+    reminders(P,R,as)+
+    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
 /* ---------- errands ---------- */
 const span=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
