@@ -837,7 +837,7 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
 const row=t=>grown(t.k,t.q|0);
 
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
-const DAILY=2000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
+const DAILY=1000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
 const seedsFor=n=>STAGES[n-1].seeds;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
