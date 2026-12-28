@@ -6,6 +6,7 @@ r = Path(__file__).parent
 page = (r / "src/index.src.html").read_text()
 page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])
 page = page.replace("/*KETAPANG*/", (r / "src/theket.js").read_text())
+page = page.replace("/*WORLDS*/", (r / "src/worlds.js").read_text())
 page = page.replace("/*PLAYERS*/", (r / "src/players.js").read_text())
 page = page.replace("/*ACCOUNT*/", (r / "src/account.js").read_text())
 page = page.replace("/*SYNC*/", (r / "src/sync.js").read_text())

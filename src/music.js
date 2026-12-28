@@ -95,6 +95,7 @@ function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v
   if(loop&&loop.name!==want){loop.fade.gain.setTargetAtTime(0,t,.12);loop.src.stop(t+.8);loop=null;rest=Math.max(rest,now()+1000)}
   if(want&&!loop&&reels[want]){const src=ears.createBufferSource(),fade=ears.createGain();src.buffer=reels[want];src.loop=true;src.connect(fade);fade.connect(amp);src.start();loop={src,fade,name:want};ears.resume().catch(()=>{})}
   if(want&&!baking){const n=[want,'menu',tune,base+'b'].find(n=>SONGS[n]&&!reels[n]);if(n)bake(n)}
+  if(loop&&loop.intense!==bossBeat){loop.intense=bossBeat;loop.src.playbackRate.setTargetAtTime(bossBeat?1.075:1,t,.3)}
   if(v!==amp.v){amp.gain.cancelScheduledValues(t);amp.gain.setTargetAtTime(v,t,.06);amp.v=v}
   if(loop||stage&&level())rest=0;else if(!rest)rest=now()+1500;else if(now()>rest&&ears.state==='running')ears.suspend().catch(()=>{});
   rehearse()}
