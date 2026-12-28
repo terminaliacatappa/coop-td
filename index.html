@@ -178,6 +178,8 @@ button:disabled{opacity:.5;cursor:default}
 .purse>span,.paid,.big{display:flex;align-items:center;justify-content:center;gap:6px}
 .cur{width:20px;height:20px;flex:none}
 .paid span{text-align:left}.paid b{display:block;font:400 22px/1.1 "Lilita One",Nunito,sans-serif}.paid .cur{width:30px;height:30px}
+.haul{display:grid;gap:6px;text-align:left}.haul h3{margin:0 0 2px}.haul>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(43,34,51,.08);font:700 15px/1.2 Nunito,sans-serif}
+.haul b{display:flex;align-items:center;gap:4px;font:400 19px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}.haul .ten{background:#efe2fb}.haul .sum{background:var(--ink);color:var(--paper)}.haul .none{color:rgba(43,34,51,.7)}
 .big{font:400 28px/1.1 "Lilita One",Nunito,sans-serif}.big .cur{width:32px;height:32px}.big img{width:120px;height:120px;object-fit:contain}
 #sheet{position:absolute;inset:0;z-index:4;display:flex;padding:20px;overflow:auto;background:rgba(43,34,51,.72)}
 #sheet h2,.card>h2{margin:0;font:400 26px/1.1 "Lilita One",Nunito,sans-serif}
@@ -503,9 +505,9 @@ const PLANT=[
   /* Apotheotic. See ascend() for what it does. By level: crop = sea almonds in a volley, ripen = seconds each takes.
      slam   every = seconds between slams, first = until the first. r = size of the impact, gap = between pillars, pairs = pillars each way, beams, blast = size of a beam's explosion
      fall   pairs = pairs of husks each way, gap = between them, r = size of each landing, most = percent of full health one fall can take from a human */
-  {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:1,r:30,up:340,dmg:112,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:1,stubborn:1,pet:'god',run:75,burn:[1.2,8,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
+  {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:224,might:2,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:2,stubborn:1,pet:'god',run:150,burn:[2.4,16,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
     slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[40,50,60]},
-    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 8 damage plus 1.2% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 0.6s."},
+    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 16 damage plus 2.4% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 1.2s."},
   {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:19,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[15,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc. Hex them for 3s (+{hex}% damage taken)."},
   {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[35,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once. Apply {slow}% Slow while inside and for 0.6s afterward."},
   {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:"Pulse — Hit all enemies in range."},
@@ -849,7 +851,7 @@ const ERRANDS=[
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
 const SPOTS=6,FEATS={pond:'Pond',rocks:'Rocks',beach:'Beach'};   // the park: places per world's park, and what can lie in one besides a tree (see parkDay())
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -866,7 +868,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   for(const a of Object.keys(U))if(name(a)){const u=units[now(a)]||={g:0,n:0},x=obj(U[a]);u.g+=n(x.g);u.n+=n(x.n)}
   const stats={time:n(D.time),co:n(D.co),units,best:Object.fromEntries(Object.entries(obj(D.best)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
     tens:Object.fromEntries(Object.entries(obj(D.tens)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
-    run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))],e:n(R.e)}};
+    run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))],e:n(R.e),c:n(R.c),g:n(R.g),f:yes(R.f),w:n(R.w),a:n(R.a),t:arr(R.t).map(n).filter(Boolean).slice(0,1000)}};
   /* From before the sound effects, when the button in a stage only stopped the music */
   const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
@@ -928,7 +930,7 @@ const seedsFor=n=>STAGES[n-1].seeds;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
 function cleared(n,id){const q=STAGES[n-1];if(!q||typeof id!=='string'||!id||id.length>20||save.won.includes(id))return;save.won=[...save.won,id].slice(-30);
-  const first=!save.clr.includes(q.n),got=seedsFor(n)*(first?2:1),gift=first&&q.last?WORLD:0;if(first)save.clr.push(q.n);save.seeds+=got+gift;keep();paid={got,first,gift};drawPaid(true);queueAuto(!first&&n<=done)}
+  const first=!save.clr.includes(q.n),got=seedsFor(n)*(first?2:1),gift=first&&q.last?WORLD:0;if(first)save.clr.push(q.n);save.seeds+=got+gift;Object.assign(runOf(id),{c:got,g:gift,f:first});keep();paid={got,first,gift};drawPaid(true);queueAuto(!first&&n<=done)}
 function drawPaid(won){const p=$('paid');if(!p)return;p.hidden=!won||!paid;if(!p.hidden)p.innerHTML=seedPic+'<span><b>+'+num(paid.got+paid.gift)+' Seeds</b>'+(paid.gift?num(paid.got)+' for the first clear, '+num(paid.gift)+' for finishing the world':paid.first?'Doubled for the first clear':'')+'</span>'}
 const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -1112,7 +1114,8 @@ function husks(P,l,d){const n=P.fall.pairs[l-1],gap=P.fall.gap[l-1],out=[],step=
     out.push({i,x:x+(vary(i*5.7)-.5)*34,y:y+(vary(i*8.3)-.5)*34,z:(j?.82:1)*(.9+.4*vary(i+4)),rise:Math.min(.3,1.8/n)*p+(s<0?.06:0)+j*.08,fall,land:fall+.26,hang:(j?250:190)+vary(i)*50,tilt:(vary(i*5)-.5)*.7,flip:vary(i*2.3)<.5?-1:1})}
   return out}
 function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,shots:0,at:0,rite:0,slam:S.t+L.first[l],fall:1e9,x:0,y:0},go=(x,y,v)=>{const dx=x-t.px,dy=y-t.py,q=Math.hypot(dx,dy),s=Math.min(v,q*1.5);g.x+=((q?dx/q*s:0)-g.x)*TICK*2.5;g.y+=((q?dy/q*s:0)-g.y)*TICK*2.5;t.px+=g.x*TICK;t.py+=g.y*TICK};
-  const hit=(after,x,y,q)=>S.hits.push({t:S.t+after,x,y,burn:[3,6,8],...q}),a=t.rite;
+  /* might: how many times over its hits land, the part based on max HP and the burn included (dmg already carries it) */
+  const m=P.might||1,hit=(after,x,y,q)=>S.hits.push({t:S.t+after,x,y,burn:[3*m,6*m,8],...q,...(q.pct?{pct:q.pct*m}:{})}),a=t.rite;
   if(a&&S.t-a.t0>=a.end){t.rite=null;if(a.kind===1)g.fall=Math.max(S.t+.5,a.t0+L.every[l]/2)}
   if(!t.rite&&near.length&&S.t>=g.slam){
     /* The human with the most others around it, where it will be when the tree comes down */
@@ -1122,7 +1125,7 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
     hit(GOD.impact,x,y,{r:L.r,dmg:0,pct:40,floor:dmg*8});hit(GOD.impact,x,y,{r:L.r*.46,dmg:0,stun:P.stun});
     for(const q of pl)hit(q.t+.15,q.x,q.y,{r:35,dmg:dmg*(q.weak?1.2:2),pct:q.weak?7.2:12})}
   else if(!t.rite&&near.length&&S.t>=g.fall){const d=along0(t.px,t.py),had=new Map();t.rite={kind:2,n:++g.rite,t0:S.t,d,end:GOD.fall};g.fall=1e9;
-    for(const h of husks(P,t.l,d))hit(h.land,h.x,h.y,{r:P.fall.r,dmg:dmg*3,pct:20,most:[had,P.fall.most[l]],stun:.6})}
+    for(const h of husks(P,t.l,d))hit(h.land,h.x,h.y,{r:P.fall.r,dmg:dmg*3,pct:20,most:[had,P.fall.most[l]],stun:.6*m})}
   const b=t.rite,age=b?S.t-b.t0:0,busy=b&&b.kind===1;
   if(busy){const u=Math.min(1,age/GOD.glow),e=u*u*(3-2*u);t.px=b.x0+(b.x-b.x0)*e;t.py=b.y0+(b.y-b.y0)*e;
     while(b.beams.length&&age>=b.beams[0]){b.beams.shift();const live=S.en.filter(e=>e.hp>0);let[x,y]=at(keepOn(b.d+(Math.random()*2-1)*350,b.d));
@@ -1835,7 +1838,7 @@ const PRE='samsara-coop-td-40-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='d841',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='7dcf',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2053,7 +2056,7 @@ function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;loc
    until it is over, and only time with the page in view counts. Written to the browser when a wave starts or is cleared, and when the game ends or is left. */
 let unsaved=false,spare=0,lastWave=0;
 const flush=()=>{if(unsaved){unsaved=false;keep()}};
-const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[],e:0};return T.run};
+const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]};return T.run};
 /* Playing on after a win pays every player, on their own device, for each wave they see cleared past the stage's last one (N):
    the stage's Seeds for a clear (not doubled) spread over N waves, so wave 2N pays one more clear in all, 3N two more, and so on.
    run.e is the wave this run is paid up to, so a refresh or a host hand-over doesn't pay twice; someone who first sees a run
@@ -2062,8 +2065,8 @@ const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[]
 const TEN=10*PULL;
 function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i)return false;
   const R=runOf(s.i);if(!R.e){R.e=Math.max(N,d);return true}if(d<=R.e)return false;
-  const part=w=>Math.floor(q.seeds*(w-N)/N);save.seeds+=part(d)-part(R.e);R.e=d;
-  const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;ten=true}
+  const part=w=>Math.floor(q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
+  const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;R.t.push(m);ten=true}
   if(ten)queueAuto();return true}
 /* Every wave up to this one is cleared. Non-stop waves can overlap, so a later one may be done first. */
 const through=()=>!S.lives?0:S.open.length?Math.min(...S.open)-1:S.wave;
@@ -4805,12 +4808,18 @@ function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
   put('msg',mode==='host'?(here.length>1?'Start when ready.':'Share the code to invite friends.'):'Waiting for host.')}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">'+NET+'</div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)newest(c,()=>join(c));else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
-function over(v){const own=mode!=='guest',won=v.won;hushed=now()+2600;sound(won?'won':'lost');
-  show('over','<h1>'+(won?'Stage clear!':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p></div>'+
+/* At the end of a run played on past its stage's last wave: everything this player got from it, as written down in save.stats.run */
+function haul(v){const R=save.stats.run,s=gameNow();if(!s||R.id!==s.i)return'';const N=M.waves,row=(what,n,cls='')=>'<div'+(cls?' class="'+cls+'"':'')+'><span>'+what+'</span><b>'+seedPic+'+'+num(n)+'</b></div>';
+  const top=Math.max(R.e,N),a=[];if(R.c)a.push(row(R.f?'Stage clear, first time':'Stage clear',R.c));if(R.g)a.push(row('World finished',R.g));
+  a.push(R.w?row((R.a===top?'Wave '+top:'Waves '+R.a+'–'+top)+' cleared',R.w):'<div class="none"><span>No waves cleared past '+N+'</span></div>');
+  for(const w of R.t)a.push(row('Wave '+w+' bonus · 10 pulls',TEN,'ten'));
+  return'<div class="haul"><h3>Rewards this run</h3>'+a.join('')+row('Total',R.c+R.g+R.w+R.t.length*TEN,'sum')+'</div>'}
+function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hushed=now()+2600;sound(won?'won':'lost');
+  show('over','<h1>'+(won?'Stage clear!':far?'Endless run over':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p>'+(far?haul(v):'')+'</div>'+
     (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
     (own?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">Leave</button>'));
   $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?(STAGES[fresh-1].world>M.world?' You finished World '+M.world+'!'+(PLANT.some(P=>P.world===STAGES[fresh-1].world)?' New units from '+WORLDS[STAGES[fresh-1].world-1].n+' joined the Seed Pods and Lures.':''):'')+' Stage '+tagOf(fresh)+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage for now.':'')+(own?'':' Waiting for the host to choose what is next.')
-    :'The humans got through on wave '+v.wave+(v.wave>M.waves?', past the '+M.waves+' you needed.':' of '+M.waves+'.');
+    :'The humans got through on wave '+v.wave+(far?', past the '+M.waves+' you needed.':' of '+M.waves+'.');
   drawPaid(won);
   if(won&&own){$('mN').onclick=()=>stage<STAGES.length&&stage>=cap()?toLobby():startGame();   // someone who joined after the win may not have the next stage yet
     $('mE').onclick=()=>{S.over=S.won=false;S.free=true;S.next=BREAK;close()}}
