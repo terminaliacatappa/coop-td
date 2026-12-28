@@ -756,6 +756,7 @@ const ERRANDS=[
    clr      names of stages that paid their first clear. won: ids of the last games paid for
    stats    what this player has done, see noteStats(). time: seconds spent in battles. co: games played with others. units: picture name -> {g: games it was
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
+const WELCOME=10000;   // 100 pulls: a new save starts with them, and older saves get them once as a gift (welcome())
 function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
@@ -786,7 +787,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     vol:Object.fromEntries(Object.keys(f.vol).map(k=>[k,k in obj(o.vol)?Math.min(100,n(o.vol[k])):f.vol[k]]))}}
 let save;
 function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch{}
-  if(!o){o={};try{const t=JSON.parse(localStorage.coopTdTeam);if(Array.isArray(t))o.loads=[TRY?t:[...new Set([...t.filter(a=>STARTERS.includes(a)),...STARTERS])]]}catch{}}   // the one team from before there were loadouts
+  if(!o){o=TRY?{}:{seeds:500+WELCOME,hi:1};try{const t=JSON.parse(localStorage.coopTdTeam);if(Array.isArray(t))o.loads=[TRY?t:[...new Set([...t.filter(a=>STARTERS.includes(a)),...STARTERS])]]}catch{}}   // the one team from before there were loadouts
   save=mend(o)}
 loadSave();
 let full1=false;   // a browser that can't store anything says so once
@@ -825,7 +826,7 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
 const row=t=>grown(t.k,t.q|0);
 
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
-const DAILY=2000,WORLD=1500,WELCOME=10000;   // WELCOME: once per save, 100 pulls   // WORLD: once, for clearing the last stage of a world
+const DAILY=2000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
 const seedsFor=n=>STAGES[n-1].seeds;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
@@ -839,7 +840,7 @@ const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-
 function welcome(){if(save.hi||TRY)return null;save.hi=1;save.seeds+=WELCOME;keep();
   return then=>pop('<h2>Welcome gift</h2><p class="big">'+seedPic+'+'+num(WELCOME)+' Seeds</p><p>That\'s 100 pulls in Seed Pods or Lures. Have fun!</p>',[['Thanks',then]])}
 function daily(){if(save.gift===day())return null;const first=!save.gift;save.gift=day();save.seeds+=DAILY;keep();
-  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',first&&APP&&IOS?[['Start fresh'],['Load my save',()=>loadScreen()]]:[['Thanks']])}
+  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units and '+num(WELCOME+500)+' Seeds, enough for 100 pulls and more. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>',first&&APP&&IOS?[['Start fresh'],['Load my save',()=>loadScreen()]]:[['Thanks']])}
 
 /* ---------- pulls ----------
    As in Rootbound, with lower odds because there is more to do with Rares here. Trees come out of Seed Pods, animals come for Lures.
