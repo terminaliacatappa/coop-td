@@ -17,6 +17,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--grass);color:var
 p.net{margin:12px 0 0;padding:8px 10px;border-radius:10px;background:#ffe9a8;font-size:14px;font-weight:700}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--ink)}
 #stage{flex:1;min-height:0;position:relative}
+#hurt{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 24px rgba(214,28,28,.9);transition:opacity .8s ease-out}
+#hurt.hit{transition:none}#hurt.low:not(.hit){animation:low 1.6s ease-in-out infinite alternate}@keyframes low{from{opacity:.12}to{opacity:.4}}
+@media(prefers-reduced-motion:reduce){#hurt.low:not(.hit){animation:none;opacity:.25}}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button,input{font:inherit;color:inherit;border:0}
 button{cursor:pointer;touch-action:manipulation;min-height:44px;border-radius:12px;padding:8px 16px;background:var(--paper)}
@@ -241,7 +244,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .ver{margin:0;padding:5px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
 </style></head><body>
 <div id="app">
-  <div id="stage"><canvas id="cv"></canvas>
+  <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
     <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="lag" hidden aria-label="Lag details"></button></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
@@ -482,7 +485,7 @@ const PLANT=[
   {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:'the hardest wood in the forest. It hurls a whole log at the toughest human, anywhere on the map'},
   /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
      bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
-  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:600,limit:1,r:34,up:640,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
+  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,limit:1,r:34,up:640,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
     d:'nine community cats that all rush out at once, each with the attack of the cat it looks like. Your other cats attack faster while it\'s in your team, and faster still once it\'s placed. Nine times a battle, one of them grabs a human who is about to get through and drags them back to the start. One per player'},
   /* World 1, the Botanic Gardens. `world` puts a unit in that world's own pulls, trees and animals together. */
   {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:'its ripe pods burst with a bang and fling their seeds out in a wide fan'},
@@ -915,7 +918,7 @@ const LIVES=20;
 function feed(w){const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||!S.lives||S.lives>=LIVES)return;S.lives=Math.min(LIVES,S.lives+row(t).trick.heal);S.shots.push([t.id,-4,Math.round(HOME[0]),Math.round(HOME[1])])}
 /* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
 /* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
-const canSend=()=>!S.over&&!S.queue.length&&(S.rush||!S.en.length)&&more();
+const canSend=()=>!S.over&&(S.rush||!S.queue.length&&!S.en.length)&&more();   // with non-stop waves the host can send the next one at any time
 const more=()=>S.free||S.wave<M.waves;
 /* The last five waves of every stage after 1-4 are a little tougher: 4% more health on the first of them, up to 20% on the last and beyond. */
 const late=n=>stage>4&&n>M.waves-5?1+.04*Math.min(5,n-(M.waves-5)):1;
@@ -1355,7 +1358,7 @@ const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='df6f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='7475',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -1457,7 +1460,7 @@ function fromHost(l,m){
   else if(m.k==='no')toast(String(m.no));
   else if(m.k==='s'){if(on)V.push(m)}
   else if(m.k==='bye')drop(l,true)}
-const pace=()=>rush?'Non-stop waves: a new one every '+BREAK+' seconds.':'Waves come '+BREAK+' seconds after the last one is cleared.';
+const pace=()=>rush?'Non-stop waves: a new one every '+BREAK+' seconds, or at once when the host taps Start.':'Waves come '+BREAK+' seconds after the last one is cleared.';
 function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();team=loadout(save.load);ghost=null;from=null;fingers.clear();sel=0;V.reset()}
 function restart(){fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
@@ -2493,7 +2496,13 @@ const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
 $('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to};
 let told=false;
-function hud(v){tuneWave=v.wave;speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
+/* A red glow at the screen's edges when humans get through, stronger for more lives lost, and a slow pulse once 5 or fewer are left. */
+let livesWas=null,hurtT=0;
+function hurt(n){const el=$('hurt');if(!el)return;if(n===null||n===undefined){livesWas=null;el.className='';el.style.opacity='';return}
+  if(livesWas!==null&&n<livesWas){const loss=livesWas-n;el.classList.add('hit');el.style.opacity=Math.min(1,.45+.15*loss);void el.offsetWidth;clearTimeout(hurtT);
+    hurtT=setTimeout(()=>{el.classList.remove('hit');el.style.opacity=''},90)}
+  el.classList.toggle('low',n>0&&n<=5);livesWas=n}
+function hud(v){tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
   if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(v.busy?'Non-stop waves: a new one every '+BREAK+' seconds, ready or not.':'The next wave comes by itself.'+(mode==='guest'?'':' Tap Start to send it sooner.'),4000)}
   $('swap').hidden=v.over||fixed();
@@ -2615,10 +2624,10 @@ function lagUI(){const el=$('lag');el.hidden=!save.set.lag||mode==='solo'||mode=
 let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
-function bars(on){if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
+function bars(on){if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
 function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+', '+M.n+': hold out for '+M.waves+' waves.'+(done?'':' Drag trees and animals from the bar to place them. Drag the ground to look around, '+(touch?'pinch':'scroll')+' to zoom.'),5000)}
 /* The switch for non-stop waves, shown to whoever runs the game */
-const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path</span></label>';
+const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path. The host can also send the next one at once.</span></label>';
 function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
