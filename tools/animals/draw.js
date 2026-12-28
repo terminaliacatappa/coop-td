@@ -797,3 +797,38 @@ function trio(g){[['tortie',-50,2],['poppy',-6,0],['freddie',42,-1]].forEach(([k
 /* What Fred leaves on the path: a small brown pile, and its smell */
 function poop(g){paper(g,PX*.7);el(g,0,-2,8.6,3.6,0,'#6b4425');el(g,-.6,-5.2,6.2,3,0,'#7d5230');el(g,.2,-8,3.8,2.5,0,'#8f6038');flat(g);poly(g,[[-.8,-10],[1.6,-13.4],[1.8,-9.6]],'#8f6038');
   el(g,-3,-5.6,1.6,.7,-.3,'rgba(255,255,255,.35)');g.globalAlpha=.55;for(const[x,y,r]of[[-7,-15,3.4],[-2,-19,4],[4,-16,3.2],[8,-21,3],[0,-24,2.6]])el(g,x,y,r,r*.85,0,'#9bd35a');g.globalAlpha=1}
+
+/* ---------- Candy: the user's own cat, a Secret of her own ----------
+   A regular-sized brown mackerel tabby with green-gold eyes and a pink-brown nose, who always wears her green plush avocado cone (`cone`).
+   Her pink collar and bell are under it. The cone sits behind her head and in front of her body, and its dark leaf tab always hangs straight down. */
+const oH4=catHead;
+catHead=function(g,C,x,y,o){if(!C.cone)return oH4(g,C,x,y,o);const rest=o.shut&&!o.open;if(rest)y-=3.5;
+  g.save();g.translate(x,y);g.rotate(o.tilt||0);const sq=rest?.78:1;
+  paper(g,PX);el(g,1.2,3.6,15.2,12.8*sq,0,'#3fae78');flat(g);el(g,.4,2.7,13.8,11.4*sq,0,'#c4ec80');
+  g.globalAlpha=.55;el(g,-2.2,5.6*sq,11,8*sq,.2,'#a9d96a');g.globalAlpha=.9;for(const[u,v]of[[-9.5,-1],[-6.5,7.5],[8.5,7.5],[10.5,-2],[-10.5,5],[4,11]])el(g,u,v*sq,.7,.5,0,'#dcf6a6');g.globalAlpha=1;
+  g.rotate(-(o.tilt||0));const lf=rest?.6:1;g.scale(1,lf);paper(g,PX*.7);g.fillStyle='#2e7155';g.beginPath();g.moveTo(-6.4,11.6*sq);g.bezierCurveTo(-9.4,15*sq,-9.6,21,-7.4,25);g.bezierCurveTo(-5.6,22.6,-4.4,16,-3.6,12.6*sq);g.closePath();g.fill();
+  flat(g);g.globalAlpha=.5;limb(g,[[-5.4,13*sq],[-6.4,18],[-6.9,23]],.6,'#1d5040');g.restore();
+  oH4(g,C,x,y,o);
+  // her pinkish-brown nose bridge, drawn over the mackerel face
+  g.save();g.translate(x,y);g.rotate(o.tilt||0);const s=C.head||1;g.scale(s,s);el(g,1.6,.9,1.5,1.9,0,'#a77a55');poly(g,[[.4,2.4],[2.8,2.4],[1.6,3.8]],'#d58a86');g.restore()};
+CATS.candy={z:1.04,fat:1,ear:1.2,coat:'#8b7e68',dark:'#3a3127',belly:'#d3c7ad',eye:'#b0b947',mark:'tabby',mark2:'mtabby',tail:'long',cone:1};
+
+/* What Candy flips off the shelf, as one sheet: 0 mug, 1 bottle, 2 hairbrush (light); 3 cupboard, 4 table (heavy); 5 ship's anchor, 6 bomb (huge).
+   Middle of each at 0,0, drawn the size it shows in the game. */
+function thing(g,i){paper(g,PX*.7);
+  if(i===0){g.strokeStyle='#e9705a';g.lineWidth=1.7;g.beginPath();g.arc(4.2,.2,2.4,-1.4,1.4);g.stroke();poly(g,[[-4,-4],[4,-4],[3.4,4.4],[-3.4,4.4]],'#e9705a');flat(g);
+    el(g,0,-4,4,1.1,0,'#8a4a30');el(g,-1.4,0,1.2,1.2,0,'#fff3e2');el(g,1.2,1.2,.9,.9,0,'#fff3e2')}
+  if(i===1){poly(g,[[-2.8,-2],[2.8,-2],[3,8],[-3,8]],'#5fb7c9');poly(g,[[-1.4,-7],[1.4,-7],[2.8,-2],[-2.8,-2]],'#5fb7c9');flat(g);el(g,0,-7.6,1.6,.9,0,'#e8504a');poly(g,[[-3,1.6],[3,1.6],[3,4.6],[-3,4.6]],'#fff6df');g.globalAlpha=.5;limb(g,[[-1.6,-4],[-1.9,6]],.9,'#e8fbff');g.globalAlpha=1}
+  if(i===2){limb(g,[[-9,1.4],[-1,0]],2.4,'#c98a4e');flat(g);el(g,3.6,-.4,5.2,3,0,'#d99a5a');paper(g,PX*.4);el(g,3.6,-.6,4.4,2.2,0,'#f08aa8');flat(g);for(let u=-3;u<=3;u++)for(const v of[-1,0,1])el(g,3.6+u*1.2,-.6+v*1.1,.35,.35,0,'#fff6df')}
+  if(i===3){poly(g,[[-11,-15],[11,-15],[11,15],[-11,15]],'#b9814c');flat(g);poly(g,[[-12.4,-17],[12.4,-17],[12.4,-14.6],[-12.4,-14.6]],'#8c5a30');for(const u of[-1,1])poly(g,[[u*.6,-12.6],[u*9,-12.6],[u*9,1.6],[u*.6,1.6]],'#cf9862');
+    for(const v of[4.4,9.6])poly(g,[[-9,v],[9,v],[9,v+4],[-9,v+4]],'#cf9862');for(const u of[-1,1])el(g,u*2.4,-5.4,.9,.9,0,'#f2d27a');for(const v of[6.4,11.6])el(g,0,v,1.6,.7,0,'#f2d27a');
+    for(const u of[-8,8])poly(g,[[u-1.2,15],[u+1.2,15],[u+.8,17.4],[u-.8,17.4]],'#6b4426')}
+  if(i===4){poly(g,[[-16,-6],[16,-6],[16,-2.6],[-16,-2.6]],'#c48a50');flat(g);el(g,0,-6,16,1.2,0,'#dba36a');for(const u of[-13,-6,6,13])poly(g,[[u-1.3,-2.6],[u+1.3,-2.6],[u+.9,11],[u-.9,11]],u*u>50?'#a36e3c':'#8a5a30');
+    poly(g,[[-14,1.6],[14,1.6],[14,3],[-14,3]],'#a36e3c')}
+  if(i===5){const D='#4b5563',L='#8792a1';limb(g,[[0,-19],[0,13]],4.2,D);flat(g);limb(g,[[0,-18],[0,12]],1.6,L);paper(g,PX*.7);g.strokeStyle=D;g.lineWidth=4.4;g.lineCap='round';g.beginPath();g.arc(0,-22,4,0,7);g.stroke();
+    limb(g,[[-10,-12],[10,-12]],3.6,D);for(const u of[-10,10])el(g,u,-12,2.2,2.2,0,D);limb(g,[[-17,4],[-13,15],[0,18],[13,15],[17,4]],4.4,D);
+    for(const u of[-1,1])poly(g,[[u*15,5.6],[u*21.6,1],[u*17,-.6]],D);flat(g);g.globalAlpha=.6;limb(g,[[-14,8],[-10,14.2],[0,16.6]],1.3,L);g.globalAlpha=1;
+    paper(g,PX*.5);limb(g,[[3,-24],[12,-27],[16,-21],[12,-15]],1.6,'#c89b5c');flat(g)}
+  if(i===6){el(g,0,2,10.6,10.6,0,'#2f2d3a');flat(g);poly(g,[[-3.4,-10.4],[3.4,-10.4],[3,-7.6],[-3,-7.6]],'#4a4757');el(g,-3.6,-1.6,3.4,2.6,-.6,'#56536a');el(g,-4.6,-2.8,1.3,.9,-.6,'#9a97ad');
+    limb(g,[[0,-10.4],[2,-14],[5.6,-14.6],[7,-17]],1.3,'#c9a46a');el(g,7.4,-17.6,2.2,2.2,0,'#ffb020');el(g,7.4,-17.6,1.1,1.1,0,'#fff2a8')}
+  flat(g)}

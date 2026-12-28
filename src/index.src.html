@@ -556,20 +556,29 @@ const PLANT=[
   {n:'Day Octopus',a:'a_octopus',world:3,tier:'epic',cost:320,r:20,up:165,dmg:66,cd:1.5,hit:'one',many:8,blast:88,stun:.5,stubborn:1,kin:'Octopuses',pet:'sweep',run:130,c:'#e07a56',d:'has an arm for everybody. It walks into the crowd and slaps up to eight humans at the same time'},
   {n:'Pink Dolphin',a:'a_dolphin',world:3,tier:'epic',cost:380,r:22,up:180,dmg:76,cd:2,hit:'burst',aim:'Crowd',blast:66,slow:[30,1.5],hops:3,kin:'Dolphins',pet:'flop',run:210,air:.48,arch:86,c:'#ffb3c0',d:'three leaps, three crowds, three enormous splashes, and then it goes home for a fish'},
   {n:'Saltwater Crocodile',a:'a_croc',world:3,tier:'mythic',cost:680,r:28,up:175,dmg:120,cd:1.3,hit:'burst',aim:'Toughest',blast:60,stun:1,spin:1.6,drag:95,kin:'Crocodiles',pet:'deathroll',run:170,air:.34,arch:14,c:'#a9b36a',d:'looks like a log until it doesn\'t. It grabs the toughest human and spins with them in a death roll, back along the path and right through everyone behind them. Bosses are rolled on the spot'},
-  /* Secret, with a pull roll of its own (RATE.trio), apart from the Secret odds and spotlights. Three cats that rush out together from their basket, each with a row of
+  /* Secret, with a pull roll of its own (RATE.own), apart from the Secret odds and spotlights. Three cats that rush out together from their basket, each with a row of
      its own in TRIO; `dmg` is a percentage of theirs. */
   {n:'Fatty, Poppy, Fred',a:'a_trio',tier:'secret',own:1,cost:650,limit:1,r:30,up:220,dmg:100,cd:1,hit:'one',many:3,stubborn:1,pet:'clowder',gang:3,run:240,c:'#f6d2a8',
-    d:'three cats who lived together. Fatty, the feistiest, scratches one human very fast. Poppy, the toughest, swipes at everyone in front of her, and every few seconds pins up to five of them, bosses too, for one huge swipe. Fred, lazy as ever, lies on the path to be stroked, and after every five humans he stops he leaves a poop that stuns and poisons whoever steps in it. One per player'}];
+    d:'three cats who lived together. Fatty, the feistiest, scratches one human very fast. Poppy, the toughest, swipes at everyone in front of her, and every few seconds pins up to five of them, bosses too, for one huge swipe. Fred, lazy as ever, lies on the path to be stroked, and after every five humans he stops he leaves a poop that stuns and poisons whoever steps in it, then gets up and swipes at them for a while. One per player'},
+  /* Secret, with a pull roll of its own like Fatty, Poppy, Fred. Scratches like the Kampung Cat, and every flip.cd seconds flips something off the shelf at the humans.
+     flip: light [damage, stun] for a mug, bottle or brush, at one human;
+           heavy [chance, sure on this flip without one, damage, reach, stun] for a cupboard or table, on a crowd;
+           huge [chance, sure on this flip without one], then a coin toss: anchor [damage, stun, reach], dropped on the toughest human, or bomb [damage, fuse seconds, reach]: a little less, but much wider.
+     Damage is at level 1 and grows with her, like her scratch. A huge flip doesn't count as heavy. */
+  {n:'Candy',a:'a_candy',tier:'secret',own:1,cost:600,limit:1,r:18,up:160,dmg:32,cd:.4,hit:'one',stubborn:1,pet:'chase',run:220,awake:1e9,nap:0,c:'#c4ec80',
+    flip:{cd:3.5,light:[160,.4],heavy:[.19,6,420,45,1],huge:[.01,20],anchor:[1800,2,40],bomb:[1500,2.5,95]},
+    d:'wears her avocado cone everywhere. She scratches one human, and every few seconds flips something off the shelf at them: mostly a mug, a bottle or a brush, sometimes a whole cupboard or table onto a crowd, and once in a while a ship\'s anchor or a bomb. One per player'}];
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
 /* Fatty, Poppy and Fred, the three of the unit 'Fatty, Poppy, Fred': their own rows, in the order they sit. Fred lies on the path like Oyen; poop =
    [humans he stops before he leaves one, seconds it stuns, poison a second, seconds of poison, seconds it lies there]. Poppy swipes everyone within `blast`
-   every `cd` seconds; grab = [seconds between holds, how many she holds, seconds she holds them, damage of the swipe that follows], bosses held the whole time. */
+   every `cd` seconds; grab = [seconds between holds, how many she holds, seconds she holds them, damage of the swipe that follows], bosses held the whole time.
+   After each poop Fred gets up for a while and fights like a slower Poppy, without her hold: up = [seconds, swipe damage, seconds between swipes, reach]. */
 const TRIO=[{n:'Fatty',a:'a_tortie',tier:'secret',dmg:40,cd:.25,hit:'one',stubborn:1,pet:'chase',run:300,awake:9,nap:.8,c:'#d98b3c'},
   {n:'Poppy',a:'a_poppy',tier:'secret',dmg:140,cd:1.8,hit:'around',blast:58,stubborn:1,pet:'swipe',run:150,grab:[8,5,2,500],c:'#fdfaf3'},
-  {n:'Fred',a:'a_freddie',tier:'secret',dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,poop:[5,2,40,5,10],c:'#c9ab7e'}];
+  {n:'Fred',a:'a_freddie',tier:'secret',dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,poop:[5,2,40,5,10],up:[15,110,2.6,52],c:'#c9ab7e'}];
 const TRIOAT=[[-30,4,1],[2,-7,-1],[33,3,-1]];
 const isTrio=k=>PLANT[k]?.a==='a_trio',clanOf=k=>isTrio(k)?TRIO:CLAN,gangOf=k=>isTrio(k)?TRIOAT:GANG,palArt=(k,i)=>isTrio(k)?TRIO[i-1].a:'a_clan'+i;
 const CLAN=['a_oyen','a_kampung','a_black','a_siamese','a_clouded','a_leopard','a_singapura','a_fishing','a_calico'].map(a=>{const P=PLANT.find(P=>P.a===a);return{...P,run:Math.max(P.run,PLANT.find(P=>P.gang).run),gifts:0}});
@@ -662,7 +671,7 @@ const WAKE={
   t_saga:{n:'Lucky red seeds',d:'grows stronger with every human that falls in its range, for as long as it stands',dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* What every player owns from the start, by picture name. No Merchants among them. Also the team of anyone who hasn't chosen one. */
@@ -907,7 +916,7 @@ function daily(){if(save.gift===day())return null;const first=!save.gift;save.gi
          points a pull, and at which it's certain. As with Rootbound's Necrollante, that pull counts towards the next Mythic and as an Epic or better.
          soft: from this pull without a Mythic on, its chance climbs `step` points a pull, and at `sure` it's certain. Both counts run on across the two sides.
    Each side has a spotlight Epic and a spotlight Mythic. Half the pulls of that rarity are the spotlight one; if not, that side's next one is. Apotheotic has a roll of its own, 1 in 100,000. */
-const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5,trio:2e-5,secret:{base:.3,soft:200,step:.05,sure:360}};
+const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5,own:2e-5,secret:{base:.3,soft:200,step:.05,sure:360}};
 /* The two sides. The Ketapang roams like an animal, but it's a tree. Units with a `world` on their row join both once the player has reached that world. */
 const SIDE={pods:{n:'Seed Pods',of:'Trees',it:'tree',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',it:'animal',ask:'Tap to call the animals',go:'Lure'}};
 const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods',reached=w=>TRY||!w||w<=STAGES[opens(Math.max(done,prior))-1].world;
@@ -919,9 +928,9 @@ const spotlight=(side,t='mythic')=>{const p=pool(t,side),k=kOf(save.pods[LIT[t][
 const lit=(t,side)=>{const s=spotlight(side,t),rest=pool(t,side).filter(k=>k!==s),sure=save.pods[LIT[t][1]],hit=sure[side]||!rest.length||Math.random()<.5;sure[side]=!hit;return hit?s:any(rest)};
 const rareOf=side=>{const w=Object.keys(LIT).map(t=>spotlight(side,t)).filter(k=>PLANT[k]).map(k=>PLANT[k].world||0);return any(pool('rare',side).flatMap(k=>[k,...w.filter(x=>x===(PLANT[k].world||0)).map(()=>k)]))};
 const oddsOf=my=>my+1>=RATE.sure?100:my+1>=RATE.soft?RATE.mythic+(my+2-RATE.soft)*RATE.step:RATE.mythic;
-const secrets=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier==='secret'&&!PLANT[k].own),secretOdds=n=>{const Q=RATE.secret;return n+1>=Q.sure?100:n+1>=Q.soft?Q.base+(n+2-Q.soft)*Q.step:Q.base};
+const ownRolls=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].own),secrets=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier==='secret'&&!PLANT[k].own),secretOdds=n=>{const Q=RATE.secret;return n+1>=Q.sure?100:n+1>=Q.soft?Q.base+(n+2-Q.soft)*Q.step:Q.base};
 function rollOne(side){const G=save.pods,apo=pool('apo',side);if(apo.length&&Math.random()<RATE.apo)return grant(any(apo));
-  const trio=kOf('a_trio');if(trio>=0&&Math.random()<RATE.trio)return grant(trio);   // its own roll, the same on every pull: no spotlight, pity or Secret count touches it
+  for(const k of ownRolls())if(Math.random()<RATE.own)return grant(k);   // each has its own roll, the same on every pull: no spotlight, pity or Secret count touches it
   const sec=secrets();if(sec.length){if(Math.random()*100<secretOdds(G.sec)){G.sec=0;G.my++;G.ep=0;return grant(any(sec))}G.sec++}
   const my=pool('mythic',side),m=my.length?oddsOf(G.my):0,r=Math.random()*100,t=r<m?'mythic':r<m+RATE.epic||G.ep+1>=RATE.ep?'epic':'rare';
   if(t==='mythic')G.my=G.ep=0;else{G.my++;if(t==='epic')G.ep=0;else G.ep++}
@@ -1041,6 +1050,10 @@ function settle(t){Object.assign(t,{px:t.x,py:t.y,z:0,ox:t.x,oy:t.y,oz:0,pose:0,
 /* One step towards x, y. True once there. */
 function walk(t,x,y,v,pose=POSE.run){const dx=x-t.px,dy=y-t.py,l=Math.hypot(dx,dy),s=v*TICK;if(l<=s){t.px=x;t.py=y;return true}
   t.px+=dx/l*s;t.py+=dy/l*s;t.pose=pose;if(Math.abs(dx)>s)t.m=Math.sign(dx);return false}
+/* Which thing Candy flips: 0-2 light, 3-4 heavy, 5 anchor, 6 bomb. t.fh counts flips since a heavy one, t.fx since a huge one.
+   A heavy one that is due beats a lucky huge one; only a huge one that is due comes first, and then the heavy one is next. */
+function flipOf(t,F){const dueH=(t.fh|0)+1>=F.heavy[1],huge=(t.fx|0)+1>=F.huge[1]||!dueH&&Math.random()<F.huge[0],heavy=!huge&&(dueH||Math.random()<F.heavy[0]/(1-F.huge[0]));
+  t.fx=huge?0:(t.fx|0)+1;t.fh=heavy?0:(t.fh|0)+1;return huge?5+(Math.random()<.5):heavy?3+(Math.random()<.5):Math.floor(Math.random()*3)}
 function spring(t,x,y,z,P,then){t.fly={x0:t.px,y0:t.py,z0:t.z,x,y,z,k:0,s:P.air,up:P.arch,then};if(Math.abs(x-t.px)>3)t.m=Math.sign(x-t.px)}
 /* The bit of lane nearest to a spot */
 function laneSpot(x,y){let m=1e9,q=path[0];for(const p of path){const d=Math.hypot(p[0]-x,p[1]-y);if(p[0]>25&&p[0]<W-25&&d<m){m=d;q=p}}return m<1e9?[...q,m]:[x,y,0]}
@@ -1125,6 +1138,18 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(g){if(back(P.run*.8,POSE.carry)){const[rat,jackpot,lo,hi,most]=P.luck[t.l-1],q=Math.random(),n=q<rat?0:q>1-jackpot?most:lo+Math.floor(Math.random()*(hi-lo+1));if(n)earn(t.p,n);
       S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);t.trip=null;t.next=S.t+3+Math.random()*5;t.pose=POSE.sit;t.busy=S.t+.6}return}
     if(S.en.length&&t.got<P.gifts&&S.t>=t.next){t.got++;t.on=0;if(P.beans){const o=any(S.towers.filter(o=>!PLANT[o.k].pet&&Math.hypot(o.x-t.x,o.y-t.y)<=r));if(o)t.trip={x:o.x+(o.x<t.x?1:-1)*PLANT[o.k].r,y:o.y+4}}for(let i=0;i<30&&!t.trip;i++){const a=Math.random()*7,d=100+Math.random()*120,x=t.x+Math.cos(a)*d,y=t.y+Math.sin(a)*d;if(x>30&&x<W-30&&y>70&&y<H-30)t.trip={x,y}}if(t.trip)return}}
+  /* Candy flips something at the humans whenever her flip is ready, from wherever she is */
+  if(P.flip&&near.length&&S.t>=(t.flipT||0)){const F=P.flip,i=flipOf(t,F),f=dmg/PLANT[t.k].dmg,lead=(e,s)=>at(e.d+speedOf(e.k,held(e))*s),fly=(x,y)=>Math.min(1.1,.35+Math.hypot(x-t.px,y-t.py)/420);
+    let e=near.find(e=>e.id===t.on)||near[0],s,x,y;
+    if(i===5)e=near.reduce((a,b)=>b.hp>a.hp?b:a);   // the anchor comes down on the toughest
+    else if(i>2){const n=q=>near.filter(o=>Math.hypot(o.at[0]-q.at[0],o.at[1]-q.at[1])<=F.heavy[3]).length;e=near.reduce((a,b)=>n(b)>n(a)?b:a)}   // the rest on the biggest crowd
+    s=i===5?.8:fly(...e.at);[x,y]=lead(e,i===6?s+F.bomb[1]:s);
+    if(i<3)S.hits.push({t:S.t+s,dmg:f*F.light[0],stun:F.light[1],on:[e]});
+    else if(i<5)S.hits.push({t:S.t+s,dmg:f*F.heavy[2],stun:F.heavy[4],x,y,r:F.heavy[3]});
+    else if(i===5){S.hits.push({t:S.t+s,dmg:f*F.anchor[0],stun:F.anchor[1],hard:1,x,y,r:F.anchor[2]})}
+    else S.hits.push({t:S.t+s+F.bomb[1],dmg:f*F.bomb[0],x,y,r:F.bomb[2]});
+    S.shots.push([t.id,-44,Math.round(x),Math.round(y),i*1000+Math.round(s*100)]);
+    t.flipT=S.t+F.cd;t.busy=S.t+.35;t.pose=POSE.hit;if(Math.abs(x-t.px)>2)t.m=Math.sign(x-t.px);return}
   if(P.pet==='chase'||P.pet==='fetch'){
     if(t.out>P.awake||!near.length){if(back(P.run)){if(t.out>P.awake)t.nap=S.t+P.nap/quick;t.out=0;t.on=0;if(!near.length)t.fury=0;idle()}return}
     let e=near.find(e=>e.id===t.on);if(!e){const taken=new Set(S.towers.flatMap(o=>[o,...o.pals||[]]).map(o=>o!==t&&o.on));e=near.find(e=>!taken.has(e.id))||near[0];t.on=e.id}
@@ -1138,11 +1163,13 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       else if(!home&&(t.met.length>=P.many||!left.length||away(left[0])>200)){t.nap=S.t+P.nap/quick;t.met=[];return pop(t.x,t.y)}}
     if(!left.length||t.met.length>=P.many){if(back(P.run)){if(t.met.length)t.nap=S.t+P.nap/quick;t.met=[];idle()}return}
     if(reachFor(left[0])&&t.cd<=0){t.cd=P.cd;t.met.push(left[0].id);claw(left[0])}return}
+  if(P.pet==='lure'&&P.up&&S.t<(t.up||0)){const U=P.up,f=dmg/P.dmg,was=S.shots.length;roam(t,{...TRIO[1],a:P.a,grab:null,dmg:U[1],cd:U[2],blast:U[3],run:P.run},r,f*U[1],quick);   // Fred, up
+    for(let i=was;i<S.shots.length;i++)if(S.shots[i][0]===t.id&&S.shots[i][1]>0)S.shots[i]=[t.id,-47,S.shots[i][2],S.shots[i][3]];return}
   if(P.pet==='lure'){const[x,y,d]=laneSpot(t.x,t.y);if(near.length)t.out=4;else t.out-=TICK;   // lingers a little, so a gap between humans doesn't send him home
     if(t.out<=0||d>r){if(back(P.run))idle();return}
     if(!walk(t,x,y,P.run))return;t.pose=POSE.rest;if(t.cd>0)return;
     const on=near.filter(e=>away(e)<=P.blast&&S.t>=(e.calm||0));if(on.length){t.cd=P.cd;S.hits.push({t:S.t,dmg,stun:P.stun,on});S.shots.push([t.id,on[0].id,Math.round(x),Math.round(y)]);
-      if(P.poop&&(t.stops=(t.stops||0)+on.length)>=P.poop[0]){t.stops-=P.poop[0];const f=dmg/P.dmg,X=x+rand(-10,10),Y=y+rand(-6,6);   // Fred's poop, a little to the side of where he lies
+      if(P.poop&&(t.stops=(t.stops||0)+on.length)>=P.poop[0]){t.stops-=P.poop[0];if(P.up)t.up=S.t+.6+P.up[0];const f=dmg/P.dmg,X=x+rand(-10,10),Y=y+rand(-6,6);   // Fred's poop, a little to the side of where he lies
         S.hits.push({t:S.t+.4,till:S.t+P.poop[4],dmg:0,stun:P.poop[1],hard:1,stink:[P.poop[2]*f,P.poop[3],0],x:X,y:Y,r:22,met:new Set()});S.shots.push([t.id,-41,Math.round(X),Math.round(Y)])}}return}
   if(P.pet==='leap'||P.pet==='flop'){
     /* The awakened owl: whoever it hit is gone, so on to the next */
@@ -1226,7 +1253,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     const e=[...near].sort((a,b)=>away(a)-away(b))[0];if(Math.abs(e.at[0]-t.px)>2)t.m=Math.sign(e.at[0]-t.px);
     if(away(e)>P.blast*.55){walk(t,...e.at,P.run);return}t.pose=POSE.sit;
     const by=S.en.filter(q=>q.hp>0&&!q.aloft&&away(q)<=P.blast).sort((a,b)=>away(a)-away(b));
-    if(S.t>=(t.grabT||0)&&by.length){const on=by.slice(0,P.grab[1]);t.grabT=S.t+P.grab[0];t.pin={at:S.t+P.grab[2],on};t.busy=S.t+P.grab[2];t.pose=POSE.hit;
+    if(P.grab&&S.t>=(t.grabT||0)&&by.length){const on=by.slice(0,P.grab[1]);t.grabT=S.t+P.grab[0];t.pin={at:S.t+P.grab[2],on};t.busy=S.t+P.grab[2];t.pose=POSE.hit;
       S.hits.push({t:S.t,dmg:0,stun:P.grab[2],firm:1,hard:1,on});S.shots.push([t.id,-42,Math.round(t.px),Math.round(t.py)]);return}
     if(t.cd>0||!by.length)return;t.cd=P.cd;t.busy=S.t+.3;t.pose=POSE.hit;S.hits.push({t:S.t+.1,dmg,on:by});for(const q of by.slice(0,6))S.shots.push([t.id,q.id,Math.round(q.at[0]),Math.round(q.at[1])]);return}
   if(P.pet==='lurk'){if(near.length)t.out=5;else t.out-=TICK;const[x,y,d]=laneSpot(t.x,t.y),l=Math.hypot(t.x-x,t.y-y)||1,m=Math.min(1,(LANE+8)/l);if(t.out<=0||d>r){if(back(P.run))idle();return}
@@ -1415,7 +1442,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-38-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-39-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2120,6 +2147,7 @@ const LOOK={
   a_tortie:{hit(x,y,q){claws(x,y-22,q,3,20,2.4,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_poppy:{hit(x,y,q){claws(x,y-24,q,4,36,3.4,'#fff6df');claws(x,y-24,{...q,m:-q.m},3,30,2.8,'#e8873a');spray('fur',3,x,y-16,60,{vh:30,g:120})}},
   a_freddie:{},   // hearts over whoever stops to stroke him, like Oyen
+  a_candy:{hit(x,y,q){claws(x,y-22,q,3,20,2.4,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_kampung:{hit(x,y,q){claws(x,y-22,q,3,18,2.2,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_singapura:{hit(x,y,q){claws(x,y-22,q,1,30,3.4,'#ffe14d');claws(x,y-22,{...q,m:-q.m},1,30,3.4,'#ffe14d')}},
   a_oyen:{},   // hearts over whoever stops to stroke it
@@ -2148,6 +2176,9 @@ function drawShots(E,t){
     else if(b.lick){const[x,y,X,Y]=b.lick,q=k<.3?Math.sin(k/.3*Math.PI/2):k<.5?1:Math.max(0,1-(k-.5)/.45),a=x+(X-x)*q,c=y+(Y-y)*q;cx.globalAlpha=1;cx.lineCap='round';for(const[w,s]of[[8.4,'#2b2233'],[5.6,'#f08aa0'],[1.8,'#ffd0da']]){cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo((x+a)/2,(y+c)/2-10*q+Math.sin(k*20)*3,a,c);cx.lineWidth=w;cx.strokeStyle=s;cx.stroke()}disc(a,c,5.6,'#2b2233');disc(a,c,4.2,'#f08aa0')}
     /* The swing of a branch, a bright arc that runs round its cone */
     else if(b.sweep){const{x,y,r,a,h,m}=b.sweep,A=a-h*m,B=A+2*h*m*Math.min(1,k*1.8),C=A+2*h*m*Math.max(0,k*1.8-.7);cx.globalAlpha=1-k*k;cx.lineCap='round';for(const[w,c]of[[13,'rgba(43,34,51,.55)'],[9,'#fff1cf']]){cx.beginPath();for(let i=0;i<=16;i++){const q=C+(B-C)*i/16;cx.lineTo(x+Math.cos(q)*r,(y+Math.sin(q)*r)*K-14)}cx.lineWidth=w;cx.strokeStyle=c;cx.stroke()}}
+    /* What Candy flipped, lying where it landed. The anchor sinks in a little, and the bomb's fuse fizzes */
+    else if(b.thing!==undefined){const a=b.fuse?1:Math.min(1,(1-k)*3);thingAt(b.thing,b.x,b.y+(b.sink?Math.min(1,k*4)*6:0),b.r,b.z,a);
+      if(b.fuse){const w=.6+.4*Math.sin(t/45+b.x);disc(b.x+8*b.z,b.y-19*b.z,3.4*b.z*w,'rgba(255,176,32,.6)');disc(b.x+8*b.z,b.y-19*b.z,1.5*b.z,'#fff2a8')}}
     /* Dropped from the sky */
     else if(b.plunge){cx.globalAlpha=1;cx.save();cx.translate(b.x,b.y-64*(1-k*k));cx.rotate(k*2.6);spr0(b.plunge);cx.restore()}
     /* One of the octopus's arms */
@@ -2160,6 +2191,8 @@ function drawShots(E,t){
     cx.globalAlpha=1;return true})}
 /* The unlucky spots black cats leave on the path, the Jelutong's gum and the Flame of the Forest's petals, under everybody */
 function omens(t){for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*12)*Math.min(1,(1-k)*6);
+  /* The anchor's shadow, growing as it comes down */
+  if(b.shade){cx.globalAlpha=.25+.4*k;oval(b.x,b.y,R*(.3+.7*k),'#2b2233');cx.globalAlpha=1;continue}
   if(b.gum){const blob=(z,c,dy)=>{cx.beginPath();for(let i=0;i<=40;i++){const a=i*Math.PI/20,q=R*z*Math.min(1,.5+k*14)*(.93+.07*Math.sin(a*5+b.gum));cx.lineTo(b.x+Math.cos(a)*q,b.y+dy+Math.sin(a)*q*K)}cx.fillStyle=c;cx.fill()};
     blob(1,'rgba(168,52,104,.75)',2);blob(.95,'rgba(255,143,189,.9)',0);for(const[u,w,z]of[[-.45,-.3,.13],[.3,-.5,.09],[.5,.2,.12],[-.15,.4,.08]])oval(b.x+u*R,b.y+w*R*K,R*z*(1+.25*Math.sin(t/160+u*9)),'#ffd3e4');cx.globalAlpha=1;continue}
   /* The squirrel's buried nuts */
@@ -2175,8 +2208,25 @@ function omens(t){for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0|
   if(b.blaze){oval(b.x,b.y,R,'rgba(120,30,10,.35)','rgba(255,150,60,.8)',2);for(let i=0;i<26;i++){const a=i*2.4+b.blaze,q=R*Math.sqrt((i+.5)/26)*.94,x=b.x+Math.cos(a)*q,y=b.y+Math.sin(a)*q*K;if(i%3)stamp('petalF',x,y,a,1.1);else{const h=9+4*Math.sin(t/90+i*2);for(const[w,c,z]of[[5,'#e8391f',1],[3.4,'#ff9d2e',.75],[1.8,'#ffe58a',.45]]){cx.fillStyle=c;cx.beginPath();cx.moveTo(x-w,y);cx.quadraticCurveTo(x-w,y-h*z*.6,x+Math.sin(t/70+i)*2,y-h*z*1.5);cx.quadraticCurveTo(x+w,y-h*z*.6,x+w,y);cx.quadraticCurveTo(x,y+w*.6,x-w,y);cx.fill()}}}cx.globalAlpha=1;continue}
   oval(b.x,b.y,R*(.96+.04*Math.sin(t/220)),'rgba(52,36,82,.42)','rgba(160,130,225,.85)',2);
   cx.strokeStyle='#d9c6ff';cx.lineWidth=2.4;cx.lineCap='round';cx.beginPath();for(const m of[-1,1]){cx.moveTo(b.x-m*R*.4,b.y-R*.4*K);cx.lineTo(b.x+m*R*.4,b.y+R*.4*K)}cx.stroke();cx.globalAlpha=1}}
+/* What Candy flips, by its frame in d_flip: how high it goes, how fast it turns, how big it is, and what it does where it lands.
+   Whatever lands lies there a moment (`thing` in bits). The bomb lies there till it goes off. */
+const thingAt=(i,x,y,r,z,a=1)=>{const q=ART.d_flip[i];cx.save();cx.globalAlpha*=a;cx.translate(x,y);cx.rotate(r);cx.scale(z/2,z/2);cx.drawImage(sheet('d_flip'),q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()};
+const FLIP=[0,1,2,3,4,5,6].map(i=>({i,up:[40,40,40,70,70,0,90][i],spin:[2.2,2.6,3,.8,.9,0,1.2][i],z:[1.8,1.7,1.8,1.1,1,1.6,1.1][i],
+  fly(x,y,t,k,f){const L=f.L;thingAt(i,x,y,i===5?0:f.turn+L.spin*(t-f.t)/1000*6.28,L.z*(i===5?1+(1-k)*.25:1))},
+  hit(x,y,q){const v=cur?.speed||1;
+    if(i<3){bit('bonk',x,y-8,{ms:240,z:.7,grow:1});spray('chipS',5,x,y,70,{h:6});bits.push({x,y:y-2,t:now(),ms:500,z:1,thing:i,r:rand(-.5,.5)+1.57});sound('flipL',0,.8,rand(.94,1.06));return}
+    if(i<5){wash(x,y,45,'255,220,160');bits.push({x,y,t:now(),ms:700,z:1,crack:40});spray('splint',8,x,y,140,{h:10,z:1.1});spray('puff',6,x,y,110,{vh:12,g:0,spin:0,rot:0,z:1.2});
+      bits.push({x,y:y-4,t:now(),ms:900,z:1,thing:i,r:i===3?1.45:3.14});sound('flipM',0,.9);return}
+    if(i===5){wash(x,y,42,"200,210,225");bits.push({x,y,t:now(),ms:1100,z:1.3,crack:44});bit('bonk',x,y-30,{ms:360,z:1.8,grow:1});spray('dirt',10,x,y,170,{h:6,z:1.2});spray('puff',9,x,y,150,{vh:12,g:0,spin:0,rot:0,z:1.4});
+      bits.push({x,y:y-10,t:now(),ms:1500,z:1.6,thing:5,r:0,sink:1});sound('flipH',0,1);return}
+    const fuse=(PLANT[kOf('a_candy')]?.flip.bomb[1]||2.5)*1000/v,then=now()+fuse;bits.push({x,y:y-8,t:now(),ms:fuse,z:1.1,thing:6,r:0,fuse:1});
+    wash(x,y,95,'255,170,80',{t:then,ms:420});wash(x,y,60,'255,240,190',{t:then,ms:300});bits.push({x,y,t:then,ms:900,z:1.4,crack:80});
+    spray('smoke',9,x,y,150,{t:then,vh:16,g:0,spin:0,rot:0,z:1.5,ms:900});spray('ember',8,x,y,190,{t:then,h:10});bit('bonk',x,y-34,{t:then,ms:380,z:2.1,grow:1});sound('boom',fuse/1000,1)}}));
 /* ---------- how awakened Rares' tricks look. Orders from the host carry a number below -1 in place of a human ---------- */
 const TRICK={
+  '-44'(o,P,x,y,m,t,v){const i=Math.floor(m/1000),s=m%1000/100,p=spotOf(o),L=FLIP[i];   // Candy flips something: from her paws, or the anchor from the sky
+    fly.push(i===5?{L,P,on:0,x,y,h:300,bx:x,by:y,end:0,t,ms:s*1000/v,z:1,turn:0}:{L,P,on:0,x:p.x+p.m*8,y:p.y*K,h:14,bx:x,by:y,end:0,t,ms:s*1000/v,z:1,turn:rand(0,7)});if(i===5)bits.push({x,y,t,ms:s*1000/v,z:1,omen:30,shade:1})},
+  '-47'(o,P,x,y){const q={z:1.1,m:o.m||1};claws(x,y-22,q,3,30,2.8,'#fff6df');claws(x,y-22,{...q,m:-q.m},2,26,2.4,'#b08d5e');spray('fur',3,x,y-14,55,{vh:30,g:120})},   // Fred swipes, up after a poop
   '-41'(o,P,x,y,m,t,v){bits.push({x,y,t,ms:P.poop[4]*1000/v,z:1,omen:22,poop:1});spray('puff',4,x,y,50,{vh:6,g:0,spin:0,rot:0})},   // Fred leaves a poop
   '-42'(o,P,x,y){const q={z:1.3,m:1};claws(x,y-26,q,5,44,3.8,'#fff6df');claws(x,y-26,{...q,m:-1},5,44,3.8,'#e8873a');bit('paw',x,y-34,{ms:2000,vh:0,z:1.4});cry('a_poppy',.9)},   // Poppy pins them
   '-43'(o,P,x,y){const q={z:1.8,m:1};claws(x,y-26,q,6,70,5,'#fff6df');claws(x,y-26,{...q,m:-1},5,62,4.4,'#e8873a');bit('bonk',x,y-30,{ms:320,z:1.4,grow:1});spray('puff',8,x,y,130,{vh:10,g:0,spin:0,rot:0})},   // and the big swipe
@@ -2228,7 +2278,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i?clanOf(o.k)[i-1]:row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i?clanOf(o.k)[i-1]:row(o),mine=o.p===me?gold:gold/2;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
     if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*(P.trick?.webs||1)*1000/v.speed);continue}
@@ -2530,7 +2580,7 @@ function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll"><p>'+P.d[0].toUpperCase()+P.d.slice(1)+'.</p>'+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Attacks',P.pet==='god'?'While roaming':P.pet?'Up close':'Every '+(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?isTrio(k)?'Damage of each, next to their own, at level 1, 2, 3':'Damage of each, next to the cat it fights like, at level 1, 2, 3':'Damage at level 1, 2, 3')+'</small>'+[1,2,3].map(l=>at(l)+(P.gang?'%':'')).join(', ')+'</div></div>'+
-    '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+(P.gang?isTrio(k)?'<p>Fatty scratches one human '+(1/TRIO[0].cd)+' times a second for '+TRIO[0].dmg+'. Poppy swipes everyone in front of her for '+TRIO[1].dmg+' every '+TRIO[1].cd+' s, and every '+TRIO[1].grab[0]+' s holds up to '+TRIO[1].grab[1]+' of them, bosses too, for '+TRIO[1].grab[2]+' s before one swipe of '+TRIO[1].grab[3]+' each. Fred lies on the path like Oyen, and after every '+TRIO[2].poop[0]+' humans he stops he leaves a poop: whoever steps in it is stunned '+TRIO[2].poop[1]+' s and poisoned, '+TRIO[2].poop[2]+' a second for '+TRIO[2].poop[3]+' s. All at level 1.</p>':'<p>The nine fight like '+CLAN.slice(0,-1).map(C=>C.n).join(', ')+' and '+CLAN.at(-1).n+', with their stuns, slows and curses.</p>':'')+(P.pride?'<p>Your other cats attack '+R.pride[0]+'% faster while it is in your team, and '+R.pride.slice(1).join(', ')+'% faster once it is placed at level 1, 2, 3.</p><p>Nine lives: up to '+P.nine+' times a battle it drags a human back to the start who would have got through. Minibosses and bosses take '+P.tough+' of the nine.</p>':'')+
+    '<p>'+(P.hit==='around'?'Hits everyone in its range, so it takes no orders.':as.length?'Goes for: '+AIM[instinct(P)].n+', until you order otherwise.':'Stubborn: picks its own targets.')+(P.limit?' At most '+P.limit+' per player.':'')+'</p>'+(P.gang?isTrio(k)?'<p>Fatty scratches one human '+(1/TRIO[0].cd)+' times a second for '+TRIO[0].dmg+'. Poppy swipes everyone in front of her for '+TRIO[1].dmg+' every '+TRIO[1].cd+' s, and every '+TRIO[1].grab[0]+' s holds up to '+TRIO[1].grab[1]+' of them, bosses too, for '+TRIO[1].grab[2]+' s before one swipe of '+TRIO[1].grab[3]+' each. Fred lies on the path like Oyen, and after every '+TRIO[2].poop[0]+' humans he stops he leaves a poop: whoever steps in it is stunned '+TRIO[2].poop[1]+' s and poisoned, '+TRIO[2].poop[2]+' a second for '+TRIO[2].poop[3]+' s. Then he gets up for '+TRIO[2].up[0]+' s and swipes everyone around him for '+TRIO[2].up[1]+' every '+TRIO[2].up[2]+' s, like a slower Poppy without her hold, before he lies down on the path again. All at level 1.</p>':'<p>The nine fight like '+CLAN.slice(0,-1).map(C=>C.n).join(', ')+' and '+CLAN.at(-1).n+', with their stuns, slows and curses.</p>':'')+(P.flip?(F=>'<p>Every '+F.cd+' s she flips something at the humans. Most often a mug, a bottle or a brush: '+F.light[0]+' to one human. '+Math.round(F.heavy[0]*100)+'% of the time a cupboard or a table: '+F.heavy[2]+' to everyone it lands on, and a '+F.heavy[4]+' s stun. If '+(F.heavy[1]-1)+' flips in a row aren\'t one of those, the next one is. '+Math.round(F.huge[0]*100)+'% of the time, and for sure if '+(F.huge[1]-1)+' in a row weren\'t, something huge: a ship\'s anchor on the toughest human, '+F.anchor[0]+' to everyone right under it and a '+F.anchor[1]+' s stun, or a bomb that goes off '+F.bomb[1]+' s after it lands, '+F.bomb[0]+' to everyone in a wide circle. All at level 1.</p>')(P.flip):'')+(P.pride?'<p>Your other cats attack '+R.pride[0]+'% faster while it is in your team, and '+R.pride.slice(1).join(', ')+'% faster once it is placed at level 1, 2, 3.</p><p>Nine lives: up to '+P.nine+' times a battle it drags a human back to the start who would have got through. Minibosses and bosses take '+P.tough+' of the nine.</p>':'')+
     '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'">'+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d[0].toUpperCase()+P.wake.d.slice(1)+'. Also +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
 /* ---------- errands ---------- */
@@ -2704,7 +2754,7 @@ function pods(to){side=to;const D=SIDE[side],G=save.pods,apo=pool('apo',side)[0]
     '<div class="lits">'+['epic','mythic'].map(t=>{const k=spotlight(side,t),T=TIERS[t];return k===undefined?'':'<button data-t="'+t+'" '+tint(PLANT[k])+'>'+img(k)+'<span><b class="tier">'+T.n+'</b>'+PLANT[k].n+'<small>'+(G[LIT[t][1]][side]?'Your next one, for sure':'Tap to change')+'</small></span></button>'}).join('')+'</div>'+
     '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
     '<p>Pulls since your last Mythic: '+G.my+'. Since your last Epic or better: '+G.ep+'. Since your last Secret: '+G.sec+'. All three counts are shared by Seed Pods and Lures.</p>'+
-    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+(kOf('a_trio')>=0?' '+PLANT[kOf('a_trio')].n+' is a Secret with a roll of its own on every pull: 1 in 50,000.':'')+(secrets().length?' Every pull, on any side, also has a '+RATE.secret.base+'% chance of a Secret. It climbs from pull '+RATE.secret.soft+' without one, and pull '+RATE.secret.sure+' is a sure one.':'')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
+    '<p><small>Mythic '+RATE.mythic+'%, Epic '+RATE.epic+'%, Rare '+(100-RATE.mythic-RATE.epic)+'%. At least every '+RATE.ep+'th pull is Epic or better. The Mythic chance climbs from pull '+RATE.soft+' without one, and pull '+RATE.sure+' is a sure Mythic.'+(apo===undefined?'':' '+PLANT[apo].n+' is Apotheotic: 1 in 100,000.')+(ownRolls().length?' '+ownRolls().map(k=>PLANT[k].n).join(' and ')+(ownRolls().length>1?' are Secrets, each with':' is a Secret with')+' a roll of its own on every pull: 1 in 50,000.':'')+(secrets().length?' Every pull, on any side, also has a '+RATE.secret.base+'% chance of a Secret. It climbs from pull '+RATE.secret.soft+' without one, and pull '+RATE.secret.sure+' is a sure one.':'')+' Spare copies raise a unit\'s potential. Past the 7th level they turn into Sap.</small></p>'+
     '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||PLANT[kOf(a)].tier==='secret')).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
   $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
@@ -2733,7 +2783,7 @@ function call(all,n,sap,top){const got=all.filter(r=>PLANT[r.k].pet&&r.tier!=='a
 /* The rarest ones get a moment of their own before the cards */
 function unveil(got,n,sap){const then=()=>cards(got,n,sap),of=t=>got.find(r=>r.tier===t),apo=of('apo'),sec=of('secret');apo?rise(apo,then):sec?prowl(sec,then):then()}
 /* Secret: nine pairs of eyes open in the dark, one after the other, then the lights go on. Tap to skip after a moment. */
-function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):GANG,eyes=isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
+function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):P.a==='a_candy'?[[0,0,1]]:GANG,eyes=P.a==='a_candy'?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
   s.innerHTML='<button><span class="dark">'+G.map(([x,y],i)=>'<i style="left:'+(50+x*.75)+'%;top:'+(50+y*1.3)+'%;--c:'+eyes[i]+';--i:'+i+'"></i>').join('')+'</span><canvas></canvas><b>'+P.n+'</b><em>'+TIERS[P.tier].n+'</em></button>';
   const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected){uncue();then()}};b.onclick=()=>{if(now()-t0>1200)end()};setTimeout(end,calm()?2500:6500)}

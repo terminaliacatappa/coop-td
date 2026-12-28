@@ -254,3 +254,10 @@ addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.disab
 /* Fatty, Poppy and Fred sound like the cats they fight like, and each meows in a voice of their own */
 Object.assign(SFX,{a_tortie:SFX.a_kampung,a_poppy:SFX.a_clouded,a_freddie:SFX.a_oyen});
 Object.assign(CALLS,{a_tortie:meow(720,900,650,{wob:[26,.05]}),a_poppy:meow(560,650,450),a_freddie:meow(400,460,320,{wob:[16,.04]}),a_trio:[...meow(720,900,650),...meow(560,650,450),...meow(400,460,320)]});
+/* Candy sounds like the Kampung Cat when she scratches. What she flips makes a sound of its own where it lands, all of them low: a knock, a crash, a clang and a boom */
+Object.assign(SFX,{a_candy:SFX.a_kampung,
+  flipL:[['s',380,170,.09,.6,0,{fall:22}],['n',2400,700,.07,.35,0,{fall:30}]],
+  flipM:[['s',150,48,.32,1,0,{fall:8}],['n',1500,260,.32,.6,0,{fall:10}],['s',95,60,.12,.4,.08]],
+  flipH:[['s',96,32,.7,1,0,{fall:5}],['t',196,170,.6,.22,0,{fall:5}],['n',1100,180,.55,.6,0,{fall:6}]],
+  boom:[['s',74,24,.85,1,0,{fall:4}],['n',800,110,.85,.8,0,{fall:5}],['s',130,50,.3,.5,.04]]});
+Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
