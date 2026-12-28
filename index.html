@@ -1355,7 +1355,7 @@ const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='50a7',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='df6f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -1370,7 +1370,7 @@ setInterval(async()=>{const lone=()=>mode==='host'&&!on&&!links.length&&$('veil'
 /* A relay (TURN) carries the game when two networks refuse a direct link, as mobile networks often do. RELAY is an address that answers with a
    list of ICE servers in JSON (an array, or {iceServers:[...]} as Cloudflare's TURN gives it), such as a small worker that hands out credentials. Empty means direct only.
    ?relay=URL tries another for a test. If it can't be reached in 5 s the game connects directly as before. */
-const RELAY='',RELAY_URL=Q.get('relay')||RELAY;   // fetched fresh on every host and join, since a TURN service's credentials expire (Cloudflare's after a few hours)
+const RELAY='https://catappa-relay.terminaliacatappa.workers.dev/',RELAY_URL=Q.get('relay')||RELAY;   // fetched fresh on every host and join, since a TURN service's credentials expire (Cloudflare's after a few hours)
 async function relays(){if(!RELAY_URL)return[];
   try{const o=await inTime(5000,fetch(RELAY_URL,{cache:'no-store'}).then(r=>r.json())),a=Array.isArray(o)?o:o&&Array.isArray(o.iceServers)?o.iceServers:[];
     const ok=u=>typeof u==='string'&&/^(turns?|stun):/.test(u);

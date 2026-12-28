@@ -1363,7 +1363,7 @@ setInterval(async()=>{const lone=()=>mode==='host'&&!on&&!links.length&&$('veil'
 /* A relay (TURN) carries the game when two networks refuse a direct link, as mobile networks often do. RELAY is an address that answers with a
    list of ICE servers in JSON (an array, or {iceServers:[...]} as Cloudflare's TURN gives it), such as a small worker that hands out credentials. Empty means direct only.
    ?relay=URL tries another for a test. If it can't be reached in 5 s the game connects directly as before. */
-const RELAY='',RELAY_URL=Q.get('relay')||RELAY;   // fetched fresh on every host and join, since a TURN service's credentials expire (Cloudflare's after a few hours)
+const RELAY='https://catappa-relay.terminaliacatappa.workers.dev/',RELAY_URL=Q.get('relay')||RELAY;   // fetched fresh on every host and join, since a TURN service's credentials expire (Cloudflare's after a few hours)
 async function relays(){if(!RELAY_URL)return[];
   try{const o=await inTime(5000,fetch(RELAY_URL,{cache:'no-store'}).then(r=>r.json())),a=Array.isArray(o)?o:o&&Array.isArray(o.iceServers)?o.iceServers:[];
     const ok=u=>typeof u==='string'&&/^(turns?|stun):/.test(u);
