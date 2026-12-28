@@ -849,7 +849,7 @@ const ERRANDS=[
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
 const SPOTS=6,FEATS={pond:'Pond',rocks:'Rocks',beach:'Beach'};   // the park: places per world's park, and what can lie in one besides a tree (see parkDay())
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},run:{id:'',co:false,units:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -865,7 +865,8 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   const D=obj(o.stats),R=obj(D.run),U=obj(D.units),units={};
   for(const a of Object.keys(U))if(name(a)){const u=units[now(a)]||={g:0,n:0},x=obj(U[a]);u.g+=n(x.g);u.n+=n(x.n)}
   const stats={time:n(D.time),co:n(D.co),units,best:Object.fromEntries(Object.entries(obj(D.best)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
-    run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))]}};
+    tens:Object.fromEntries(Object.entries(obj(D.tens)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
+    run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))],e:n(R.e)}};
   /* From before the sound effects, when the button in a stage only stopped the music */
   const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
   return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
@@ -1834,7 +1835,7 @@ const PRE='samsara-coop-td-40-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='9a5b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='d841',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2052,13 +2053,25 @@ function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;loc
    until it is over, and only time with the page in view counts. Written to the browser when a wave starts or is cleared, and when the game ends or is left. */
 let unsaved=false,spare=0,lastWave=0;
 const flush=()=>{if(unsaved){unsaved=false;keep()}};
-const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[]};return T.run};
+const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[],e:0};return T.run};
+/* Playing on after a win pays every player, on their own device, for each wave they see cleared past the stage's last one (N):
+   the stage's Seeds for a clear (not doubled) spread over N waves, so wave 2N pays one more clear in all, 3N two more, and so on.
+   run.e is the wave this run is paid up to, so a refresh or a host hand-over doesn't pay twice; someone who first sees a run
+   past N starts from what is cleared then. Also once per stage and save, 10 pulls' worth of Seeds for each multiple of 10
+   cleared past N (stats.tens: the last one paid): 20, 30, 40... on a 15-wave stage, 30, 40... on a 20-wave boss stage. */
+const TEN=10*PULL;
+function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i)return false;
+  const R=runOf(s.i);if(!R.e){R.e=Math.max(N,d);return true}if(d<=R.e)return false;
+  const part=w=>Math.floor(q.seeds*(w-N)/N);save.seeds+=part(d)-part(R.e);R.e=d;
+  const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;ten=true}
+  if(ten)queueAuto();return true}
 /* Every wave up to this one is cleared. Non-stop waves can overlap, so a later one may be done first. */
 const through=()=>!S.lives?0:S.open.length?Math.min(...S.open)-1:S.wave;
 const gameNow=()=>mode==='guest'?on&&V.snaps[V.snaps.length-1]:S&&{i:S.id,w:S.wave,o:S.over,d:through()};
 function noteStats(dt){const s=gameNow(),T=save.stats;if(!s||!s.w){lastWave=0;return flush()}
   let now1=!!s.o||s.w!==lastWave;lastWave=s.w;
   if(best(stage,Math.min(s.d|0,s.w|0)))now1=unsaved=true;
+  if(endless(s))now1=unsaved=true;
   if(!s.o){if(typeof s.i==='string'&&s.i&&(mode==='guest'||links.length)){const R=runOf(s.i);if(!R.co){R.co=true;T.co++;now1=unsaved=true}}
     if(!document.hidden&&(spare+=dt)>=1){spare--;T.time++;unsaved=true}}
   if(now1)flush()}
