@@ -152,6 +152,10 @@ button:disabled{opacity:.5;cursor:default}
 .bar2{height:10px;border-radius:6px;background:rgba(43,34,51,.15);overflow:hidden}.bar2 i{display:block;height:100%;background:#3f8a6a}
 .card .trip .send,.card .trip .get{min-height:46px;font-size:19px;box-shadow:none;border:2px solid var(--ink);background:var(--paper)}.card .trip .get{background:var(--sun);display:flex;align-items:center;justify-content:center;gap:7px}.card .trip .plain{padding:0}
 .panel.wide.send4{grid-template-rows:minmax(0,1fr) auto auto}.panel.wide.send4 #team{grid-template-rows:auto auto minmax(0,1fr) auto}.send4 #tiles img{opacity:1}
+.rctl{display:grid;gap:6px}.picks{display:flex;gap:8px}.picks label{flex:1 1 0;display:grid;gap:2px;font:800 12px/1 Nunito,sans-serif;text-align:left}
+.picks select{min-height:40px;padding:4px 6px;font:800 15px/1 Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid rgba(43,34,51,.3);border-radius:10px}
+#tiles .wn{position:absolute;right:4px;top:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--paper);font:800 12px/18px Nunito,sans-serif}
+#tiles .none{grid-column:1/-1;margin:20px 0;text-align:center;font:700 15px/1.2 Nunito,sans-serif}
 #tiles .away{padding:2px 6px;border-radius:9px;background:var(--ink);color:var(--paper)}
 .panel button.pod,.pulls .seed{background:#8a4fc4;color:#fff}.panel button.lure,.pulls .seed.lures{background:#c2491d;color:#fff}.panel .row2 .pod,.panel .row2 .lure{padding:8px 6px;font-size:23px}
 .purse{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:7px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
@@ -821,7 +825,7 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
 const row=t=>grown(t.k,t.q|0);
 
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
-const DAILY=300,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
+const DAILY=2000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
 const seedsFor=n=>STAGES[n-1].seeds;
 /* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
 let paid=null;
@@ -2293,13 +2297,23 @@ function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else i
 addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&is==='menu')menu();else if($('sheet').hidden)redraw()});
 
 /* ---------- the reserve: every unit there is ---------- */
-let only='all';
-function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length;
-  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><span>'+have+' / '+PLANT.length+'</span></h2><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
+let only='all',rShow='all',sortBy='tier';
+/* How the Reserve can be laid out: the headings each unit goes under, in order. Within a heading, rarest first, then cheapest. */
+const SORTS={tier:['Rarity'],role:['Role'],type:['Attack type'],cost:['Cost']};
+const rareFirst=a=>a.sort((x,y)=>RANK.indexOf(PLANT[y].tier)-RANK.indexOf(PLANT[x].tier)||PLANT[x].cost-PLANT[y].cost||x-y);
+function shelves(at){
+  if(sortBy==='cost')return[['',null,byCost(at)]];
+  if(sortBy==='role')return[...CLASS.map(([n])=>n),'Damage only'].map(n=>[n,null,rareFirst(at.filter(k=>(classOf(PLANT[k])[0]||'Damage only')===n))]);
+  if(sortBy==='type')return Object.keys(GLYPH).map(n=>[n,null,rareFirst(at.filter(k=>typeOf(PLANT[k])===n))]);
+  return[...RANK].reverse().map(t=>[TIERS[t].n,TIERS[t].c,byCost(at.filter(k=>PLANT[k].tier===t))])}
+function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length,opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
+  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><span>'+have+' / '+PLANT.length+'</span></h2><div class="rctl"><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div>'+
+    '<div class="picks"><label>Show <select id="rKind">'+opt('all','Everything',rShow)+GROUPS.filter(g=>PLANT.some(P=>groupOf(P)===g)).map(g=>opt(g,g,rShow)).join('')+'</select></label><label>Sort by <select id="rSort">'+Object.entries(SORTS).map(([v,[n]])=>opt(v,n,sortBy)).join('')+'</select></label></div></div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.v;reserve()}};
-  const at=PLANT.map((_,k)=>k).filter(k=>only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only));
-  $('tiles').innerHTML=[...RANK].reverse().map(t=>{const a=byCost(at.filter(k=>PLANT[k].tier===t));return a.length?'<h3 style="color:'+TIERS[t].c+'">'+TIERS[t].n+'</h3>'+a.map(k=>{const P=PLANT[k],h=owned(k);
-    return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+img(k)+(h?P.n+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):''}).join('');
+  $('rKind').onchange=e=>{rShow=e.target.value;reserve()};$('rSort').onchange=e=>{sortBy=e.target.value;reserve()};
+  const at=PLANT.map((_,k)=>k).filter(k=>(only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only))&&(rShow==='all'||groupOf(PLANT[k])===rShow));
+  $('tiles').innerHTML=shelves(at).map(([n,c,a])=>a.length?(n?'<h3'+(c?' style="color:'+c+'"':'')+'>'+n+'</h3>':'')+a.map(k=>{const P=PLANT[k],h=owned(k),t=P.tier;
+    return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+(P.world?'<span class="wn" aria-label="From World '+P.world+'">'+P.world+'</span>':'')+img(k)+(h?P.n+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 /* One unit in full */
 function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?'A Secret can turn up in any pull, though hardly ever.':!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
