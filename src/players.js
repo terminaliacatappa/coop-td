@@ -13,13 +13,15 @@ function readRoster(list){
   if(!Array.isArray(list))return;
   roster=[];for(let i=0;i<MAX;i++)if(list[i])assignPlayer(i,list[i])
 }
-function profile(){
+function profile(back=fight){
   let chosen=preference.colour;
   pop('<h2>Your player</h2><label>Display name<input id="nickname" class="field" maxlength="16" placeholder="Use colour name" autocomplete="off"></label><div id="shades">'+shades.map((c,i)=>'<button aria-label="'+shadeNames[i]+'" style="background:'+c+'"></button>').join('')+'</div><small>Use letters, numbers, spaces, _ or -. If your colour is taken, you’ll get another for that room.</small>',
     [['Save player',()=>{
-      preference={name:playerName(value.value),colour:chosen};
+      const next={name:playerName(value.value),colour:chosen};
+      if(account)return accountAction('profile',{...next,rev:account.player.rev},back);
+      preference=next;
       try{localStorage.coopTdPlayer=JSON.stringify(preference)}catch{toast('Saved for this session only')}
-      fight()
+      back()
     }],['Cancel']]);
   const value=$('nickname');value.value=preference.name;
   const buttons=[...$('shades').children];
@@ -81,16 +83,19 @@ function wireListing(){
   if(!$('listRoom'))return;
   $('listRoom').onclick=toggleList;listLabel()
 }
-async function advertise(){
+async function advertise(heartbeat=false){
   if(!listing||mode!=='host')return;
   if(listingBusy){again=true;return}
+  const hidden=!!S?.over||links.length>=MAX-1;
+  const state=[stage,links.length,on,hidden,NAME[me]].join('/');
+  if(!listing.error&&listing.state===state&&(!heartbeat||hidden))return;
   listingBusy=true;const item=listing;
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
   try{
-    const data={code,token:item.token,stage,name:NAME[me],players:1+links.length,active:!!on,wave:S?.wave||0,remove:!!S?.over};
+    const data={code,token:item.token,stage,name:NAME[me],players:1+links.length,active:!!on,wave:S?.wave||0,remove:hidden};
     const res=await fetch(directory,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:abort.signal});
     if(!res.ok)throw Error();
-    item.live=true;item.error=false
+    item.state=state;item.live=true;item.error=false
   }catch{if(listing===item&&!item.error)toast('Directory unavailable. Share the code instead.',3500);item.error=true}
   finally{
     clearTimeout(timer);listingBusy=false;
@@ -98,19 +103,52 @@ async function advertise(){
     listLabel();if(again){again=false;advertise()}
   }
 }
-setInterval(()=>{if(listing)advertise()},15000);
+setInterval(()=>{if(listing)advertise(true)},60000);
 addEventListener('pagehide',e=>{if(!e.persisted)unlist()});
+let gamesCache=null,nextBrowse=0,browsePending=null;
+const browseKey='catappaNextBrowse';
+function remainingBrowse(){
+  try{nextBrowse=Math.max(nextBrowse,+localStorage[browseKey]||0)}catch{}
+  return Math.max(0,Math.ceil((nextBrowse-Date.now())/1000))
+}
+function waitBrowse(ms){
+  nextBrowse=Date.now()+ms;
+  try{localStorage[browseKey]=nextBrowse}catch{}
+}
+let guestViewer=crypto.randomUUID();
+try{guestViewer=localStorage.catappaViewer||guestViewer;localStorage.catappaViewer=guestViewer}catch{}
+async function fetchGames(){
+  waitBrowse(10000);
+  try{
+    const target=account?directory:directory+'&guest='+guestViewer;
+    const headers=account?{Authorization:'Bearer '+account.token}:{};
+    const res=await inTime(8000,fetch(target,{headers,cache:'no-store',redirect:'error'}));
+    if(res.status===429){waitBrowse((await res.json()).retry);return}
+    if(res.status===401){forgetAccount();gamesCache='Session expired. Sign in again or refresh as a guest.';return}
+    if(!res.ok)throw Error();
+    gamesCache=await res.json()
+  }catch{gamesCache='Directory unavailable. You can still join with a code.'}
+  finally{browsePending=null}
+}
 function browse(){
   show('browse','<div class="card"><h2>Public games</h2><div id="games" class="scroll" role="status"></div></div><div class="row2"><button class="small" id="refresh">Refresh</button><button class="small" id="backGames">Back</button></div>');
   const box=$('games'),button=$('refresh');
   $('backGames').onclick=fight;
+  function tick(){
+    if(!button.isConnected)return;
+    const n=remainingBrowse();
+    button.disabled=!!browsePending||n>0;
+    button.textContent=n?'Refresh ('+n+'s)':'Refresh';
+    if(button.disabled)setTimeout(tick,250)
+  }
   async function refresh(){
     if(!box.isConnected||button.disabled)return;
-    button.disabled=true;
-    if(!box.children.length)box.textContent='Looking for games…';
-    try{
-      const res=await inTime(8000,fetch(directory,{cache:'no-store'}));if(!res.ok)throw Error();
-      const rooms=await res.json();if(!box.isConnected)return;
+    if(!remainingBrowse()&&!browsePending)browsePending=fetchGames();
+    tick();
+    if(browsePending){box.textContent='Looking for games…';await browsePending}
+    if(!box.isConnected)return;
+    const rooms=gamesCache;
+    if(!Array.isArray(rooms)){box.textContent=rooms||'Please wait before refreshing again.';return}
       box.replaceChildren();
       for(const r of rooms){
         const map=STAGES[r.stage-1];if(!map||r.players>=MAX||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(r.code))continue;
@@ -120,9 +158,6 @@ function browse(){
         b.onclick=()=>newest(r.code,()=>join(r.code));box.append(b)
       }
       if(!box.children.length)box.textContent='No open games right now. Host a game and list it publicly.'
-    }catch{box.textContent='Directory unavailable. You can still join with a code.'}
-    finally{button.disabled=false}
   }
-  button.onclick=refresh;refresh();
-  const timer=setInterval(()=>{if(!box.isConnected)clearInterval(timer);else if(!document.hidden)refresh()},12000)
+  button.onclick=refresh;refresh()
 }

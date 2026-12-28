@@ -92,9 +92,42 @@ $('coach').addEventListener('click',e=>{if(!$('coach').classList.contains('block
 const APP=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,DROID=/Android/.test(navigator.userAgent);
 let offer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e});addEventListener('appinstalled',()=>{offer=null;toast('Catappa is on your home screen.',3000)});
-const canPin=()=>!TRY&&(tg?supports('8.0'):!APP&&(IOS||DROID));
+let pinState='pending',pinSkipped=false;
+try{pinSkipped=localStorage.catappaPinSkipped==='1'}catch{}
+const canPin=()=>!TRY&&(tg?supports('8.0')&&typeof tg.addToHomeScreen==='function'&&!['unsupported','added'].includes(pinState):!APP&&(IOS||DROID));
+function skipPin(){
+  pinSkipped=true;
+  try{localStorage.catappaPinSkipped='1'}catch{}
+  $('pinTip')?.remove()
+}
+function pinStatus(state){
+  if(pinState==='added'||!['missed','unknown','unsupported','added'].includes(state))return;
+  pinState=state;
+  if(!canPin()){for(const id of ['pinTip','mI','sT3'])$(id)?.remove();return}
+  const b=$('mI');
+  if(!b||pinSkipped||$('pinTip')||QUIET||tg.initDataUnsafe?.start_param)return;
+  const card=document.createElement('div');card.id='pinTip';card.className='card';
+  card.innerHTML='<b>Launch Catappa in one tap</b><small>Add a home screen shortcut to open the game in Telegram.</small><div class="row2"><button class="pickb">Add icon</button><button class="pickb">Not now</button></div>';
+  b.before(card);b.hidden=true;
+  const [add,later]=card.querySelectorAll('button');
+  later.onclick=()=>{skipPin();b.hidden=false};
+  add.onclick=()=>{skipPin();b.hidden=false;pinGuide()}
+}
+function checkPin(){
+  if(!tg||!canPin())return;
+  if(pinState!=='pending')pinStatus(pinState);
+  try{tg.checkHomeScreenStatus?.(pinStatus)}catch{}
+}
+if(tg&&canPin()){
+  tg.onEvent('homeScreenAdded',()=>{pinStatus('added');toast('Catappa added to your home screen')});
+  tg.onEvent('homeScreenFailed',()=>toast('Could not add the icon. Try again in Settings.'));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPin()})
+}
 const played=()=>done>0||save.clr.length>0||save.sap>0||save.pods.log.length>0||Object.keys(save.inv).length>STARTERS.length;
-function pinGuide(then){if(tg)return tg.addToHomeScreen();seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
+function pinGuide(then){if(tg){
+    try{tg.addToHomeScreen()}catch{toast('Could not open the home screen prompt.')}
+    return
+  }seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
   const steps=IOS?[...(old?['<b>Copy your save.</b> The icon starts with a new save, so take yours along.<button class="pickb" id="pCopy">Copy save</button>']:[]),
       safari?'Tap <b>•••</b> beside the address bar, then <b>Share</b>. On older versions, <b>Share</b> is in the bar itself.':'Open this page in <b>Safari</b>. Tap <b>•••</b> beside the address bar, then <b>Share</b>.',
       'Scroll down and tap <b>Add to Home Screen</b>.','Leave <b>Open as Web App</b> on and tap <b>Add</b>.',
@@ -106,4 +139,5 @@ function pinGuide(then){if(tg)return tg.addToHomeScreen();seenIt('icon');const o
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
 /* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */
 function greet(gift){
+  checkPin();
   if(!tg&&!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gift);else if(gift)gift()}

@@ -3,6 +3,7 @@ const UNDO='coopTdBeforeSync',CLOUD='catappa_v3';
 function syncMenu(){
   let undo;try{undo=localStorage[UNDO]}catch{}
   const buttons=[['Send save',()=>transfer()],['Receive save',receiveCode]];
+  buttons.unshift([account?'Cloud saves':'Sign in for cloud saves',accountCloud]);
   if(supports('6.9')&&tg.CloudStorage)buttons.push(['Telegram backup',cloudMenu]);
   if(undo)buttons.push(['Undo last sync',()=>previewSave(undo)]);
   pop('<h2>Sync saves</h2><p>Open Settings → Sync saves on both devices. Send from the device you want to keep playing from. Keep both screens open until the transfer finishes.</p><p>This copies your progress once. Saves are never merged.</p>',[...buttons,['Cancel']],'tall')

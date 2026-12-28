@@ -1342,7 +1342,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
   if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
-  if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
+  if(!S.lives){S.over=true;if(listing)advertise();S.queue=[];S.hits=[]}}
 
 /* ---------- progress: how many stages are cleared, kept in this browser ---------- */
 let done=0,fresh=0,want=1;   // fresh: the stage this game just opened. want: the stage the host picked, though a teammate may hold it back.
@@ -2460,10 +2460,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
-  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
+  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
+  if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="small" id="mB">Back</button>');
-  $('profile').onclick=profile;$('browse').onclick=browse;
+  $('profile').onclick=()=>profile();$('browse').onclick=browse;
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
@@ -2750,12 +2750,13 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
     '<label class="sw"><span><b>Music</b>A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.sound&&save.set.music?save.vol.music:0)+'"></label>'+
     '<label class="sw"><span><b>Sound effects</b>Attacks, animal calls, pulls and buttons.</span><input type="range" id="sFx" min="0" max="100" step="5" value="'+(save.set.sound?save.vol.fx:0)+'"></label>'+
     '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
-    '<h3>Your save</h3><p>Progress stays on this device unless you share it.</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
+    (TRY?'':'<button class="pickb" id="accountBtn">Catappa account</button>')+'<h3>Your save</h3><p>Progress stays on this device unless you share it.</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>volume('music',+e.target.value);$('sFx').oninput=e=>volume('fx',+e.target.value);$('sFx').onchange=()=>sound('call a_kampung');
   for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
   $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
     catch{pop('<h2>Copy this</h2><p>It is your whole save.</p><textarea class="field" readonly rows="5"></textarea>',[['Done']]);const a=$('sheet').querySelector('textarea');a.value=t;a.select()}};
+  if($('accountBtn'))$('accountBtn').onclick=accountMenu;
   if($('sSync'))$('sSync').onclick=syncMenu;
   $('sIn').onclick=()=>loadScreen();
   $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
@@ -2766,6 +2767,7 @@ function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It re
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
 /*PLAYERS*/
+/*ACCOUNT*/
 /*SYNC*/
 function packSave(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({done:TRY?0:done,maps:3,prior:TRY?0:prior,save}))));return'COOPTD.'+t+'.'+tally(t)}
 function openSave(raw){const[a,t,h]=raw.replace(/\s/g,'').split('.');if(a!=='COOPTD'||!t||tally(t)!==h)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));return o&&o.save&&typeof o.save==='object'?{save:o.save,done:o.maps===3?stageCount(o.done):0,prior:stageCount(o.maps===3?o.prior:o.maps===2?o.done:0),old:o.maps!==3}:null}catch{return null}}

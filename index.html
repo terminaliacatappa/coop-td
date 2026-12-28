@@ -1349,7 +1349,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
   if(was&&!S.open.length){if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
-  if(!S.lives){S.over=true;S.queue=[];S.hits=[]}}
+  if(!S.lives){S.over=true;if(listing)advertise();S.queue=[];S.hits=[]}}
 
 /* ---------- progress: how many stages are cleared, kept in this browser ---------- */
 let done=0,fresh=0,want=1;   // fresh: the stage this game just opened. want: the stage the host picked, though a teammate may hold it back.
@@ -1400,7 +1400,7 @@ const PRE='samsara-coop-td-37-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='1549',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='6206',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2834,10 +2834,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('shee
 
 /* ---------- the menu ---------- */
 function menu(){stop();rush=false;tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button><div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
-  $('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
+  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
+  if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="small" id="mB">Back</button>');
-  $('profile').onclick=profile;$('browse').onclick=browse;
+  $('profile').onclick=()=>profile();$('browse').onclick=browse;
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
@@ -3693,9 +3693,42 @@ $('coach').addEventListener('click',e=>{if(!$('coach').classList.contains('block
 const APP=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,DROID=/Android/.test(navigator.userAgent);
 let offer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e});addEventListener('appinstalled',()=>{offer=null;toast('Catappa is on your home screen.',3000)});
-const canPin=()=>!TRY&&(tg?supports('8.0'):!APP&&(IOS||DROID));
+let pinState='pending',pinSkipped=false;
+try{pinSkipped=localStorage.catappaPinSkipped==='1'}catch{}
+const canPin=()=>!TRY&&(tg?supports('8.0')&&typeof tg.addToHomeScreen==='function'&&!['unsupported','added'].includes(pinState):!APP&&(IOS||DROID));
+function skipPin(){
+  pinSkipped=true;
+  try{localStorage.catappaPinSkipped='1'}catch{}
+  $('pinTip')?.remove()
+}
+function pinStatus(state){
+  if(pinState==='added'||!['missed','unknown','unsupported','added'].includes(state))return;
+  pinState=state;
+  if(!canPin()){for(const id of ['pinTip','mI','sT3'])$(id)?.remove();return}
+  const b=$('mI');
+  if(!b||pinSkipped||$('pinTip')||QUIET||tg.initDataUnsafe?.start_param)return;
+  const card=document.createElement('div');card.id='pinTip';card.className='card';
+  card.innerHTML='<b>Launch Catappa in one tap</b><small>Add a home screen shortcut to open the game in Telegram.</small><div class="row2"><button class="pickb">Add icon</button><button class="pickb">Not now</button></div>';
+  b.before(card);b.hidden=true;
+  const [add,later]=card.querySelectorAll('button');
+  later.onclick=()=>{skipPin();b.hidden=false};
+  add.onclick=()=>{skipPin();b.hidden=false;pinGuide()}
+}
+function checkPin(){
+  if(!tg||!canPin())return;
+  if(pinState!=='pending')pinStatus(pinState);
+  try{tg.checkHomeScreenStatus?.(pinStatus)}catch{}
+}
+if(tg&&canPin()){
+  tg.onEvent('homeScreenAdded',()=>{pinStatus('added');toast('Catappa added to your home screen')});
+  tg.onEvent('homeScreenFailed',()=>toast('Could not add the icon. Try again in Settings.'));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPin()})
+}
 const played=()=>done>0||save.clr.length>0||save.sap>0||save.pods.log.length>0||Object.keys(save.inv).length>STARTERS.length;
-function pinGuide(then){if(tg)return tg.addToHomeScreen();seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
+function pinGuide(then){if(tg){
+    try{tg.addToHomeScreen()}catch{toast('Could not open the home screen prompt.')}
+    return
+  }seenIt('icon');const old=IOS&&played(),li=a=>'<ol class="steps">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ol>',safari=!/CriOS|FxiOS|EdgiOS|GSA\/|OPT\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
   const steps=IOS?[...(old?['<b>Copy your save.</b> The icon starts with a new save, so take yours along.<button class="pickb" id="pCopy">Copy save</button>']:[]),
       safari?'Tap <b>•••</b> beside the address bar, then <b>Share</b>. On older versions, <b>Share</b> is in the bar itself.':'Open this page in <b>Safari</b>. Tap <b>•••</b> beside the address bar, then <b>Share</b>.',
       'Scroll down and tap <b>Add to Home Screen</b>.','Leave <b>Open as Web App</b> on and tap <b>Add</b>.',
@@ -3707,6 +3740,7 @@ function pinGuide(then){if(tg)return tg.addToHomeScreen();seenIt('icon');const o
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
 /* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */
 function greet(gift){
+  checkPin();
   if(!tg&&!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gift);else if(gift)gift()}
 
 /* ---------- settings ---------- */
@@ -3715,12 +3749,13 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
     '<label class="sw"><span><b>Music</b>A phone on silent stays silent.</span><input type="range" id="sVol" min="0" max="100" step="5" value="'+(save.set.sound&&save.set.music?save.vol.music:0)+'"></label>'+
     '<label class="sw"><span><b>Sound effects</b>Attacks, animal calls, pulls and buttons.</span><input type="range" id="sFx" min="0" max="100" step="5" value="'+(save.set.sound?save.vol.fx:0)+'"></label>'+
     '<h3>Tutorials</h3><div class="row2"><button class="pickb" id="sT1">Menu tour</button><button class="pickb" id="sT2">First battle</button></div>'+(canPin()?'<button class="pickb" id="sT3">Add to home screen</button>':'')+
-    '<h3>Your save</h3><p>Progress stays on this device unless you share it.</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
+    (TRY?'':'<button class="pickb" id="accountBtn">Catappa account</button>')+'<h3>Your save</h3><p>Progress stays on this device unless you share it.</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>volume('music',+e.target.value);$('sFx').oninput=e=>volume('fx',+e.target.value);$('sFx').onchange=()=>sound('call a_kampung');
   for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
   $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
     catch{pop('<h2>Copy this</h2><p>It is your whole save.</p><textarea class="field" readonly rows="5"></textarea>',[['Done']]);const a=$('sheet').querySelector('textarea');a.value=t;a.select()}};
+  if($('accountBtn'))$('accountBtn').onclick=accountMenu;
   if($('sSync'))$('sSync').onclick=syncMenu;
   $('sIn').onclick=()=>loadScreen();
   $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
@@ -3745,13 +3780,15 @@ function readRoster(list){
   if(!Array.isArray(list))return;
   roster=[];for(let i=0;i<MAX;i++)if(list[i])assignPlayer(i,list[i])
 }
-function profile(){
+function profile(back=fight){
   let chosen=preference.colour;
   pop('<h2>Your player</h2><label>Display name<input id="nickname" class="field" maxlength="16" placeholder="Use colour name" autocomplete="off"></label><div id="shades">'+shades.map((c,i)=>'<button aria-label="'+shadeNames[i]+'" style="background:'+c+'"></button>').join('')+'</div><small>Use letters, numbers, spaces, _ or -. If your colour is taken, you’ll get another for that room.</small>',
     [['Save player',()=>{
-      preference={name:playerName(value.value),colour:chosen};
+      const next={name:playerName(value.value),colour:chosen};
+      if(account)return accountAction('profile',{...next,rev:account.player.rev},back);
+      preference=next;
       try{localStorage.coopTdPlayer=JSON.stringify(preference)}catch{toast('Saved for this session only')}
-      fight()
+      back()
     }],['Cancel']]);
   const value=$('nickname');value.value=preference.name;
   const buttons=[...$('shades').children];
@@ -3813,16 +3850,19 @@ function wireListing(){
   if(!$('listRoom'))return;
   $('listRoom').onclick=toggleList;listLabel()
 }
-async function advertise(){
+async function advertise(heartbeat=false){
   if(!listing||mode!=='host')return;
   if(listingBusy){again=true;return}
+  const hidden=!!S?.over||links.length>=MAX-1;
+  const state=[stage,links.length,on,hidden,NAME[me]].join('/');
+  if(!listing.error&&listing.state===state&&(!heartbeat||hidden))return;
   listingBusy=true;const item=listing;
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
   try{
-    const data={code,token:item.token,stage,name:NAME[me],players:1+links.length,active:!!on,wave:S?.wave||0,remove:!!S?.over};
+    const data={code,token:item.token,stage,name:NAME[me],players:1+links.length,active:!!on,wave:S?.wave||0,remove:hidden};
     const res=await fetch(directory,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:abort.signal});
     if(!res.ok)throw Error();
-    item.live=true;item.error=false
+    item.state=state;item.live=true;item.error=false
   }catch{if(listing===item&&!item.error)toast('Directory unavailable. Share the code instead.',3500);item.error=true}
   finally{
     clearTimeout(timer);listingBusy=false;
@@ -3830,19 +3870,52 @@ async function advertise(){
     listLabel();if(again){again=false;advertise()}
   }
 }
-setInterval(()=>{if(listing)advertise()},15000);
+setInterval(()=>{if(listing)advertise(true)},60000);
 addEventListener('pagehide',e=>{if(!e.persisted)unlist()});
+let gamesCache=null,nextBrowse=0,browsePending=null;
+const browseKey='catappaNextBrowse';
+function remainingBrowse(){
+  try{nextBrowse=Math.max(nextBrowse,+localStorage[browseKey]||0)}catch{}
+  return Math.max(0,Math.ceil((nextBrowse-Date.now())/1000))
+}
+function waitBrowse(ms){
+  nextBrowse=Date.now()+ms;
+  try{localStorage[browseKey]=nextBrowse}catch{}
+}
+let guestViewer=crypto.randomUUID();
+try{guestViewer=localStorage.catappaViewer||guestViewer;localStorage.catappaViewer=guestViewer}catch{}
+async function fetchGames(){
+  waitBrowse(10000);
+  try{
+    const target=account?directory:directory+'&guest='+guestViewer;
+    const headers=account?{Authorization:'Bearer '+account.token}:{};
+    const res=await inTime(8000,fetch(target,{headers,cache:'no-store',redirect:'error'}));
+    if(res.status===429){waitBrowse((await res.json()).retry);return}
+    if(res.status===401){forgetAccount();gamesCache='Session expired. Sign in again or refresh as a guest.';return}
+    if(!res.ok)throw Error();
+    gamesCache=await res.json()
+  }catch{gamesCache='Directory unavailable. You can still join with a code.'}
+  finally{browsePending=null}
+}
 function browse(){
   show('browse','<div class="card"><h2>Public games</h2><div id="games" class="scroll" role="status"></div></div><div class="row2"><button class="small" id="refresh">Refresh</button><button class="small" id="backGames">Back</button></div>');
   const box=$('games'),button=$('refresh');
   $('backGames').onclick=fight;
+  function tick(){
+    if(!button.isConnected)return;
+    const n=remainingBrowse();
+    button.disabled=!!browsePending||n>0;
+    button.textContent=n?'Refresh ('+n+'s)':'Refresh';
+    if(button.disabled)setTimeout(tick,250)
+  }
   async function refresh(){
     if(!box.isConnected||button.disabled)return;
-    button.disabled=true;
-    if(!box.children.length)box.textContent='Looking for games…';
-    try{
-      const res=await inTime(8000,fetch(directory,{cache:'no-store'}));if(!res.ok)throw Error();
-      const rooms=await res.json();if(!box.isConnected)return;
+    if(!remainingBrowse()&&!browsePending)browsePending=fetchGames();
+    tick();
+    if(browsePending){box.textContent='Looking for games…';await browsePending}
+    if(!box.isConnected)return;
+    const rooms=gamesCache;
+    if(!Array.isArray(rooms)){box.textContent=rooms||'Please wait before refreshing again.';return}
       box.replaceChildren();
       for(const r of rooms){
         const map=STAGES[r.stage-1];if(!map||r.players>=MAX||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(r.code))continue;
@@ -3852,11 +3925,85 @@ function browse(){
         b.onclick=()=>newest(r.code,()=>join(r.code));box.append(b)
       }
       if(!box.children.length)box.textContent='No open games right now. Host a game and list it publicly.'
-    }catch{box.textContent='Directory unavailable. You can still join with a code.'}
-    finally{button.disabled=false}
   }
-  button.onclick=refresh;refresh();
-  const timer=setInterval(()=>{if(!box.isConnected)clearInterval(timer);else if(!document.hidden)refresh()},12000)
+  button.onclick=refresh;refresh()
+}
+
+const accountURL=location.hostname==='127.0.0.1'?'http://127.0.0.1:8788':'https://catappa-accounts.terminaliacatappa.workers.dev';
+let account=null;
+try{const a=JSON.parse(localStorage.catappaAccount);if(!TRY&&a?.player?.id&&a.token){account=a;preference=cleanPlayer(a.player)}}catch{}
+function forgetAccount(){
+  account=null;preference=cleanPlayer(null);
+  try{localStorage.removeItem('catappaAccount');preference=cleanPlayer(JSON.parse(localStorage.coopTdPlayer))}catch{}
+}
+async function accountAction(op,p={},after=accountMenu){
+  pop('<h2>Connecting…</h2>',[],'account');
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+  try{
+    const headers={'Content-Type':'application/json'};
+    if(account)headers.Authorization='Bearer '+account.token;
+    const res=await fetch(accountURL+'/'+op,{headers,method:'POST',body:JSON.stringify(p),signal:abort.signal,redirect:'error'});
+    const data=await res.json();
+    if(res.status===401)forgetAccount();
+    if(!res.ok)return pop('<h2>Account</h2><p id="accError"></p>',[['Back',accountMenu]]),put('accError',data.error);
+    if(['history','download','upload'].includes(op)){shut();after(data);return}
+    if(data.player){
+      account={token:data.token||account.token,player:data.player};
+      preference=cleanPlayer(data.player);
+      try{localStorage.catappaAccount=JSON.stringify(account)}catch{toast('Signed in for this session only')}
+    }else forgetAccount();
+    shut();after()
+  }catch{
+    pop('<h2>Connection interrupted</h2><p>Check your connection. Check Last upload before retrying an upload. If you created or changed a key, keep it and try signing in. Your local save is untouched.</p>',[['Back',accountMenu]])
+  }finally{clearTimeout(timer)}
+}
+function issueKey(op){
+  const key=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
+  pop('<h2>Save your private key</h2><p>Keep this in a password manager. Anyone with it can sign in. We can’t show it again.</p><textarea readonly class="field" rows="3" id="privateKey"></textarea><button class="pickb" id="copyKey">Copy private key</button>'+(op==='rotate'?'<p>This replaces your key and signs out other devices.</p>':''),
+    [['I saved it · '+(op==='create'?'Create account':'Replace key'),()=>accountAction(op,{key,...preference})],['Cancel',accountMenu]]);
+  const field=$('privateKey');field.value=key;
+  $('copyKey').onclick=async()=>{try{await navigator.clipboard.writeText(key);put('copyKey','Copied')}catch{field.select()}}
+}
+function enterKey(op){
+  const label=op==='login'?'Sign in':op==='unlink'?'Unlink Telegram':'Delete account';
+  pop('<h2>'+label+'</h2><p>'+(op==='delete'?'Permanently delete this identity, all cloud backups and all sessions. Your local game stays. ':op==='unlink'?'Other devices will be signed out. ':'')+'Enter your private key.</p><input id="enterKey" type="password" class="field" autocomplete="off" autocapitalize="none">',
+    [[label,()=>accountAction(op,{key:input.value.trim().toLowerCase()})],['Cancel',accountMenu]]);
+  const input=$('enterKey');input.focus()
+}
+function accountMenu(){
+  if(!account){
+    const actions=[['Create account',()=>issueKey('create')],['Sign in with key',()=>enterKey('login')]];
+    if(tg?.initData)actions.push(['Sign in with Telegram',()=>accountAction('telegram',{data:tg.initData})]);
+    pop('<h2>Catappa account</h2><p>Keep your player ID, name and colour across devices. Use Cloud saves to upload or download progress manually.</p>',[...actions,['Keep playing as guest']]);return
+  }
+  const p=account.player;
+  pop('<h2>Your account</h2><p>Public player ID</p><b id="accountID"></b><button class="pickb" id="copyId">Copy ID</button><p id="accountName"></p><small>Sessions last 30 days. Cloud saves are manual.</small>',
+    [['Cloud saves',accountCloud],['Edit player',()=>profile(accountMenu)],['Refresh profile',()=>accountAction('me')],['Manage account',manageAccount],['Sign out',()=>accountAction('logout',{},()=>toast('Signed out'))],['Done']]);
+  put('accountID',p.id);put('accountName',(preference.name||shadeNames[preference.colour])+' · '+shadeNames[preference.colour]+(p.linked?' · Telegram linked':''));
+  $('copyId').onclick=async()=>{try{await navigator.clipboard.writeText(p.id);put('copyId','Copied')}catch{toast(p.id)}}
+}
+function manageAccount(){
+  const actions=[['Replace private key',()=>issueKey('rotate')]];
+  if(account.player.linked)actions.push(['Unlink Telegram',()=>enterKey('unlink')]);
+  else if(tg?.initData)actions.push(['Link Telegram',()=>accountAction('link',{data:tg.initData})]);
+  pop('<h2>Manage account</h2><p>Keep your private key safe. Only share the public player ID.</p>',[...actions,['Delete account',()=>enterKey('delete')],['Back',accountMenu]])
+}
+
+// Only explicit actions transfer snapshots. Opening this screen only reads metadata.
+function backupInfo(item){
+  return new Date(item.time).toLocaleString()+' · Stage '+STAGES[opens(stageCount(item.done))-1].tag+' · '+num(item.seeds)+' Seeds · '+item.units+' units'
+}
+function accountCloud(){
+  if(!account)return accountMenu();
+  accountAction('history',{},({items,rev})=>{
+    const buttons=[['Upload save',()=>{
+      const raw=packSave();
+      pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>pop('<h2>Save uploaded</h2>',[['Done']]))],['Cancel']])
+    }]];
+    if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot))]);
+    if(items.length>1)buttons.push(['Previous saves',()=>pop('<h2>Previous saves</h2><p>Choose a version to preview.</p>',[...items.slice(1).map((item,i)=>[backupInfo(item),()=>accountAction('download',{slot:i+1,rev},r=>previewSave(r.snapshot))]),['Cancel']])]);
+    pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>Manual only. Downloading lets you preview before replacing local progress.</small>',[...buttons,['Back',accountMenu]])
+  })
 }
 
 /* Manual snapshots. A local restore point survives a reload. No background writes. */
@@ -3864,6 +4011,7 @@ const UNDO='coopTdBeforeSync',CLOUD='catappa_v3';
 function syncMenu(){
   let undo;try{undo=localStorage[UNDO]}catch{}
   const buttons=[['Send save',()=>transfer()],['Receive save',receiveCode]];
+  buttons.unshift([account?'Cloud saves':'Sign in for cloud saves',accountCloud]);
   if(supports('6.9')&&tg.CloudStorage)buttons.push(['Telegram backup',cloudMenu]);
   if(undo)buttons.push(['Undo last sync',()=>previewSave(undo)]);
   pop('<h2>Sync saves</h2><p>Open Settings → Sync saves on both devices. Send from the device you want to keep playing from. Keep both screens open until the transfer finishes.</p><p>This copies your progress once. Saves are never merged.</p>',[...buttons,['Cancel']],'tall')
