@@ -251,3 +251,6 @@ function lureSounds(w,got,top){uncue();const g=w.many?.42:1;if(calm())return cue
   const best={};w.guests.forEach((q,i)=>{cue('eyes'+got[i].tier,.3+q.wait,g);if(!w.many||!(best[q.limb]=(best[q.limb]||0)+1)||best[q.limb]<3){cue(q.limb,.95+q.wait,g,rand(.94,1.08));cue(FEED[q.limb],1.2+q.wait,g*.9,rand(.94,1.08))}});cue('lure'+top,w.many?1.75:1.5)}
 /* Buttons that don't have a sound of their own */
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.disabled&&!b.closest('#pal,#sel')&&!['bp','hush','go'].includes(b.id)&&!b.closest('.rise'))sound('tap',0,.6)},true);
+/* Fatty, Poppy and Fred sound like the cats they fight like, and each meows in a voice of their own */
+Object.assign(SFX,{a_tortie:SFX.a_kampung,a_poppy:SFX.a_clouded,a_freddie:SFX.a_oyen});
+Object.assign(CALLS,{a_tortie:meow(720,900,650,{wob:[26,.05]}),a_poppy:meow(560,650,450),a_freddie:meow(400,460,320,{wob:[16,.04]}),a_trio:[...meow(720,900,650),...meow(560,650,450),...meow(400,460,320)]});

@@ -746,3 +746,54 @@ function croc(g,f){g.scale(1.62,1.62);const C='#6f7446',D='#454a2a',B='#e6dba6',
 
 /* Their homes: a tide pool in the sand, with a shell and a starfish */
 function tide(g){paper(g,PX);el(g,0,0,18.6,8.6,0,'#ecd29a');flat(g);el(g,0,-.4,15.6,6.4,0,'#f8e6bc');el(g,-.6,-.4,13.4,5.2,0,'#46a9c9');el(g,-3,-1.8,7,1.7,0,'#9be0ea');el(g,5,1.6,4.6,1.1,0,'#7fd0de');paper(g,PX*.6);for(let i=0;i<5;i++){const a=i*Math.PI*2/5-.3;limb(g,[[13,3],[13+Math.cos(a)*4,3+Math.sin(a)*2.8]],2.2,'#f0764a')}flat(g);el(g,13,3,1.2,1,0,'#ffc08a');paper(g,PX*.6);g.fillStyle='#fff2ea';g.beginPath();g.moveTo(-14,5);g.quadraticCurveTo(-19,0,-14,-1.4);g.quadraticCurveTo(-9,0,-14,5);g.fill();flat(g);for(const a of[-2,0,2])limb(g,[[-14,4],[-14+a,0]],.7,'#e0a48e')}
+
+/* ---------- Fatty, Poppy and Fred: the user's own three cats, one Secret unit ----------
+   Fatty is a small-headed, round tortoiseshell, Poppy a mostly white calico with a pink collar, Fred a big fluffy brown tabby with ear tufts.
+   These wrap catHead, catBody and tail; each new look only shows on a cat whose CATS entry asks for it (mark, fluff, ruff, tuft, bush, pinkcollar, tailc). */
+const oH=catHead,oB=catBody;
+// seeded mottling for a tortoiseshell
+const BL=[[-.55,-.5,.32,.42,'o'],[.15,-.75,.3,.35,'d'],[.6,-.2,.22,.3,'o'],[-.1,-.1,.25,.22,'d'],[-.75,.2,.2,.25,'d'],[.35,.3,.2,.18,'o'],[-.35,-.85,.18,.16,'d']];
+catBody=function(g,C,x,y,a,b,r){if(C.fluff){paper(g,PX);g.fillStyle=C.coat;g.beginPath();for(let i=0;i<=48;i++){const t=i/48*Math.PI*2,k=i%2?1:1+C.fluff;const px=Math.cos(t)*a*k,py=Math.sin(t)*b*k;g.lineTo(x+px*Math.cos(r)-py*Math.sin(r),y+px*Math.sin(r)+py*Math.cos(r))}g.fill();flat(g)}oB(g,C,x,y,a,b,r);if(C.mark!=='tortie')return;
+  clipTo(g,()=>g.ellipse(x,y,a,b,r,0,7),()=>{g.translate(x,y);g.rotate(r);g.globalAlpha=.9;for(const[u,v,p,q,c]of BL)el(g,u*a,v*b,p*a,q*b,u*2,c==='o'?C.or:C.dark);
+   g.globalAlpha=.55;for(let i=-2;i<=2;i++)limb(g,[[i*a*.34+1,-b-1],[i*a*.34-.5,-b*.55],[i*a*.34+.4,-b*.1]],1.4,C.dark)})};
+catHead=function(g,C,x,y,o){const s=C.head||1;g.save();g.translate(x,y+(1-s)*6);g.scale(s,s);oH(g,C,0,0,o);
+  if(C.mark==='tortie'){clipTo(g,()=>g.ellipse(0,0,10,8.6,0,0,7),()=>{g.globalAlpha=.85;el(g,-6.5,-4.5,5,5,.3,C.or);el(g,6.5,-5.5,4.5,4,-.3,C.dark);el(g,-1,-7,3,2.5,0,C.dark);el(g,7,3,3,3,0,C.or);
+    g.globalAlpha=.6;for(const t of[-2.6,0,2.6])limb(g,[[t,-9],[t*.8,-5.4]],1.2,C.dark)});
+    // redraw eyes, nose and mouth on top of the mottling
+    const b=C.big||1;for(const t of[-3.4,5]){if(o.shut)limb(g,[[t-1.7,.1],[t,1.5],[t+1.7,.1]],1.1,'#2b2018');else{el(g,t,-.2,2.05*b,2.35*b,0,C.eye);el(g,t+.35,-.2,1.05*b,1.95*b,0,'#1f1712');el(g,t+.8,-1.1,.6*b,.6*b,0,'#fff')}}
+    el(g,1.6,4.2,4.2,2.8,0,C.belly);poly(g,[[.4,2.4],[2.8,2.4],[1.6,3.8]],'#3b2a24');
+    if(o.open){el(g,1.6,5.6,2,1.7,0,'#7a2d2d')}else limb(g,[[-.4,4.7],[1.6,4.9],[3.6,4.7]],.7,'#2b2018');
+    g.globalAlpha=.75;for(const t of[-1,1])for(const d of[0,1.6])limb(g,[[1.6+t*5,3.2+d],[1.6+t*10,2.4+d*1.5]],.45,'#fff')}
+  g.restore()};
+const oH2=catHead;
+catHead=function(g,C,x,y,o){if(C.ruff){const s=C.head||1;g.save();g.translate(x,y);g.scale(s,s);paper(g,PX);g.fillStyle=C.ruffc||C.coat;g.beginPath();
+  for(let i=0;i<=30;i++){const t=.15*Math.PI+i/30*1.25*Math.PI,k=i%2?1:1.18;g.lineTo(Math.cos(t)*11.5*k,Math.sin(t)*10*k+1)}g.fill();flat(g);
+  
+  g.restore()}
+  oH2(g,C,x,y,o);if(C.tuft){const s=C.head||1;g.save();g.translate(x,y);g.rotate(o.tilt||0);g.scale(s,s);for(const sg of[-1,1]){const by=-5-6.2*C.ear,bx=sg*7.5;limb(g,[[bx,by],[bx+sg*1.3,by-2.6]],.9,C.dark);limb(g,[[bx,by],[bx+sg*.1,by-2.8]],.7,C.dark)}g.restore()}
+  if(C.mark2==='mtabby'){const s=C.head||1;g.save();g.translate(x,y);g.rotate(o.tilt||0);g.scale(s,s);clipTo(g,()=>g.ellipse(0,0,10,8.6,0,0,7),()=>{g.globalAlpha=.7;limb(g,[[-3,-8.6],[-1.6,-5.6],[0,-7.4],[1.6,-5.6],[3,-8.6]],1.1,C.dark);for(const t of[-1.5,1.5])limb(g,[[t,-9],[t*.9,-7]],1,C.dark);g.globalAlpha=1;el(g,1.6,4.8,4.4,2.8,0,'#f6efe2')});
+    const b=C.big||1;for(const t of[-3.4,5]){if(o.shut)limb(g,[[t-1.7,.1],[t,1.5],[t+1.7,.1]],1.1,'#2b2018');else{el(g,t,-.2,2.05*b,2.35*b,0,C.eye);el(g,t+.35,-.2,1.05*b,1.95*b,0,'#1f1712');el(g,t+.8,-1.1,.6*b,.6*b,0,'#fff')}}
+    poly(g,[[.4,2.4],[2.8,2.4],[1.6,3.8]],'#d98a7e');if(o.open)el(g,1.6,5.6,2,1.7,0,'#7a2d2d');else limb(g,[[-.4,4.7],[1.6,4.9],[3.6,4.7]],.7,'#2b2018');
+    g.globalAlpha=.8;for(const t of[-1,1])for(const d of[0,1.6,3.2])limb(g,[[1.6+t*5,3.2+d],[1.6+t*12,2.2+d*1.6]],.45,'#fff');g.restore()}};
+const oT=tail;tail=function(g,C,p,w){if(C.bush){paper(g,PX);limb(g,p,(w||3)*C.bush,C.coat);flat(g)}oT(g,C,p,w)};
+CATS.tortie={z:.98,fat:1.55,ear:.82,head:.8,coat:'#9c7444',dark:'#3a2a1e',or:'#d98b3c',belly:'#c79d68',eye:'#9fae3a',mark:'tortie',tail:'long'};
+CATS.freddie={z:1.42,fat:1.22,ear:1.12,coat:'#9a7a52',dark:'#5b4531',belly:'#c9ab7e',eye:'#d9b13a',mark:'tabby',mark2:'mtabby',tail:'long',fluff:.13,ruff:1,ruffc:'#b08d5e',tuft:1,bush:2.2,big:1.05};
+
+const oH3=catHead;
+catHead=function(g,C,x,y,o){if(C.pinkcollar&&!o.shut){g.save();g.translate(x,y);g.rotate(o.tilt||0);flat(g);limb(g,[[-6,6.6],[-1,8.6],[5,6.6]],2.2,'#e8508a');el(g,0,9.8,1.7,1.7,0,'#e6e2da');el(g,0,10.3,.5,.5,0,'#6a6660');g.restore()}
+  oH3(g,C,x,y,o);if(C.mark2!=='poppy')return;g.save();g.translate(x,y);g.rotate(o.tilt||0);
+  clipTo(g,()=>g.ellipse(0,0,10,8.6,0,0,7),()=>{el(g,-7.5,-4.5,6.5,6.5,.3,GINGER);el(g,8.6,-5,5,5,0,GINGER);el(g,7.5,-8,4,3,0,C.dark);el(g,-6,-8.5,4,3,0,C.dark);el(g,-9,-1,3,4,0,C.dark);
+    g.fillStyle=C.dark;g.beginPath();g.moveTo(-1.5,-9);g.bezierCurveTo(4,-9,7.5,-4,6.6,1.2);g.bezierCurveTo(5.6,3.6,3.4,4.6,1.8,4.2);g.bezierCurveTo(-.6,3.8,-1.6,1,-1.4,-2);g.bezierCurveTo(-1.2,-5,-2.4,-7,-1.5,-9);g.fill();
+    el(g,1.4,5.6,4.6,3.2,0,'#fffdf7')});
+  for(const t of[-3.4,5]){if(o.shut)limb(g,[[t-1.7,.1],[t,1.5],[t+1.7,.1]],1.1,t>0?'#888':'#2b2018');else{el(g,t,-.2,2.05,2.35,0,C.eye);el(g,t+.35,-.2,1.05,1.95,0,'#1f1712');el(g,t+.8,-1.1,.6,.6,0,'#fff')}}
+  poly(g,[[.4,2.4],[2.8,2.4],[1.6,3.8]],'#2b2326');if(o.open)el(g,1.6,5.6,2,1.7,0,'#7a2d2d');else limb(g,[[-.4,4.7],[1.6,4.9],[3.6,4.7]],.7,'#8a7a70');
+  g.globalAlpha=.85;for(const t of[-1,1])for(const d of[0,1.6])limb(g,[[1.6+t*5,3.2+d],[1.6+t*10,2.4+d*1.5]],.45,t>0?'#fff':'#ddd');g.restore()};
+const oB2=catBody;catBody=function(g,C,x,y,a,b,r){oB2(g,C,x,y,a,b,r);if(C.mark2!=='poppy')return;clipTo(g,()=>g.ellipse(x,y,a,b,r,0,7),()=>{g.translate(x,y);g.rotate(r);el(g,-a*.15,-b*.55,a*.3,b*.18,-.2,C.dark);el(g,a*.55,b*.05,a*.18,b*.14,.3,C.dark)})};
+const oT2=tail;tail=function(g,C,p,w){if(C.tailc){const c=C.coat;C.coat=C.tailc;oT2(g,C,p,w);C.coat=c}else oT2(g,C,p,w)};
+CATS.poppy={z:1.2,fat:1.32,ear:1.08,coat:'#fdfaf3',dark:'#26211f',belly:'#ffffff',eye:'#9cc26a',mark:'patch',mark2:'poppy',tail:'long',pinkcollar:1,tailc:'#4b3d35'};
+
+/* The three sitting together, for the unit's picture */
+function trio(g){[['tortie',-50,2],['poppy',-6,0],['freddie',42,-1]].forEach(([k,x,y])=>{g.save();g.translate(x,y);cat(g,k,0);g.restore()})}
+/* What Fred leaves on the path: a small brown pile, and its smell */
+function poop(g){paper(g,PX*.7);el(g,0,-2,8.6,3.6,0,'#6b4425');el(g,-.6,-5.2,6.2,3,0,'#7d5230');el(g,.2,-8,3.8,2.5,0,'#8f6038');flat(g);poly(g,[[-.8,-10],[1.6,-13.4],[1.8,-9.6]],'#8f6038');
+  el(g,-3,-5.6,1.6,.7,-.3,'rgba(255,255,255,.35)');g.globalAlpha=.55;for(const[x,y,r]of[[-7,-15,3.4],[-2,-19,4],[4,-16,3.2],[8,-21,3],[0,-24,2.6]])el(g,x,y,r,r*.85,0,'#9bd35a');g.globalAlpha=1}
