@@ -906,7 +906,7 @@ const mine=k=>grown(k,pots[me]?.[k]|0);
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[START,null,null,null];for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[],nine:[]}}
+function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[],nine:[]}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* What a Merchant of player p brings in: all of it for them, half for every teammate. Purses keep the half coins; the screen shows whole ones. */
 function earn(p,n){S.gold=S.gold.map((g,q)=>g===null?null:g+(q===p?n:n/2))}
@@ -935,7 +935,7 @@ function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)|
   const q=pots[p]?.[k]|0,P=grown(k,q),no=enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
   S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
-const owns=(p,t)=>t.p===p||(p===0&&!links.some(l=>l.pid===t.p));
+const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
 function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
   if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
   else if(what==='up'){if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
@@ -1351,14 +1351,14 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
   for(const l of links){prog[l.pid]=Math.max(prog[l.pid],stage);send(l,{k:'won',stage,id:S.id})}}
 
 /* ---------- networking ---------- */
-let mode='menu',me=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
+let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-34-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-35-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='4b02',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='46c4',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -1406,24 +1406,27 @@ function fromGuest(l,m){
 const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n])=>({n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:potIn(q)}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
-  if(mode==='host'){toast(NAME[l.pid]+' left');shareLobby()}
+  if(mode==='host'){toast(NAME[l.pid]+' left');shareLobby();if(on&&S){keepAll();if(!links.length&&!leftBy.has(l.who))orphan()}}   // the others learn at once who is next in line
   /* A host on a phone often leaves the page to send the link, which can cut the connection. In the lobby, keep trying to get back in. */
-  else if(mode==='guest')bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.',1):join(code,now()+90000)}
+  else if(mode==='guest')on&&lastKf?migrate():bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.',1):join(code,now()+90000)}
 /* The host keeps the list of who is here and sends it to everyone whenever it changes. */
 let here=[];
-function shareLobby(){here=[0,...links.map(l=>l.pid)].sort();prog[0]=done;if(!on)fit();for(const l of links)send(l,{k:'lobby',who:here,rush,crew,pots,stage,prog,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages()}
+function shareLobby(){here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;if(!on)fit();for(const l of links)send(l,{k:'lobby',who:here,hp:me,rush,crew,pots,stage,prog,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages()}
 function startGame(){on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage});if(mode==='host')shareLobby();close();play()}
 /* From a running or finished game back to choosing a stage, with everyone still connected */
 function toLobby(){if(mode==='solo'){stop();mode='menu';bars(false);return solo()}
   S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}shareLobby();lobby()}
 
-async function host(tries=0){stop();mode='host';me=0;here=[0];fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+async function host(tries=0){stop();mode='host';me=0;hostP=0;here=[0];fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
   waiting('Opening a room…');const relay=await relays();if(g!==gen)return;
   peer=newPeer(PRE+code,relay);let opened=false,wait=1000;
   const giveUp=setTimeout(()=>{if(g===gen&&!opened)lost('Could not reach the matchmaking service. Check your internet and try again.',1)},15000);
-  peer.on('open',()=>{if(g!==gen)return;clearTimeout(giveUp);wait=1000;if(!opened){opened=true;here=[0];lobby()}});
+  peer.on('open',()=>{if(g!==gen)return;clearTimeout(giveUp);if(!opened){opened=true;here=[0];lobby()}});
   peer.on('error',e=>{if(g!==gen)return;if(e.type==='unavailable-id'&&!opened&&tries<5){clearTimeout(giveUp);return host(tries+1)}
     if(!opened&&/network|server|socket|browser/.test(e.type)){clearTimeout(giveUp);lost(e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.',1)}});
+  room(g)}
+/* What a host's room does, whether it was opened from the menu or taken over from a host who left */
+function room(g){let wait=1000;peer.on('open',()=>{wait=1000});
   /* Phones drop this socket when you switch apps to share the code. Players already in are unaffected; reopen it so others can join. */
   peer.on('disconnected',()=>{if(g!==gen)return;setTimeout(()=>{if(g===gen&&peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},wait);wait=Math.min(wait*2,15000)});
   peer.on('connection',c=>{c.on('open',()=>{if(g!==gen)return c.close();
@@ -1431,12 +1434,12 @@ async function host(tries=0){stop();mode='host';me=0;here=[0];fit();owedWin.clea
     const got=Math.max(+(c.metadata&&c.metadata.done)|0,owedWin.get(who)?.stage|0);
     if(on&&opens(got)<stage){toast('Someone could not join: they have not unlocked stage '+M.tag+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
     if(old){links.splice(links.indexOf(old),1);try{old.conn.close()}catch{}}
-    const free=[1,2,3].filter(p=>!links.some(l=>l.pid===p)),kept=[...seats.values()],pid=free.includes(seats.get(who))?seats.get(who):free.find(p=>!kept.includes(p))??free[0];
-    if(!pid){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
+    const free=[0,1,2,3].filter(p=>p!==me&&!links.some(l=>l.pid===p)),kept=[...seats.values()],pid=free.includes(seats.get(who))?seats.get(who):free.find(p=>!kept.includes(p))??free[0];
+    if(pid===undefined){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
     /* Someone returning to plants already down keeps the team they had. */
     if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.metadata.team);pots[pid]=cleanPots(c.metadata&&c.metadata.pots);if(S)S.lock[pid]=false}
-    if(who)seats.set(who,pid);leftBy.delete(who);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
-    send(l,{k:'hi',pid,on,stage,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});toast(NAME[pid]+(old?' is back':' joined'));shareLobby()})})}
+    const back=!!old||!!who&&seats.get(who)===pid;if(who)seats.set(who,pid);leftBy.delete(who);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
+    send(l,{k:'hi',pid,hp:me,on,stage,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});toast(NAME[pid]+(back?' is back':' joined'));if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
 async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
   const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m,1);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
   setTimeout(()=>fail('Could not connect. One of the networks may be blocking the game.'),20000);
@@ -1446,12 +1449,12 @@ async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.r
   peer.on('open',()=>{if(g!==gen||links.length)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),done}});
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
-  if(m.k==='hi'){me=m.pid&3;V.towers=unpack(m.towers);here=[0,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();if(m.on){on=true;close();play()}else lobby()}
-  else if(m.k==='lobby'){if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);rush=!!m.rush;
+  if(m.k==='hi'){me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':NAME[hostP]+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();if(m.on){on=true;close();play()}else lobby()}
+  else if(m.k==='lobby'){if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);rush=!!m.rush;
     if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
     if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else{crew[me]=team;pots[me]=potsOf(team)}drawLobby();drawTeam()}
-  else if(m.k==='start'){on=true;fresh=0;sel=0;setStage(m.stage);V.reset();close();play()}
-  else if(m.k==='room'){on=false;sel=0;drop1();V.reset();lobby()}
+  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();close();play()}
+  else if(m.k==='room'){lastKf=null;on=false;sel=0;drop1();V.reset();lobby()}
   else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
   else if(m.k==='locked')lost('That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
   else if(m.k==='full')lost('That game is full.');
@@ -1459,9 +1462,86 @@ function fromHost(l,m){
   else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no);else noteUnit(p.k)}}
   else if(m.k==='no')toast(String(m.no));
   else if(m.k==='s'){if(on)V.push(m)}
+  else if(m.k==='kf'){if(on&&m.s)lastKf=m}
   else if(m.k==='bye')drop(l,true)}
+/* ---------- host hand-over ----------
+   Every couple of seconds the host sends each guest the whole game (keepAll). If the host goes, the player who joined first after them
+   takes the game over from that copy and claims the same room code, and everyone else joins them there. Each player waits their turn
+   (rank) before claiming, so two never take over at once, and the code itself can only be held by one: whoever gets it is the host.
+   The code comes free as soon as the matchmaking service notices the old host is gone, which can take up to a minute. */
+const KEEP_MS=2000;let lastKeep=0,lastKf=null,mig=null,waitFor=null;
+function freeze(G,round){const en=new Map(G.en.map(e=>[e,e.id])),tw=new Map(G.towers.map(t=>[t,t.id])),
+    known=new Map([...PLANT.map((P,i)=>[P,{$P:i}]),...KIND.map((q,i)=>[q,{$K:i}]),...CLAN.map((q,i)=>[q,{$C:i}]),...[...ROWS].map(([id,R])=>[R,{$R:id}])]);
+  /* Objects used in more than one place (a set of humans already hit, shared by several hits) stay one object: the first is sent whole, the rest point to it. */
+  const seen=new Set(),twice=new Set(),count=(v,top)=>{if(!v||typeof v!=='object'||known.has(v)||!top&&(en.has(v)||tw.has(v)))return;if(seen.has(v)){twice.add(v);return}seen.add(v);
+    if(v instanceof Set||v instanceof Map){for(const x of v)count(x)}else for(const k in v)count(v[k])};
+  const body={...G,en:[],towers:[],shots:[]};count(body,1);for(const e of G.en)count(e,1);for(const t of G.towers)count(t,1);
+  const ids=new Map();
+  const w=(v,top)=>{if(typeof v==='number')return Number.isFinite(v)?round?Math.round(v*1e4)/1e4:v:{$n:String(v)};if(v===null||typeof v!=='object')return typeof v==='function'?undefined:v;
+    if(!top){if(en.has(v))return{$e:en.get(v)};if(tw.has(v))return{$t:tw.get(v)}}if(known.has(v))return known.get(v);
+    if(ids.has(v))return{$r:ids.get(v)};let id=0;if(twice.has(v)){id=ids.size+1;ids.set(v,id)}
+    let o;if(v instanceof Set)o={$s:[...v].map(x=>w(x))};else if(v instanceof Map)o={$m:[...v].map(([a,b])=>[w(a),w(b)])};
+    else if(Array.isArray(v))o=v.map(x=>{const y=w(x);return y===undefined?null:y});
+    else{o={};for(const k in v){const y=w(v[k]);if(y!==undefined)o[k]=y}}
+    return id?{$d:id,v:o}:o};
+  const o=w(body,1);o.en=G.en.map(e=>w(e,1));o.towers=G.towers.map(t=>w(t,1));return o}
+function thaw(o){const en=new Map(),tw=new Map(),ids=new Map();for(const e of o.en)en.set(e.id,{});for(const t of o.towers)tw.set(t.id,{});
+  const f=(v,into)=>{if(v===null||typeof v!=='object')return v;
+    if(Array.isArray(v)){const a=into||[];for(const x of v)a.push(f(x));return a}
+    if('$d' in v){const x=v.v,shell=Array.isArray(x)?[]:x&&'$s' in x?new Set():x&&'$m' in x?new Map():{};ids.set(v.$d,shell);return f(x,shell)}
+    if('$r' in v)return ids.get(v.$r);
+    if('$e' in v)return en.get(v.$e)||{id:v.$e,hp:0,max:1,d:0,at:[0,0]};if('$t' in v)return tw.get(v.$t)||{id:v.$t,k:0,p:0,x:0,y:0,l:1};
+    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$R' in v)return grown(Math.floor(v.$R/8),v.$R%8);
+    if('$n' in v)return Number(v.$n);
+    if('$s' in v){const s=into||new Set();for(const x of v.$s)s.add(f(x));return s}if('$m' in v){const m=into||new Map();for(const[a,b]of v.$m)m.set(f(a),f(b));return m}
+    const q=into||{};for(const k in v)q[k]=f(v[k]);return q};
+  const G=f({...o,en:[],towers:[]});G.en=o.en.map(e=>f(e,en.get(e.id)));G.towers=o.towers.map(t=>f(t,tw.get(t.id)));G.shots=[];
+  for(const t of G.towers)for(const q of[t,...(t.pals||[])])if(q.fly&&typeof q.fly.then!=='function')q.fly.then=()=>{q.on=0;q.cd=Math.max(q.cd||0,.2)};   // a leap in mid-air lands without its strike and rests a moment
+  return G}
+function keepAll(){lastKeep=now();if(!S||!links.length)return;
+  const m={k:'kf',s:freeze(S,1),nid,stage,hp:me,hme:ME,order:links.map(l=>l.pid),seats:[...seats],crew,pots,prog};if(JSON.stringify(m).length>230000)return;   // too big for one message on some phones
+  for(const l of links)send(l,m)}
+const sleep=ms=>new Promise(go=>setTimeout(go,ms));
+/* The players still waiting to come back to a host who has just taken over */
+const expected=()=>waitFor?[...waitFor.want].filter(p=>!links.some(l=>l.pid===p)):[];
+function settled(){if(!waitFor)return;const gone=expected();waitFor=null;if(mode==='host')toast(gone.length?'Carrying on without '+list(gone.map(p=>NAME[p]))+'.':'Everyone is back. Carry on!',3000)}
+/* A guest whose host has gone */
+function migrate(){const kf=lastKf,old=kf.hp,order=kf.order.filter(p=>p!==old),rank=order.indexOf(me);
+  if(rank<0)return lost('The connection to the host was lost.',1);
+  gen++;const g=gen,p=peer;peer=null;links=[];if(p)setTimeout(()=>{try{p.destroy()}catch{}},150);
+  mig={g,kf,rank,order,t0:now()};
+  pop('<h2>The host left</h2><p>'+(rank===0?'You are taking over the game.':NAME[order[0]]+' is taking over the game.')+' Hang on a moment.</p>',[['Leave',()=>{stop();mode='menu';menu()}]],'moving');
+  handOver(g)}
+async function handOver(g){const relay=await relays();
+  while(g===gen&&mig&&now()-mig.t0<90000){
+    if(now()-mig.t0>=mig.rank*20000&&await claim(g,relay))return;   // each in turn, so the first in line has 20 s before the next tries
+    if(g!==gen||!mig)return;
+    if(await rejoin(g,relay))return;
+    if(g!==gen||!mig)return;await sleep(1500)}
+  if(g===gen&&mig){mig=null;lost('Could not reach the other players.',1)}}
+/* Try to take the room code. True once this phone is the host. */
+function claim(g,relay){return new Promise(done=>{const p=newPeer(PRE+code,relay);let over=false,t=0;
+  const end=v=>{if(over)return;over=true;clearTimeout(t);if(!v)try{p.destroy()}catch{}done(v)};t=setTimeout(()=>end(false),8000);
+  p.on('open',()=>{if(g!==gen||!mig)return end(false);end(true);takeOver(p,g)});
+  p.on('error',()=>end(false))})}
+/* Try to join whoever holds the room code now. True once connected; their 'hi' follows. */
+function rejoin(g,relay){return new Promise(done=>{const p=newPeer(undefined,relay);let over=false,t=0;
+  const end=v=>{if(over)return;over=true;clearTimeout(t);if(!v)try{p.destroy()}catch{}done(v)};t=setTimeout(()=>end(false),5000);
+  p.on('error',()=>end(false));
+  p.on('open',()=>{if(g!==gen||!mig)return end(false);const c=p.connect(PRE+code,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),done}});
+    c.on('open',()=>{if(g!==gen||!mig)return end(false);peer=p;mode='guest';V.reset();const l=link(c,0);links=[l];l.ready=()=>{};c.on('close',()=>drop(l));end(true)})})})}
+/* This phone is the host now, carrying on from the last copy of the game */
+function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
+  S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);rush=!!S.rush;
+  crew=NAME.map((_,q)=>kf.crew[q]?clean(kf.crew[q]):null);pots=NAME.map((_,q)=>cleanPots(kf.pots&&kf.pots[q]));prog=NAME.map((_,q)=>kf.prog&&kf.prog[q]|0);
+  seats=new Map(Array.isArray(kf.seats)?kf.seats.filter(([w])=>w!==ME):[]);if(kf.hme&&kf.hme!==ME)seats.set(kf.hme,kf.hp);   // the old host keeps their colour, plants and gold if they come back
+  owedWin.clear();leftBy.clear();acc=0;localShots=[];netShots=[];V.reset();on=true;sel=0;
+  waitFor={until:now()+12000,want:new Set(kf.order.filter(q=>q!==kf.hp&&q!==me))};
+  team=crew[me]||team;room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
+/* The host has lost every guest at once: either they all left, or this phone lost its connection and one of them has taken over */
+function orphan(){pop('<h2>Lost the other players</h2><p>If your connection dropped, one of them may have taken over the game. You can join them, or carry on alone.</p>',[['Join them',()=>{const c=code;stop();mode='menu';newest(c,()=>join(c,now()+90000))}],['Keep playing']],'orphan')}
 const pace=()=>rush?'Non-stop waves: a new one every '+BREAK+' seconds, or at once when the host taps Start.':'Waves come '+BREAK+' seconds after the last one is cleared.';
-function stop(){gen++;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
+function stop(){gen++;lastKf=null;mig=null;waitFor=null;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();team=loadout(save.load);ghost=null;from=null;fingers.clear();sel=0;V.reset()}
 function restart(){fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
 
@@ -1486,7 +1566,7 @@ function signs(e){const a=[held(e),+hexed(e),+burning(e),+smells(e),e.itch||0];w
 let localShots=[];
 const left=()=>S.next===null?0:Math.ceil(S.next);   // seconds until the next wave, 0 when nothing is counting
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
-  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e),burn:burning(e),stink:smells(e),itch:e.itch|0})),pets:new Map(S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m,fx:riteOf(t)||t.load}])),shots:sh,towers:S.towers,gold:S.gold[0],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
+  return{en:S.en.map(e=>({id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e),burn:burning(e),stink:smells(e),itch:e.itch|0})),pets:new Map(S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m,fx:riteOf(t)||t.load}])),shots:sh,towers:S.towers,gold:S.gold[me],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
     busy:S.queue.length+S.en.length,next:left(),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
 /* ---------- play stats: every device writes down its own player's, in save.stats ----------
@@ -1514,14 +1594,17 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(n-lastT>2000)for(const l of links)l.last=n;   // this device was asleep, so the silence was ours, not theirs
   lastT=n;
   /* Alone, the countdown waits while the page is hidden. Non-stop waves count in game time, or a higher speed would make them easier. */
-  if(S&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
-  if(S&&(mode==='solo'||mode==='host')){acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
+  if(waitFor&&(n>waitFor.until||!expected().length))settled();
+  if(S&&!waitFor&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
+  if(S&&(mode==='solo'||mode==='host')){if(!waitFor)acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
       acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
       const base={k:'s',i:S.id,d:through(),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
-      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([0,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([0,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
+      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([me,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push([me,...eye()]);fast(l,{...base,g:S.gold[l.pid],c,m})}
       netShots=[]}}
+  if(mode==='host'&&S&&on&&links.length&&n-lastKeep>=KEEP_MS)keepAll();
   noteStats(dt);
+  if(mode==='guest'&&on&&links[0]&&n-links[0].last>12000)drop(links[0]);   // a host that has gone quiet this long has most likely gone
   if(mode==='guest'&&on&&links[0]&&n-lastEye>=200){lastEye=n;fast(links[0],{k:'cam',c:eye()})}
   if(links.length&&n-lastPing>=500){lastPing=n;for(const l of links){for(const[k,t]of l.sent)if(n-t>3000){l.sent.delete(k);l.lost++}
       const q=++l.seq;l.sent.set(q,n);fast(l,{k:'ping',n:q});
@@ -2549,7 +2632,7 @@ function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on
   put('aimT',(t.o===instinct(PLANT[t.k])?'Instinct: ':'Your order: ')+AIM[t.o].say)}
 $('aimB').onclick=e=>{const b=e.target.closest('button');if(b)doAct('aim',+b.dataset.o)};
 /* A guest sees its order at once. The host's next list of units settles it. */
-function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(0,sel,what,to);if(no){toast(no);sound('no');what=''}else shareTowers()}if(what)sound(SFX[what]?what:'tap',0,.8);if(what==='sell')sel=0}
+function doAct(what,to){if(!sel)return;if(mode==='guest'){send(links[0],{k:'act',id:sel,do:what,to});const t=V.towers.find(t=>t.id===sel);if(t&&what==='aim')t.o=to}else{const no=act(me,sel,what,to);if(no){toast(no);sound('no');what=''}else shareTowers()}if(what)sound(SFX[what]?what:'tap',0,.8);if(what==='sell')sel=0}
 $('sUp').onclick=()=>doAct('up');$('sSell').onclick=()=>doAct('sell');
 addEventListener('keydown',e=>{if(e.key==='Escape'){sel=0;drop1()}});
 
@@ -2561,7 +2644,7 @@ function point(e){const[x,y]=where(e,e.pointerType==='touch'?LIFT:0);ghost=x>-30
 function tellCur(){if(mode==='guest'&&links[0])fast(links[0],ghost?{k:'cur',x:Math.round(ghost.x),y:Math.round(ghost.y)}:{k:'cur'})}
 function put1(){if(!ghost||!cur||cur.over)return;const no=why(cur),{x,y}=ghost;if(no){toast(no);sound('no')}
   else if(mode==='guest'){planted(pick);const rid=V.rid++;V.pend.set(rid,{x,y,k:pick,at:now()});send(links[0],{k:'place',rid,x,y,t:pick})}
-  else{const r=place(0,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);noteUnit(pick);shareTowers()}}}
+  else{const r=place(me,x,y,pick);if(r.no){toast(r.no);sound('no')}else{planted(pick);noteUnit(pick);shareTowers()}}}
 const planted=k=>{sound(PLANT[k].pet?'pet':'plant',0,.8);cry(PLANT[k].a,.7,.2)};
 function drop1(){from=null;ghost=null;tellCur()}
 const kindOf=i=>PLANT[i].n+', '+spoken(PLANT[i])+': '+PLANT[i].d;
@@ -2630,8 +2713,8 @@ function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;t
 const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>A new wave every '+BREAK+' seconds, even with humans still on the path. The host can also send the next one at once.</span></label>';
 function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
-function soloGo(){stop();mode='solo';me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
-function solo(){me=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();drawMine();drawStage();$('mB').onclick=fight;
+function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
+function solo(){me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();drawMine();drawStage();$('mB').onclick=fight;
   $('mP').onclick=soloGo}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
@@ -3603,7 +3686,7 @@ function lobby(){bars(false);awake();const h=mode==='host';
   $('code').textContent=code;$('mB').onclick=menu;if(h){$('mP').onclick=startGame;wire(shareLobby)}drawLobby();
   $('mL').onclick=async()=>{try{if(navigator.share&&touch)await navigator.share({title:'Join my Catappa game',url:url()});else{await navigator.clipboard.writeText(url());toast('Link copied')}}catch(e){if(e.name!=='AbortError')toast('Copy failed. Share the code instead.')}}}
 function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
-  const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===0&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+n+(tag?' <small>'+tag+'</small>':'')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
+  const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===hostP&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+n+(tag?' <small>'+tag+'</small>':'')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
   const c=$('who').querySelector('.pickb');if(c)c.onclick=()=>choose(lobby);wireLoads($('who'));
   if(mode==='guest')put('pace',pace());
   put('msg',mode==='host'?(here.length>1?'Start when everyone is here.':'Share the code, then wait for friends to appear here.'):'Waiting for the host to start.')}
