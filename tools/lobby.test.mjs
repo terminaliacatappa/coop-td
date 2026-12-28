@@ -29,7 +29,7 @@ function room(){
       V:{reset:noop},$,put:(id,text)=>$(id).textContent=text,show:(is,markup)=>{$('veil').dataset.is=is;ctx.markup=markup},
       close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
       fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
-      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,loads:noop,bar:noop,pace:noop};
+      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop};
     for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
       'shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
     runInNewContext(handlers+';this.canLaunch=canLaunch',ctx);
@@ -118,8 +118,59 @@ test('Endless rewards survive co-op results and the next lobby requires readines
     c.save.stats.run.c=80;
     assert.equal(c.save.seeds,2160);
     c.over({won:false,wave:31});
-    assert.match(c.markup,/Rewards this run.*Wave 20 bonus.*Wave 30 bonus.*Total.*2160/);
+    assert.match(c.markup,/Endless results.*Seeds earned.*Waves 16–30 cleared.*Milestones × 2.*2000.*Waves 20, 30.*Total.*2160/);
     assert.doesNotMatch(c.markup,/Play again/);
   }
   host.S.over=true;host.$('mC').onclick();flush();assert.ok(host.$('mP').disabled)
+})
+
+function economy(mode,here){
+  const PLANT=[{loot:[3],limit:4},{gifts:3,limit:4},{rent:[[40,10]],limit:2,n:'Gaharu'},{gifts:3,limit:4},{}];
+  const c={mode,here,PLANT,S:{gold:[0,0,0,0],zones:[],towers:[]},crew:[[],[0,1,2,3]],pots:[],grown:k=>PLANT[k]};
+  runInNewContext([
+    section('const MERCHANT_CAP','const CLASS='),
+    section('const merchantCount=', 'const OFF='),
+    section('const team4=', '\n'),
+    section('function merchantShare','function rentOf'),
+    section('function place(p,x,y,k)', '/* You manage'),
+    'this.check=enough'
+  ].join('\n'),c);
+  return c
+}
+
+test('Merchant owner keeps full earnings and active teammates split 25% without rounding loss',()=>{
+  for(let n=1;n<=4;n++){
+    const c=economy(n===1?'solo':'host',[0,1,2,3].slice(0,n));
+    for(let i=0;i<12;i++)c.earn(0,1);
+    assert.equal(c.S.gold[0],12);
+    for(let i=1;i<4;i++)assert.equal(c.S.gold[i],i<n?3/(n-1):0)
+  }
+  const c=economy('host',[1,3]);c.S.gold[0]=null;
+  c.earn(3,100);assert.deepEqual(c.S.gold,[null,25,0,100]);
+  c.here.push(2);c.earn(1,100);assert.deepEqual(c.S.gold,[null,125,12.5,112.5])
+});
+
+test('mixed Merchant cap covers host validation and pending guest placements, preserves solo and unit limits',()=>{
+  const c=economy('host',[0,1]);
+  const list=c.S.towers=[0,1,2,3].map(k=>({k,p:1}));
+  assert.match(c.place(1,100,100,0).no,/4 Merchants/);
+  assert.equal(c.check(0,0,list),'');
+  assert.equal(c.check(1,4,list),'');
+  c.mode='solo';assert.equal(c.check(1,0,list),'');
+  c.mode='guest';list.pop();assert.equal(c.check(1,0,list),'');
+  assert.match(c.check(1,0,[...list,{k:3}]),/4 Merchants/);
+  assert.match(c.check(1,2,[{k:2},{k:2}]),/2 Gaharu/)
+});
+
+test('Merchant hints only appear for co-op loadouts and selected Merchant cards',()=>{
+  const c=economy('guest',[0,1]),counter={classList:{toggle(k,on){counter[k]=on}}};
+  Object.assign(c,{team:[4],me:1,pick:0,from:{},v:{towers:[0,1,2].map(k=>({k,p:1}))},
+    V:{pend:new Map([[1,{k:3}]])},$:()=>counter,put:(id,t)=>counter.text=t});
+  runInNewContext('this.note=merchantNote;this.draw=()=>{'+section('  const deployed=[...v.towers','  team.forEach((k,i)=>{const b=')+'}',c);
+  assert.equal(c.note(),'');
+  c.team.push(0);assert.match(c.note(),/4 Merchants.*25%/);
+  c.draw();assert.equal(counter.hidden,false);assert.match(counter.text,/4\/4 · Limit reached/);
+  c.V.pend.clear();c.draw();assert.equal(counter.text,'Merchants 3/4');
+  c.pick=4;c.draw();assert.ok(counter.hidden);
+  c.pick=0;c.mode='solo';c.draw();assert.ok(counter.hidden);assert.equal(c.note(),'')
 })

@@ -107,10 +107,11 @@ function worldTick(){
   const time=S.t,stageNo=fieldStage(),coast=M.world===3;
   S.zones=S.zones.filter(z=>z.end>time);
   for(const t of S.towers)t.status=t.disabledUntil>time?2:t.windUntil>time?1:0;
+  // A cast can inspect later enemies, including ones spawned on this tick.
+  for(const e of S.en)if(!e.at){e.at=at(e.d);if(KIND[e.k].boss)e.nextMove=time+3}
   const length=S.en.length;
   for(let i=0;i<length;i++){
     const e=S.en[i],k=e.k;
-    if(!e.at){e.at=at(e.d);if(KIND[k].boss)e.nextMove=time+3}
     e.covered=false;e.boost=0;
     if(e.hp<=0||e.aloft)continue;
     const [x,y]=e.at,ready=!(e.nextMove>time),stunned=e.stunT>time;

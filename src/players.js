@@ -4,14 +4,69 @@ const playerName=s=>typeof s==='string'?Array.from(s.replace(/[^\p{L}\p{N} _-]/g
 const cleanPlayer=o=>({name:playerName(o?.name),colour:Number.isInteger(o?.colour)&&shades[o.colour]?o.colour:0});
 let preference=cleanPlayer(null),roster=[],highlight=-1;
 try{preference=cleanPlayer(JSON.parse(localStorage.coopTdPlayer))}catch{}
-function assignPlayer(p,raw){
+const badgeHTML='<span class="devBadge" aria-label="Catappa developer">[Catappa]</span>';
+const grants=new Map(),checking=new Map();
+const badgeProof=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v)?v:'';
+const badgeURL=()=>directory.replace('/rooms?', '/badge?');
+async function badgeRequest(url,options){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),3500);
+  try{const r=await fetch(url,{...options,signal:abort.signal});return r.ok?await r.json():null}
+  catch{return null}finally{clearTimeout(timer)}
+}
+// The local hint only avoids work for normal accounts. The Worker checks the full ID and session.
+async function roomPlayer(peerId){
+  const player=cleanPlayer(preference);
+  const room=code,g=gen,user=account;
+  if(!user?.player?.id)return player;
+  try{
+    const idHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.player.id));
+    if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player
+  }catch{return player}
+  const result=await badgeRequest(badgeURL()+'&code='+room+'&peer='+encodeURIComponent(peerId),
+    {method:'POST',headers:{Authorization:'Bearer '+user.token}});
+  const proof=badgeProof(result?.proof);
+  if(g===gen&&proof){
+    player.name=result.name;player.proof=proof;player.badgePeer=peerId;
+    grants.set(proof,{code:room,peer:peerId,name:player.name,until:result.until})
+  }
+  return player
+}
+function tagged(p){
+  const o=roster[p],grant=grants.get(o?.proof);
+  return !!(grant&&grant.until>Date.now()&&grant.code===code&&grant.name===o.name&&grant.peer===o.badgePeer&&
+    (grant.peer==='host')===(p===hostP)&&roster.findIndex(x=>x?.proof===o.proof)===p)
+}
+const playerHTML=p=>(tagged(p)?badgeHTML+' ':'')+NAME[p];
+const playerLabel=p=>(tagged(p)?'[Catappa] ':'')+NAME[p];
+function verifyBadge(proof){
+  if(!proof||checking.has(proof)||grants.has(proof)||checking.size>=MAX)return;
+  const g=gen;
+  const pending=badgeRequest(badgeURL()+'&proof='+proof).then(grant=>{
+    if(g!==gen)return;
+    checking.delete(proof);
+    if(grant&&grant.code===code&&grant.until>Date.now()){
+      grants.set(proof,grant);drawLobby();
+      if(highlight>=0)focusPlayer(highlight)
+    }
+  });
+  checking.set(proof,pending)
+}
+function announceJoin(p,back){
+  const o=roster[p],showJoin=()=>{if(roster[p]===o&&here.includes(p))toast(playerLabel(p)+(back?' is back':' joined'))};
+  Promise.resolve(checking.get(o.proof)).then(showJoin)
+}
+function assignPlayer(p,raw,peerId){
   const o=cleanPlayer(raw),used=new Set(roster.map((q,i)=>i===p?null:q?.colour));
   if(used.has(o.colour))o.colour=shades.findIndex((_,i)=>!used.has(i));
+  const proof=badgeProof(raw?.proof);
+  if(proof&&typeof peerId==='string'&&peerId.length<=100){
+    o.proof=proof;o.badgePeer=peerId;verifyBadge(proof)
+  }
   roster[p]=o;COL[p]=shades[o.colour];NAME[p]=o.name||shadeNames[o.colour]
 }
 function readRoster(list){
   if(!Array.isArray(list))return;
-  roster=[];for(let i=0;i<MAX;i++)if(list[i])assignPlayer(i,list[i])
+  roster=[];for(let i=0;i<MAX;i++)if(list[i])assignPlayer(i,list[i],list[i].badgePeer)
 }
 function profile(back=fight){
   let chosen=preference.colour;
@@ -34,15 +89,15 @@ function inspectPlayers(){
   pop('<h2>Deployments</h2><div class="scroll"><small>Tap to highlight units. Battle continues.</small>'+players.map(p=>{
     const counts=new Map();let n=0;
     for(const t of towers)if(t.p===p){n++;const key=PLANT[t.k].n+' Lv.'+t.l;counts.set(key,(counts.get(key)||0)+1)}
-    return '<button class="owner" style="--owner:'+COL[p]+'"><b>'+NAME[p]+(p===me?' (you)':here.includes(p)?'':' (away)')+' · '+n+'</b><small>'+([...counts].map(([k,v])=>v>1?v+' × '+k:k).join(' · ')||'No units deployed')+'</small></button>'
+    return '<button class="owner" style="--owner:'+COL[p]+'"><b>'+playerHTML(p)+(p===me?' (you)':here.includes(p)?'':' (away)')+' · '+n+'</b><small>'+([...counts].map(([k,v])=>v>1?v+' × '+k:k).join(' · ')||'No units deployed')+'</small></button>'
   }).join('')+'</div>',[['Back to battle']],'tall');
   $('sheet').querySelectorAll('.owner').forEach((b,i)=>b.onclick=()=>{shut();focusPlayer(players[i])})
 }
 function focusPlayer(p){
   highlight=p;
-  $('players').textContent=p<0?'Players':NAME[p]+' ×';
+  $('players').innerHTML=p<0?'Players':playerHTML(p)+' ×';
   $('players').style.borderColor=p<0?'':COL[p];
-  $('players').setAttribute('aria-label',p<0?'Players':'Clear highlight for '+NAME[p])
+  $('players').setAttribute('aria-label',p<0?'Players':'Clear highlight for '+playerLabel(p))
 }
 function drawOwners(v){
   if(highlight===-1)return;
@@ -92,7 +147,7 @@ async function advertise(heartbeat=false){
   listingBusy=true;const item=listing;
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
   try{
-    const data={code,token:item.token,stage,name:NAME[me],players:1+links.length,active:!!on,wave:S?.wave||0,remove:hidden};
+    const data={code,token:item.token,stage,name:NAME[me],proof:roster[me]?.proof,players:1+links.length,active:!!on,wave:S?.wave||0,remove:hidden};
     const res=await fetch(directory,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:abort.signal});
     if(!res.ok)throw Error();
     item.state=state;item.live=true;item.error=false
@@ -155,6 +210,7 @@ function browse(){
         const b=document.createElement('button'),locked=r.active&&r.stage>opens(done);
         b.className='roomEntry';b.disabled=locked;
         b.textContent=playerName(r.name)+' · '+r.players+'/'+MAX+' · Stage '+map.tag+'\n'+(r.active?(r.wave?'Wave '+r.wave:'Preparing'):'Lobby')+' · '+(locked?'Stage locked':'Join');
+        if(r.badged===true)b.insertAdjacentHTML('afterbegin',badgeHTML+' ');
         b.onclick=()=>newest(r.code,()=>join(r.code));box.append(b)
       }
       if(!box.children.length)box.textContent='No open games right now. Host a game and list it publicly.'
