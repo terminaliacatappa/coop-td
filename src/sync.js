@@ -1,4 +1,4 @@
-/* Manual snapshots. A local restore point survives a reload. No background writes. */
+/* Manual snapshots. A local restore point survives a reload. Only an accepted latest account backup resumes autosave. */
 const UNDO='coopTdBeforeSync',CLOUD='catappa_v3';
 function syncMenu(){
   let undo;try{undo=localStorage[UNDO]}catch{}
@@ -10,7 +10,7 @@ function syncMenu(){
 }
 function summary(o){return 'Stage '+STAGES[opens(o.done)-1].tag+' · '+num(o.save.seeds)+' Seeds · '+Object.keys(o.save.inv).length+' units'}
 function syncError(){pop('<h2>Sync interrupted</h2><p>Check your connection and try again. You can also use Copy save and Load save.</p>',[['Done']])}
-function previewSave(raw){
+function previewSave(raw,cloudRev=null){
   const o=openSave(raw);if(!o)return syncError();
   try{o.save=mend(o.save)}catch{return syncError()}
   pop('<h2>Replace this save?</h2><p><b>Incoming</b><br>'+summary(o)+'</p><p><b>This device</b><br>'+summary({done,save})+'</p><p>We’ll keep a copy of your current save under Undo last sync.</p>',[['Keep this save'],['Replace save',()=>{
@@ -21,7 +21,7 @@ function previewSave(raw){
       try{localStorage[CAMPAIGN]=JSON.stringify({done:o.done,prior:o.prior})}
       catch(e){localStorage[KEY]=previous;throw e}
     }catch{return pop('<h2>Could not save</h2><p>Check free space and browser storage permissions.</p>',[['Done']])}
-    location.reload()
+    resetAuto(cloudRev);location.reload()
   }]],'tall')
 }
 function receiveCode(){

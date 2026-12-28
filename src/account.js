@@ -5,7 +5,7 @@ let accountGameStarted=false;
 function loginScreen(){
   stop();mode='menu';bars(false);
   const telegram=!!tg?.initData;
-  show('login','<h1>Catappa</h1><div class="card"><h2>Welcome</h2><p>Sign in to play. Saves stay on this device until you sync.</p>'+(telegram?'<small>Telegram creates an account if you haven’t linked one. Already have a Catappa account? Use your key first, then link Telegram in Manage account.</small>':'')+'</div>'+
+  show('login','<h1>Catappa</h1><div class="card"><h2>Welcome</h2><p>Sign in to play. Stage wins and Apotheotic pulls save to the cloud.</p>'+(telegram?'<small>Telegram creates an account if you haven’t linked one. Already have a Catappa account? Use your key first, then link Telegram in Manage account.</small>':'')+'</div>'+
     (telegram?'<button class="main" id="tgLogin">Continue with Telegram</button>':'')+
     '<button id="register" class="'+(telegram?'small':'main')+'">Create account</button><button id="loginKey">Sign in with key</button>'+
     (account?'<button class="small" id="retrySession">Retry connection</button>':''));
@@ -20,6 +20,7 @@ function verifySession(){
   accountAction('me',{},enterGame)
 }
 function forgetAccount(){
+  clearTimeout(autoTimer);autoAbort?.abort();
   account=null;preference=cleanPlayer(null);
   try{localStorage.removeItem('catappaAccount');preference=cleanPlayer(JSON.parse(localStorage.coopTdPlayer))}catch{}
 }
@@ -72,7 +73,7 @@ function enterKey(op){
 function accountMenu(){
   if(!account)return loginScreen();
   const p=account.player;
-  pop('<h2>Your account</h2><p>Public player ID</p><b id="accountID"></b><button class="pickb" id="copyId">Copy ID</button><p id="accountName"></p><small>Sessions last 30 days. Cloud saves are manual.</small>',
+  pop('<h2>Your account</h2><p>Public player ID</p><b id="accountID"></b><button class="pickb" id="copyId">Copy ID</button><p id="accountName"></p><small>Sessions last 30 days. '+autoNotice()+'</small>',
     [['Cloud saves',accountCloud],['Edit player',()=>profile(accountMenu)],['Refresh profile',()=>accountAction('me')],['Manage account',manageAccount],['Sign out',()=>accountAction('logout',{},()=>toast('Signed out'))],['Done']]);
   put('accountID',p.id);put('accountName',(preference.name||shadeNames[preference.colour])+' · '+shadeNames[preference.colour]+(p.linked?' · Telegram linked':''));
   $('copyId').onclick=async()=>{try{await navigator.clipboard.writeText(p.id);put('copyId','Copied')}catch{toast(p.id)}}
@@ -84,7 +85,7 @@ function manageAccount(){
   pop('<h2>Manage account</h2><p>Share only your public player ID. Keep your key private.</p>',[...actions,['Delete account',()=>enterKey('delete')],['Back',accountMenu]])
 }
 
-// Only explicit actions transfer snapshots. Opening this screen only reads metadata.
+// Opening this screen only reads metadata.
 function backupInfo(item){
   return new Date(item.time).toLocaleString()+' · Stage '+STAGES[opens(stageCount(item.done))-1].tag+' · '+num(item.seeds)+' Seeds · '+item.units+' units'
 }
@@ -93,10 +94,99 @@ function accountCloud(){
   accountAction('history',{},({items,rev})=>{
     const buttons=[['Upload save',()=>{
       const raw=packSave();
-      pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>pop('<h2>Save uploaded</h2>',[['Done']]))],['Cancel']])
+      pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
     }]];
-    if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot))]);
+    if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot,rev))]);
     if(items.length>1)buttons.push(['Previous saves',()=>pop('<h2>Previous saves</h2><p>Choose a version to preview.</p>',[...items.slice(1).map((item,i)=>[backupInfo(item),()=>accountAction('download',{slot:i+1,rev},r=>previewSave(r.snapshot))]),['Cancel']])]);
-    pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>Manual sync. Preview before replacing your save.</small>',[...buttons,['Back',accountMenu]])
+    pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>'+autoNotice()+'</small>',[...buttons,['Back',accountMenu]])
   })
 }
+
+// One local save, one owning account. Only an upload or an accepted latest
+// download establishes a known cloud revision. Reading history never does.
+const AUTO_KEY='catappaAutoV1',REPEAT_MS=15*60*1000;
+let autoState=null,autoBusy=false,autoTimer,autoRetry=0,autoAbort,autoChangedTab=false;
+try{if(!TRY)autoState=JSON.parse(localStorage.getItem(AUTO_KEY))}catch{}
+function storeAuto(){
+  try{localStorage.setItem(AUTO_KEY,JSON.stringify(autoState))}
+  catch{toast('Autosave queue is temporary. Keep this page open.')}
+}
+function resetAuto(rev){
+  clearTimeout(autoTimer);autoAbort?.abort();autoRetry=0;
+  if(TRY||!account)return;
+  autoChangedTab=false;
+  autoState={id:account.player.id,rev,lastRepeat:0,paused:rev==null};
+  storeAuto()
+}
+function autoReady(){
+  return !TRY&&account&&autoState?.id===account.player.id&&!autoState.paused&&Number.isSafeInteger(autoState.rev)
+}
+function autoNotice(){
+  if(autoChangedTab)return 'Save changed in another tab. Reload to resume autosave.';
+  if(!autoReady())return 'Autosave paused. Upload this save or download the latest backup to resume.';
+  if(autoState.expired)return 'Backup pending. Sign in again to resume.';
+  if(autoState.pending)return 'Backup pending. Keep playing while we retry.';
+  return 'Autosave on · Stage wins and Apotheotic pulls. Repeat wins save once per 15 min.'
+}
+function resumeAuto(){
+  if(TRY||!account)return;
+  if(autoChangedTab){toast(autoNotice());return}
+  if(!autoState){
+    resetAuto(0);
+    toast('Cloud autosave on · Stage wins and Apotheotic pulls',4000)
+  }
+  if(!autoReady())toast('Autosave paused · Check Account → Cloud saves',4000);
+  else {delete autoState.expired;if(autoState.pending)flushAuto()}
+}
+function queueAuto(repeat=false){
+  if(!autoReady()){if(autoChangedTab)toast(autoNotice());return}
+  const now=Date.now();
+  if(repeat&&autoState.lastRepeat&&now>=autoState.lastRepeat&&now-autoState.lastRepeat<REPEAT_MS)return;
+  if(repeat)autoState.lastRepeat=now;
+  // Wait for record() and reconnect awards. Save only completed events.
+  const state=autoState;
+  queueMicrotask(()=>{
+    if(state!==autoState||!autoReady())return;
+    state.pending=packSave();storeAuto();flushAuto()
+  })
+}
+function retryAuto(){
+  clearTimeout(autoTimer);
+  autoTimer=setTimeout(flushAuto,Math.min(300000,5000*2**autoRetry++))
+}
+async function flushAuto(){
+  if(!autoReady()||autoState.expired||autoBusy||!autoState.pending||navigator.onLine===false)return;
+  const state=autoState,token=account.token,snapshot=state.pending;
+  const current=()=>state===autoState&&account?.token===token;
+  clearTimeout(autoTimer);autoBusy=true;
+  const abort=autoAbort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+  try{
+    const res=await fetch(accountURL+'/upload',{method:'POST',redirect:'error',signal:abort.signal,
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({rev:state.rev,snapshot})});
+    if(!current())return;
+    if(res.status===401){state.expired=true;toast('Backup pending · Sign in again');return}
+    if(res.status===429||res.status>=500){retryAuto();return}
+    if(!res.ok){
+      state.paused=true;delete state.pending;storeAuto();
+      toast('Autosave paused · Check Account → Cloud saves',4000);return
+    }
+    const data=await res.json();
+    if(!current())return;
+    if(!data.saved){retryAuto();return}
+    state.rev++;autoRetry=0;
+    if(state.pending===snapshot)delete state.pending;
+    storeAuto()
+  }catch{if(current())retryAuto()}
+  finally{
+    clearTimeout(timer);autoBusy=false;autoAbort=null;
+    if(autoReady()&&autoState.pending&&(!current()||state.pending!==snapshot))flushAuto()
+  }
+}
+addEventListener('online',flushAuto);
+addEventListener('storage',e=>{
+  if(!TRY&&(e.key===AUTO_KEY||e.key==='catappaAccount'||e.key===null)){
+    // A second tab may have changed the local save or signed in as someone else.
+    clearTimeout(autoTimer);autoAbort?.abort();autoState=null;autoChangedTab=true
+  }
+});
