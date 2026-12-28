@@ -149,12 +149,15 @@ button:disabled{opacity:.5;cursor:default}
 #who li.in{border:2px solid var(--ink);background:#fff;color:var(--ink);font-size:18px}
 #who li.in::before{background:var(--c);border-color:var(--ink)}
 #who small{font-size:14px}
+#veil[data-is=lobby] .panel{max-height:100%;grid-template-rows:minmax(0,1fr) auto auto}
+#veil[data-is=lobby] .card{overflow-y:auto;min-height:0;align-content:start;gap:8px;padding:12px}
+#who .check{margin-left:auto;font-size:13px;font-weight:900;padding:4px 8px;border-radius:12px;color:#694216;background:#ffedc6}
+#who .check.yes{color:#205736;background:#d5f3d4}
+#readyUp[aria-pressed=true]{background:#d5f3d4;color:#205736}
+#veil[data-is=lobby] #msg{font-size:14px}
 #who .team{flex-basis:100%}
 #who .pickb{margin-left:auto}
 #who li.in:has(.team){padding-bottom:7px}
-#rushL{display:flex;align-items:center;gap:12px;text-align:left;font-size:14px;line-height:1.3;cursor:pointer}
-#rushL b{display:block;font-size:17px}
-#rush{flex:none;width:30px;height:30px;margin:0;accent-color:var(--ink)}
 #inp{width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;text-align:center;font:400 34px/1 "Lilita One",monospace;letter-spacing:6px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 /* Menus, reserve, pods */
 .panel button.errand{background:#3f8a6a;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px}.errand small{font:800 14px/1 Nunito,sans-serif}.errand .ready{padding:5px 9px;border-radius:20px;background:var(--sun);color:var(--ink)}
@@ -974,8 +977,6 @@ function grant(k){const P=PLANT[k],it=save.inv[P.a]||={c:TRY?1:0,got:Date.now()}
 
 /* ---------- simulation (solo player or host only) ---------- */
 let S=null,nid=1;   // nid: the next plant's or human's number, never reused, so leftovers of the last game can't be mistaken for this one's
-/* Non-stop waves, the host's choice before the game: a new wave every BREAK seconds, cleared or not. */
-let rush=false;
 /* team is this device's own, the loadout in use. crew[p] is player p's team and pots[p] its units' potential, as the host has them.
    A team can change until its player's first plant is down (S.lock on the host, V.lock on a guest), which also covers late joiners. */
 let team=loadout(save.load),crew=[team,null,null,null],pots=[potsOf(team),null,null,null];
@@ -984,7 +985,7 @@ const mine=k=>grown(k,pots[me]?.[k]|0);
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,rush,open:[],lock:[],nine:[]}}
+function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[]}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* What a Merchant of player p brings in: all of it for them, half for every teammate. Purses keep the half coins; the screen shows whole ones. */
 function earn(p,n){S.gold=S.gold.map((g,q)=>g===null?null:g+(q===p?n:n/2))}
@@ -996,11 +997,14 @@ const LIVES=20;
 function feed(w){const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||!S.lives||S.lives>=LIVES)return;S.lives=Math.min(LIVES,S.lives+row(t).trick.heal);S.shots.push([t.id,-4,Math.round(HOME[0]),Math.round(HOME[1])])}
 /* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
 /* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
-const canSend=()=>!S.over&&(S.rush||!S.queue.length&&!S.en.length)&&more();   // with non-stop waves the host can send the next one at any time
+const canSend=()=>!S.over&&more();
+function advanceWaves(dt){
+  if(S&&!waitFor&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*S.speed)<=0)sendWave()
+}
 const more=()=>S.free||S.wave<M.waves;
 /* The last five waves of every stage after 1-4 are a little tougher: 4% more health on the first of them, up to 20% on the last and beyond. */
 const late=n=>stage>4&&n>M.waves-5?1+.04*Math.min(5,n-(M.waves-5)):1;
-function sendWave(){if(S.over||!more()||!S.rush&&!canSend())return;const n=++S.wave,m=n+M.early;S.next=S.rush&&more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
+function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
   const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
   const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02)}
   for(const k of bosses(n))q.push({t:t+=1.5,k});
@@ -1786,7 +1790,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
-  if(was&&!S.open.length){S.zones=[];if(!more()){S.over=S.won=true;S.hits=[];S.next=null}else if(!S.rush)S.next=BREAK}
+  if(was&&!S.open.length){S.zones=[];if(!more()){S.over=S.won=true;S.hits=[];S.next=null}}
   if(!S.lives){S.over=true;if(listing)advertise();S.queue=[];S.hits=[]}}
 
 /* ---------- progress: how many stages are cleared, kept in this browser ---------- */
@@ -1834,11 +1838,11 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-40-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-41-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='7dcf',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='be4c',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -1874,13 +1878,35 @@ function hear(l,m){if(!m||typeof m!=='object'||!links.includes(l))return;l.last=
   if(m.k==='ping')return fast(l,{k:'pong',n:m.n});
   if(m.k==='pong'){const t=l.sent.get(m.n);if(t!==undefined){l.sent.delete(m.n);l.done++;l.rtt.push(now()-t);if(l.rtt.length>60)l.rtt.shift()}return}
   mode==='host'?fromGuest(l,m):fromHost(l,m)}
+// A vote belongs to one live connection and one set of lobby rules.
+// The host's Start is their confirmation. Never trust a guest-supplied seat.
+let lobbyRound=0,readyMask=0,readyPending=false;
+function clearVotes(){
+  lobbyRound++;readyMask=0;readyPending=false;
+  for(const l of links)l.confirmed=false
+}
+const voteMask=()=>links.reduce((mask,l)=>l.confirmed?mask|(1<<l.pid):mask,0);
+const isReady=p=>!!(readyMask&(1<<p));
+const canLaunch=()=>mode==='host'&&!on&&!S&&links.every(l=>l.confirmed===true);
+function receiveVote(l,m){
+  if(on||S||m.round!==lobbyRound||typeof m.yes!=='boolean')return;
+  l.confirmed=m.yes;readyMask=voteMask();
+  for(const other of links)send(other,{k:'votes',round:lobbyRound,mask:readyMask,by:l.pid});
+  drawLobby()
+}
+function toggleReady(){
+  if(mode!=='guest'||on||!lobbyRound||readyPending||!links.length)return;
+  readyPending=true;
+  send(links[0],{k:'vote',yes:!isReady(me),round:lobbyRound});
+  drawLobby()
+}
 function fromGuest(l,m){
+  if(m.k==='vote')return receiveVote(l,m);
   if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
-  if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
+  if(m.k==='team'){if(!S||!S.lock[l.pid]){l.confirmed=false;crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
   if(!S)return;   // still in the lobby
   if(m.k==='place'){const was=S.lock[l.pid],r=place(l.pid,m.x,m.y,m.t);if(S.lock[l.pid]!==was)shareLobby();send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do,m.to);if(no)send(l,{k:'no',no});shareTowers()}
-  else if(m.k==='again'&&S.over&&!S.won)restart();
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
 const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n])=>({n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:potIn(q)}));
@@ -1891,13 +1917,18 @@ function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);tr
   else if(mode==='guest')on&&lastKf?migrate():bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.',1):join(code,now()+90000)}
 /* The host keeps the list of who is here and sends it to everyone whenever it changes. */
 let here=[];
-function shareLobby(){refreshInvite();here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;if(!on)fit();advertise();for(const l of links)send(l,{k:'lobby',roster,who:here,hp:me,rush,crew,pots,stage,prog,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages()}
-function startGame(){on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage});if(mode==='host')shareLobby();close();play()}
+function shareLobby(){refreshInvite();here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;
+  if(!on){const previous=stage;fit();if(previous!==stage)clearVotes();readyMask=voteMask()}
+  advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMask,roster,who:here,hp:me,crew,pots,stage,prog,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages()}
+function startGame(){
+  if(mode!=='solo'&&!canLaunch())return;
+  if(mode==='host')clearVotes();
+  on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage});if(mode==='host')shareLobby();close();play()}
 /* From a running or finished game back to choosing a stage, with everyone still connected */
 function toLobby(){if(mode==='solo'){stop();mode='menu';bars(false);return solo()}
-  S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}shareLobby();lobby()}
+  clearVotes();S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}shareLobby();lobby()}
 
-async function host(tries=0){stop();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+async function host(tries=0){stop();clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
   waiting('Opening a room…');const relay=await relays();if(g!==gen)return;
   peer=newPeer(PRE+code,relay);let opened=false,wait=1000;
   const giveUp=setTimeout(()=>{if(g===gen&&!opened)lost('Could not reach the matchmaking service. Check your internet and try again.',1)},15000);
@@ -1930,11 +1961,16 @@ async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.r
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
   if(m.k==='hi'){readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':NAME[hostP]+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();if(m.on){on=true;close();play()}else lobby()}
-  else if(m.k==='lobby'){readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);rush=!!m.rush;
+  else if(m.k==='votes'){
+    if(!on&&m.round===lobbyRound){readyMask=m.mask;if(m.by===me)readyPending=false;drawLobby()}
+  }
+  else if(m.k==='lobby'){
+    if(m.round!==lobbyRound)readyPending=false;
+    lobbyRound=m.round;readyMask=m.mask;readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);
     if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
     if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else{crew[me]=team;pots[me]=potsOf(team)}drawLobby();drawTeam()}
   else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();close();play()}
-  else if(m.k==='room'){lastKf=null;on=false;sel=0;drop1();V.reset();lobby()}
+  else if(m.k==='room'){lobbyRound=readyMask=0;readyPending=false;lastKf=null;on=false;sel=0;drop1();V.reset();lobby()}
   else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
   else if(m.k==='locked')lost('That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
   else if(m.k==='full')lost('That game is full.');
@@ -2012,7 +2048,7 @@ function rejoin(g,relay){return new Promise(done=>{const p=newPeer(undefined,rel
     c.on('open',()=>{if(g!==gen||!mig)return end(false);peer=p;mode='guest';V.reset();const l=link(c,0);links=[l];l.ready=()=>{};c.on('close',()=>drop(l));end(true)})})})}
 /* This phone is the host now, carrying on from the last copy of the game */
 function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
-  S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);rush=!!S.rush;
+  S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);
   crew=NAME.map((_,q)=>kf.crew[q]?clean(kf.crew[q]):null);pots=NAME.map((_,q)=>cleanPots(kf.pots&&kf.pots[q]));prog=NAME.map((_,q)=>kf.prog&&kf.prog[q]|0);
   seats=new Map(Array.isArray(kf.seats)?kf.seats.filter(([w])=>w!==ME):[]);if(kf.hme&&kf.hme!==ME)seats.set(kf.hme,kf.hp);   // the old host keeps their colour, plants and gold if they come back
   owedWin.clear();leftBy.clear();acc=0;localShots=[];netShots=[];V.reset();on=true;sel=0;
@@ -2020,10 +2056,10 @@ function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
   team=crew[me]||team;room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
 /* The host has lost every guest at once: either they all left, or this phone lost its connection and one of them has taken over */
 function orphan(){pop('<h2>Lost the other players</h2><p>If your connection dropped, one of them may have taken over the game. You can join them, or carry on alone.</p>',[['Join them',()=>{const c=code;stop();mode='menu';newest(c,()=>join(c,now()+90000))}],['Keep playing']],'orphan')}
-const pace=()=>rush?'Waves start every '+BREAK+'s.':'Next wave starts '+BREAK+'s after a clear.';
-function stop(){unlist();roster=[];gen++;lastKf=null;mig=null;waitFor=null;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
+const pace=()=>'New wave every '+BREAK+'s.';
+function stop(){lobbyRound=readyMask=0;readyPending=false;unlist();roster=[];gen++;lastKf=null;mig=null;waitFor=null;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
   const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();team=loadout(save.load);ghost=null;from=null;fingers.clear();sel=0;V.reset()}
-function restart(){fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
+function restart(){if(mode!=='solo')return;fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
 const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,
@@ -2089,7 +2125,7 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   lastT=n;
   /* Alone, the countdown waits while the page is hidden. Non-stop waves count in game time, or a higher speed would make them easier. */
   if(waitFor&&(n>waitFor.until||!expected().length))settled();
-  if(S&&!waitFor&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*(S.rush?S.speed:1))<=0)sendWave();
+  advanceWaves(dt);
   if(S&&(mode==='solo'||mode==='host')){if(!waitFor)acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
       acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&links.length&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
@@ -3123,7 +3159,7 @@ function hurt(n){const el=$('hurt');if(!el)return;if(n===null||n===undefined){li
   el.classList.toggle('low',n>0&&n<=5);livesWas=n}
 function hud(v){tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
-  if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(v.busy?'New wave every '+BREAK+'s.':'Waves start automatically.'+(mode==='guest'?'':' Tap Start to skip the wait.'),2200)}
+  if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(pace()+(mode==='guest'?'':' Tap Start to send one early.'),2200)}
   $('swap').hidden=v.over||fixed();
   team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<mine(k).cost||!!enough(me,k,[...v.towers,...V.pend.values()]))});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
@@ -3249,12 +3285,9 @@ function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
 function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
-/* The switch for non-stop waves, shown to whoever runs the game */
-const SW='<label id="rushL"><input type="checkbox" id="rush" role="switch"><span><b>Non-stop waves</b>Waves overlap every '+BREAK+'s. Tap Start to send one early.</span></label>';
-function wire(f){$('rush').checked=rush;$('rush').onchange=()=>{rush=$('rush').checked;f&&f()}}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
-function solo(){me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><div class="card">'+SW+'</div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');wire();drawMine();drawStage();$('mB').onclick=fight;
+function solo(){me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;
   $('mP').onclick=soloGo}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
@@ -3262,7 +3295,7 @@ function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML=
 const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
-  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+'<br>'+M.waves+' waves</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+'<br>'+M.waves+' waves · '+BREAK+'s apart</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo);
   if(FIELD[M.world])b.append(scoutButton(activeField()))}
 function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -3319,10 +3352,10 @@ function shut(){const s=$('sheet');s.hidden=true;s.className='';s.innerHTML=''}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('sheet').className)shut()});
 
 /* ---------- the menu ---------- */
-function menu(){stop();rush=false;tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
+function menu(){stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
   show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
   if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
-function fight(){stop();rush=false;mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="small" id="mB">Back</button>');
+function fight(){stop();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="small" id="mB">Back</button>');
   $('profile').onclick=()=>profile();$('browse').onclick=browse;
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
@@ -4298,7 +4331,7 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
     (TRY?'':'<button class="pickb" id="accountBtn">Catappa account</button>')+'<h3>Your save</h3><p>'+(TRY?'Local saves only.':autoNotice())+'</p>'+(TRY?'':'<button class="pickb" id="sSync">Sync saves</button>')+'<div class="row2"><button class="pickb" id="sOut">Copy save</button><button class="pickb" id="sIn">Load save</button></div><button class="plain" id="sNew">Start over</button></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('sVol').oninput=e=>volume('music',+e.target.value);$('sFx').oninput=e=>volume('fx',+e.target.value);$('sFx').onchange=()=>sound('call a_kampung');
   for(const b of $('veil').querySelectorAll('input[data-k]'))b.onchange=()=>{save.set[b.dataset.k]=b.checked?1:0;keep()};
-  $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;rush=false;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
+  $('sT1').onclick=()=>{save.tut.menu=2;keep();menu()};$('sT2').onclick=()=>{save.tut.fight=2;keep();want=1;soloGo()};if($('sT3'))$('sT3').onclick=()=>pinGuide();
   $('sOut').onclick=async()=>{const t=packSave();try{await navigator.clipboard.writeText(t);pop('<h2>Save copied</h2><p>Paste it somewhere safe, such as your notes. On the other device, open Settings and choose Load save.</p>',[['Done']])}
     catch{pop('<h2>Copy this</h2><p>It is your whole save.</p><textarea class="field" readonly rows="5"></textarea>',[['Done']]);const a=$('sheet').querySelector('textarea');a.value=t;a.select()}};
   if($('accountBtn'))$('accountBtn').onclick=accountMenu;
@@ -4784,8 +4817,8 @@ function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'
 function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=menu}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button>'+SW:'<p id="pace"></p>')+'<p id="msg"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
-  $('code').textContent=code;$('mB').onclick=menu;if(h){wireListing();$('mP').onclick=startGame;wire(shareLobby)}drawLobby();
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button>':'')+'<p id="msg" role="status"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'<button class="main" id="readyUp" disabled>Ready</button>')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
+  $('code').textContent=code;$('mB').onclick=menu;if(h){wireListing();$('mP').onclick=startGame;}else $('readyUp').onclick=toggleReady;drawLobby();
   $('mL').onclick=shareRoom}
 function refreshInvite(){
   if(!$('spots'))return;
@@ -4802,10 +4835,22 @@ async function shareRoom(){
   }catch(e){if(e.name!=='AbortError')toast('Share this code: '+code)}
 }
 function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
-  const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===hostP&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+n+(tag?' <small>'+tag+'</small>':'')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
+  const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===hostP&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+n+(tag?' <small>'+tag+'</small>':'')+(p===hostP?'':isReady(p)?'<span class="check yes">✓ Ready</span>':'<span class="check">Waiting</span>')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
   const c=$('who').querySelector('.pickb');if(c)c.onclick=()=>choose(lobby);wireLoads($('who'));
-  if(mode==='guest')put('pace',pace());
-  put('msg',mode==='host'?(here.length>1?'Start when ready.':'Share the code to invite friends.'):'Waiting for host.')}
+  const guests=here.filter(p=>p!==hostP),count=guests.filter(isReady).length;
+  const status=count+' / '+guests.length+' guests ready';
+  if(mode==='host'){
+    const start=$('mP');start.disabled=!canLaunch();
+    start.textContent=start.disabled?'Waiting · '+count+' / '+guests.length:'Start';
+    put('msg',!guests.length?'Share the code to invite friends.':start.disabled?'Waiting for guests to ready up.':'Everyone is ready.')
+  }else{
+    const button=$('readyUp'),yes=isReady(me);
+    button.disabled=!lobbyRound||readyPending;
+    button.setAttribute('aria-pressed',yes);
+    button.textContent=readyPending?'Updating…':yes?'Unready':'Ready';
+    for(const b of $('who').querySelectorAll('button'))b.disabled=yes||readyPending;
+    put('msg',yes?'Tap Unready to edit your team.':status)
+  }}
 function ask(pre=''){show('join','<div class="card"><label for="inp">Join code</label><input id="inp" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">'+NET+'</div><button class="main" id="mG">Join</button><button class="small" id="mB">Back</button>');
   const i=$('inp'),go=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)newest(c,()=>join(c));else i.focus()};i.value=pre;$('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=fight;i.focus()}
 /* At the end of a run played on past its stage's last wave: everything this player got from it, as written down in save.stats.run */
@@ -4816,14 +4861,16 @@ function haul(v){const R=save.stats.run,s=gameNow();if(!s||R.id!==s.i)return'';c
   return'<div class="haul"><h3>Rewards this run</h3>'+a.join('')+row('Total',R.c+R.g+R.w+R.t.length*TEN,'sum')+'</div>'}
 function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hushed=now()+2600;sound(won?'won':'lost');
   show('over','<h1>'+(won?'Stage clear!':far?'Endless run over':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p>'+(far?haul(v):'')+'</div>'+
-    (won?(own?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button><button class="small" id="mE">Keep going, no end</button>':''):'<button class="main" id="mA">Play again</button>')+
-    (own?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">Leave</button>'));
+    (mode==='host'?'<button class="main" id="mC">Return to lobby</button>':mode==='solo'?
+      (won?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button>':'<button class="main" id="mA">Play again</button>'):'')+
+    (won&&own?'<button class="small" id="mE">Keep going, no end</button>':'')+
+    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">'+(own?'Menu':'Leave')+'</button>'));
   $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?(STAGES[fresh-1].world>M.world?' You finished World '+M.world+'!'+(PLANT.some(P=>P.world===STAGES[fresh-1].world)?' New units from '+WORLDS[STAGES[fresh-1].world-1].n+' joined the Seed Pods and Lures.':''):'')+' Stage '+tagOf(fresh)+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage for now.':'')+(own?'':' Waiting for the host to choose what is next.')
     :'The humans got through on wave '+v.wave+(far?', past the '+M.waves+' you needed.':' of '+M.waves+'.');
   drawPaid(won);
-  if(won&&own){$('mN').onclick=()=>stage<STAGES.length&&stage>=cap()?toLobby():startGame();   // someone who joined after the win may not have the next stage yet
+  if(won&&own){if(mode==='solo')$('mN').onclick=startGame;
     $('mE').onclick=()=>{S.over=S.won=false;S.free=true;S.next=BREAK;close()}}
-  if(!won)$('mA').onclick=()=>own?restart():send(links[0],{k:'again'});
+  if(!won&&mode==='solo')$('mA').onclick=restart;
   if(own)$('mC').onclick=toLobby;$('mB').onclick=menu}
 async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});

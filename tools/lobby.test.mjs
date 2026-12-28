@@ -1,0 +1,125 @@
+// node --test tools/lobby.test.mjs
+// Exercise the real lobby handlers in separate host and guest contexts.
+// The ordered message queue is drained explicitly to model messages in flight.
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+const html=readFileSync(new URL('../src/index.src.html',import.meta.url),'utf8');
+function section(a,b){
+  const i=html.indexOf(a),j=html.indexOf(b,i);
+  assert.ok(i>=0&&j>i,a);
+  return html.slice(i,j)
+}
+const handlers=[
+  section('function hear(l,m)','const pack=()=>'),
+  section('function drop(l,bye)','async function host('),
+  section('function fromHost(l,m)','/* ---------- host hand-over'),
+  section('function lobby(){','function refreshInvite()'),
+  section('function drawLobby(){','function ask(pre='),
+  section('function over(v){','async function awake(')
+].join('\n');
+function room(){
+  const queue=[];
+  function client(me){
+    const elements={},noop=()=>{};
+    const $=id=>elements[id]??={dataset:{},setAttribute:noop,querySelector:noop,querySelectorAll:()=>[]};
+    const ctx={fresh:0,now:Date.now,M:{waves:15,n:'Park'},STAGES:[{},{}],sound:noop,drawPaid:noop,restart:noop,me,mode:me?'guest':'host',MAX:4,NAME:['A','B','C','D'],COL:[],code:'TEST',stage:1,want:1,
+      links:[],S:null,on:false,prog:[],done:2,roster:[],crew:[],pots:[],team:[],hostP:0,
+      V:{reset:noop},$,put:(id,text)=>$(id).textContent=text,show:(is,markup)=>{$('veil').dataset.is=is;ctx.markup=markup},
+      close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
+      fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
+      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,loads:noop,bar:noop,pace:noop};
+    for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
+      'shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
+    runInNewContext(handlers+';this.canLaunch=canLaunch',ctx);
+    return ctx
+  }
+  const host=client(0);
+  host.clearVotes();host.lobby();
+  const flush=()=>{while(queue.length)queue.shift()()};
+  function join(pid){
+    const guest=client(pid),h={pid},g={pid:0};
+    h.deliver=m=>guest.hear(g,m);g.deliver=m=>host.hear(h,m);
+    host.links.push(h);guest.links.push(g);guest.lobby();host.shareLobby();flush();
+    return guest
+  }
+  return {host,join,flush}
+}
+test('all guests must confirm, and can withdraw before launch',()=>{
+  const {host,join,flush}=room(),a=join(1),b=join(2),c=join(3);
+  const start=host.$('mP');
+  assert.ok(start.disabled);host.startGame();assert.equal(host.S,null);
+  for(const g of [a,b,c])g.$('readyUp').onclick();
+  assert.ok(start.disabled);flush();assert.equal(start.disabled,false);
+  assert.equal(a.$('readyUp').textContent,'Unready');
+  assert.match(c.$('who').innerHTML,/✓ Ready/);
+  b.toggleReady();flush();assert.ok(start.disabled);
+  b.toggleReady();flush();start.onclick();flush();
+  for(const g of [host,a,b,c])assert.ok(g.on);
+  host.toLobby();flush();assert.ok(start.disabled);
+  assert.equal(a.$('readyUp').textContent,'Ready')
+});
+test('stale confirmations cannot carry over to another stage or team',()=>{
+  const {host,join,flush}=room(),guest=join(1);
+  guest.toggleReady();host.want=2;host.shareLobby();flush();
+  assert.equal(host.canLaunch(),false);assert.equal(guest.$('readyUp').disabled,false);
+  guest.toggleReady();flush();assert.ok(host.canLaunch());
+  host.hear(host.links[0],{k:'team',t:[1]});flush();assert.equal(host.canLaunch(),false)
+});
+test('new seats wait, disconnected seats stop blocking, reconnects start unready',()=>{
+  const {host,join,flush}=room(),a=join(1);
+  a.toggleReady();flush();assert.ok(host.canLaunch());
+  join(2);assert.equal(host.canLaunch(),false);
+  host.drop(host.links[1]);flush();assert.ok(host.canLaunch());
+  host.drop(host.links[0]);join(1);assert.equal(host.canLaunch(),false);
+  a.toggleReady();flush();assert.equal(host.canLaunch(),false)
+});
+
+test('co-op results require fresh confirmation, while solo replay stays direct',()=>{
+  for(const won of [true,false]){
+    const {host,join,flush}=room(),guest=join(1);
+    guest.toggleReady();flush();host.startGame();flush();
+    host.S.over=true;host.S.won=won;
+    host.over({won,wave:15});guest.over({won,wave:15});
+    assert.match(host.markup,/Return to lobby/);
+    assert.doesNotMatch(guest.markup,/Play again|Next stage/);
+    host.hear(host.links[0],{k:'again'});assert.ok(host.S.over);
+    host.$('mC').onclick();flush();assert.ok(host.$('mP').disabled);
+    const solo=room().host;solo.mode='solo';solo.over({won,wave:15});
+    assert.match(solo.markup,won?/Next stage/:/Play again/)
+  }
+})
+
+test('solo and co-op wait for wave 1, then advance on game time even with enemies left',()=>{
+  for(const mode of ['solo','host']){
+    const S={wave:0,speed:2,t:0,next:null,queue:[],en:[],open:[]};
+    const c={mode,S,waitFor:false,document:{hidden:false},BREAK:30,stage:1,M:{waves:3,cast:['a'],early:0,hp:1,grow:1},
+      kind:{a:0},KIND:[{hp:1,lose:1}],ways:[[]],crowd:()=>1,HARD:[1],bosses:()=>[]};
+    runInNewContext(section('const canSend=', '/* Who leads wave'),c);
+    c.advanceWaves(60);assert.equal(S.wave,0);
+    c.sendWave();S.en.push({});c.advanceWaves(14);assert.equal(S.next,2);
+    c.waitFor=true;c.advanceWaves(5);assert.equal(S.next,2);c.waitFor=false;
+    c.advanceWaves(1);assert.equal(S.wave,2);assert.equal(S.next,30);
+    c.sendWave();assert.equal(S.wave,3);assert.equal(S.next,null);
+    c.advanceWaves(60);c.sendWave();assert.equal(S.wave,3)
+  }
+})
+
+test('Endless rewards survive co-op results and the next lobby requires readiness',()=>{
+  const {host,join,flush}=room(),guest=join(1);
+  guest.toggleReady();flush();host.startGame();flush();
+  for(const c of [host,guest]){
+    Object.assign(c,{save:{seeds:80,stats:{run:{},tens:{}}},PULL:100,seedPic:'',num:String,
+      queueAuto:()=>{},gameNow:()=>({i:'run'})});
+    Object.assign(c.M,{n:'Park',seeds:80});
+    runInNewContext(section('const runOf=id','/* Every wave up to')+section('function haul(v)','function over(v)'),c);
+    for(const d of [15,16,30,30])c.endless({i:'run',w:31,d});
+    c.save.stats.run.c=80;
+    assert.equal(c.save.seeds,2160);
+    c.over({won:false,wave:31});
+    assert.match(c.markup,/Rewards this run.*Wave 20 bonus.*Wave 30 bonus.*Total.*2160/);
+    assert.doesNotMatch(c.markup,/Play again/);
+  }
+  host.S.over=true;host.$('mC').onclick();flush();assert.ok(host.$('mP').disabled)
+})
