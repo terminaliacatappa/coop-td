@@ -199,3 +199,43 @@ test('host halves snapshot rate under pressure and recovers after two quiet seco
     assert.ok(c.snapshotReady(link,1850))
   }
 });
+
+function bulkGame(gold){
+  const S={gold:[500,gold],towers:[{id:1,p:0,k:0,l:1},{id:2,p:1,k:0,l:1},
+    {id:3,p:1,k:0,l:2},{id:4,p:1,k:1,l:1},{id:5,p:1,k:0,l:3}]};
+  const replies=[],PLANT=[{cost:100},{deck:true}];
+  const ctx={S,PLANT,TOP:3,row:t=>PLANT[t.k],send:(l,m)=>replies.push(m.no),shareTowers:()=>replies.push('shared')};
+  runInNewContext(section('const upCost=', 'const sellFor=')+section('const canRaise=', 'function act(')+section('function fromGuest(', 'const pack=()=>'),ctx);
+  const order={k:'upAll',cost:ctx.upgradeTotal(1,S.towers),batch:runInNewContext('upgradeBatch(1,S.towers)',ctx)};
+  return {S,replies,order,submit:()=>ctx.fromGuest({pid:1},order)}
+}
+test('bulk upgrade charges exact gold once and skips allies, deck and capped units',()=>{
+  const {S,replies,order,submit}=bulkGame(240);
+  assert.equal(order.cost,240);
+  submit();
+  assert.deepEqual(S.gold,[500,0]);
+  assert.deepEqual(S.towers.map(t=>t.l),[1,2,3,1,3]);
+  assert.deepEqual(replies,['shared']);
+});
+test('bulk upgrade rejects insufficient funds, changed price and ended games atomically',()=>{
+  const {S,order,submit}=bulkGame(239);
+  submit();
+  order.cost=1;
+  submit();
+  S.over=true;
+  S.gold[1]=500;
+  order.cost=240;
+  submit();
+  assert.deepEqual(S.gold,[500,500]);
+  assert.deepEqual(S.towers.map(t=>t.l),[1,1,2,1,3]);
+});
+test('repeat guest request cannot buy a second level even at the same total price',()=>{
+  const {S,order,submit}=bulkGame(800);
+  S.towers.push({id:6,p:1,k:0,l:1});
+  order.cost=320;
+  order.batch='2.1,3.2,6.1';
+  submit();
+  submit();
+  assert.equal(S.gold[1],480);
+  assert.equal(S.towers[1].l,2);
+});
