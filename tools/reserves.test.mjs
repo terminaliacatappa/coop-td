@@ -31,7 +31,7 @@ test('reserve stage routes, guides, art and draw pools',()=>simulate(`
     }
     for(let i=1;i<=8;i++){
       layout(8*(w-1)+i);assert.equal(M.tag,w+'-'+i);
-      assert.equal(M.waves,i===8?20:15);
+      assert.equal(M.waves,i===8?25:20);
       for(const name of activeField())assert.ok(ART[KIND[kind[name]].a].length);
       for(const [start,end] of ways){
         assert.ok(end-start>2000);
@@ -119,3 +119,38 @@ test('each reserve music loop contains complete bars and renders finite samples'
     assert.ok(result.value.every(Number.isFinite)&&result.value.some(x=>x>.1))
   }
 });
+test('five additional campaign waves from 3-1, with the original health ramp and boss intact',()=>simulate(`
+  for(let i=1;i<=STAGES.length;i++){
+    layout(i);
+    const base=M.boss?20:15,extended=M.world>=3;
+    assert.equal(M.waves,base+(extended?5:0));
+    S=newGame();
+    for(let w=1;w<=M.waves;w++){
+      S.queue=[];sendWave();
+      const ordinary=S.queue.filter(o=>!KIND[o.k].boss);
+      const leaders=S.queue.filter(o=>KIND[o.k].boss);
+      assert.equal(S.wave,w);
+      assert.equal(canSend(),w<M.waves);
+      if(w<=base){
+        const ramp=i>4&&w>base-5?1+.04*(w-base+5):1;
+        assert.equal(late(w),ramp);
+        assert.equal(ordinary.length,8+2*w);
+        assert.equal(leaders.length,Number(w>=10&&w%5===0));
+        if(M.boss&&w===base)assert.equal(leaders[0].k,kind[M.boss]);
+      }else{
+        assert.ok(late(w)>late(w-1));
+        assert.ok(ordinary.length>8+2*w);
+        assert.equal(leaders.length,w===M.waves?4:w===base+3?2:0);
+        if(w===M.waves){
+          assert.equal(leaders.filter(o=>KIND[o.k].boss===2).length,Number(!!M.boss));
+          const minis=leaders.filter(o=>KIND[o.k].boss===1);
+          assert.equal(minis.length,M.boss?3:4);
+          assert.equal(new Set(minis.map(o=>o.k)).size,2);
+          assert.ok(S.queue.every(o=>Number.isFinite(o.hp)&&o.hp>0));
+        }
+      }
+    }
+    S.free=true;sendWave();assert.equal(S.wave,M.waves+1);
+    assert.equal(late(S.wave),late(M.waves))
+  }
+`));

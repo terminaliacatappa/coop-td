@@ -455,7 +455,11 @@ function reserveWorld(forest){
 WORLDS.push(reserveWorld(false),reserveWorld(true));
 
 /* Every world's stages in one row. A stage is known by its place here, counted from 1; players see `tag`, such as 2-3. */
-const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>({...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1})));
+const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
+  const baseWaves=q.waves??w.all.waves;
+  return {...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1,
+    baseWaves,waves:baseWaves+(i>=2?5:0)}
+}));
 const tagOf=n=>STAGES[n-1]?.tag||'';
 const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
@@ -932,11 +936,27 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
    Follows Rootbound. Kept in this browser as one object, with units by picture name so the order of PLANT may change.
    ?unlock is a sandbox with a save of its own: every unit owned, every stage open and plenty of Seeds. It never touches the real save. */
 const TRY=location.hostname==='127.0.0.1'&&Q.has('unlock'),KEY=TRY?'coopTdTry':'coopTdSave',COPIES=8,LOADS=3,MOVED={t_fishtail:'t_tembusu'},FULL=Q.get('unlock')==='full';   // ?unlock=full: the sandbox with every unit at full potential, Rares awakened
-/* Errands: units go out four at a time, and still fight while away, and bring something back after some hours of real time.
-   TRIPS are the three that can run at once: h = hours, pay = the most it brings, of what. Every errand asks for four kinds of unit (`wants`: a family, a class
-   or a rarity), one unit fills one of them, and each filled one adds to the pay, see tripPay(). Always with a Rare or two, so they keep their use.
-   Pay is small next to winning stages on purpose. Add errands at the end; `id` is what saves hold. */
-const TRIPS=[{h:2,pay:15,of:'seeds'},{h:4,pay:45,of:'seeds'},{h:8,pay:30,of:'sap'}],CREW=4;
+// Preserve the original payout per completed run. A 16-hour day includes
+// a five-minute turnaround between runs, with no overnight carry-in.
+const CREW=4;
+const dailyTrips=[{h:2,pay:15,of:'seeds'},{h:4,pay:45,of:'seeds'},{h:8,pay:30,of:'sap'}]
+  .map(t=>({...t,runs:Math.floor((16*60+5)/(t.h*60+5))}));
+const TRIPS=[...dailyTrips,{weekly:true}];
+function tripReset(T,time){
+  const d=new Date(time);
+  d.setDate(d.getDate()+(T.weekly?7-(d.getDay()+6)%7:1));
+  return d.setHours(0,0,0,0)
+}
+// A weekly team earns seven times the mean daily team, per currency.
+function tripPay(T,hits,legacy=false){
+  const total={seeds:0,sap:0};
+  for(const t of T.weekly?dailyTrips:[T]){
+    const perRun=Math.round(t.pay*(2+hits)/30)*5;
+    total[t.of]+=perRun*(legacy?1:t.runs)
+  }
+  if(T.weekly)for(const key of Object.keys(total))total[key]=Math.round(total[key]*7/dailyTrips.length);
+  return total
+}
 const ERRANDS=[
   {id:'hawker',n:'Queue at the hawker centre',wants:['Cat','Primate','Merchant','Rare']},
   {id:'fruit',n:'Gather fallen fruit at Bukit Timah',wants:['Tree','Primate','Rare','Rare']},
@@ -964,7 +984,7 @@ const ERRANDS=[
    pods     my, ep: pulls since the last Mythic, and since the last Epic or better. sec: since the last Secret. spot, espot: the Mythic and the Epic picked as each side's spotlight, '' until the player picks. sure, esure: that side's next one is the pick. log: past pulls
    gift     the day the last daily Seeds came. codes: used gift codes, hashed
    days     how many of the first ten days' gifts this save has had (EARLY). hi: 1 if it got the old one-time 100 pulls instead, so it gets none
-   trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they are back (0 = nobody sent)
+   trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they left and when they return (end = 0 if idle, sent = 0 for old hourly trips)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    park     spots: per world, SPOTS entries, each '', a feature in FEATS or a tree's picture name. day: the day today's visitors came. fell: trees whose
             Seeds were collected today. vis: today's visitors as [picture name, world, spot (-1 the lawn), collected 0/1]. ghost: [picture name, world, spot] or []
@@ -974,7 +994,7 @@ const ERRANDS=[
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
 const SPOTS=6,FEATS={pond:'Pond',rocks:'Rocks',beach:'Beach'};   // the park: places per world's park, and what can lie in one besides a tree (see parkDay())
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
-function freshSave(){return{v:1,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -994,12 +1014,23 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))],e:n(R.e),c:n(R.c),g:n(R.g),f:yes(R.f),w:n(R.w),a:n(R.a),t:arr(R.t).map(n).filter(Boolean).slice(0,1000)}};
   /* From before the sound effects, when the button in a stage only stopped the music */
   const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
-  return{v:1,seeds:o.seeds===undefined?f.seeds:n(o.seeds),sap:n(o.sap),inv,
+  // Migrate the whole snapshot together. Restoring an older save replaces the
+  // balance; it never adds the gift on top of the current device's balance.
+  const upgrade=o.v===1&&!yes(o.errands48)&&!TRY;
+  return{v:1,errands48:true,errandsNotice:upgrade||yes(o.errandsNotice),
+    seeds:(o.seeds===undefined?f.seeds:n(o.seeds))+(upgrade?1000:0),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
     gift:text(o.gift)?o.gift:'',hi:o.hi?1:0,days:Math.max(0,Math.min(EARLY[1],Math.floor(+o.days)||0)),codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
-    trips:f.trips.map((d,i)=>{const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go,units=[...new Set(arr(q.units).filter(name))],end=Math.min(Date.now()+TRIPS[i].h*36e5,Math.floor(+q.end)||0);   // a clock set back can't make them stay away longer than the errand takes
-      return units.length===CREW&&end>0?{go,units,end}:{go,units:[],end:0}}),
+    trips:f.trips.map((d,i)=>{
+      const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go;
+      const units=[...new Set(arr(q.units).filter(name).map(now))],T=TRIPS[i];
+      // Return active teams. Finished hourly trips retain their original payout.
+      const legacy=!T.weekly&&!n(q.sent),time=Date.now();
+      const end=Math.min(time+(legacy?T.h:T.weekly?169:25)*36e5,n(q.end));
+      if(upgrade&&end>time)return {go,units:[],end:0};
+      return units.length===CREW&&end>0?{go,units,end,sent:legacy?0:Math.min(n(q.sent)||time,end-1)}:{go,units:[],end:0}
+    }),
     tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
     park:(()=>{const G=obj(o.park),seen=new Set(),at=x=>Math.max(1,Math.min(WORLDS.length,n(x))),spot=x=>Math.max(-1,Math.min(SPOTS-1,Math.floor(+x)||0));   // a tree stands in one spot at most
       return{spots:WORLDS.map((_,w)=>{const a=arr(arr(G.spots)[w]);return Array.from({length:SPOTS},(_,i)=>{const x=a[i];if(Object.hasOwn(FEATS,x))return x;if(!name(x)||seen.has(now(x)))return'';seen.add(now(x));return now(x)})}),
@@ -1023,7 +1054,7 @@ const potsOf=t=>Object.fromEntries(t.map(k=>[k,potOf(k)]).filter(e=>e[1]));
 const cleanPots=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k])=>PLANT[k]).map(([k,q])=>[k,potIn(q)]));
 /* The errand unit a (a picture name) is out on right now, if any */
 const tripOf=a=>save.trips.find(q=>q.end>Date.now()&&q.units.includes(a));
-/* Loadout i as PLANT numbers. Units that left the game, aren't owned or are out on an errand are skipped. */
+/* Errand assignments never remove a unit from a battle loadout. */
 const loadout=i=>clean(save.loads[i].map(kOf).filter(k=>k>=0&&owned(k)));   // units out on errands still fight
 /* What each level of potential adds. Rootbound's steps, minus health, which units don't have here; range stands in for a Mythic's flowering and fruiting forms.
    dmg, up: share added. cd, cost: multiplied. fx: how strong the unit's effects are in total. A unit without effects gets `or` more damage instead. */
@@ -1092,10 +1123,18 @@ const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 /* Adds the day's Seeds and gives back what shows it, or nothing if they were already given. */
 /* The welcome gift, once per save, also for saves from before it existed */
-function daily(){if(save.gift===day())return null;const first=!save.gift;save.gift=day();save.seeds+=DAILY;
+const errandNotice='<h2>Errands updated</h2><p>Active teams have returned. Finished errands are ready to collect.</p><p class="big">+1,000 Seeds</p><p>Use them for 10 Seed Pods or 10 Lures.</p>';
+function daily(){
+  const notice=save.errandsNotice?errandNotice:'';
+  if(notice)save.errandsNotice=false;
+  if(save.gift===day()){
+    if(!notice)return null;
+    keep();return()=>pop(notice,[['Thanks']])
+  }
+  const first=!save.gift;save.gift=day();save.seeds+=DAILY;
   const extra=!TRY&&!save.hi&&save.days<EARLY[1]?EARLY[0]:0;if(extra){save.days++;save.seeds+=extra}keep();
   const more=extra?'<p class="big">'+seedPic+'+'+num(extra)+' Seeds</p><p>Starter gift, day '+save.days+' of '+EARLY[1]+': that\'s 10 more pulls.'+(save.days<EARLY[1]?' Play on '+(EARLY[1]-save.days)+' more '+(EARLY[1]-save.days>1?'days':'day')+' for the rest.':' That was the last one.')+'</p>':'';
-  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>'+more,first&&APP&&IOS?[['Start fresh'],['Load my save',()=>loadScreen()]]:[['Thanks']])}
+  return()=>pop('<h2>'+(first?'Welcome!':'Daily gift')+'</h2><p class="big">'+seedPic+'+'+num(DAILY)+' Seeds</p><p>'+(first?'You start with five units. Trees grow from Seed Pods and animals come for Lures, for 100 Seeds each. Win stages for more, and come back each day for another '+num(DAILY)+'.':'Come back tomorrow for more.')+'</p>'+more+notice,first&&APP&&IOS?[['Start fresh'],['Load my save',()=>loadScreen()]]:[['Thanks']])}
 
 /* ---------- pulls ----------
    As in Rootbound, with lower odds because there is more to do with Rares here. Trees come out of Seed Pods, animals come for Lures.
@@ -1171,17 +1210,40 @@ function advanceWaves(dt){
   if(S&&!waitFor&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*S.speed)<=0)sendWave()
 }
 const more=()=>S.free||S.wave<M.waves;
-/* The last five waves of every stage after 1-4 are a little tougher: 4% more health on the first of them, up to 20% on the last and beyond. */
-const late=n=>stage>4&&n>M.waves-5?1+.04*Math.min(5,n-(M.waves-5)):1;
+// The original finish keeps its old health ramp. Five pressure waves then
+// increase health, numbers and spawn rate. Cap the extra modifiers in Endless.
+const pressure=n=>M.world>=3?Math.min(5,Math.max(0,n-M.baseWaves)):0;
+function late(n){
+  const start=(M.baseWaves??M.waves)-5;
+  const original=stage>4&&n>start?1+.04*Math.min(5,n-start):1;
+  return original*(1+.04*pressure(n))
+}
 function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
   const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
-  const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02)}
+  const extra=pressure(n),N=8+n*2+2*extra;
+  for(let i=0;i<N;i++){
+    const k=pool[i%pool.length];q.push({t,k});
+    t+=(KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02))*(1-.03*extra)
+  }
   for(const k of bosses(n))q.push({t:t+=1.5,k});
   const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=M.world===4?Number(n%2===1&&(o.k===kind.sheller||o.k===kind.angler)):turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
   for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
-/* Who leads wave n: the stage's boss on its last wave, otherwise a miniboss every fifth wave from the tenth, more of them long after a win */
-function bosses(n){const A=M.minis||AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
-  if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
+/* Who leads wave n. Preserve the first boss fight, then bring back
+   the same boss with an escort. Both local miniboss types fight together. */
+function bosses(n){
+  const A=M.minis||AREA[M.area].minis;
+  if(M.world>=3){
+    if(M.boss&&n===M.baseWaves)return [kind[M.boss]];
+    if(n===M.baseWaves+3)return [kind[A[0]],kind[A[1]]];
+    if(n===M.waves){
+      const pair=[kind[A[0]],kind[A[1]]];
+      return M.boss?[kind[M.boss],...pair,pair[0]]:[...pair,...pair]
+    }
+  }
+  if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
+  if(n<10||n%5)return[];
+  return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])
+}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
   const q=pots[p]?.[k]|0,P=grown(k,q),no=(M.world===4&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
   S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
@@ -2208,9 +2270,9 @@ else try{
     if(!notifyReset)storeCampaign()
   }
 }catch{}
-/* Highest wave cleared per stage, kept with the save. A cleared stage had all its waves cleared, which also fills this in for wins from before it was recorded. */
+/* Highest wave cleared per stage, kept with the save. Older clears only prove the original distance. New wins record the full length. */
 function best(n,w){const q=STAGES[n-1],B=save.stats.best;if(!q||!(w>(Object.hasOwn(B,q.n)?B[q.n]:0)))return false;B[q.n]=w;return true}
-function fillBest(){let is=false;if(!TRY)for(let n=1;n<=done;n++)is=best(n,STAGES[n-1].waves)||is;if(is)keep()}
+function fillBest(){let is=false;if(!TRY)for(let n=1;n<=done;n++)is=best(n,STAGES[n-1].baseWaves)||is;if(is)keep()}
 fillBest();
 const opens=d=>Math.max(1,Math.min(STAGES.length,(d|0)+1));   // the last stage someone who cleared d stages may play
 function record(n){if(best(n,STAGES[n-1]?.waves))keep();if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;storeCampaign()}
@@ -2236,11 +2298,11 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-46-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-48-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='ed53',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='2d11',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -4050,7 +4112,7 @@ function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML=
 const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
-  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+'<br>'+M.waves+' waves · '+BREAK+'s apart</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+(M.boss?'Boss + 3 minibosses':'4 minibosses'):'')+'</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo);
   if(FIELD[M.world])b.append(scoutButton(activeField()))}
 function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -4175,30 +4237,61 @@ function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2
     '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
 /* ---------- errands ---------- */
-const span=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
+const span=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h>=24?Math.floor(h/24)+' d'+(h%24?' '+h%24+' h':''):h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
 const kin=P=>groupOf(P).replace(/s$/,''),fits=(P,w)=>kin(P)===w||TIERS[P.tier].n===w||classOf(P).includes(w);
 const errandOf=q=>ERRANDS.find(e=>e.id===q.go);
 /* Which of the wanted kinds these units fill, one each, as many as possible: a list of true and false in the order of `wants` */
 function filled(wants,units){let best=wants.map(()=>false),n=-1;const go=(i,left,got)=>{if(i===wants.length){const c=got.filter(Boolean).length;if(c>n){n=c;best=got}return}
     for(const P of left)if(fits(P,wants[i]))go(i+1,left.filter(o=>o!==P),[...got,true]);go(i+1,left,[...got,false])};go(0,units,[]);return best}
-/* A third of the pay for four units of any kind, the rest in even steps for the wanted ones */
-const tripPay=(T,hits)=>Math.round(T.pay*(1/3+hits/6)/5)*5;
-const curPic=of=>of==='sap'?sapPic:seedPic,curName=of=>of==='sap'?'Sap':'Seeds';
 const unitsOf=q=>q.units.map(kOf).filter(k=>k>=0);
-const earned=(q,i)=>tripPay(TRIPS[i],filled(errandOf(q).wants,unitsOf(q).map(k=>PLANT[k])).filter(Boolean).length);
+const earned=(q,i)=>tripPay(TRIPS[i],filled(errandOf(q).wants,unitsOf(q).map(k=>PLANT[k])).filter(Boolean).length,!q.sent);
+const tripText=r=>[r.seeds&&r.seeds+' Seeds',r.sap&&r.sap+' Sap'].filter(Boolean).join(' + ');
+const tripLabel=T=>T.weekly?'Weekly':'Daily';
+function dispatchTrip(i,q,four){
+  if(save.trips[i]!==q||q.end||four.length!==CREW||new Set(four).size!==CREW)return false;
+  if(four.some(k=>!PLANT[k]||!owned(k)||PLANT[k].tier==='apo'||tripOf(PLANT[k].a)))return false;
+  const sent=Date.now();
+  Object.assign(q,{units:four.map(k=>PLANT[k].a),sent,end:tripReset(TRIPS[i],sent)});
+  return true
+}
+function claimTrip(i){
+  const q=save.trips[i];
+  if(!q.end||q.end>Date.now())return;
+  const reward=earned(q,i),free=ERRANDS.filter(e=>!save.trips.some(o=>o.go===e.id));
+  save.seeds+=reward.seeds;save.sap+=reward.sap;
+  save.trips[i]={go:any(free).id,units:[],end:0};
+  return reward
+}
 const wantIcon=w=>BADGE[w]?crest(w):'<i class="wd" style="background:'+(Object.values(TIERS).find(T=>T.n===w)?.c||{Tree:'#b9d95a',Cat:'#e8873a',Primate:'#8a5a34'}[w]||'#7a7a84')+'"></i>';
 const wantList=(wants,got)=>'<span class="wants">'+wants.map((w,i)=>'<span class="'+(got&&got[i]?'yes':'')+'">'+wantIcon(w)+w+(got&&got[i]?' ✓':'')+'</span>').join('')+'</span>';
 const home4=()=>save.trips.filter(q=>q.end&&q.end<=Date.now()).length;
 function errands(){const y=$('veil').dataset.is==='errands'?$('veil').querySelector('.scroll').scrollTop:0;
-  show('errands','<div class="card" id="team"><h2>Errands</h2>'+purse()+'<div class="scroll"><p>Send 4 units. Match traits for up to 3× rewards. Units can still fight.</p>'+save.trips.map((q,i)=>{const T=TRIPS[i],E=errandOf(q),left=q.end-Date.now(),out=q.end>0,pics='<span class="four">'+unitsOf(q).map(img).join('')+'</span>',got=out&&filled(E.wants,unitsOf(q).map(k=>PLANT[k]));
-    return'<div class="trip"><h3>'+E.n+'</h3>'+wantList(E.wants,got)+(out?pics:'')+(out&&left>0?'<div class="bar2"><i style="width:'+Math.round(100*(1-left/(T.h*36e5)))+'%"></i></div><p>'+span(left)+' left · '+earned(q,i)+' '+curName(T.of)+'</p><button class="plain" data-back="'+i+'">Recall</button>':
-      out?'<button class="get" data-get="'+i+'">'+curPic(T.of)+'Collect '+earned(q,i)+' '+curName(T.of)+'</button>':'<p>'+T.h+'h · '+tripPay(T,0)+'–'+T.pay+' '+curName(T.of)+'</p><button class="send" data-send="'+i+'">Choose 4</button>')+'</div>'}).join('')+'</div></div><button class="main" id="mK">Done</button>');
+  show('errands','<div class="card" id="team"><h2>Errands</h2>'+purse()+'<div class="scroll"><p>Send 4 units per errand. Weekly teams can still fight but can’t run dailies. Match traits for up to 3× rewards.</p>'+save.trips.map((q,i)=>{
+    const T=TRIPS[i],E=errandOf(q),left=q.end-Date.now(),out=q.end>0,legacy=out&&!q.sent;
+    const pics='<span class="four">'+unitsOf(q).map(img).join('')+'</span>',got=out&&filled(E.wants,unitsOf(q).map(k=>PLANT[k]));
+    const duration=legacy?T.h*36e5:q.end-q.sent;
+    const heading=i===0?'<h3>Daily · Midnight</h3>':T.weekly?'<h3>Weekly · Monday 00:00</h3>':'';
+    const pay=tripText(out?earned(q,i):tripPay(T,4));
+    return heading+'<div class="trip"><h3>'+E.n+'</h3>'+wantList(E.wants,got)+(out?pics:'')+
+      (out&&left>0?'<div class="bar2"><i style="width:'+Math.max(0,Math.round(100*(1-left/duration)))+'%"></i></div><p>'+span(left)+' left · '+pay+'</p><button class="plain" data-back="'+i+'">Recall</button>':
+      out?'<button class="get" data-get="'+i+'">Collect '+pay+'</button>':'<p>Up to '+pay+'</p><button class="send" data-send="'+i+'">Choose 4</button>')+'</div>'
+  }).join('')+'</div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const box=$('veil').querySelector('.scroll');box.scrollTop=y;
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{send:s,get:g,back:c}=b.dataset;if(s)sendOut(+s);else if(g)collectTrip(+g);
-    else if(c)pop('<h2>Recall?</h2><p>End this errand without rewards?</p>',[['Keep going'],['Recall',()=>{Object.assign(save.trips[+c],{units:[],end:0});keep();team=loadout(save.load);bar();errands()}]])}}
-/* The pay is worked out when it's collected, then a different errand takes this one's place. */
-function collectTrip(i){const q=save.trips[i],T=TRIPS[i];if(!q.end||q.end>Date.now())return;const n=earned(q,i),E=errandOf(q);save[T.of]+=n;const free=ERRANDS.filter(e=>!save.trips.some(o=>o.go===e.id));
-  save.trips[i]={go:any(free).id,units:[],end:0};keep();errands();pop('<h2>They\'re back!</h2><p class="big">'+curPic(T.of)+'+'+n+' '+curName(T.of)+'</p><p>'+E.n+': done.</p>',[['Thanks']])}
+    else if(c){
+      const q=save.trips[+c];
+      if(q.end<=Date.now())return errands();
+      pop('<h2>Recall?</h2><p>End this errand without rewards?</p>',[['Keep going'],['Recall',()=>{
+        if(q===save.trips[+c]&&q.end>Date.now()){Object.assign(q,{units:[],end:0,sent:0});keep()}
+        errands()
+      }]])
+    }
+  }
+}
+function collectTrip(i){
+  const reward=claimTrip(i);if(!reward)return;
+  keep();errands();pop('<h2>Errand complete</h2><p class="big">'+tripText(reward)+'</p>',[['Done']])
+}
 /* Choosing the four. Anyone already out on another errand stays out of it. */
 function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
   const free=byCost(PLANT.map((_,k)=>k).filter(k=>owned(k)&&!tripOf(PLANT[k].a)&&PLANT[k].tier!=='apo')),rows=a=>a.map(k=>PLANT[k]);
@@ -4206,15 +4299,15 @@ function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
   $('veil').firstChild.classList.add('wide','send4');$('mB').onclick=errands;
   $('tiles').innerHTML=free.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+TIERS[P.tier].n+' '+kin(P).toLowerCase()+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'</button>'}).join('');
   const draw=()=>{const got=filled(E.wants,rows(four)),pay=tripPay(T,got.filter(Boolean).length);$('tw').innerHTML=wantList(E.wants,got);for(const b of $('tiles').children)b.setAttribute('aria-pressed',four.includes(+b.dataset.k));
-    $('mK').disabled=four.length<CREW;$('mK').textContent=four.length<CREW?'Choose '+(CREW-four.length)+' more':'Send for '+pay+' '+curName(T.of);$('mA').disabled=free.length<CREW};
-  put('msg',free.length<CREW?'Available units · '+free.length+' / '+CREW:T.h+'h · Match one trait per unit.');
+    $('mK').disabled=four.length<CREW;$('mK').textContent=four.length<CREW?'Choose '+(CREW-four.length)+' more':'Send for '+tripText(pay);$('mA').disabled=free.length<CREW};
+  put('msg',free.length<CREW?'Available units · '+free.length+' / '+CREW:tripLabel(T)+' · Returns '+(T.weekly?'Monday at 00:00':'at midnight')+'.');
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;if(four.includes(k))four=four.filter(o=>o!==k);else if(four.length<CREW)four.push(k);else return put('msg','Tap a selected unit to remove it.');draw()};
   /* Fills the wanted kinds with the lowest rarity that fits, then tops up the same way, so better units stay free. */
   $('mA').onclick=()=>{const left=[...free].sort((a,b)=>RANK.indexOf(PLANT[a].tier)-RANK.indexOf(PLANT[b].tier)||PLANT[a].cost-PLANT[b].cost);four=[];
     for(const w of E.wants.map((w,j)=>[left.filter(k=>fits(PLANT[k],w)).length,w]).sort((a,b)=>a[0]-b[0]).map(a=>a[1])){const now=filled(E.wants,rows(four)).filter(Boolean).length,k=left.find(k=>!four.includes(k)&&fits(PLANT[k],w)&&filled(E.wants,rows([...four,k])).filter(Boolean).length>now);if(k!==undefined)four.push(k)}
     for(const k of left)if(four.length<CREW&&!four.includes(k))four.push(k);draw()};
-  $('mK').onclick=()=>{if(four.length<CREW)return;Object.assign(q,{units:four.map(k=>PLANT[k].a),end:Date.now()+T.h*36e5});keep();errands()};draw()}
-/* Times on screen keep up, and someone coming home shows without a tap. */
+  $('mK').onclick=()=>{if(dispatchTrip(i,q,four))keep();errands()};draw()}
+
 setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='menu'&&$('mE')){tripBadge();parkDay();pkBadge()}},15000);
 function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).length;$('mE').innerHTML='Errands'+(n?'<small class="ready">'+n+' back</small>':out?'<small>'+out+' out</small>':'')}
 
@@ -5161,7 +5254,7 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
     const day0=save.gift,codes=save.codes,hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
-  $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);keep();setDone(o.done,o.prior);shut();menu();pop('<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
+  $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);const update=save.errandsNotice?errandNotice:'';save.errandsNotice=false;keep();setDone(o.done,o.prior);shut();menu();pop(update+'<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
 /* Local preference, separate from progression. The host assigns distinct room colours. */
