@@ -140,11 +140,11 @@ test('five additional campaign waves from 3-1, with the original health ramp and
       }else{
         assert.ok(late(w)>late(w-1));
         assert.ok(ordinary.length>8+2*w);
-        assert.equal(leaders.length,w===M.waves?4:w===base+3?2:0);
+        assert.equal(leaders.length,w===M.waves?(M.finalMinis??4):w===base+3?2:0);
         if(w===M.waves){
           assert.equal(leaders.filter(o=>KIND[o.k].boss===2).length,Number(!!M.boss));
           const minis=leaders.filter(o=>KIND[o.k].boss===1);
-          assert.equal(minis.length,M.boss?3:4);
+          assert.equal(minis.length,M.boss?3:(M.finalMinis??4));
           assert.equal(new Set(minis.map(o=>o.k)).size,2);
           assert.ok(S.queue.every(o=>Number.isFinite(o.hp)&&o.hp>0));
         }

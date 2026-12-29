@@ -49,7 +49,7 @@ test('Rare draws ignore spotlights and check the current inventory on each roll'
 test('shared pounces, Feeding Time, sale, handover and Endless',()=>simulate(`
   const a=deploy(0,0),b=deploy(1,1);
   assert.ok(a&&b);assert.equal(S.gold[0],150);
-  assert.ok(place(0,...spots[2],k).no);assert.ok(act(0,a.id,'up'));
+  assert.equal(enough(0,k,[a,b]),"");assert.ok(act(0,a.id,'up'));
   sendWave();step();assert.equal(a.pals.length,1);
   const [start,end]=ways[0],line=start+.8*(end-start);
   const enemy=id=>({id,k:0,w:1,hp:1000,max:1000,d:line-.01});
@@ -180,5 +180,62 @@ test('spotlights preview every eligible unit before committing a choice',()=>sim
     grid.onclick({target:{closest:()=>other}});
     confirm();assert.equal(spotlight(side,t),+other.dataset.k);
     assert.equal(saved,before+1);assert.equal(scroll.scrollTop,100)
+  }
+`));
+test('each Secret allows two placements per player including pending orders',()=>simulate(`
+  for(const unit of PLANT.filter(P=>P.tier==='secret')){
+    const id=kOf(unit.a);
+    for(mode of ['solo','host','guest']){
+      S=newGame();S.gold[0]=S.gold[1]=10000;crew[0]=crew[1]=[id];
+      const add=p=>{for(const xy of spots){const r=place(p,...xy,id);if(r.t)return r.t}};
+      assert.ok(add(0));
+      assert.ok(enough(0,id,[...S.towers,{k:id}]));
+      assert.ok(add(0));
+      assert.match(place(0,...spots[0],id).no,/Only 2/);
+      assert.ok(add(1));assert.ok(add(1));
+    }
+  }
+`));
+test('Clowders use strongest active Pride and share rescues',()=>simulate(`
+  const a={k:kOf('a_clowder'),p:0,l:1},b={...a,l:3};
+  S.towers=[a,b];assert.equal(prideOf(0,S.towers),40);
+  b.status=2;assert.equal(prideOf(0,S.towers),20);
+  rescue({k:0,d:ways[0][0],at:[0,0]});
+  assert.equal(a.n,1);assert.equal(b.n,1);assert.equal(S.nine[0],1);
+`));
+test('Apotheotic damage doubles independently of Mythic Ketapang',()=>simulate(`
+  const P=PLANT[kOf('a_theket')];
+  assert.equal(P.dmg,448);assert.equal(P.might,4);assert.equal(P.stun,4);
+  assert.deepEqual(P.burn,[4.8,32,1e9]);assert.deepEqual(P.fall.most,[80,100,120]);
+  assert.equal(PLANT[kOf('t_ketapang')].dmg,77);
+`));
+test('summons pay each player once on defeat, never on escape',()=>simulate(`
+  for(mode of ['solo','host']){
+    links=mode==='solo'?[]:[{pid:1}];
+    for(const [key,reward] of Object.entries({pup:2,dancer:3,passenger:4,bodyguard:8})){
+      S=newGame();
+      const [start,end]=ways[0],parent={id:100,k:kind.zumba,w:1,d:start+100,max:3000};
+      reinforce(parent,key,2);
+      assert.equal(S.gold[0],START);
+      S.en[0].hp=0;S.en[1].d=end-.01;
+      step();step();
+      assert.equal(S.en.length,0);
+      assert.equal(S.lives,LIVES-1);
+      assert.equal(S.gold[0],START+reward);
+      assert.equal(S.gold[1],mode==='solo'?null:START+reward);
+      assert.equal(S.earned,START+reward)
+    }
+  }
+`));
+test('Worlds 3–5 ease into the full final waves and retain both boss fights',()=>simulate(`
+  for(let i=0;i<STAGES.length;i++){
+    layout(i+1);
+    if(M.world<3||M.world>5)continue;
+    const j=Number(M.tag.split('-')[1])-1;
+    assert.equal(M.grow,[1.14,1.15,1.16,1.17,1.18,1.21,1.21,1.15][j]);
+    assert.equal(M.waves,j===7?25:20);
+    assert.equal(bosses(M.waves).length,[2,2,3,3,3,4,4,4][j]);
+    assert.equal(bosses(M.baseWaves+3).length,2);
+    if(j===7)for(const w of [20,25])assert.equal(bosses(w)[0],kind[M.boss])
   }
 `));

@@ -408,15 +408,15 @@ const WORLDS=[
     {n:'Kallang River',waves:20,hp:3.7,grow:1.15,seeds:160,boss:'zumba',night:1,cast:['scooter','uncle','dogwalker','cyclist','picnicker','blower'],ground:['#5f7f55','#698b5e','#56754d','#446240','#8aaa78','#364f35'],lay:{court:1,mat:3,bench:5,glow:9},   // at dusk: either bank, then a ring around the banyan
      lane:[[-40,290],[500,290],[500,430],{or:[[[180,430,120],[180,970,120]],[[820,430,120],[820,970,120]]]},[500,970],[500,1160],[840,1160,110],[840,1530,110],[160,1530,110],[160,1160,110],[840,1160,110],[840,1530,110],[160,1530,110],[160,1160,110],[500,1160],[500,1300]],home:[500,1345],site:[52,262],off:[['river',0,630,1000,760]]}]},
   {n:'East Coast Park',all:{area:'beach',waves:15,grow:1.21,early:2,ground:['#e6cf94','#eedaa6','#dcc284','#c9ac6c','#f7e9c2','#b5985c'],lay:{palm:3,parasol:3,towel:9,volley:2,castle:4}},stages:[
-    {n:'Marine Cove',hp:3.9,seeds:140,cast:['swimmer','cyclist','blader','picnicker','jogger','camper'],   // a ring walked nearly twice
+    {n:'Marine Cove',hp:3.2,seeds:140,cast:['swimmer','cyclist','blader','picnicker','jogger','camper'],   // a ring walked nearly twice
      lane:[[-40,1480],[860,1480],[860,1230],[140,1230],[140,970],[860,970,200],[860,470,200],[330,470,200],[330,970,200],[860,970,200],[860,470,200],[130,470],[130,290],[400,290]],home:[455,278],site:[52,1452],off:[['sea',0,1572,1000,1680]]},
     {n:'Big Splash',hp:2.4,seeds:145,cast:['swimmer','blader','jogger','picnicker','cyclist','camper'],   // one long slide
      lane:[[-40,290],[650,290,170],[650,520,170],[140,520,170],[140,750,170],[860,750,170],[860,980,170],[140,980,170],[140,1210,170],[860,1210,170],[860,1440,170],[420,1440]],home:[365,1428],site:[52,262],off:[['sea',0,1572,1000,1680]]},
-    {n:'Cyclist Park',hp:4.9,seeds:150,cast:['cyclist','blader','swimmer','jogger','picnicker','camper'],   // a figure of eight, nearly twice
+    {n:'Cyclist Park',hp:3.1,seeds:150,cast:['cyclist','blader','swimmer','jogger','picnicker','camper'],   // a figure of eight, nearly twice
      lane:[[-40,1460],[820,1460,90],[820,1180,110],[180,620,110],[180,420,110],[820,420,110],[820,620,110],[180,1180,110],[180,1310,70],[820,1310,70],[820,1180,110],[180,620,110],[180,420,110],[500,420],[500,570]],home:[500,615],site:[52,1432],off:[['sea',0,1572,1000,1680]]},
     {n:'Skate Park',hp:1.8,seeds:155,cast:['blader','scooter','swimmer','cyclist','picnicker','camper'],   // four ways: round the rim, or through the bowl
      lane:[[-40,1480],[500,1480],[500,1360],{or:[[[130,1360,160],[130,420,160]],[[500,1150],[310,1150,110],[310,650,110],[500,650]],[[870,1360,160],[870,420,160]],[[500,1150],[690,1150,110],[690,650,110],[500,650]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],off:[['sea',0,1572,1000,1680]]},
-    {n:'Lagoon Village',hp:4,seeds:160,cast:['swimmer','uncle','tourist','picnicker','blader','camper'],   // round the lagoon, then straight across it
+    {n:'Lagoon Village',hp:2.65,seeds:160,cast:['swimmer','uncle','tourist','picnicker','blader','camper'],   // round the lagoon, then straight across it
      lane:[[-40,290],[160,290],[160,1200,160],[840,1200,160],[840,480,160],[500,480],[500,1470],[800,1470]],home:[855,1458],site:[52,262],off:[['pond',260,610,740,1110],['sea',0,1572,1000,1680]]},
     {n:'Bedok Jetty',hp:2.9,seeds:165,cast:['swimmer','tourist','blader','picnicker','cyclist','camper'],lay:{palm:3,parasol:3,towel:8,volley:1,castle:4},   // they land at the jetty
      from:'b_jetty',lane:[[1040,1480],[500,1480],[500,970],{or:[[[150,970,130],[150,600,130]],[[850,970,130],[850,600,130]]]},[500,600],[500,440],[170,440],[170,290],[500,290]],home:[555,278],site:[930,1462],off:[['pond',300,690,430,880],['pond',570,690,700,880],['sea',0,1100,1000,1680]]},
@@ -463,7 +463,7 @@ function reserveWorld(forest){
       const bands=[[X(340+i%3*100),long[1]-90,150],[X(685-i%2*100),580+i%3*68,155],
         [X(220),850+i%3*95,172],[X(755),380+i%2*80,150]];
       return {n,lane,site:[X(58),1485],home:[x+Math.sign(x-u)*55,y+Math.sign(y-v)*49-10],bands,
-        hp:(forest?[2.55,2.75,3.05,3.65,3.8,4.2,4.65,5.1]:[2.55,2.55,3,3.05,3.25,4.15,4.1,5.1])[i],
+        hp:(forest?[2.55,2.75,3.05,2.85,2.95,4.2,4.65,5.1]:[2.55,2.55,3,3.05,3.25,4.15,4.1,5.1])[i],
         seeds:(forest?220:180)+5*i,off:forest?[['pond',X(500)-90,1380,X(500)+90,1440]]:[['river',0,long[1]-220,1000,long[1]-140]],
         ...(i===7?{waves:20,grow:1.15,seeds:forest?300:250,boss:forest?'baron':'poacher'}:{})}
     })};
@@ -474,6 +474,7 @@ WORLDS.push(reserveWorld(false),reserveWorld(true));
 const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
   const baseWaves=q.waves??w.all.waves;
   return {...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1,
+    ...(i>=2&&j<5?{grow:[1.14,1.15,1.16,1.17,1.18][j],finalMinis:j<2?2:3}:{}),
     baseWaves,waves:baseWaves+(i>=2?5:0)}
 }));
 const tagOf=n=>STAGES[n-1]?.tag||'';
@@ -581,9 +582,9 @@ const PLANT=[
   /* Apotheotic. See ascend() for what it does. By level: crop = sea almonds in a volley, ripen = seconds each takes.
      slam   every = seconds between slams, first = until the first. r = size of the impact, gap = between pillars, pairs = pillars each way, beams, blast = size of a beam's explosion
      fall   pairs = pairs of husks each way, gap = between them, r = size of each landing, most = percent of full health one fall can take from a human */
-  {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:224,might:2,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:2,stubborn:1,pet:'god',run:150,burn:[2.4,16,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
-    slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[40,50,60]},
-    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 16 damage plus 2.4% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 1.2s."},
+  {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:448,might:4,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:4,stubborn:1,pet:'god',run:150,burn:[4.8,32,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
+    slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[80,100,120]},
+    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 32 damage plus 4.8% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s."},
   {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:19,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[15,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc. Hex them for 3s (+{hex}% damage taken)."},
   {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[35,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once. Apply {slow}% Slow while inside and for 0.6s afterward."},
   {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:"Pulse — Hit all enemies in range."},
@@ -604,8 +605,8 @@ const PLANT=[
   {n:'Chengal',a:'t_chengal',tier:'mythic',cost:620,r:36,up:3000,dmg:950,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:"Strike — Hit one enemy anywhere on the map."},
   /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
      bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
-  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,limit:1,r:34,up:450,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
-    d:"Pack — Deploy 9 cats. Each uses its own attacks and effects.|Pride — Your other cats attack {bench}% faster while this unit is on your team. Replace that bonus with {pride}% while deployed.|Nine Lives — Spend 1 life to return an escaping enemy to the start. Bosses and minibosses cost 3 lives. You have 9 lives per battle."},
+  {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,r:34,up:450,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
+    d:"Pack — Deploy 9 cats. Each uses its own attacks and effects.|Pride — Your other cats attack {bench}% faster while this unit is on your team. Replace that bonus with {pride}% while deployed.|Nine Lives — Spend 1 life to return an escaping enemy to the start. Bosses and minibosses cost 3 lives. Your Clowders share 9 lives per battle. Only the strongest active Pride applies."},
   /* World 1, the Botanic Gardens. `world` puts a unit in that world's own pulls, trees and animals together. */
   {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:"Cone — Hit each enemy in a 46° arc."},
   {n:'Chinese Banyan',a:'t_banyan',world:1,tier:'epic',cost:290,r:26,up:360,dmg:84,cd:2.6,v:520,hit:'one',many:3,stun:1.1,c:'#a98d6c',d:"Volley — Hit up to 3 enemies. Stun each for {stun}s."},
@@ -656,17 +657,17 @@ const PLANT=[
   {n:'Saltwater Crocodile',a:'a_croc',world:3,tier:'mythic',cost:680,r:28,up:175,dmg:120,cd:1.3,hit:'burst',aim:'Toughest',blast:60,stun:1,spin:1.6,drag:95,kin:'Crocodiles',pet:'deathroll',run:170,air:.34,arch:14,c:'#a9b36a',d:"Death roll — Drag one enemy backward for 1.6s. Slow bosses and minibosses instead of dragging them. Every 0.3s, hit the target and deal 60% damage to nearby enemies. Finish with one hit for 200% damage and stun for {stun}s."},
   /* Secret, with a pull roll of its own (RATE.own), apart from the Secret odds and spotlights. Three cats that rush out together from their basket, each with a row of
      its own in TRIO; `dmg` is a percentage of theirs. */
-  {n:'Fatty, Poppy, Fred',a:'a_trio',tier:'secret',own:1,cost:650,limit:1,r:30,up:220,dmg:100,cd:1,hit:'one',many:3,stubborn:1,pet:'clowder',gang:3,run:240,c:'#f6d2a8',
+  {n:'Fatty, Poppy, Fred',a:'a_trio',tier:'secret',own:1,cost:650,r:30,up:220,dmg:100,cd:1,hit:'one',many:3,stubborn:1,pet:'clowder',gang:3,run:240,c:'#f6d2a8',
     d:"Fatty — Deal 40 damage to one enemy every 0.25s. After 9s of pursuit, rest for 0.8s.|Poppy — Hit nearby enemies for 140 damage every 1.8s. Every 8s, pin up to 5 enemies, including bosses, for 2s. Then deal 500 damage to each.|Fred — Deal 18 damage to nearby enemies and stun them for 1.4s. After every 5 enemies stunned, leave a trap for 10s. It stuns for 2s and deals 40 poison damage per second for 5s. Fred then hits nearby enemies for 110 damage every 2.6s for 15s."},
   /* Secret, with a pull roll of its own like Fatty, Poppy, Fred. Scratches like the Kampung Cat, and every flip.cd seconds flips something off the shelf at the humans.
      flip: light [damage, stun] for a mug, bottle or brush, at one human;
            heavy [chance, sure on this flip without one, damage, reach, stun] for a cupboard or table, on a crowd;
            huge [chance, sure on this flip without one], then a coin toss: anchor [damage, stun, reach], dropped on the toughest human, or bomb [damage, fuse seconds, reach]: a little less, but much wider.
      Damage is at level 1 and grows with her, like her scratch. A huge flip doesn't count as heavy. */
-  {n:'Candy',a:'a_candy',tier:'secret',own:1,cost:600,limit:1,r:18,up:160,dmg:32,cd:.4,hit:'one',stubborn:1,pet:'chase',run:220,awake:1e9,nap:0,c:'#c4ec80',
+  {n:'Candy',a:'a_candy',tier:'secret',own:1,cost:600,r:18,up:160,dmg:32,cd:.4,hit:'one',stubborn:1,pet:'chase',run:220,awake:1e9,nap:0,c:'#c4ec80',
     flip:{cd:3.5,light:[160,.4],heavy:[.19,6,420,45,1],huge:[.01,20],anchor:[1800,2,40],bomb:[1500,2.5,95]},
     d:"Scratch — Strike one enemy at a time.|Flip — Every 3.5s, throw an object. Light objects deal 160 damage and stun for 0.4s. Heavy objects deal 420 splash damage and stun for 1s.|Anchor — Deal 1,800 splash damage to the group around the enemy with the most current HP. Stun for 2s.|Bomb — After 2.5s, deal 1,500 damage in a large area.|Odds — Light 80%, heavy 19%, anchor or bomb 1% (equal chance). After 5 flips without a heavy object, the next is heavy. After 19 flips without an anchor or bomb, the next is one of those instead."},
-  {n:'Void Deck Cat',a:'a_void',world:3,tier:'secret',cost:100,limit:1,r:22,up:220,dmg:28,cd:.4,hit:'one',stubborn:1,pet:'chase',run:240,awake:1e9,nap:0,c:'#8995a2',deck:true,
+  {n:'Void Deck Cat',a:'a_void',world:3,tier:'secret',cost:100,r:22,up:220,dmg:28,cd:.4,hit:'one',stubborn:1,pet:'chase',run:240,awake:1e9,nap:0,c:'#8995a2',deck:true,
     d:"Resident — Attack one enemy. Cannot upgrade.|Foster — When a wave starts, replace your foster with a random non-Secret cat (Lv. 1, P0). Calico can fetch up to 3 gifts.|Protective Instinct — Your team shares 9 lives. When an enemy enters the last 20% of its path, spend 1 life to hit it for 4× damage and Stun it for 3s. Once per enemy.|Temperamental — Gain 20% attack speed per life spent.|Feeding Time — At 0 lives, stop attacking and fostering. Animals based in range skip naps.|Second Helping — In Endless, Foster stays active even at 0 lives. Lives do not reset."}];
 PLANT.push(
   {n:"Nipah Palm",a:"t_nipah",world:4,tier:"rare",cost:160,r:18,up:310,dmg:25,cd:1.1,hit:"one",v:660,many:2,c:"#b9e08f",d:"Volley — Hit up to 2 enemies."},
@@ -701,6 +702,7 @@ PLANT.push(
   {n:"Sambar Deer",a:"a_sambar",world:5,tier:"mythic",cost:670,r:25,up:215,dmg:145,cd:1.65,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:335,wide:90,rut:1,stun:.85,c:"#a86a44",d:"Stampede — Charge through enemies and stun them for {stun}s. On the return trip, hit them again for 50% damage without stunning."});
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
+for(const P of PLANT)if(P.tier==='secret')P.limit=2;
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
 /* Fatty, Poppy and Fred, the three of the unit 'Fatty, Poppy, Fred': their own rows, in the order they sit. Fred lies on the path like Oyen; poop =
@@ -863,8 +865,8 @@ const KIND=[
   {a:'swimmer',sp:76,hp:46,pay:6,w:28,lose:1},{a:'blader',sp:138,hp:44,pay:7,w:28,lose:1},{a:'camper',sp:50,hp:220,pay:18,w:32,lose:2},
   {a:'bbq',n:'Barbecue King',sp:40,hp:1000,pay:110,w:80,lose:6,tough:1,boss:1},{a:'banana',n:'Banana Boat Captain',sp:42,hp:1150,pay:130,w:90,lose:6,tough:1,boss:1},
   {a:'zumba',n:'Zumba Captain',sp:26,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
-KIND.push({a:'pup',sp:158,hp:15,pay:0,w:23,lose:1},{a:'dancer',sp:94,hp:50,pay:0,w:28,lose:1},
-  {a:'passenger',sp:105,hp:64,pay:0,w:28,lose:1},{a:'bodyguard',sp:27,hp:160,pay:0,w:38,lose:1});
+KIND.push({a:'pup',sp:158,hp:15,pay:2,w:23,lose:1},{a:'dancer',sp:94,hp:50,pay:3,w:28,lose:1},
+  {a:'passenger',sp:105,hp:64,pay:4,w:28,lose:1},{a:'bodyguard',sp:27,hp:160,pay:8,w:38,lose:1});
 // Append to preserve all existing simulation and collection indices.
 KIND.push(
   ...['litter','sheller','angler','drone','feeder','smuggler','trespasser','trailbike','orchid','logger','blazer','developer'].map((a,i)=>{
@@ -1253,7 +1255,7 @@ function bosses(n){
     if(n===M.baseWaves+3)return [kind[A[0]],kind[A[1]]];
     if(n===M.waves){
       const pair=[kind[A[0]],kind[A[1]]];
-      return M.boss?[kind[M.boss],...pair,pair[0]]:[...pair,...pair]
+      return M.boss?[kind[M.boss],...pair,pair[0]]:[...pair,...pair].slice(0,M.finalMinis??4)
     }
   }
   if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
@@ -1736,7 +1738,11 @@ function strays(t,P,r,dmg,quick){for(const q of strayPals(t)){q.l=t.l;q.cd-=TICK
 function clowder(t,r,dmg,near,quick){const burst=near.length&&!t.on;t.on=near.length;
   strayPals(t).forEach((q,i)=>{const C=clanOf(t.k)[i];q.l=t.l;q.cd-=TICK*quick;if(burst)q.nap=q.cd=0;roam(q,C,r,C.dmg*dmg/100,quick);if(Math.hypot(q.px-q.x,q.py-q.y)<1&&q.pose!==POSE.hit)q.m=gangOf(t.k)[i][2]})}
 /* Percent faster attacks that player p's cats get from a Clowder in their team or, stronger, on the map */
-function prideOf(p,list){let m=0;const on=list.find(t=>t.p===p&&PLANT[t.k].pride);if(on)return on.status===2?0:row(on).pride[on.l];
+function prideOf(p,list){let m=0;let deployed=false;
+  for(const t of list)if(t.p===p&&PLANT[t.k].pride){
+    deployed=true;if(t.status!==2)m=Math.max(m,row(t).pride[t.l])
+  }
+  if(deployed)return m;
   for(const k of crew[p]||[])if(PLANT[k].pride)m=Math.max(m,grown(k,pots[p]?.[k]|0).pride[0]);return m}
 const isCat=t=>CATS.includes(PLANT[t.k].a)&&!PLANT[t.k].pride;
 // The resident and its single foster share a deployment slot. The guest cat has
@@ -1795,7 +1801,7 @@ function deckAttack(t,P,r,dmg,quick){
 }
 /* Nine lives: a human at the banyan's door is dragged back to where they came in, as long as a Clowder has cats left for it. True if so. */
 function rescue(e){for(const t of S.towers){const P=PLANT[t.k];if(!P.nine)continue;const used=S.nine[t.p]|0,n=KIND[e.k].tough?P.tough:1;if(used+n>P.nine)continue;
-    S.nine[t.p]=t.n=used+n;S.fresh=1;e.d=wayAt(e.d)[1];e.drag=true;S.shots.push([t.id,-10,Math.round(e.at[0]),Math.round(e.at[1]),P.nine-used-n]);return true}return false}
+    S.nine[t.p]=used+n;for(const other of S.towers)if(other.p===t.p&&PLANT[other.k].nine)other.n=used+n;S.fresh=1;e.d=wayAt(e.d)[1];e.drag=true;S.shots.push([t.id,-10,Math.round(e.at[0]),Math.round(e.at[1]),P.nine-used-n]);return true}return false}
 /* Animals as [id, x, y, pose and side, height]. One sitting at home is left out, which covers most of them between waves. */
 const packPets=()=>S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet&&(t.pose||t.z||t.px!==t.x||t.py!==t.y)).map(t=>[t.id,Math.round(t.px),Math.round(t.py),t.pose*2+(t.m<0?1:0),Math.round(t.z),...(t.rite?[riteOf(t)]:t.load?[t.load]:[])]);
 /* An awakened Junglefowl crows when a wave starts, and hits harder for a while */
@@ -2389,11 +2395,11 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-53-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-54-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='5c45',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='70c2',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
