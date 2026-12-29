@@ -161,7 +161,7 @@ function worldHit(e,h,n){
   if(e.k===kind.tycoon&&e.hp>0){
     if(e.finalOffer)n*=.75;
     const g=S.en.find(o=>o.k===kind.bodyguard&&o.owner===e.id&&o.hp>0&&Math.abs(o.d-e.d)<210);
-    if(g){const part=Math.min(g.hp,n*.5);g.hp-=part;n-=part}
+    if(g){const part=Math.min(g.hp,n*.5);const hp=g.hp;g.hp-=part;if(S.report)damageLog(g,hp,h.credit);n-=part}
   }
   return n
 }

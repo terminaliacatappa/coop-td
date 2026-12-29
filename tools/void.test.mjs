@@ -290,3 +290,41 @@ test('Symbiosis displays points and draws only mutual links on selection and pre
   assert.match($('symRead').innerHTML,/4[\/]8.*[+]12% attack speed/);
   panel({towers,gold:500},far);assert.ok($('symRead').hidden)
 `));
+
+test('combat report caps overkill, keeps sales and attributes delayed attacks',()=>simulate(`
+  S.gold[0]=5000;
+  const t=deploy(0,0),a=S.report[k*4];
+  assert.equal(a.spent,5000-S.gold[0]);
+  earn(0,30,t);assert.equal(a.income,30);
+  const e={hp:100,max:100,k:0};
+  S.hits.push({dmg:40,stun:1,slow:[10,1],hex:[15,2]});tagHits(0,PLANT[k],t);
+  struck(e,S.hits.pop());assert.equal(a.stun,1);assert.equal(a.slow,1);assert.equal(a.hex,1);
+  act(0,t.id,'sell');extraDamage(e,200,k*4);extraDamage(e,100,k*4);
+  assert.equal(a.damage,100);assert.equal(a.kills,1)
+`));
+test('weekly rules change only the active solo run',()=>simulate(`
+  mode='solo';links.length=0;
+  activeChallenge={rule:'life'};S=newGame();assert.equal(S.lives,1);
+  activeChallenge={rule:'rare'};assert.ok(ruleBlock(k,[]));assert.equal(ruleBlock(kOf('a_kampung'),[]),'');
+  activeChallenge={rule:'one'};assert.ok(ruleBlock(k,[{k}]));
+  activeChallenge={rule:'cost'};S=newGame();S.placements=2;assert.equal(price({cost:80}),100);
+  activeChallenge={rule:'crowd'};S=newGame();sendWave();const q=S.queue;
+  activeChallenge=null;S=newGame();sendWave();assert.equal(q.length,2*S.queue.length);
+  assert.equal(q[0].hp,S.queue[0].hp*.6);assert.equal(S.lives,LIVES)
+`));
+test('sustained holds count once per grab, including on tough enemies',()=>simulate(`
+  const a=deploy(0,0),c={},e={hp:30,k:KIND.findIndex(q=>!q.tough)};
+  holdPrey(a,c,e);holdPrey(a,c,e);
+  assert.equal(combatRow(a).stun,1);assert.ok(e.stunT>0);
+  const b={},boss={hp:1000,k:KIND.findIndex(q=>q.tough)};
+  holdPrey(a,b,boss);holdPrey(a,b,boss);
+  assert.equal(combatRow(a).slow,1);assert.ok(boss.slowT>0)
+`))
+
+test('overlapping Endless waves preserve the last consecutive clear on defeat',()=>simulate(`
+  S.wave=19;S.free=true;S.open=[16,17,18,19];S.clearedWave=15;
+  S.queue=[{w:16,t:1000},{w:19,t:1000}];step();
+  assert.equal(S.clearedWave,15);
+  S.queue.shift();step();assert.equal(S.clearedWave,18);
+  S.lives=0;step();assert.equal(S.over,true);assert.equal(S.clearedWave,18)
+`))

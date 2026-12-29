@@ -14,6 +14,7 @@ function simulation(){
     section('const PLANT=[','const GANG='),
     section('const WAKE={','/* The team picker'),
     section('const LEVELS={','/* ---------- Seeds:'),
+    section('function damageLog(', 'function newGame()'),
     section('function tagHits(', '/* The smell of an awakened'),
     section('function freeze(G,round)', 'function keepAll()'),
     'Object.assign(this,{PLANT,levelsOf,baseLevels,CLAN:[],TRIO:[]})'

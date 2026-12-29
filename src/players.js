@@ -18,6 +18,7 @@ async function roomPlayer(peerId){
   const player=cleanPlayer(preference);
   const room=code,g=gen,user=account;
   if(!user?.player?.id)return player;
+  if(user.player.friendCode)player.friendCode=user.player.friendCode;
   try{
     const idHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.player.id));
     if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player
@@ -57,6 +58,7 @@ function announceJoin(p,back){
 }
 function assignPlayer(p,raw,peerId){
   const o=cleanPlayer(raw),used=new Set(roster.map((q,i)=>i===p?null:q?.colour));
+  if(typeof raw?.friendCode==="string"&&/^FC-[A-F0-9]{12}$/.test(raw.friendCode))o.friendCode=raw.friendCode;
   if(used.has(o.colour))o.colour=shades.findIndex((_,i)=>!used.has(i));
   const proof=badgeProof(raw?.proof);
   if(proof&&typeof peerId==='string'&&peerId.length<=100){
@@ -141,13 +143,13 @@ function wireListing(){
 async function advertise(heartbeat=false){
   if(!listing||mode!=='host')return;
   if(listingBusy){again=true;return}
-  const hidden=!!S?.over||links.length>=MAX-1;
-  const state=[stage,links.length,on,hidden,NAME[me]].join('/');
+  const occupied=on?seats.size:links.length,hidden=!!S?.over||occupied>=MAX-1;
+  const state=[stage,occupied,on,hidden,NAME[me]].join('/');
   if(!listing.error&&listing.state===state&&(!heartbeat||hidden))return;
   listingBusy=true;const item=listing;
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
   try{
-    const data={code,token:item.token,stage,name:NAME[me],proof:roster[me]?.proof,players:1+links.length,active:!!on,wave:S?.wave||0,remove:hidden};
+    const data={code,token:item.token,stage,name:NAME[me],proof:roster[me]?.proof,players:1+occupied,active:!!on,wave:S?.wave||0,remove:hidden};
     const res=await fetch(directory,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:abort.signal});
     if(!res.ok)throw Error();
     item.state=state;item.live=true;item.error=false

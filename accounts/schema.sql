@@ -3,3 +3,22 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,player TEXT REFERENCE
 CREATE INDEX IF NOT EXISTS expiry ON sessions(expires);
 CREATE INDEX IF NOT EXISTS owner ON sessions(player);
 CREATE TABLE IF NOT EXISTS backups(player TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,rev INTEGER NOT NULL,info TEXT NOT NULL,body TEXT NOT NULL,previous TEXT,older TEXT);
+CREATE TABLE IF NOT EXISTS friends(
+ owner TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ peer TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ favorite INTEGER NOT NULL DEFAULT 0, room TEXT, until_ms INTEGER DEFAULT 0,
+ PRIMARY KEY(owner,peer), CHECK(owner<>peer)
+);
+CREATE INDEX IF NOT EXISTS incoming ON friends(peer,owner);
+CREATE TABLE IF NOT EXISTS showcases(player TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, unit TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS friend_codes(
+ player TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+ code TEXT NOT NULL UNIQUE
+);
+CREATE TRIGGER IF NOT EXISTS assign_friend_code AFTER INSERT ON players
+BEGIN
+ INSERT INTO friend_codes VALUES(NEW.id,'FC-'||hex(randomblob(6)));
+END;
+INSERT INTO friend_codes
+ SELECT id,'FC-'||hex(randomblob(6)) FROM players
+ WHERE NOT EXISTS(SELECT 1 FROM friend_codes WHERE player=players.id);

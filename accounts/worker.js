@@ -33,7 +33,7 @@ export default {
    if(env.LOCAL!=='1'&&!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'anonymous'})).success)return fail('Try again in a minute.',429);
    const p=await req.json(),op=new URL(req.url).pathname;
    const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args);
-   const profile=id=>sql('SELECT id,name,colour,rev,telegram IS NOT NULL AS linked FROM players WHERE id=?',id).first();
+   const profile=id=>sql('SELECT id,name,colour,rev,telegram IS NOT NULL AS linked,code AS friendCode FROM players LEFT JOIN friend_codes ON player=id WHERE id=?',id).first();
    const session=async(id,extra=[],created=false)=>{
      const token=random(32);
      await db.batch([...extra,sql('INSERT INTO sessions VALUES(?,?,?)',await hash(token),id,Date.now()+30*86400000)]);
@@ -68,6 +68,42 @@ export default {
    const token=bearer&&await hash(bearer);
    const id=token&&await sql('SELECT player FROM sessions WHERE token=? AND expires>?',token,Date.now()).first('player');
    if(!id)return fail('Sign in again.',401);
+   if(op==='/friends'){
+     const {action='list',peer:code,room,unit}=p;
+     if(action==='showcase'){
+       if(typeof unit!=='string'||!/^\w{0,40}$/.test(unit))return fail('Choose a unit.');
+       await sql('INSERT OR REPLACE INTO showcases VALUES(?,?)',id,unit).run()
+     }else if(action!=='list'){
+       if(typeof code!=='string'||!/^FC-[A-F0-9]{12}$/.test(code))return fail('Check the friend code.');
+       const peer=await sql('SELECT player FROM friend_codes WHERE code=?',code).first('player');
+       if(!peer||peer===id)return fail('Check the friend code.');
+       if(action==='request'||action==='accept'){
+         const result=await sql(`INSERT OR IGNORE INTO friends(owner,peer)
+           SELECT ?,? WHERE EXISTS(SELECT 1 FROM players WHERE id=?)
+           AND (SELECT count(*) FROM friends WHERE owner=?)<100
+           AND (?='request' OR EXISTS(SELECT 1 FROM friends WHERE owner=? AND peer=?))
+           AND ((SELECT count(*) FROM friends WHERE peer=?)<150 OR EXISTS(SELECT 1 FROM friends WHERE owner=? AND peer=?))`,
+           id,peer,peer,id,action,peer,id,peer,peer,id).run();
+         if(!result.meta.changes)return fail('Check the code, pending requests or friend limit.')
+       }else if(action==='remove'){
+         await sql('DELETE FROM friends WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)',id,peer,peer,id).run()
+       }else if(action==='invite'||action==='star'){
+         if(action==='invite'&&(typeof room!=='string'||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(room)))return fail('Invalid room.');
+         const update=action==='invite'?'room=?,until_ms=?':'favorite=1-favorite';
+         const result=await sql('UPDATE friends SET '+update+' WHERE owner=? AND peer=? AND EXISTS(SELECT 1 FROM friends WHERE owner=? AND peer=?)',
+           ...action==='invite'?[room,Date.now()+600000]:[],id,peer,peer,id).run();
+         if(!result.meta.changes)return fail('Accept the friend request first.')
+       }else return fail('Unknown friend action.')
+     }
+     const rows=await sql(`WITH contacts AS (SELECT peer AS id FROM friends WHERE owner=? UNION SELECT owner FROM friends WHERE peer=?)
+       SELECT fc.code AS id,p.name,p.colour,a.favorite,a.peer IS NOT NULL AS sent,b.peer IS NOT NULL AS received,
+         CASE WHEN a.peer IS NOT NULL AND b.until_ms>? THEN b.room END AS invite,
+         CASE WHEN a.peer IS NOT NULL AND b.peer IS NOT NULL THEN s.unit END AS unit
+       FROM contacts c JOIN players p ON p.id=c.id JOIN friend_codes fc ON fc.player=p.id
+       LEFT JOIN friends a ON a.owner=? AND a.peer=p.id LEFT JOIN friends b ON b.owner=p.id AND b.peer=?
+       LEFT JOIN showcases s ON s.player=p.id ORDER BY a.favorite DESC,p.name`,id,id,Date.now(),id,id).all();
+     return reply({contacts:rows.results,unit:await sql('SELECT unit FROM showcases WHERE player=?',id).first('unit')})
+   }
    if(op==='/history'){
      const row=await sql('SELECT rev,info FROM backups WHERE player=?',id).first();
      return reply(row?{rev:row.rev,items:JSON.parse(row.info)}:{rev:0,items:[]})

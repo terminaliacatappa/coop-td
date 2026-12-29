@@ -25,13 +25,13 @@ function room(){
     const elements={},noop=()=>{};
     const $=id=>elements[id]??={dataset:{},setAttribute:noop,querySelector:noop,querySelectorAll:()=>[]};
     const ctx={fresh:0,now:Date.now,M:{waves:15,n:'Park'},STAGES:[{},{}],sound:noop,drawPaid:noop,restart:noop,me,mode:me?'guest':'host',MAX:4,NAME:['A','B','C','D'],COL:[],code:'TEST',stage:1,want:1,
-      links:[],S:null,on:false,prog:[],done:2,roster:[],crew:[],pots:[],team:[],hostP:0,
+      links:[],seats:new Map(),keepAll:noop,S:null,on:false,prog:[],done:2,roster:[],crew:[],pots:[],team:[],hostP:0,
       V:{reset:noop},$,put:(id,text)=>$(id).textContent=text,show:(is,markup)=>{$('veil').dataset.is=is;ctx.markup=markup},
       close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
       fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
       clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop};
     for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
-      'shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
+      'flush','rememberPlayers','shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
     runInNewContext(handlers+';this.canLaunch=canLaunch',ctx);
     return ctx
   }
@@ -132,6 +132,7 @@ function economy(mode,here){
     section('const merchantCount=', 'const OFF='),
     section('const team4=', '\n'),
     section('function merchantShare','function rentOf'),
+    section('let activeChallenge=', 'function newGame()'),
     section('function place(p,x,y,k)', '/* You manage'),
     'this.check=enough'
   ].join('\n'),c);

@@ -301,7 +301,7 @@ button.owner{border-left:12px solid var(--owner)}
 #boot strong{font-size:32px;color:#ffc93c}
 #boot button{padding:12px 24px;background:#ffc93c;color:#2b2233}
 </style></head><body>
-<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 60…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
+<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 63…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
 <script>
 const catappaBoot=(()=>{
   const screen=document.getElementById('boot'),label=document.getElementById('bootText'),retry=document.getElementById('bootRetry');
@@ -1053,7 +1053,7 @@ const ERRANDS=[
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
 const SPOTS=6,FEATS={pond:'Pond',rocks:'Rocks',beach:'Beach'};   // the park: places per world's park, and what can lie in one besides a tree (see parkDay())
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
-function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{spots:WORLDS.map(()=>Array(SPOTS).fill('')),day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -1068,7 +1068,8 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
   for(const a of STARTERS)inv[a]||={c:1,got:0};
   const D=obj(o.stats),R=obj(D.run),U=obj(D.units),units={};
   for(const a of Object.keys(U))if(name(a)){const u=units[now(a)]||={g:0,n:0},x=obj(U[a]);u.g+=n(x.g);u.n+=n(x.n)}
-  const stats={time:n(D.time),co:n(D.co),units,best:Object.fromEntries(Object.entries(obj(D.best)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
+  const stats={checkpoints:arr(D.checkpoints).slice(0,12).map(obj).filter(x=>text(x.id)&&n(x.e)).map(x=>({id:x.id,e:n(x.e),w:n(x.w),a:n(x.a),t:arr(x.t).map(n).filter(Boolean).slice(0,1000)})),
+    week:n(D.week),claims:n(D.claims)&7,time:n(D.time),co:n(D.co),units,best:Object.fromEntries(Object.entries(obj(D.best)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
     tens:Object.fromEntries(Object.entries(obj(D.tens)).filter(([q])=>text(q)&&q!=='__proto__').map(([q,w])=>[q,n(w)])),
     run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(name).map(now))],e:n(R.e),c:n(R.c),g:n(R.g),f:yes(R.f),w:n(R.w),a:n(R.a),t:arr(R.t).map(n).filter(Boolean).slice(0,1000)}};
   /* From before the sound effects, when the button in a stage only stopped the music */
@@ -1277,24 +1278,43 @@ const mine=k=>grown(k,pots[me]?.[k]|0);
 /* gold[p] is player p's own purse, null for a spot nobody has used. Every kill pays each player in full.
    earned is what one player has been paid so far; someone who joins late starts with that much. */
 const crowd=()=>1+links.length;
-function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),gold:g,earned:START,hard:1,speed:1,t:0,lives:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],deckUsed:0}}
+let activeChallenge=null,guestReport=null;
+function ruleBlock(k,list){
+  switch(activeChallenge?.rule){
+    case 'rare':return PLANT[k].tier!=='rare'?'Rares only':'';
+    case 'trade':return isMerchant(PLANT[k])?'No Merchants':'';
+    case 'one':return list.some(t=>t.k===k)?'One per species':''
+  }
+  return ''
+}
+function price(P){return P.cost+(activeChallenge?.rule==='cost'?(S?.placements||0)*10:0)}
+function combatRow(t){
+  const key=t.credit??(t.k*4+t.p);
+  return S.report[key]||={p:t.p,k:t.k,spent:0,damage:0,kills:0,income:0,stun:0,slow:0,hex:0,time:0,active:0}
+}
+function damageLog(e,had,key){
+  const a=S.report?.[key];
+  if(a&&had>0){a.damage+=Math.max(0,had-Math.max(0,e.hp));if(e.hp<=0)a.kills++}
+}
+function extraDamage(e,n,key){const had=e.hp;e.hp-=n;damageLog(e,had,key)}
+function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),report:{},placements:0,challenge:activeChallenge,gold:g,earned:START,hard:1,speed:1,t:0,lives:activeChallenge?.rule==='life'?1:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],deckUsed:0}}
 function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
 /* Only present teammates split the bonus. Use 24ths of a coin for exact quarter, eighth and twelfth shares. */
 function merchantShare(p,n,players){
   const others=players.length-Number(players.includes(p));
   return others?n/(4*others):0
 }
-function earn(p,n){
+function earn(p,n,t){if(t&&S.report)combatRow(t).income+=n;
   const players=team4(),share=merchantShare(p,n,players);
   S.gold[p]+=n;
   for(const q of players)if(q!==p&&S.gold[q]!=null)S.gold[q]=Math.round((S.gold[q]+share)*24)/24
 }
 /* What a tree with `rent` pays when wave w ends. t.since is the wave it was planted in or after, which doesn't count: it has to stand through a whole one. */
 function rentOf(t,w){const[a,b]=row(t).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
-function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t,w);if(n){earn(t.p,n);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n])}}}
+function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t,w);if(n){earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n])}}}
 /* An awakened Mangosteen gives lives back after a wave it stood through, never past what a game starts with. */
 const LIVES=20;
-function feed(w){const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||!S.lives||S.lives>=LIVES)return;S.lives=Math.min(LIVES,S.lives+row(t).trick.heal);S.shots.push([t.id,-4,Math.round(HOME[0]),Math.round(HOME[1])])}
+function feed(w){if(S.challenge?.rule==='life')return;const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||!S.lives||S.lives>=LIVES)return;S.lives=Math.min(LIVES,S.lives+row(t).trick.heal);S.shots.push([t.id,-4,Math.round(HOME[0]),Math.round(HOME[1])])}
 /* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
 /* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
 const canSend=()=>!S.over&&more();
@@ -1315,11 +1335,12 @@ function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=mor
   const extra=pressure(n),N=8+n*2+2*extra;
   for(let i=0;i<N;i++){
     const k=pool[i%pool.length];q.push({t,k});
+    if(S.challenge?.rule==='crowd'){q[q.length-1].scale=.6;q.push({t:t+.14,k,scale:.6})}
     t+=(KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02))*(1-.03*extra)
   }
   for(const k of bosses(n))q.push({t:t+=1.5,k});
   const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=M.world===4?Number(n%2===1&&(o.k===kind.sheller||o.k===kind.angler)):turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
-  for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
+  for(const o of q)S.queue.push({...o,w:n,hp:(o.scale||1)*KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n. Preserve the first boss fight, then bring back
    the same boss with an escort. Both local miniboss types fight together. */
 function bosses(n){
@@ -1337,8 +1358,8 @@ function bosses(n){
   return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])
 }
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
-  const q=pots[p]?.[k]|0,P=grown(k,q),no=(M.world===4&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
-  S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
+  const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers)||(M.world===4&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P)?'Not enough gold':'');if(no)return{no};
+  const paid=price(P);S.gold[p]-=paid;S.placements++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
 // Bulk orders spend only the requesting player's gold on their own units.
@@ -1356,19 +1377,19 @@ function upgradeAll(p,quote,batch){
   if(!total||total!==quote||batch!==upgradeBatch(p,S.towers))return 'Units changed. Try again.';
   if(!(S.gold[p]>=total))return 'Not enough gold';
   S.gold[p]-=total;
-  for(const t of S.towers)if(canRaise(p,t))t.l++;
+  for(const t of S.towers)if(canRaise(p,t)){if(S.report)combatRow(t).spent+=upCost(t);t.l++}
   return ''
 }
 function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
   if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
-  else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';S.gold[p]-=upCost(t);t.l++}
+  else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';if(S.report)combatRow(t).spent+=upCost(t);S.gold[p]-=upCost(t);t.l++}
   else if(what==='aim'&&ordersOf(PLANT[t.k]).includes(to)){t.o=to;t.prey=0}
   return''}
 /* pct = percent of the human's full health on top of dmg. floor = at least this much, except to tough ones. most = [who has lost how much so far, percent of full health]
    for hits that share a limit. */
 // Keep the attacker's immutable row on delayed hits. freeze() already knows these rows.
-function tagHits(start,P){
-  for(let i=start;i<S.hits.length;i++)if(S.hits[i].dmg>0)S.hits[i].source=P
+function tagHits(start,P,t){
+  for(let i=start;i<S.hits.length;i++){S.hits[i].credit=t.k*4+t.p;if(S.hits[i].dmg>0)S.hits[i].source=P}
 }
 function hitBonus(P,e){
   const f=e.hp/e.max;
@@ -1378,22 +1399,24 @@ function hitBonus(P,e){
     P.skill==='control'&&(e.slowT>S.t||e.stunT>S.t||e.hexT>S.t))pc+=P.pc;
   return pc/100
 }
-function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};if(h.sour)e.sour=h.sour;let n=h.dmg+(h.pct||0)/100*e.max*T.share;if(h.floor&&T.share===1)n=Math.max(n,h.floor);
+function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*T.share;if(h.floor&&T.share===1)n=Math.max(n,h.floor);
   if(h.source&&(h.source.phase||h.source.skill))n+=h.dmg*hitBonus(h.source,e);
   if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
   if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
   if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;const had=Math.max(0,e.hp);
   e.hp-=n;if(h.due)e.due-=h.dmg;
   if(h.tie){e.tie=h.tie;e.tieT=S.t+h.tie.s}
-  if(S.t<(e.tieT||0))for(const o of e.tie.on)if(o!==e&&o.hp>0)o.hp-=Math.min(n,had)*e.tie.f;   // what one feels, the others tied to it feel too
+  if(S.t<(e.tieT||0))for(const o of e.tie.on)if(o!==e&&o.hp>0)extraDamage(o,Math.min(n,had)*e.tie.f,h.credit);   // what one feels, the others tied to it feel too
   if(h.ko&&e.hp>0&&e.hp<e.max*h.ko*T.share){e.hp=0;S.shots.push([h.by,-5,Math.round(e.at[0]),Math.round(e.at[1])])}
-  if(h.stink)reek(e,h.stink);
+  damageLog(e,had,h.credit);
+  const log=had>0&&S.report?.[h.credit];
+  if(h.stink){reek(e,h.stink);e.stinkKey=h.credit}
   if(h.gust&&!e.gusted&&S.t>=(e.calm||0)){e.gusted=true;h={...h,back:h.gust}}
   if(h.back&&S.t>=(e.calm||0)){e.back=h.back[1];e.backT=S.t+h.back[0]*T.stun;e.calm=e.backT+CALM}
-  if(h.burn){const b=h.burn[0]/100*e.max*T.share+h.burn[1];if(S.t>=(e.burnT||0)||b>e.burn)e.burn=b;e.burnT=Math.max(e.burnT||0,S.t+h.burn[2])}
-  if(h.slow){const s=h.slow[0]*T.slow;if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+h.slow[1]}}
-  if(h.hex&&(S.t>=(e.hexT||0)||h.hex[0]>=e.hex)){e.hex=h.hex[0];e.hexT=S.t+h.hex[1]}
-  if(h.stun&&(h.hard||S.t>=(e.calm||0))){e.stunT=Math.max(e.stunT||0,S.t+h.stun*T.stun);e.calm=e.stunT+CALM}}   // hard: a stun of its own, which the calm after another doesn't stop
+  if(h.burn){const b=h.burn[0]/100*e.max*T.share+h.burn[1];if(S.t>=(e.burnT||0)||b>e.burn){e.burn=b;e.burnKey=h.credit}e.burnT=Math.max(e.burnT||0,S.t+h.burn[2])}
+  if(h.slow){const s=h.slow[0]*T.slow;if(S.t>=(e.slowT||0)||s>=e.slow){if(log)log.slow++;e.slow=s;e.slowT=S.t+h.slow[1]}}
+  if(h.hex&&(S.t>=(e.hexT||0)||h.hex[0]>=e.hex)){if(log)log.hex++;e.hex=h.hex[0];e.hexT=S.t+h.hex[1]}
+  if(h.stun&&(h.hard||S.t>=(e.calm||0))){if(log)log.stun++;e.stunT=Math.max(e.stunT||0,S.t+h.stun*T.stun);e.calm=e.stunT+CALM}}   // hard: a stun of its own, which the calm after another doesn't stop
 /* The smell of an awakened Silvered Langur. Each human catches it from another only once, but a fresh whiff starts it over. */
 const reek=(e,q)=>{e.stink=q;e.stinkT=S.t+q[1]};
 /* Marks: a human under a hex is marked. Units that take orders go for marked humans in their range before anyone else, whoever hexed them,
@@ -1550,6 +1573,11 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
   t.pose=g.n}
 /* What the others need to know of a rite: its number, kind, age and place along the lane */
 const riteOf=t=>t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
+function holdPrey(t,c,e){
+  const tough=KIND[e.k].tough;
+  if(!c.counted&&S.report){combatRow(t)[tough?'slow':'stun']++;c.counted=true}
+  if(tough)struck(e,{dmg:0,slow:[80,.2]});else e.stunT=Math.max(e.stunT||0,S.t+.1)
+}
 function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
   const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=inRadius(t.x,t.y,r).filter(e=>e.hp>0).sort(by);
@@ -1580,9 +1608,9 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   if(S.t<t.nap)return idle();
   if(P.pet==='fetch'){if(t.wave!==S.wave){t.wave=S.wave;t.got=0}const g=t.trip;
     if(g&&!g.found){if(walk(t,g.x,g.y,P.run)){g.found=true;t.pose=POSE.sit;t.busy=S.t+1}return}
-    if(g&&P.beans){if(back(P.run*.8,POSE.carry)){const kinds=new Set(S.towers.filter(o=>!PLANT[o.k].pet&&Math.hypot(o.x-t.x,o.y-t.y)<=r).map(o=>o.k)).size,n=P.beans[t.l-1]+2*kinds;earn(t.p,n);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);
+    if(g&&P.beans){if(back(P.run*.8,POSE.carry)){const kinds=new Set(S.towers.filter(o=>!PLANT[o.k].pet&&Math.hypot(o.x-t.x,o.y-t.y)<=r).map(o=>o.k)).size,n=P.beans[t.l-1]+2*kinds;earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);
       if(T.roast){S.shots.push([t.id,-23,Math.round(t.x),Math.round(t.y)]);for(const o of S.towers)if(o!==t&&Math.hypot(o.x-t.x,o.y-t.y)<=r){o.cd=0;o.nap=0}}t.trip=null;t.next=S.t+4+Math.random()*4;t.pose=POSE.sit;t.busy=S.t+.6}return}
-    if(g){if(back(P.run*.8,POSE.carry)){const[rat,jackpot,lo,hi,most]=P.luck[t.l-1],q=Math.random(),n=q<rat?0:q>1-jackpot?most:lo+Math.floor(Math.random()*(hi-lo+1));if(n)earn(t.p,n);
+    if(g){if(back(P.run*.8,POSE.carry)){const[rat,jackpot,lo,hi,most]=P.luck[t.l-1],q=Math.random(),n=q<rat?0:q>1-jackpot?most:lo+Math.floor(Math.random()*(hi-lo+1));if(n)earn(t.p,n,t);
       S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);t.trip=null;t.next=S.t+3+Math.random()*5;t.pose=POSE.sit;t.busy=S.t+.6}return}
     if(S.en.length&&t.got<P.gifts&&S.t>=t.next){t.got++;t.on=0;if(P.beans){const o=any(S.towers.filter(o=>!PLANT[o.k].pet&&Math.hypot(o.x-t.x,o.y-t.y)<=r));if(o)t.trip={x:o.x+(o.x<t.x?1:-1)*PLANT[o.k].r,y:o.y+4}}for(let i=0;i<30&&!t.trip;i++){const a=Math.random()*7,d=100+Math.random()*120,x=t.x+Math.cos(a)*d,y=t.y+Math.sin(a)*d;if(x>30&&x<W-30&&y>70&&y<H-30)t.trip={x,y}}if(t.trip)return}}
   /* Candy flips something at the humans whenever her flip is ready, from wherever she is */
@@ -1601,14 +1629,14 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(t.out>P.awake||!near.length){if(back(P.run)){if(t.out>P.awake)t.nap=S.t+P.nap/quick;t.out=0;t.on=0;if(!near.length)t.fury=0;idle()}return}
     let e=near.find(e=>e.id===t.on);if(!e){const taken=new Set(S.towers.flatMap(o=>[o,...o.pals||[]]).map(o=>o!==t&&o.on));e=near.find(e=>!taken.has(e.id))||near[0];t.on=e.id}
     if(P.bark&&S.t>=(t.woof||0)){const on=S.en.filter(e=>e.hp>0&&!e.scared&&away(e)<=P.bark[1]&&S.t>=(e.calm||0));if(on.length>1||on.length&&S.en.length<3){for(const e of on)e.scared=true;t.woof=S.t+P.bark[0];t.busy=S.t+.35;t.pose=POSE.hit;S.hits.push({t:S.t,dmg:0,back:[P.bark[2],200],on});S.shots.push([t.id,-28,Math.round(t.px),Math.round(t.py)]);return}}
-    t.out+=TICK;if(reachFor(e)){t.pose=POSE.sit;if(t.cd<=0){t.cd=P.cd;claw(e);
+    t.out+=S.challenge?.rule==='night'?2*TICK:TICK;if(reachFor(e)){t.pose=POSE.sit;if(t.cd<=0){t.cd=P.cd;claw(e);
       if(T.scare&&t.fury>=P.rage[1]){const on=S.en.filter(e=>e.hp>0&&!e.scared&&away(e)<=T.scare[0]&&S.t>=(e.calm||0));if(on.length){for(const e of on)e.scared=true;t.fury=0;S.hits.push({t:S.t,dmg:0,back:[T.scare[1],200],on});S.shots.push([t.id,-24,Math.round(t.px),Math.round(t.py)])}}}}return}
   if(P.pet==='dart'){const left=near.filter(e=>!t.met.includes(e.id)).sort((a,b)=>away(a)-away(b));
     /* The Drain cat comes up beside the foremost human, scratches whoever is close by there, and goes home the same way. */
     if(T.drain){const pop=(x,y)=>{for(const[a,b]of[[t.px,t.py],[x,y]])S.shots.push([t.id,-2,Math.round(a),Math.round(b)]);t.px=t.ox=x;t.py=t.oy=y;t.busy=S.t+.12;t.pose=POSE.sit};
       if(!t.met.length){if(near.length&&home)return pop(...at(keepOn(near[0].d+20,near[0].d)));if(!home&&!near.length)return pop(t.x,t.y)}
-      else if(!home&&(t.met.length>=P.many||!left.length||away(left[0])>200)){t.nap=S.t+P.nap/quick;t.met=[];return pop(t.x,t.y)}}
-    if(!left.length||t.met.length>=P.many){if(back(P.run)){if(t.met.length)t.nap=S.t+P.nap/quick;t.met=[];idle()}return}
+      else if(!home&&(t.met.length>=(S.challenge?.rule==='night'?Math.ceil(P.many/2):P.many)||!left.length||away(left[0])>200)){t.nap=S.t+P.nap/quick;t.met=[];return pop(t.x,t.y)}}
+    if(!left.length||t.met.length>=(S.challenge?.rule==='night'?Math.ceil(P.many/2):P.many)){if(back(P.run)){if(t.met.length)t.nap=S.t+P.nap/quick;t.met=[];idle()}return}
     if(reachFor(left[0])&&t.cd<=0){t.cd=P.cd;t.met.push(left[0].id);claw(left[0])}return}
   if(P.pet==='lure'&&P.up&&S.t<(t.up||0)){const U=P.up,f=dmg/P.dmg,was=S.shots.length;roam(t,{...TRIO[1],a:P.a,grab:null,dmg:U[1],cd:U[2],blast:U[3],run:P.run},r,f*U[1],quick);   // Fred, up
     for(let i=was;i<S.shots.length;i++)if(S.shots[i][0]===t.id&&S.shots[i][1]>0)S.shots[i]=[t.id,-47,S.shots[i][2],S.shots[i][3]];return}
@@ -1633,7 +1661,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   if(P.pet==='stream'){const c=t.dash;
     if(c){if(!c.go){if(walk(t,...at(c.d),P.run))c.go=1;return}
       c.d-=P.run*TICK;const[x,y]=at(c.d);if(Math.abs(x-t.px)>.4)t.m=Math.sign(x-t.px);t.px=x;t.py=y;t.pose=POSE.run;
-      const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);if(T.slip&&!e.slipped&&S.t>=(e.calm||0)){e.slipped=true;struck(e,{dmg:0,stun:T.slip})}}if(on.length){S.hits.push({t:S.t,dmg,stun:P.stun,on});if(P.stun){t.busy=S.t+.3;t.pose=POSE.hit}}
+      const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);if(T.slip&&!e.slipped&&S.t>=(e.calm||0)){e.slipped=true;struck(e,{credit:t.k*4+t.p,dmg:0,stun:T.slip})}}if(on.length){S.hits.push({t:S.t,dmg,stun:P.stun,on});if(P.stun){t.busy=S.t+.3;t.pose=POSE.hit}}
       if(c.d<=c.end||Math.hypot(x-t.x,y-t.y)>r)t.dash=null;return}
     if(!home){if(back(P.run*.8)){t.cd=P.cd;idle()}return}if(!near.length||t.cd>0)return idle();
     /* Meets its human a little further down the lane, then runs up through whoever comes behind */
@@ -1681,7 +1709,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(walk(t,x,y,P.run))t.pose=POSE.sit;return}
   if(P.pet==='rob'){if(t.out){if(back(P.run*.8,POSE.carry)){t.out=0;t.cd=P.cd;t.pose=POSE.rest;t.busy=S.t+P.cd}return}
     const pool=called(t,near[0])?near.filter(e=>called(t,e)):near,full=pool.filter(e=>!e.robbed),a=full.length?full:pool,e=a.find(e=>e.id===t.prey)||a[0];t.prey=e?e.id:0;if(!e||t.cd>0){if(back(P.run))idle();return}
-    if(reachFor(e)){const g=e.robbed?0:P.loot[t.l-1];if(g){e.robbed=true;earn(t.p,g)}claw(e,g);t.out=1;t.prey=0}return}
+    if(reachFor(e)){const g=e.robbed?0:P.loot[t.l-1];if(g){e.robbed=true;earn(t.p,g,t)}claw(e,g);t.out=1;t.prey=0}return}
   if(P.pet==='charge'){const c=t.dash;if(c){t.px+=c.x*P.run*TICK;t.py+=c.y*P.run*TICK;t.pose=POSE.run;c.left-=P.run*TICK;
       const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);
       if(on.length&&T.roll&&!c.sent){c.sent=1;const d=on[0].d,[far,v,f]=T.roll;S.hits.push({t:S.t,roll:v,d,end:Math.max(wayAt(d)[0],d-far),dmg:dmg*f,met:new Set()});S.shots.push([t.id,-3,Math.round(c.x),Math.round(c.y),Math.round(d)])}
@@ -1729,7 +1757,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   if(P.pet==='deathroll'){const c=t.dash;
     if(c){const e=c.e,on=e.hp>0&&!e.aloft&&S.en.includes(e);t.pose=POSE.hit;
       if(!on||S.t>=c.until){t.dash=null;t.on=0;t.cd=P.cd;t.busy=S.t+.4;t.pose=POSE.sit;if(on)S.hits.push({t:S.t,dmg:dmg*2,stun:P.stun,on:[e]});return}
-      if(KIND[e.k].tough)struck(e,{dmg:0,slow:[80,.2]});else{e.stunT=Math.max(e.stunT||0,S.t+.1);const n=keepOn(e.d-P.drag*TICK,e.d),[x,y]=at(n);if(Math.hypot(x-t.x,y-t.y)<=r+30)e.d=n;enemyGrid=null;e.at=at(e.d)}
+      holdPrey(t,c,e);if(!KIND[e.k].tough){const n=keepOn(e.d-P.drag*TICK,e.d),[x,y]=at(n);if(Math.hypot(x-t.x,y-t.y)<=r+30)e.d=n;enemyGrid=null;e.at=at(e.d)}
       t.px=e.at[0]-t.m*14;t.py=e.at[1]+4;if(S.t<c.next)return;c.next=S.t+.3;S.hits.push({t:S.t,dmg,on:[e]});S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);
       const by=S.en.filter(o=>o!==e&&o.hp>0&&away(o)<=P.blast);if(by.length)S.hits.push({t:S.t,dmg:dmg*.6,on:by});return}
     if(!near.length){t.quiet+=TICK;if(t.quiet<1.5&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
@@ -1738,8 +1766,8 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   if(P.pet==='gulp'){const c=t.dash,fits=e=>e.hp<=P.gulp*e.max;
     if(c){const e=c.e;if(e.hp<=0||e.aloft||!S.en.includes(e)){t.dash=null;t.on=0;return}
       /* Held fast. Tough ones drag it along, slowly. */
-      if(KIND[e.k].tough)struck(e,{dmg:0,slow:[80,.2]});else e.stunT=Math.max(e.stunT||0,S.t+.1);t.pose=POSE.hit;t.px=e.at[0]-t.m*12;t.py=e.at[1]+3;if(S.t<c.until)return;t.dash=null;t.on=0;
-      e.hp=0;t.n=Math.min(P.feast[1],(t.n||0)+1);S.fresh=1;t.full=1;t.busy=S.t+.35;S.shots.push([t.id,-20,Math.round(t.px),Math.round(t.py),e.k]);return}
+      holdPrey(t,c,e);t.pose=POSE.hit;t.px=e.at[0]-t.m*12;t.py=e.at[1]+3;if(S.t<c.until)return;t.dash=null;t.on=0;
+      extraDamage(e,e.hp,t.k*4+t.p);t.n=Math.min(P.feast[1],(t.n||0)+1);S.fresh=1;t.full=1;t.busy=S.t+.35;S.shots.push([t.id,-20,Math.round(t.px),Math.round(t.py),e.k]);return}
     if(t.full===1){if(back(P.run,POSE.carry)){t.full=2;t.pose=POSE.rest;t.busy=S.t+P.digest}return}
     if(t.full){t.full=0;t.d=null}
     if(t.d==null){const[x,y]=laneSpot(t.x,t.y);t.d=along0(x,y);t.dir=Math.random()<.5?-1:1;t.hop=0}
@@ -1792,10 +1820,10 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
 const palsOf=t=>PLANT[t.k].deck?(t.foster?1:0):PLANT[t.k].gang||row(t).trick?.pals||0,numbers=n=>Array.from({length:n},(_,i)=>i+1),strayId=(t,i)=>t.id+i/16;
 const strayHome=(t,i)=>PLANT[t.k].gang?{x:t.x+gangOf(t.k)[i-1][0],y:t.y+gangOf(t.k)[i-1][1]/K}:{x:t.x+(i===1?-20:20),y:t.y+9};
 const strayPals=t=>t.pals||=numbers(palsOf(t)).map(i=>{const G=PLANT[t.k].gang,q={id:G?strayId(t,i):t.id,p:t.p,k:t.k,o:G?instinct(clanOf(t.k)[i-1]):t.o,cd:0,...strayHome(t,i)};settle(q);return q});
-function strays(t,P,r,dmg,quick){for(const q of strayPals(t)){q.l=t.l;q.cd-=TICK*quick;roam(q,P,r,dmg*P.trick.share,quick)}}
+function strays(t,P,r,dmg,quick){for(const q of strayPals(t)){q.credit=t.k*4+t.p;q.l=t.l;q.cd-=TICK*quick;roam(q,P,r,dmg*P.trick.share,quick)}}
 /* The Clowder: nine cats that each hunt the way the cat they take after does, from its home and in its range. All nine rush out together when the first human comes into range. */
 function clowder(t,r,dmg,near,quick){const burst=near.length&&!t.on;t.on=near.length;
-  strayPals(t).forEach((q,i)=>{const C=clanOf(t.k)[i];q.l=t.l;q.cd-=TICK*quick;if(burst)q.nap=q.cd=0;roam(q,C,r,C.dmg*dmg/100,quick);if(Math.hypot(q.px-q.x,q.py-q.y)<1&&q.pose!==POSE.hit)q.m=gangOf(t.k)[i][2]})}
+  strayPals(t).forEach((q,i)=>{const C=clanOf(t.k)[i];q.credit=t.k*4+t.p;q.l=t.l;q.cd-=TICK*quick;if(burst)q.nap=q.cd=0;roam(q,C,r,C.dmg*dmg/100,quick);if(Math.hypot(q.px-q.x,q.py-q.y)<1&&q.pose!==POSE.hit)q.m=gangOf(t.k)[i][2]})}
 /* Percent faster attacks that player p's cats get from a Clowder in their team or, stronger, on the map */
 function prideOf(p,list){let m=0;let deployed=false;
   for(const t of list)if(t.p===p&&PLANT[t.k].pride){
@@ -1826,7 +1854,7 @@ function deckTick(boxes,crossings,points){
       if(e.hp<=0)continue;
       const t=guards[S.deckUsed%guards.length],P=row(t);
       e.guarded=true;S.deckUsed++;S.fresh=1;
-      struck(e,{by:t.id,dmg:4*P.dmg*symDamage(P,points.get(t)||0),source:P,stun:3,hard:true});
+      struck(e,{credit:t.k*4+t.p,by:t.id,dmg:4*P.dmg*symDamage(P,points.get(t)||0),source:P,stun:3,hard:true});
       S.shots.push([t.id,-48,Math.round(e.at[0]),Math.round(e.at[1])])
     }
   }
@@ -1849,14 +1877,14 @@ function deckTick(boxes,crossings,points){
 function deckAttack(t,P,r,dmg,quick,sp){
   if(t.n<9){
     t.cd-=TICK*quick*.2*t.n;
-    const first=S.hits.length;roam(t,P,r,dmg,quick);tagHits(first,P)
+    const first=S.hits.length;roam(t,P,r,dmg,quick);tagHits(first,P,t)
   }else{
     t.px=t.ox=t.x;t.py=t.oy=t.y;t.z=t.oz=0;t.pose=POSE.sit;t.on=0
   }
   const cat=t.pals?.[0];if(!cat)return;
   const C=PLANT[cat.k],start=S.hits.length;
-  cat.cd-=TICK*quick;
-  roam(cat,C,C.up,C.dmg*symDamage(P,sp),quick);tagHits(start,C)
+  cat.credit=t.k*4+t.p;cat.cd-=TICK*quick;
+  roam(cat,C,C.up,C.dmg*symDamage(P,sp),quick);tagHits(start,C,t)
 }
 /* Nine lives: a human at the banyan's door is dragged back to where they came in, as long as a Clowder has cats left for it. True if so. */
 function rescue(e){for(const t of S.towers){const P=PLANT[t.k];if(!P.nine)continue;const used=S.nine[t.p]|0,n=KIND[e.k].tough?P.tough:1;if(used+n>P.nine)continue;
@@ -2028,7 +2056,7 @@ function worldHit(e,h,n){
   if(e.k===kind.tycoon&&e.hp>0){
     if(e.finalOffer)n*=.75;
     const g=S.en.find(o=>o.k===kind.bodyguard&&o.owner===e.id&&o.hp>0&&Math.abs(o.d-e.d)<210);
-    if(g){const part=Math.min(g.hp,n*.5);g.hp-=part;n-=part}
+    if(g){const part=Math.min(g.hp,n*.5);const hp=g.hp;g.hp-=part;if(S.report)damageLog(g,hp,h.credit);n-=part}
   }
   return n
 }
@@ -2358,16 +2386,19 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
       const [start,end]=wayAt(before),line=start+.8*(end-start);
       if(before<line&&e.d>=line)crossings.push(e)
     }
-    if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}if(e.aloft&&!S.towers.some(t=>t.id===e.aloft&&t.dash?.e===e))e.aloft=0;e.at=e.aloft?[-999,-999]:at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
+    if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}if(e.aloft&&!S.towers.some(t=>t.id===e.aloft&&t.dash?.e===e))e.aloft=0;e.at=e.aloft?[-999,-999]:at(e.d);if(burning(e))extraDamage(e,e.burn*TICK,e.burnKey);if(smells(e))extraDamage(e,e.stink[0]*TICK,e.stinkKey)}
   enemyGrid=null;
-  for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of inRadius(e.at[0],e.at[1],e.stink[2]))if(!o.stink)reek(o,e.stink);
+  for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of inRadius(e.at[0],e.at[1],e.stink[2]))if(!o.stink){reek(o,e.stink);o.stinkKey=e.stinkKey}
   const points=formation(S.towers);
+  if(S.open.length&&S.report)for(const t of S.towers)if(row(t).symbiosis){
+    const a=combatRow(t);a.time++;if(points.get(t)>0)a.active++
+  }
   if(boxes.length)deckTick(boxes,crossings,points);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
   for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1);
     if(P.deck){deckAttack(t,P,r,dmg,quick,sp);continue}
     const startHit=S.hits.length;
-    if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P);continue}
+    if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P,t);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
     const A=AIM[t.o],near=inRadius(t.x,t.y,r).filter(e=>(P.hit==='one'?life(e):e.hp)>0).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||togo(a.d)-togo(b.d));
     if(!near.length){t.cd=0;continue}t.cd=P.cd;
@@ -2388,17 +2419,17 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     else{const e=(A.crowd?swarm(t,near,lead,(q,p)=>inside(P,r,t,...q,...p)):near)[0],[x,y]=lead(e);strike(e,x,y,WIND,{P,r,o:{x:t.x,y:t.y},x,y,met:new Set()});
       if(T.all&&(t.shot=(t.shot||0)+1)%T.all===0){S.hits.push({t:S.t+WIND+.25,dmg,P:{...P,hit:'around'},r,o:{x:t.x,y:t.y},x,y,met:new Set()});S.shots.push([t.id,-26,Math.round(t.x),Math.round(t.y)])}
       if(T.again){const b=turnBack(P,r,t,x,y);S.hits.push({t:S.t+b.t,dmg:dmg*T.again,P,r,o:{x:b.x,y:b.y},x:t.x,y:t.y,met:new Set()})}}
-    tagHits(startHit,P)}
+    tagHits(startHit,P,t)}
   S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;
     if(h.roll){h.d-=h.roll*TICK;const[x,y]=at(h.d);for(const e of S.en)if(e.hp>0&&!h.met.has(e)&&Math.hypot(e.at[0]-x,e.at[1]-y)<=26){h.met.add(e);struck(e,h)}return h.d>h.end}   // a coconut on its way back along the lane
     if(h.till){for(const e of inRadius(h.x,h.y,h.r)){if(!h.met.has(e)){h.met.add(e);struck(e,h)}else if(h.slow)struck(e,{dmg:0,slow:h.slow,bind:h.bind})}if(S.t<h.till)return true;
-      if(h.bubble){const[f,r,s]=h.bubble;for(const e of S.en)if(e.hp>0&&Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=r){struck(e,{dmg:h.dmg*f,back:!e.blown&&[s,350]});e.blown=true};S.shots.push([h.by,-7,Math.round(h.x),Math.round(h.y)])}return false}   // a spot that stays dangerous
+      if(h.bubble){const[f,r,s]=h.bubble;for(const e of S.en)if(e.hp>0&&Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=r){struck(e,{credit:h.credit,dmg:h.dmg*f,back:!e.blown&&[s,350]});e.blown=true};S.shots.push([h.by,-7,Math.round(h.x),Math.round(h.y)])}return false}   // a spot that stays dangerous
     if(h.met){const f=(S.t-h.t)*h.P.v;   // how far it has spread
       for(const e of S.en)if(!h.met.has(e)&&Math.hypot(e.at[0]-h.o.x,e.at[1]-h.o.y)<=f&&inside(h.P,h.r,h.o,h.x,h.y,...e.at)){h.met.add(e);struck(e,h)}
       return f<h.r}
     for(const e of h.on||inRadius(h.x,h.y,h.r))struck(e,h);return false});
   const lucky=S.towers.filter(t=>PLANT[t.k].wake?.grow&&row(t).trick);
-  for(const e of S.en)if(e.hp<=0&&e.sour&&hexed(e)){const[dmg,far,hex,by]=e.sour;e.sour=null;S.shots.push([by,-30,Math.round(e.at[0]),Math.round(e.at[1])]);for(const o of S.en)if(o!==e&&o.hp>0&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=far)struck(o,{dmg,hex})}
+  for(const e of S.en)if(e.hp<=0&&e.sour&&hexed(e)){const[dmg,far,hex,by]=e.sour;e.sour=null;S.shots.push([by,-30,Math.round(e.at[0]),Math.round(e.at[1])]);for(const o of S.en)if(o!==e&&o.hp>0&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=far)struck(o,{dmg,hex,credit:e.sourKey})}
   if(FIELD[M.world])for(const e of S.en)if(e.hp<=0&&togo(e.d)>0){
     if(e.k===kind.dogwalker)reinforce(e,'pup',1);
     if(e.k===kind.banana)reinforce(e,'passenger',3)
@@ -2406,6 +2437,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
+  if(was!==S.open.length)S.clearedWave=S.open.length?Math.min(...S.open)-1:S.wave;
   if(was!==S.open.length)for(const t of boxes)if(t.foster&&!S.open.includes(t.fosterWave))changeFoster(t,null);
   if(was&&!S.open.length){S.zones=[];if(!more()){S.over=S.won=true;S.hits=[];S.next=null}}
   if(!S.lives){S.over=true;if(listing)advertise();S.queue=[];S.hits=[]}}
@@ -2454,12 +2486,21 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 /* ---------- networking ---------- */
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
-let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-60-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+let tabSeat=Math.random().toString(36).slice(2),ME;
+try{tabSeat=sessionStorage.tdMe||=tabSeat}catch{}
+// A continuity hint only, never an account credential or proof of privileges.
+async function roomSeat(roomCode){
+  const id=account?.player?.id;
+  if(!id||!globalThis.crypto?.subtle)return tabSeat;
+  const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
+}
+const PRE='samsara-coop-td-63-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='ff8b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='d349',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2529,25 +2570,30 @@ function fromGuest(l,m){
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
 const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.foster?[t.n||0,t.foster]:t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n,f])=>({foster:PLANT[k]?.deck&&fosterPool.includes(f-1)?f:0,n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:potIn(q)}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
-function drop(l,bye){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.conn.close()}catch{}
+function drop(l,bye){const i=links.indexOf(l);if(i<0)return;flush();links.splice(i,1);try{l.conn.close()}catch{}
   if(mode==='host'){toast(playerLabel(l.pid)+' left');shareLobby();if(on&&S){keepAll();if(!links.length&&!leftBy.has(l.who))orphan()}}   // the others learn at once who is next in line
   /* A host on a phone often leaves the page to send the link, which can cut the connection. In the lobby, keep trying to get back in. */
   else if(mode==='guest')on&&lastKf?migrate():bye?lost('The host closed the game.'):on?lost('The connection to the host was lost.',1):join(code,now()+90000)}
 /* The host keeps the list of who is here and sends it to everyone whenever it changes. */
 let here=[];
 function shareLobby(){refreshInvite();here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;
-  if(!on){const previous=stage;fit();if(previous!==stage)clearVotes();readyMask=voteMask()}
+  if(on)rememberPlayers();if(!on){const previous=stage;fit();if(previous!==stage)clearVotes();readyMask=voteMask()}
   advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMask,roster,who:here,hp:me,crew,pots,stage,prog,lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages()}
 function startGame(){
   if(mode!=='solo'&&!canLaunch())return;
   if(mode==='host')clearVotes();
-  on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage});if(mode==='host')shareLobby();close();play()}
+  on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,i:S.id});if(mode==='host'){
+    for(const [who,pid] of seats)if(!links.some(l=>l.who===who&&l.pid===pid)){
+      seats.delete(who);leftBy.delete(who);roster[pid]=null
+    }
+    shareLobby();keepAll()
+  }close();play()}
 /* From a running or finished game back to choosing a stage, with everyone still connected */
 function toLobby(){if(mode==='solo'){stop();mode='menu';bars(false);return solo()}
   clearVotes();S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}shareLobby();lobby()}
 
 async function host(tries=0){stop();clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
-  waiting('Opening a room…');const [relay,player]=await Promise.all([relays(),roomPlayer('host')]);if(g!==gen)return;
+  waiting('Opening a room…');const [relay,player,seat]=await Promise.all([relays(),roomPlayer('host'),roomSeat(code)]);if(g!==gen)return;ME=seat;
   assignPlayer(me,player,'host');
   peer=newPeer(PRE+code,relay);let opened=false,wait=1000;
   const giveUp=setTimeout(()=>{if(g===gen&&!opened)lost('Could not reach the matchmaking service. Check your internet and try again.',1)},15000);
@@ -2556,48 +2602,76 @@ async function host(tries=0){stop();clearVotes();mode='host';me=0;hostP=0;here=[
     if(!opened&&/network|server|socket|browser/.test(e.type)){clearTimeout(giveUp);lost(e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.',1)}});
   room(g)}
 /* What a host's room does, whether it was opened from the menu or taken over from a host who left */
+// A seat owns its gold and deployments for the whole battle. Only the lobby
+// can recycle a seat, and only after deleting the previous association.
+function roomSlot(who){
+  if(!who||who===ME)return;
+  const old=links.find(l=>l.who===who);
+  const reserved=old?.pid??seats.get(who);
+  const free=[0,1,2,3].filter(p=>p!==me&&!links.some(l=>l!==old&&l.pid===p));
+  if(reserved!==undefined)return free.includes(reserved)?{pid:reserved,old,back:true}:undefined;
+  const held=new Set(seats.values());
+  const pid=free.find(p=>!held.has(p))??(on?undefined:free[0]);
+  if(pid!==undefined)return {pid,back:false}
+}
+function rememberSeat(who,pid){
+  for(const [w,p] of seats)if(p===pid&&w!==who){seats.delete(w);leftBy.delete(w);owedWin.delete(w)}
+  seats.set(who,pid);leftBy.delete(who)
+}
 function room(g){let wait=1000;peer.on('open',()=>{wait=1000});
   /* Phones drop this socket when you switch apps to share the code. Players already in are unaffected; reopen it so others can join. */
   peer.on('disconnected',()=>{if(g!==gen)return;setTimeout(()=>{if(g===gen&&peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},wait);wait=Math.min(wait*2,15000)});
   peer.on('connection',c=>{c.on('open',()=>{if(g!==gen)return c.close();
-    const who=String(c.metadata&&c.metadata.me||'').slice(0,20),old=who&&links.find(l=>l.who===who);
-    const got=Math.max(+(c.metadata&&c.metadata.done)|0,owedWin.get(who)?.stage|0);
+    const who=String(c.metadata?.me||'').slice(0,32),slot=roomSlot(who);
+    if(!slot){c.send({k:who===ME?'duplicate':'full',reserved:on&&links.length<3});return setTimeout(()=>c.close(),500)}
+    const {old,pid,back}=slot;
+    const got=Math.max(+(c.metadata&&c.metadata.done)|0,owedWin.get(who)?.stage|0,back?prog[pid]|0:0);
     if(on&&opens(got)<stage){toast('Someone could not join: they have not unlocked stage '+M.tag+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
-    if(old){links.splice(links.indexOf(old),1);try{old.conn.close()}catch{}}
-    const free=[0,1,2,3].filter(p=>p!==me&&!links.some(l=>l.pid===p)),kept=[...seats.values()],pid=free.includes(seats.get(who))?seats.get(who):free.find(p=>!kept.includes(p))??free[0];
-    if(pid===undefined){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
+    if(old){
+      links.splice(links.indexOf(old),1);
+      try{old.conn.send({k:'duplicate'})}catch{}
+      setTimeout(()=>{try{old.conn.close()}catch{}},500)
+    }
     /* Someone returning to plants already down keeps the team they had. */
     if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.metadata.team);pots[pid]=cleanPots(c.metadata&&c.metadata.pots);if(S)S.lock[pid]=false}
-    const back=!!old||!!who&&seats.get(who)===pid;assignPlayer(pid,c.metadata?.player,c.peer);if(who)seats.set(who,pid);leftBy.delete(who);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
-    send(l,{k:'hi',roster,pid,hp:me,on,stage,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});announceJoin(pid,back);if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
+    const player=c.metadata?.player;
+    assignPlayer(pid,back&&roster[pid]?{...player,colour:roster[pid].colour}:player,c.peer);
+    rememberSeat(who,pid);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
+    send(l,{k:'hi',roster,pid,hp:me,on,stage,i:S?.id,w:S?.wave,d:S?.clearedWave||0,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});announceJoin(pid,back);if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
 async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
   const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m,1);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
   setTimeout(()=>fail('Could not connect. One of the networks may be blocking the game.'),20000);
-  const relay=await relays();if(g!==gen||ok)return;
+  const [relay,seat]=await Promise.all([relays(),roomSeat(c)]);if(g!==gen||ok)return;ME=seat;
   peer=newPeer(undefined,relay);
   peer.on('error',e=>fail(e.type==='peer-unavailable'?'No open game with code '+c+'. Check the code, and that the host still has the game open. If both are fine, one of you may have an older version: close the game on both phones and open it again.':e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.'));
   peer.on('open',async id=>{if(g!==gen||links.length||ok)return;const player=await roomPlayer(id);if(g!==gen||links.length||ok)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),done,player}});
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
-  if(m.k==='hi'){readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();if(m.on){on=true;close();play()}else lobby()}
+  if(m.k==='report'){guestReport=m;return}
+  if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();on=!!m.on;if(on){
+      V.run=m.i;saveCheckpoint(m);close();play()
+    }else lobby()}
   else if(m.k==='votes'){
     if(!on&&m.round===lobbyRound){readyMask=m.mask;if(m.by===me)readyPending=false;drawLobby()}
   }
   else if(m.k==='lobby'){
     if(m.round!==lobbyRound)readyPending=false;
     lobbyRound=m.round;readyMask=m.mask;readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);
-    if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
+    if(on)rememberPlayers();if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
     if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else{crew[me]=team;pots[me]=potsOf(team)}drawLobby();drawTeam()}
-  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();close();play()}
+  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();V.run=m.i;close();play()}
   else if(m.k==='room'){lobbyRound=readyMask=0;readyPending=false;lastKf=null;on=false;sel=0;drop1();V.reset();lobby()}
   else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
   else if(m.k==='locked')lost('That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
-  else if(m.k==='full')lost('That game is full.');
+  else if(m.k==='duplicate')lost('This account is already playing in another window.');
+  else if(m.k==='full')lost(m.reserved?'Disconnected players have reserved seats until the next lobby.':'That game is full.');
   else if(m.k==='towers')V.towers=unpack(m.towers);
   else if(m.k==='ack'){const p=V.pend.get(m.rid);V.pend.delete(m.rid);V.towers=unpack(m.towers);if(p){V.confirm=now()-p.at;if(m.no)toast(m.no);else noteUnit(p.k)}}
   else if(m.k==='no')toast(String(m.no));
-  else if(m.k==='s'){if(on)V.push(m)}
+  else if(m.k==='checkpoint'){if(on&&m.i===V.run)saveCheckpoint(m)}
+  else if(m.k==='s'){if(on&&m.i===V.run){if(m.d>M.waves)saveCheckpoint(m);V.push(m)}}
   else if(m.k==='kf'){if(on&&m.s)lastKf=m}
+  else if(m.k==='kfPart'&&on)receivePart(l,m)
   else if(m.k==='bye')drop(l,true)}
 /* ---------- host hand-over ----------
    Every couple of seconds the host sends each guest the whole game (keepAll). If the host goes, the player who joined first after them
@@ -2633,9 +2707,38 @@ function thaw(o){const en=new Map(),tw=new Map(),ids=new Map();for(const e of o.
   const G=f({...o,en:[],towers:[]});G.en=o.en.map(e=>f(e,en.get(e.id)));G.towers=o.towers.map(t=>f(t,tw.get(t.id)));G.shots=[];
   for(const t of G.towers)for(const q of[t,...(t.pals||[])])if(q.fly&&typeof q.fly.then!=='function')q.fly.then=()=>{q.on=0;q.cd=Math.max(q.cd||0,.2)};   // a leap in mid-air lands without its strike and rests a moment
   return G}
-function keepAll(){lastKeep=now();if(!S||!links.length)return;
-  const m={k:'kf',s:freeze(S,1),nid,stage,hp:me,hme:ME,order:links.map(l=>l.pid),seats:[...seats],crew,pots,prog};if(JSON.stringify(m).length>230000)return;   // too big for one message on some phones
-  for(const l of links)send(l,m)}
+function keepAll(){
+  lastKeep=now();if(!S||!links.length)return;
+  const order=[...new Set([...links.map(l=>l.pid),...expected()])];
+  const m={k:'kf',s:freeze(S,1),nid,stage,hp:me,hme:ME,order,seats:[...seats],departed:[...leftBy],crew,pots,prog};
+  const data=JSON.stringify(m),count=Math.ceil(data.length/PART_SIZE);
+  if(count>MAX_PARTS)return;
+  const packets=count===1?[m]:Array.from({length:count},(_,i)=>({
+    k:'kfPart',id:frameId,i,count,data:data.slice(i*PART_SIZE,(i+1)*PART_SIZE)
+  }));
+  frameId++;
+  for(const l of links){
+    // Do not queue another large copy behind a congested reliable channel.
+    if(l.conn.dataChannel?.bufferedAmount>65536)continue;
+    for(const packet of packets)send(l,packet)
+  }
+}
+const PART_SIZE=12000,MAX_PARTS=180;
+let frameId=0;
+function receivePart(l,m){
+  if(!Number.isInteger(m.count)||m.count<2||m.count>MAX_PARTS||
+     typeof m.data!=='string'||m.data.length>PART_SIZE)return;
+  if(m.i===0)l.partial={id:m.id,count:m.count,parts:[]};
+  const q=l.partial;
+  if(!q||q.id!==m.id||q.count!==m.count||m.i!==q.parts.length)return;
+  q.parts.push(m.data);
+  if(q.parts.length!==q.count)return;
+  l.partial=null;
+  try{
+    const frame=JSON.parse(q.parts.join(''));
+    if(frame.k==='kf'&&frame.s&&Array.isArray(frame.order))lastKf=frame
+  }catch{}
+}
 const sleep=ms=>new Promise(go=>setTimeout(go,ms));
 /* The players still waiting to come back to a host who has just taken over */
 const expected=()=>waitFor?[...waitFor.want].filter(p=>!links.some(l=>l.pid===p)):[];
@@ -2657,26 +2760,49 @@ async function handOver(g){const relay=await relays();
 /* Try to take the room code. True once this phone is the host. */
 function claim(g,relay){return new Promise(done=>{const p=newPeer(PRE+code,relay);let over=false,t=0;
   const end=v=>{if(over)return;over=true;clearTimeout(t);if(!v)try{p.destroy()}catch{}done(v)};t=setTimeout(()=>end(false),8000);
-  p.on('open',()=>{if(g!==gen||!mig)return end(false);end(true);takeOver(p,g)});
+  p.on('open',()=>{if(over||g!==gen||!mig)return end(false);end(true);takeOver(p,g)});
   p.on('error',()=>end(false))})}
-/* Try to join whoever holds the room code now. True once connected; their 'hi' follows. */
-function rejoin(g,relay){return new Promise(done=>{const p=newPeer(undefined,relay);let over=false,t=0;
-  const end=v=>{if(over)return;over=true;clearTimeout(t);if(!v)try{p.destroy()}catch{}done(v)};t=setTimeout(()=>end(false),5000);
+/* An open channel is provisional until the host confirms our seat. */
+function rejoin(g,relay){return new Promise(resolve=>{
+  const p=newPeer(undefined,relay);
+  let over=false,l;
+  const end=ok=>{
+    if(over)return;
+    over=true;clearTimeout(timer);
+    if(!ok){
+      if(l&&links.includes(l))links.splice(links.indexOf(l),1);
+      if(peer===p)peer=null;
+      try{p.destroy()}catch{}
+    }
+    resolve(ok)
+  };
+  const timer=setTimeout(()=>end(false),9000);
   p.on('error',()=>end(false));
-  p.on('open',async id=>{if(g!==gen||!mig)return end(false);const player=await roomPlayer(id);if(g!==gen||!mig||over)return end(false);const c=p.connect(PRE+code,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),done,player}});
-    c.on('open',()=>{if(g!==gen||!mig)return end(false);peer=p;mode='guest';V.reset();const l=link(c,0);links=[l];l.ready=()=>{};c.on('close',()=>drop(l));end(true)})})})}
+  p.on('open',async id=>{
+    if(over||g!==gen||!mig)return end(false);
+    const player=await roomPlayer(id);
+    if(over||g!==gen||!mig)return end(false);
+    const c=p.connect(PRE+code,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),done,player}});
+    c.on('close',()=>{if(!over)end(false);else if(l&&links.includes(l))drop(l)});
+    c.on('error',()=>end(false));
+    c.on('open',()=>{
+      if(over||g!==gen||!mig)return end(false);
+      peer=p;mode='guest';V.reset();l=link(c,0);links=[l];l.ready=()=>end(true)
+    })
+  })
+})}
 /* This phone is the host now, carrying on from the last copy of the game */
 function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
   S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);
   crew=NAME.map((_,q)=>kf.crew[q]?clean(kf.crew[q]):null);pots=NAME.map((_,q)=>cleanPots(kf.pots&&kf.pots[q]));prog=NAME.map((_,q)=>kf.prog&&kf.prog[q]|0);
   seats=new Map(Array.isArray(kf.seats)?kf.seats.filter(([w])=>w!==ME):[]);if(kf.hme&&kf.hme!==ME)seats.set(kf.hme,kf.hp);   // the old host keeps their colour, plants and gold if they come back
-  owedWin.clear();leftBy.clear();acc=0;localShots=[];netShots=[];V.reset();on=true;sel=0;
-  waitFor={until:now()+12000,want:new Set(kf.order.filter(q=>q!==kf.hp&&q!==me))};
+  owedWin.clear();leftBy.clear();for(const w of kf.departed||[])if(seats.has(w))leftBy.add(w);acc=0;localShots=[];netShots=[];V.reset();on=true;sel=0;
+  waitFor={until:now()+20000,want:new Set(kf.order.filter(q=>q!==kf.hp&&q!==me))};
   if(roster[me]?.proof)roomPlayer('host').then(player=>{
     if(g!==gen||mode!=='host')return;
     assignPlayer(me,{...player,colour:roster[me].colour},'host');shareLobby()
   });
-  team=crew[me]||team;room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
+  team=crew[me]||team;here=[me];room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
 /* The host has lost every guest at once: either they all left, or this phone lost its connection and one of them has taken over */
 function orphan(){pop('<h2>Lost the other players</h2><p>If your connection dropped, one of them may have taken over the game. You can join them, or carry on alone.</p>',[['Join them',()=>{const c=code;stop();mode='menu';newest(c,()=>join(c,now()+90000))}],['Keep playing']],'orphan')}
 const pace=()=>'New wave every '+BREAK+'s.';
@@ -2686,7 +2812,7 @@ function restart(){if(mode!=='solo')return;fresh=0;S=newGame();shareTowers();sha
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
 const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,
-  reset(){this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null;this.lock=false},
+  reset(){this.run=null;this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null;this.lock=false},
   push(m){const l=links[0],r=now();l.snaps++;const d=r-m.t*1000;this.off=this.off===null?d:Math.min(this.off+.2,d);
     if(d-this.off>3000||this.off-d>3000)this.off=d;
     const a=this.snaps;if(a.length&&m.t<=a[a.length-1].t)return;m.played=false;a.push(m);while(a.length>40)a.shift()},
@@ -2715,25 +2841,49 @@ function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;loc
    until it is over, and only time with the page in view counts. Written to the browser when a wave starts or is cleared, and when the game ends or is left. */
 let unsaved=false,spare=0,lastWave=0;
 const flush=()=>{if(unsaved){unsaved=false;keep()}};
-const runOf=id=>{const T=save.stats;if(T.run.id!==id)T.run={id,co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]};return T.run};
+// Retain a small history so playing another stage before rejoining doesn't
+// erase the original run's payout boundary. The balance and boundary save together.
+const runOf=id=>{
+  const T=save.stats,R=T.run;
+  if(R.id===id)return R;
+  const history=T.checkpoints||=[],prior=history.find(x=>x.id===id);
+  T.checkpoints=history.filter(x=>x.id!==id&&x.id!==R.id);
+  if(R.id&&R.e){
+    const {id,e,w,a,t}=R;
+    T.checkpoints.unshift({id,e,w,a,t});T.checkpoints.length=Math.min(12,T.checkpoints.length)
+  }
+  return T.run={id,co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[],...prior}
+};
 /* Playing on after a win pays every player, on their own device, for each wave they see cleared past the stage's last one (N):
    the stage's Seeds for a clear (not doubled) spread over N waves, so wave 2N pays one more clear in all, 3N two more, and so on.
    run.e is the wave this run is paid up to, so a refresh or a host hand-over doesn't pay twice; someone who first sees a run
    past N starts from what is cleared then. Also once per stage and save, 10 pulls' worth of Seeds for each multiple of 10
    cleared past N (stats.tens: the last one paid): 20, 30, 40... on a 15-wave stage, 30, 40... on a 20-wave boss stage. */
 const TEN=10*PULL;
-function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i)return false;
+function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i||s.i.length>20||d<0||d>1000000)return false;
   const R=runOf(s.i);if(!R.e){R.e=Math.max(N,d);return true}if(d<=R.e)return false;
-  const part=w=>Math.floor(q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
-  const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;R.t.push(m);ten=true}
+  const previous=R.e,part=w=>Math.floor(q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
+  const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,previous,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;R.t.push(m);ten=true}
   if(ten)queueAuto();return true}
+function saveCheckpoint(s){
+  if(activeChallenge||!s.i||!Number.isInteger(s.d)||!Number.isInteger(s.w)||s.d>s.w)return;
+  if(endless(s)){unsaved=true;flush()}
+}
+// Write the host's reward before the next tick can end the run. The reliable
+// message is cumulative, so missing an earlier one can't lose or repeat Seeds.
+function publishClear(){
+  if(!S.free||S.challenge||S.clearedWave<=M.waves)return;
+  const receipt={k:'checkpoint',i:S.id,w:S.wave,d:S.clearedWave};
+  saveCheckpoint(receipt);
+  for(const l of links)send(l,receipt)
+}
 /* Every wave up to this one is cleared. Non-stop waves can overlap, so a later one may be done first. */
-const through=()=>!S.lives?0:S.open.length?Math.min(...S.open)-1:S.wave;
+const through=()=>S.clearedWave||0;
 const gameNow=()=>mode==='guest'?on&&V.snaps[V.snaps.length-1]:S&&{i:S.id,w:S.wave,o:S.over,d:through()};
 function noteStats(dt){const s=gameNow(),T=save.stats;if(!s||!s.w){lastWave=0;return flush()}
   let now1=!!s.o||s.w!==lastWave;lastWave=s.w;
-  if(best(stage,Math.min(s.d|0,s.w|0)))now1=unsaved=true;
-  if(endless(s))now1=unsaved=true;
+  if(!activeChallenge&&best(stage,Math.min(s.d|0,s.w|0)))now1=unsaved=true;
+  if(!activeChallenge&&endless(s))now1=unsaved=true;
   if(!s.o){if(typeof s.i==='string'&&s.i&&(mode==='guest'||links.length)){const R=runOf(s.i);if(!R.co){R.co=true;T.co++;now1=unsaved=true}}
     if(!document.hidden&&(spare+=dt)>=1){spare--;T.time++;unsaved=true}}
   if(now1)flush()}
@@ -2764,7 +2914,7 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(waitFor&&(n>waitFor.until||!expected().length))settled();
   advanceWaves(dt);
   if(S&&(mode==='solo'||mode==='host')){if(!waitFor)acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
-      acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
+      acc-=TICK;const beforeClear=S.clearedWave;step();if(S.clearedWave!==beforeClear)publishClear();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;if(S.challenge)claimWeekly();else victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
     if(mode==='host'&&links.length&&n-lastSnap>=snapshotPeriod(n,now()-n,S.en.length)-4){lastSnap=n;
       const recipients=links.filter(l=>snapshotReady(l,n));
       if(recipients.length){
@@ -2775,7 +2925,11 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
         function encode({g,c,m}){
           prefix??=JSON.stringify(base).slice(0,-1)+',';
           return prefix+JSON.stringify({g,c,m}).slice(1)}
-        for(const l of recipients){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([me,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push(camera);fast(l,{...base,g:S.gold[l.pid],c,m},links.length>1?encode:undefined)}
+        for(const l of recipients){
+          if(S.over&&l.lastReport!==S.id+'-'+S.wave){
+            l.lastReport=S.id+'-'+S.wave;send(l,{k:'report',id:S.id,w:S.wave,rows:S.report})
+          }
+          const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([me,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push(camera);fast(l,{...base,g:S.gold[l.pid],c,m},links.length>1?encode:undefined)}
       }
       netShots=[]}else if(!links.length&&netShots.length)netShots=[]}
   if(mode==='host'&&S&&on&&links.length&&n-lastKeep>=KEEP_MS)keepAll();
@@ -3258,7 +3412,8 @@ function spr0(n){const q=ART[n][0];drawFrame(cx,sheet(n),q[0],q[1],q[2],q[3],-q[
 function oval(x,y,r,fill,line,w=2.5){cx.beginPath();cx.ellipse(x,y,r,r*K,0,0,7);if(fill){cx.fillStyle=fill;cx.fill()}if(line){cx.strokeStyle=line;cx.lineWidth=w;cx.stroke()}}
 const size=t=>1+.1*(t.l-1)+(PLANT[t.k].feast?.008*(t.n||0):0)+(PLANT[t.k].wake?.house&&cur&&row(t).trick?.03*Math.min(PLANT[t.k].wake.house[1],cur.wave||0):0);   // the python also grows with every meal
 const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
-function plant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
+function plant(t,time){if(t.p===me&&masterRank(t.k)>=4)masterSprite(t,time);else normalPlant(t,time)}
+function normalPlant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
 /* An animal wherever it is now. At home it faces the lane and sits in its basket or crate. */
 const trails=new Map(),looks=new Map(),facing=t=>{let m=looks.get(t.id);if(!m||m[1]!==stage)looks.set(t.id,m=[laneSpot(t.x,t.y)[0]<t.x-4?-1:1,stage]);return m[0]};
 const strayOf=(o,i)=>PLANT[o.k].deck?(o.foster?{...strayHome(o,i),id:strayId(o,i),k:o.foster-1,l:1,p:o.p,q:0,visitor:true}:null):({...o,...strayHome(o,i),id:strayId(o,i),...(PLANT[o.k].gang?{art:palArt(o.k,i),face:gangOf(o.k)[i-1][2]}:{l:o.l-1,art:'a_stray'+i})});   // strays are drawn like their cat, one level smaller
@@ -3301,7 +3456,7 @@ function tow(e,t){const w=KIND[e.k].w,x=e.x-e.m*(w*.4+16);oval(x,e.y,12,'rgba(60
 /* The ring of golden light around an awakened unit's base */
 function glory(o,t){const r=PLANT[o.k].r+3,y=o.y*K;oval(o.x,y,r,null,'rgba(43,34,51,.55)',4);oval(o.x,y,r,null,'#ffd447',2.2);for(let i=0;i<3;i++){const a=t/900+i*2.094,X=o.x+Math.cos(a)*r,Y=y+Math.sin(a)*r*K,q=2.6+Math.sin(t/180+i*2)*.9;cx.fillStyle='#fffdf0';cx.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?q*.45:q*1.7;cx.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}cx.fill()}}
 function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';if(mode!=='solo')oval(t.x,y,r,null,'#302437',6/sc);
-  oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].deck){if(t.n===9||!atHome(t,spotOf(t))||spotOf(t).pose===POSE.hit)spr('d_void',t.x,t.n===9?y-7:y)}
+  if(t.p===me)masterBase(t,y,r);oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].deck){if(t.n===9||!atHome(t,spotOf(t))||spotOf(t).pose===POSE.hit)spr('d_void',t.x,t.n===9?y-7:y)}
   else if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Shorebirds:'d_nest',Storks:'d_pond',Fish:'d_pond',Frogs:'d_pond',Weavers:'d_nest',Treeshrews:'d_stump',Snails:'d_rock',Pigeons:'d_nest',Insects:'d_twigs',Deer:'d_twigs',Bulbuls:'d_nest',Porcupines:'d_mound',Drongos:'d_nest',Boars:'d_mound',Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
 function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
@@ -4175,7 +4330,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
     oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1;if(!no&&(boostAt(x,y,v.towers)||boostAt(x,y,v.towers,null,'haste')))arrow(x+P.r+3,y*K-3)}
   drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
 const owed=()=>[...V.pend.values()].reduce((n,p)=>n+mine(p.k).cost,0);
-const why=v=>(M.world===4&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<mine(pick).cost?'Not enough gold':'');
+const why=v=>(M.world===4&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||ruleBlock(pick,v.towers)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<price(mine(pick))?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 /* Only the host (or a solo player) can change speed. Guests see it when it is not normal. */
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
@@ -4201,6 +4356,9 @@ $('upAll').onclick=()=>{
   sound('up',0,.8)
 };
 function hud(v){
+  if(activeChallenge?.rule==='cost'&&$('pal').dataset.count!==String(S.placements)){
+    $('pal').dataset.count=S.placements;bar()
+  }
   const bulk=$('upAll'),total=v.over?0:upgradeTotal(me,v.towers);
   if(bulk.dataset.cost!==String(total)){
     bulk.dataset.cost=total;
@@ -4218,7 +4376,7 @@ function hud(v){
   const deployed=[...v.towers,...V.pend.values()],counter=$('merchantCount');
   counter.hidden=!from||mode==='solo'||v.over||!isMerchant(PLANT[pick]);
   if(!counter.hidden){const n=merchantCount(me,deployed);counter.classList.toggle('full',n>=MERCHANT_CAP);put('merchantCount','Merchants '+n+'/'+MERCHANT_CAP+(n>=MERCHANT_CAP?' · Limit reached':''))}
-  team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<mine(k).cost||!!enough(me,k,deployed))});
+  team.forEach((k,i)=>{const b=$('pal').children[i];if(!b)return;b.setAttribute('aria-pressed',!!from&&k===pick);b.classList.toggle('poor',v.gold-owed()<price(mine(k))||!!ruleBlock(k,deployed)||!!enough(me,k,deployed))});
   const quiet=mode==='guest'&&links[0]&&now()-links[0].last>2500;if(quiet)toast('Waiting for the host. Their game may be in the background.');
   const is=$('veil').dataset.is;if(v.over&&!is)over(v);else if(!v.over&&is==='over')close()}
 
@@ -4244,8 +4402,8 @@ const corner=P=>'<span class="tl">'+shape(P)+'</span><span class="tr">'+classOf(
 const spoken=P=>[typeOf(P),...classOf(P)].join(', ');
 let mug=[];   // each plant's picture for buttons and lists
 const img=k=>mug[k]?'<img src="'+mug[k]+'" alt="">':'';
-function bar(){const now=team.map(k=>k+':'+mine(k).cost).join();if(!mug.length||$('pal').dataset.t===now)return;$('pal').dataset.t=now;
-  $('pal').innerHTML=team.map(k=>{const P=mine(k);return'<button aria-label="'+P.n+', '+spoken(P)+', '+P.cost+' gold">'+corner(P)+img(k)+P.cost+'</button>'}).join('')}
+function bar(){const now=team.map(k=>k+':'+price(mine(k))).join();if(!mug.length||$('pal').dataset.t===now)return;$('pal').dataset.t=now;
+  $('pal').innerHTML=team.map(k=>{const P=mine(k),cost=price(P);return'<button aria-label="'+P.n+', '+spoken(P)+', '+cost+' gold">'+corner(P)+img(k)+cost+'</button>'}).join('')}
 const portrait=P=>{const c=document.createElement('canvas'),q=ART[P.a][0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
     drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()};
 const drawn=()=>{if(!HOLY.ready)HOLY.wake(availableArt(sky));mug=PLANT.map(portrait);
@@ -4385,11 +4543,11 @@ mini.addEventListener('pointerdown',e=>{if(e.button)return;try{mini.setPointerCa
 mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))jump(e)});
 $('go').onclick=()=>{if(mode!=='guest'&&S&&canSend())sendWave()};
 /* Menu sits next to buttons used mid-game, so leaving asks first. The game carries on meanwhile. */
-$('quit').onclick=()=>{if($('veil').dataset.is)return;const own=mode!=='guest';show('quit','<div class="card">'+(mode==='host'?'<p>Join code</p><div id="code"></div><p id="spots"></p><div class="row2"><button class="pickb" id="copyRoom">Copy code</button><button class="pickb" id="inviteRoom">Share invite</button></div><button class="pickb" id="listRoom"></button>':'')+'<p id="msg"></p></div><button class="main" id="mK">Keep playing</button>'+(own?'<button class="small" id="mC">Choose stage</button>':'')+'<button class="small" id="mB">Leave</button>');
+$('quit').onclick=()=>{if($('veil').dataset.is)return;const own=mode!=='guest';show('quit','<div class="card">'+(mode==='host'?'<p>Join code</p><div id="code"></div><p id="spots"></p><div class="row2"><button class="pickb" id="copyRoom">Copy code</button><button class="pickb" id="inviteRoom">Share invite</button></div><button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg"></p></div><button class="main" id="mK">Keep playing</button>'+(own?'<button class="small" id="mC">Choose stage</button>':'')+'<button class="small" id="mB">Leave</button>');
   if(mode==='host'){
     $('code').textContent=code;refreshInvite();wireListing();
     $('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Code copied')}catch{toast('Share this code: '+code)}};
-    $('inviteRoom').onclick=shareRoom
+    $('inviteRoom').onclick=shareRoom;$('inviteFriend').onclick=()=>friendPanel()
   }
   $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;if(own)$('mC').onclick=toLobby;$('mB').onclick=menu};
 
@@ -4408,10 +4566,10 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
+function play(){rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
-function solo(){me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;
+function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;
   $('mP').onclick=soloGo}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
@@ -4476,11 +4634,205 @@ function shut(){const s=$('sheet');s.hidden=true;s.className='';s.innerHTML=''}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&(!$('sheet').className||$('sheet').classList.contains('spotPicker')))shut()});
 
 /* ---------- the menu ---------- */
-function menu(){stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
+// Cosmetic ranks reuse the lifetime distinct-battle counter, including old saves.
+const ranks=['','Bronze','Silver','Gold','Platinum','Diamond'],targets=[0,5,15,30,60,100];
+const battles=k=>save.stats.units[PLANT[k].a]?.g||0;
+function masterRank(k){
+  const n=battles(k);let i=5;while(i&&n<targets[i])i--;return i
+}
+function masterBadge(k){
+  const i=masterRank(k);
+  return i?' <span title="'+ranks[i]+'" style="position:absolute;left:5px;top:4px;font-size:17px;color:'+['','#a35329','#70798f','#b57a00','#17846e','#1069cb'][i]+'">◆</span>':''
+}
+function masterText(k){
+  const i=masterRank(k);
+  return '<details><summary>Mastery · '+(ranks[i]||'Unranked')+' · '+battles(k)+' battles</summary>'+
+    targets.slice(1).map((n,j)=>'<p>'+(i>j?'✓ ':'')+n+' · '+ranks[j+1]+' · '+['Reserve badge','Silver base','Gold deployment pulse','Jade variant','Animated frame'][j]+'</p>').join('')+
+    '<small>Deploy once per battle. Cosmetics only, visible to you.</small></details>'
+}
+let pulseRun='',pulses=new Map();
+function masterBase(t,y,r){
+  const i=masterRank(t.k);if(i<2)return;
+  oval(t.x,y,r*.85,'#bbcce0','#f8ffff',1.5/sc);
+  if(i<3)return;
+  const time=now(),run=mode==='guest'?gameNow()?.i:S?.id;
+  if(run!==pulseRun){pulseRun=run;pulses.clear()}
+  if(!pulses.has(t.id))pulses.set(t.id,time);
+  const f=(time-pulses.get(t.id))/800;
+  if(f<1)oval(t.x,y,r*(1+f),'','rgba(255,196,20,'+(1-f)+')',4/sc);
+  if(i===5){
+    cx.save();cx.setLineDash([6/sc,4/sc]);cx.lineDashOffset=-time/90/sc;
+    oval(t.x,y,r+4/sc,null,'#85faff',2/sc);cx.restore()
+  }
+}
+function masterSprite(t,time){
+  normalPlant(t,time);
+  // Jade leaves follow the sprite even on mobile canvases without filter support.
+  const pos=PLANT[t.k].pet?spotOf(t):t;
+  cx.save();cx.translate(pos.x+8,pos.y*K-14);
+  cx.strokeStyle='#164e4a';cx.lineWidth=1.4;cx.fillStyle='#61edaa';
+  for(const d of [-1,1]){
+    cx.beginPath();cx.ellipse(d*4,-3,6,3,-d*.7,0,7);cx.fill();cx.stroke()
+  }
+  cx.restore()
+}
+function battleReport(v){
+  const game=gameNow(),guest=mode==='guest';
+  const data=guest?(guestReport?.id===game?.i&&guestReport?.w===v.wave?guestReport.rows:null):S.report;
+  if(!data)return toast('Waiting for battle stats');
+  let html='';
+  const num=n=>Math.round(Math.max(0,+n||0)).toLocaleString();
+  for(let p=0;p<4;p++){
+    const rows=Object.values(data).filter(a=>a?.p===p&&Number.isInteger(a.k)&&PLANT[a.k]).sort((a,b)=>b.damage-a.damage);
+    if(!rows.length)continue;
+    const sum=k=>num(rows.reduce((n,a)=>n+(+a[k]||0),0));
+    html+='<details '+(p===me?'open':'')+'><summary><b>'+(p===me?'You':playerName(NAME[p])||'Player '+(p+1))+'</b> · '+sum('damage')+' damage · '+sum('kills')+' kills · '+sum('income')+' gold earned</summary>';
+    for(const a of rows){
+      html+='<p><b>'+PLANT[a.k].n+'</b> · '+num(a.damage)+' damage · '+num(a.kills)+' kills<br>'+num(a.spent)+' gold spent · '+(+a.spent>0?(a.damage/a.spent).toFixed(1):'—')+' damage/gold'+
+        (a.income?'<br>Gold earned · '+num(a.income):'')+
+        (a.stun||a.slow||a.hex?'<br>Stuns '+num(a.stun)+' · Slows '+num(a.slow)+' · Hexes '+num(a.hex):'')+
+        (a.time?'<br>Symbiosis active · '+num(100*a.active/a.time)+'%':'')+'</p>'
+    }
+    html+='</details>'
+  }
+  pop('<h2>Battle stats</h2><div class="scroll">'+(html||'No units deployed.')+'<small>Includes upgrades. Excludes overkill and shared gold. Repeated hits can refresh effects.</small></div>',[['Close']],'tall')
+}
+
+const challenges=[
+  ['rare','Rares only','Deploy Rare units only.'],
+  ['trade','No Merchants','Merchants cannot deploy.'],
+  ['crowd','Overpopulation','Double regular enemies at 60% HP each.'],
+  ['night','Night Shift','Animals that nap work half as long between naps.'],
+  ['one','Monoculture','One deployment per species at a time.'],
+  ['life','Last Stand','One life. No healing.'],
+  ['cost','Deflation','Each deployment adds 10 gold to future deployments.']
+];
+function thisWeek(time){
+  const end=tripReset({weekly:true},time),d=new Date(end);
+  const week=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/604800000);
+  return [0,1,2].map(i=>{
+    const [rule,title,desc]=challenges[(week*3+i)%7];
+    return {week,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
+  })
+}
+function claimed(c){return save.stats.week===c.week&&(save.stats.claims&c.bit)}
+function claimWeekly(){
+  const c=S.challenge,T=save.stats;
+  if(!c||claimed(c)||thisWeek(Date.now())[0].week!==c.week||T.week>c.week)return;
+  if(T.week!==c.week){T.week=c.week;T.claims=0}
+  T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;S.prize=true;keep();queueAuto()
+}
+const prize=c=>c.seeds+' Seeds · '+c.sap+' Sap';
+function weekly(){
+  const list=thisWeek(Date.now());
+  pop('<h2>Weekly challenges</h2><div class="scroll"><small>Solo · Resets Monday at midnight. One reward per challenge.</small><button class="pickb" id="weeklyTeam">Edit team</button>'+
+    list.map((c,i)=>'<div><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Stage locked':claimed(c)?'>Replay · Claimed':'>Play · '+prize(c))+'</button></div>').join('')+'</div>',[['Back']],'tall');
+  $('weeklyTeam').onclick=()=>{shut();choose(()=>{fight();weekly()})};
+  for(const b of $('sheet').querySelectorAll('[data-week]'))b.onclick=()=>{
+    const c=list[b.dataset.week];
+    if(thisWeek(Date.now())[0].week!==c.week)return weekly();
+    activeChallenge=c;
+    if(!team.some(k=>!ruleBlock(k,[])&&mineWeeklyCost(k)<=START)){
+      activeChallenge=null;return toast('Edit your team to include an eligible starting unit.')
+    }
+    shut();want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
+  }
+}
+function mineWeeklyCost(k){return grown(k,potOf(k)).cost}
+function weeklyResult(v){
+  const c=S.challenge;
+  show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?S.prize?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button><button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>');
+  $('recap').onclick=()=>battleReport(v);$('retryWeekly').onclick=restart;
+  $('backWeekly').onclick=()=>{fight();weekly()}
+}
+
+// Only friend codes and display names are kept on this device. No background polling.
+function recentPlayers(){
+  try{return JSON.parse(localStorage['recent:'+account.player.id]||'[]').filter(p=>/^FC-[A-F0-9]{12}$/.test(p.id)).slice(0,12)}catch{return []}
+}
+function rememberPlayers(){
+  if(!account||mode==='solo')return;
+  const mine=account.player.friendCode,list=recentPlayers();
+  for(const p of here){
+    const id=roster[p]?.friendCode;
+    if(!id||p===me||id===mine)continue;
+    const i=list.findIndex(r=>r.id===id);if(i>=0)list.splice(i,1);
+    list.unshift({id,name:playerName(NAME[p])})
+  }
+  try{localStorage['recent:'+mine]=JSON.stringify(list.slice(0,12))}catch{}
+}
+let socialCache=null;
+function friendPanel(){
+  if(!account)return toast('Sign in to use Friends.');
+  const user=account,id=user.player.id,hosting=mode==='host';
+  if(socialCache?.id!==id)socialCache={id,next:0};
+  const cache=socialCache;
+  pop('<h2>Friends</h2><div class="scroll" id="social"></div>',[['Close']],'tall');
+  const box=$('social');
+  const current=()=>account===user&&$('social')===box;
+  async function request(action='list',peer,unit){
+    if(cache.busy)return toast('Updating friends…');
+    if(action==='list'&&Date.now()<cache.next)return toast('Refresh in '+Math.ceil((cache.next-Date.now())/1000)+'s');
+    cache.busy=true;
+    try{
+      const res=await inTime(9000,fetch(accountURL+'/friends',{method:'POST',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},
+        body:JSON.stringify({action,peer,unit,room:action==='invite'?code:undefined})}));
+      const data=await res.json();
+      if(!res.ok)throw Error(data.error||'Could not update friends.');
+      cache.data=data;cache.next=Date.now()+10000;
+      if(current()&&action==='invite')toast('Invite sent for 10 minutes.')
+    }catch(e){if(current())toast(e.message||'Could not update friends.')}
+    finally{cache.busy=false;if(current())render()}
+  }
+  function render(){
+    const contacts=cache.data?.contacts||[];
+    box.replaceChildren();
+    function add(tag,text,parent=box){
+      const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+    }
+    function button(label,go,parent){
+      const b=add('button',label,parent);b.className='pickb';b.onclick=go;return b
+    }
+    const label=p=>playerName(p.name)||shadeNames[p.colour]||'Player';
+    add('b','Your code · '+(user.player.friendCode||'Sign in again'));
+    add('small','Players in your room can see your friend code. Refresh to see requests and invites.');
+    button('Refresh',()=>request());
+    const field=add('input','');field.className='field';field.placeholder='FC-…';field.maxLength=15;
+    button('Send request',()=>request('request',field.value.trim().toUpperCase()));
+    if(!cache.data){add('small','Refresh to load friends.');return}
+    for(const p of contacts){
+      const both=p.sent&&p.received;
+      const card=add('details','');card.open=!!p.invite||!p.sent;
+      add('summary',(p.favorite?'★ ':'')+label(p)+(both?p.invite?' · Invited':'':p.sent?' · Sent':' · Request'),card);
+      add('small',p.id,card);
+      if(both){
+        const k=kOf(p.unit);if(k>=0)add('p','Favourite · '+(PLANT[k].own&&!owned(k)?'???':PLANT[k].n),card);
+        if(hosting)button('Invite',()=>request('invite',p.id),card);
+        else if(p.invite)button('Join '+p.invite,()=>{shut();newest(p.invite,()=>join(p.invite))},card);
+        button(p.favorite?'Unstar':'Star',()=>request('star',p.id),card)
+      }else if(!p.sent)button('Accept',()=>request('accept',p.id),card);
+      button(both?'Remove':p.sent?'Cancel request':'Decline',e=>{
+        if(both&&e.target.textContent==='Remove'){e.target.textContent='Confirm removal';return}
+        request('remove',p.id)
+      },card)
+    }
+    if(!contacts.length)add('small','No friends yet.');
+    add('b','Your favourite unit');
+    const select=add('select','');select.className='field';select.add(new Option('None',''));
+    PLANT.forEach((p,k)=>{if(owned(k))select.add(new Option(p.n,p.a))});
+    select.value=cache.data.unit||'';button('Save favourite',()=>request('showcase',undefined,select.value));
+    const recent=recentPlayers().filter(r=>!contacts.some(p=>p.id===r.id));
+    if(recent.length)add('b','Recently played · This device');
+    for(const r of recent)button('Add '+label(r)+' · '+r.id,()=>request('request',r.id))
+  }
+  render();if(!cache.data&&!cache.busy)request()
+}
+
+function menu(){activeChallenge=null;stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
   show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
   if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
-function fight(){stop();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="small" id="mB">Back</button>');
-  $('profile').onclick=()=>profile();$('browse').onclick=browse;
+function fight(){activeChallenge=null;stop();bar();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><div class="row2"><button id="weekly">Weekly</button><button id="friends">Friends</button></div><button class="small" id="mB">Back</button>');
+  $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('friends').onclick=()=>friendPanel();
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
@@ -4506,7 +4858,7 @@ function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).
   $('rKind').onchange=e=>{rShow=e.target.value;reserve()};$('rSort').onchange=e=>{sortBy=e.target.value;reserve()};
   const at=visible.filter(k=>(only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only))&&(rShow==='all'||groupOf(PLANT[k])===rShow));
   $('tiles').innerHTML=shelves(at).map(([n,c,a])=>a.length?(n?'<h3'+(c?' style="color:'+c+'"':'')+'>'+n+'</h3>':'')+a.map(k=>{const P=PLANT[k],h=owned(k),t=P.tier;
-    return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+(P.world?'<span class="wn" aria-label="From World '+P.world+'">'+P.world+'</span>':'')+img(k)+(h?P.n+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';
+    return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+(P.world?'<span class="wn" aria-label="From World '+P.world+'">'+P.world+'</span>':'')+img(k)+(h?P.n+masterBadge(k)+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 /* One unit in full */
 // Resolve rule values from the same potential-adjusted row used in combat.
@@ -4538,7 +4890,7 @@ function reminders(P,R,as){
 }
 function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?(!reached(P.world)?'Clear 2-8 to add Void Deck Cat to Seed Pods and Lures.':'Secrets can appear in Seed Pods and Lures.'):!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
-  pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+ruleText(R)+
+  pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+masterText(k)+ruleText(R)+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+(P.deck?' · Lv. 1</small>':' · Lv. 1 / 2 / 3</small>')+(P.deck?[1]:[1,2,3]).map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
     reminders(P,R,as)+
@@ -5611,6 +5963,7 @@ async function roomPlayer(peerId){
   const player=cleanPlayer(preference);
   const room=code,g=gen,user=account;
   if(!user?.player?.id)return player;
+  if(user.player.friendCode)player.friendCode=user.player.friendCode;
   try{
     const idHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.player.id));
     if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player
@@ -5650,6 +6003,7 @@ function announceJoin(p,back){
 }
 function assignPlayer(p,raw,peerId){
   const o=cleanPlayer(raw),used=new Set(roster.map((q,i)=>i===p?null:q?.colour));
+  if(typeof raw?.friendCode==="string"&&/^FC-[A-F0-9]{12}$/.test(raw.friendCode))o.friendCode=raw.friendCode;
   if(used.has(o.colour))o.colour=shades.findIndex((_,i)=>!used.has(i));
   const proof=badgeProof(raw?.proof);
   if(proof&&typeof peerId==='string'&&peerId.length<=100){
@@ -5734,13 +6088,13 @@ function wireListing(){
 async function advertise(heartbeat=false){
   if(!listing||mode!=='host')return;
   if(listingBusy){again=true;return}
-  const hidden=!!S?.over||links.length>=MAX-1;
-  const state=[stage,links.length,on,hidden,NAME[me]].join('/');
+  const occupied=on?seats.size:links.length,hidden=!!S?.over||occupied>=MAX-1;
+  const state=[stage,occupied,on,hidden,NAME[me]].join('/');
   if(!listing.error&&listing.state===state&&(!heartbeat||hidden))return;
   listingBusy=true;const item=listing;
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
   try{
-    const data={code,token:item.token,stage,name:NAME[me],proof:roster[me]?.proof,players:1+links.length,active:!!on,wave:S?.wave||0,remove:hidden};
+    const data={code,token:item.token,stage,name:NAME[me],proof:roster[me]?.proof,players:1+occupied,active:!!on,wave:S?.wave||0,remove:hidden};
     const res=await fetch(directory,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:abort.signal});
     if(!res.ok)throw Error();
     item.state=state;item.live=true;item.error=false
@@ -6120,9 +6474,9 @@ function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'
 function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=menu}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button>':'')+'<p id="msg" role="status"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'<button class="main" id="readyUp" disabled>Ready</button>')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'<button class="main" id="readyUp" disabled>Ready</button>')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
   $('code').textContent=code;$('mB').onclick=menu;if(h){wireListing();$('mP').onclick=startGame;}else $('readyUp').onclick=toggleReady;drawLobby();
-  $('mL').onclick=shareRoom}
+  $('mL').onclick=shareRoom;if(h&&$('inviteFriend'))$('inviteFriend').onclick=()=>friendPanel()}
 function refreshInvite(){
   if(!$('spots'))return;
   const free=MAX-1-links.length;
@@ -6164,13 +6518,15 @@ function haul(v){const R=save.stats.run,s=gameNow();if(!s||R.id!==s.i)return'';c
   else if(R.t.length>1)a.push('<details class="ten"><summary>Milestones × '+R.t.length+'<b>'+seedPic+'+'+num(R.t.length*TEN)+'</b></summary><small>Waves '+R.t.join(', ')+' · '+num(TEN)+' Seeds each</small></details>');
   return'<div class="haul"><h3>Seeds earned</h3>'+a.join('')+row('Total',R.c+R.g+R.w+R.t.length*TEN,'sum')+'</div>'}
 function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hushed=now()+2600;sound(won?'won':'lost');
-  show('over','<h1>'+(won?'Stage clear!':far?'Endless results':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p>'+(far?haul(v):'')+'</div>'+
+  if(mode==='solo'&&S?.challenge)return weeklyResult(v);
+  show('over','<h1>'+(won?'Stage clear!':far?'Endless results':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p><button class="pickb" id="recap">Battle stats</button>'+(far?haul(v):'')+'</div>'+
     (mode==='host'?'<button class="main" id="mC">Return to lobby</button>':mode==='solo'?
       (won?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button>':'<button class="main" id="mA">Play again</button>'):'')+
     (won&&own?'<button class="small" id="mE">Continue in Endless</button>':'')+
     (mode==='solo'?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">'+(own?'Menu':'Leave')+'</button>'));
   $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?(STAGES[fresh-1].world>M.world?' You finished World '+M.world+'!'+(PLANT.some(P=>P.world===STAGES[fresh-1].world)?' New units from '+WORLDS[STAGES[fresh-1].world-1].n+' joined the Seed Pods and Lures.':''):'')+' Stage '+tagOf(fresh)+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage for now.':'')+(own?'':' Waiting for the host to choose what is next.')
     :far?M.n+' · Reached wave '+v.wave:'Overrun on wave '+v.wave+' of '+M.waves+'.';
+  if($('recap'))$('recap').onclick=()=>battleReport(v);
   drawPaid(won);
   if(won&&own){if(mode==='solo')$('mN').onclick=startGame;
     $('mE').onclick=()=>{S.over=S.won=false;S.free=true;S.next=BREAK;close()}}

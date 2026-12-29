@@ -77,3 +77,8 @@ test('build 48 returns active teams and grants ten pulls once per existing save'
   assert.equal(mend({}).seeds,500);assert.equal(mend(freshSave()).seeds,500);
   assert.equal(mend(old).seeds,1321)
 `));
+test('local save reload preserves prior Endless payout boundaries',()=>check(`
+  save.stats.checkpoints=[{id:'lastRun',e:23,w:42,a:16,t:[20]}];
+  const copy=mend(JSON.parse(JSON.stringify(save)));
+  assert.deepEqual(copy.stats.checkpoints,save.stats.checkpoints)
+`))
