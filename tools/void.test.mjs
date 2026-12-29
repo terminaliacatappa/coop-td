@@ -39,7 +39,11 @@ test('Rare draws ignore spotlights and check the current inventory on each roll'
     save.inv[PLANT[b].a]={c:8};assert.equal(pick(0,0),a);
     assert.equal(grant(a).sap,5)
   }
-  assert.ok(secrets().includes(k));assert.ok(!ownRolls().includes(k));
+  assert.ok(!ownRolls().includes(k));
+  assert.ok(!secrets().includes(k));
+  done=15;assert.ok(!secrets().includes(k));
+  done=16;assert.ok(secrets().includes(k));
+  done=0;prior=16;assert.ok(secrets().includes(k));
   assert.ok(secrets().includes(kOf('a_clowder')))
 `));
 test('shared pounces, Feeding Time, sale, handover and Endless',()=>simulate(`

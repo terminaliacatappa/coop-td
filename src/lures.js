@@ -29,7 +29,11 @@ const FOOD={
     oval(c,-11,-3,6,5,'#fff3dc');oval(c,-11,-3,2.8,2.2,'#d9b28c');line(c,'rgba(255,225,210,.75)',1.9,'M1 -9q6 3 5 9M10 -8q5 3 4 7')}}};
 const KINDS={fruit:['papaya','bananas','mangosteens','melon'],meat:['drumstick','fish','satay','steak']};
 /* Who eats what and takes it with which limb, by the family names of groupOf(). Any family not named here is a dark paw after fruit. */
-const DINER={Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak'],Pangolins:['meat','dig'],
+const DINER={
+  Pigeons:['fruit','beak',['#8ab851','#e694a5']],Weavers:['fruit','beak'],Bulbuls:['fruit','beak'],Drongos:['meat','beak'],
+  Storks:['meat','beak'],Shorebirds:['meat','beak'],Fish:['meat','maw'],Frogs:['meat','web'],
+  Treeshrews:['fruit','paw'],Boars:['fruit','maw'],Deer:['fruit','maw'],Porcupines:['fruit','dig'],
+  Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak'],Pangolins:['meat','dig'],
   /* A third entry gives the family its own colours */
   Squirrels:['fruit','paw',['#8d7a55','#6d5c3e']],Civets:['fruit','paw',['#6f665e','#2e2a2c']],Colugos:['fruit','hand',['#8f7f6c','#5d5145']],Owls:['meat','beak',['#9a7450','#8b8274']],Kingfishers:['meat','beak',['#7c3a22','#e2392b']],
   Sunbirds:['fruit','beak',['#8d8f3e','#2a2630']],Fowl:['fruit','beak',['#e0872a','#d9b36a']],Swans:['fruit','beak',['#fffdf8','#ef7a2c']],Snakes:['meat','maw',['#c49a58','#6b4d28']],Lizards:['meat','maw',['#5f5d52','#e6d9a4']],

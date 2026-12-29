@@ -26,11 +26,29 @@ world2b:{"bpm":160,"kick":"x...x.x.x...x...","snare":"....x.......x...","bass":"
 world3:{"bpm":108,"swing":0.3,"bell":1,"kick":"x..x....x..x....","snare":"................","hat":"..x...x...x.x.x.","bass":"1..5..8.1..5..8.","parts":[[["E5.2 D5.2 C5.4 G4.4 A4.4","C5.2 D5.2 E5.4 D5.8","F5.2 E5.2 D5.4 A4.4 B4.4","C5.4 B4.4 G4.8","E5.2 D5.2 C5.4 G4.4 A4.4","C5.2 D5.2 E5.4 G5.8","F5.2 E5.2 D5.2 C5.2 B4.4 D5.4","C5.12 -.4"],["C","C","Dm","G","C","Em","Dm G","C"],{}],[["A4.3 C5.3 E5.2 D5.4 C5.4","G4.3 B4.3 D5.2 C5.4 B4.4","F4.3 A4.3 C5.2 B4.4 A4.4","G4.8 -.8","A4.3 C5.3 E5.2 D5.4 C5.4","E5.3 D5.3 C5.2 B4.4 C5.4","D5.4 C5.4 B4.4 G4.4","C5.8 -.8"],["Am","G","F","G","Am","Em","F G","C"],{"arp":1}]]},
 // East Coast Park 2: Sandcastle Rush
 world3b:{"bpm":168,"kick":"x...x...x...x...","snare":"....x.......x.x.","bass":"1.5.8.5.1.5.8.5.","parts":[[["D5.2 D5.1 D5.1 A4.2 D5.2 E5.2 F#5.2 E5.2 D5.2","C#5.2 C#5.1 C#5.1 A4.2 C#5.2 D5.2 E5.2 D5.2 C#5.2","B4.2 B4.1 B4.1 G4.2 B4.2 C#5.2 D5.2 C#5.2 B4.2","A4.2 E5.2 C#5.2 A4.2 q.2 q.2 q.2 -.2","D5.2 D5.1 D5.1 A4.2 D5.2 E5.2 F#5.2 E5.2 D5.2","C#5.2 C#5.1 C#5.1 A4.2 C#5.2 D5.2 E5.2 F#5.2 G5.2","F#5.2 E5.2 D5.2 B4.2 G4.2 A4.2 B4.2 C#5.2","D5.4 A4.4 D4.4 -.4"],["D","A","G","A","D","A","G A","D"],{"arp":1}],[["F#5.4 E5.4 D5.4 A4.4","G4.2 B4.2 D5.2 G5.2 F#5.4 E5.4","F#5.4 E5.4 D5.4 B4.4","A4.2 C#5.2 E5.2 A5.2 G5.4 E5.4","F#5.4 E5.4 D5.4 A4.4","G4.2 B4.2 D5.2 G5.2 F#5.4 D5.4","E5.2 F#5.2 G5.2 F#5.2 E5.2 D5.2 C#5.2 E5.2","D5.8 q.2 q.2 -.4"],["D","G","Bm","A","D","G","Em A","D"],{"duck":1,"fill":1}]]},
+world4:{bpm:112,swing:.18,bell:1,kick:'x.....x...x.....',snare:'....x.......x...',bass:'1.....5.8...5...',parts:[
+  [['A4.3 D5.1 -.2 F5.2 E5.3 D5.1 A4.4','C5.3 G4.1 A4.4 -.2 G4.2 C5.4','D5.2 F5.2 A5.3 G5.1 F5.4 D5.4','E5.6 -.2 C5.3 A4.1 G4.4',
+    'A4.3 D5.1 -.2 F5.2 E5.3 D5.1 A4.4','C5.3 G4.1 A4.4 -.2 D5.2 E5.4','F5.2 A5.2 G5.3 E5.1 D5.3 C5.1 A4.4','D5.8 -.4 A4.2 G4.2'],
+    ['Dm','C','A#','Am','Dm','C','F C','Dm'],{}],
+  [['A5.3 F5.3 E5.2 D5.4 A4.4','G4.2 C5.4 D5.2 E5.6 -.2','F5.3 D5.3 A4.2 A#4.4 D5.4','E5.4 C#5.2 A4.2 -.8'],
+    ['F','C','A#','A'],{arp:1,fill:1}]]},
+world5:{bpm:132,kick:'x...x..x..x...x.',snare:'....x.......x...',bass:'1..5..8...5.1...',parts:[
+  [['E4.2 B4.2 -.2 G4.2 E5.3 B4.1 A4.4','D5.2 B4.2 G4.2 D4.2 -.4 A4.2 B4.2','C5.4 G4.2 E4.2 A4.3 C5.1 E5.4','F#5.2 E5.2 D5.2 A4.2 B4.6 -.2',
+    'E4.2 B4.2 -.2 G4.2 E5.3 B4.1 A4.4','D5.2 B4.2 G4.2 D4.2 -.4 G4.2 A4.2','C5.2 E5.2 G5.4 F#5.2 D5.2 B4.4','E5.6 B4.2 G4.4 -.4'],
+    ['Em','G','C Am','D','Em','G','C D','Em'],{arp:1}],
+  [['G5.3 E5.1 C5.4 -.2 G4.2 C5.4','A5.3 F#5.1 D5.4 -.2 A4.2 D5.4','B5.2 G5.2 E5.4 G5.2 F#5.2 E5.4','D#5.4 B4.2 F#4.2 B4.4 -.4'],
+    ['C','D','Em','B'],{thick:1,fill:1}]]},
 menu:(()=>{
   const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.8','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.8','C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.8','A5.2 A5.2 G5.2 A5.2 B5.4 A5.2 B5.2','C6.4 G5.4 E5.4 q.2 q.2'],a=['C','G C','F','G','C','G C','F G','C'],
   B=['E5.6 A5.2 G5.4 E5.4','G5.6 B5.2 A5.4 G5.4','A5.6 C6.2 A5.4 F5.4','G5.8 E5.4 -.4','E5.6 A5.2 G5.4 E5.4','G5.6 B5.2 D6.4 B5.4','C6.4 A5.4 F5.4 A5.4','G5.4 A5.4 B5.4 -.4'],b=['Am','Em','F','C','Am','Em','F','G'];
   return{bpm:96,swing:.3,bell:1,kick:'x.........x.....',snare:'................',hat:'..x...x...x...x.',bass:'1.....5...8.....',parts:[[A,a,{}],[B,b,{arp:1}]]}})(),
 };
+// Late waves reprise each habitat theme with a faster pulse and a second voice.
+for(const key of ['world4','world5']){
+  const song=SONGS[key];
+  SONGS[key+'b']={...song,bpm:song.bpm+30,kick:'x...x.x.x...x.x.',bass:'1.5.8.5.1.8.5.8.',
+    parts:song.parts.map(([tune,chords,o])=>[tune,chords,{...o,thick:1,arp:1}])}
+}
 const chordOf=c=>{const m=c.at(-1)==='m',r=midi((m?c.slice(0,-1):c)+'0')%12;return[r,r+(m?3:4),r+7]};
 const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0),hertz=m=>440*2**((m-69)/12);
 /* Works through a song a few notes at a time and hands back control in between, so the game can do it in small bites. Its last value is the finished

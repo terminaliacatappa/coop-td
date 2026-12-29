@@ -67,6 +67,7 @@ button:disabled{opacity:.5;cursor:default}
 #go{padding:8px;background:var(--sun);font:400 17px/1.1 "Lilita One",Nunito,sans-serif;width:58px}
 #tools{position:absolute;left:8px;top:4px;z-index:2;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 94px);pointer-events:none}
 #tools>*{pointer-events:auto}
+#tools #weather{pointer-events:none;padding:5px 8px;border-radius:9px;background:#30263be6;color:white;font:bold 13px Nunito,sans-serif}
 #tools{flex-wrap:wrap}#tools>*{flex:none}
 #quit{padding:8px 12px}
 #hush{padding:8px 10px;display:grid;place-items:center}#hush .no{display:none}#hush.off .no{display:inline}
@@ -281,7 +282,7 @@ button.owner{border-left:12px solid var(--owner)}
 </style></head><body>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
-    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="lag" hidden aria-label="Lag details"></button></div>
+    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
     <div id="aims" hidden><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
@@ -400,6 +401,52 @@ const WORLDS=[
      lane:[{or:[[[-40,1480],[310,1480],[310,1240],[120,1240],[120,900],[370,900],[370,650],[120,650],[120,420]],[[1040,1480],[690,1480],[690,1240],[880,1240],[880,900],[630,900],[630,650],[880,650],[880,420]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],site2:[948,1452],off:[['pond',440,800,560,1160],['sea',0,1572,1000,1680]]},
     {n:'Sunset Beach',waves:20,hp:4.4,grow:1.15,seeds:200,boss:'tycoon',night:1,cast:['swimmer','blader','tourist','cyclist','picnicker','camper'],ground:['#d99f7e','#e3ad8c','#cf9373','#b67a5e','#f2c9a8','#955f4a'],lay:{palm:3,parasol:3,towel:7,volley:1,castle:4,glow:7},   // at dusk: from both sides, then a ring walked nearly twice
      lane:[{or:[[[-40,1450]],[[1040,1450]]]},[500,1450],[500,1240],[830,1240,190],[830,700,190],[170,700,190],[170,1240,190],[830,1240,190],[830,700,190],[500,700],[500,490],[170,490],[170,290],[480,290]],home:[535,278],site:[52,1422],site2:[948,1422],off:[['pond',330,840,670,1090],['sea',0,1572,1000,1680]]}]}];
+/* Coordinates are in screen space. Spur 1 is a mudflat crossing in the wetland.
+   In the forest both routes stay open. Each strip has two marked habitats. */
+function reserveWorld(forest){
+  const names=forest?
+    ['Hindhede Gate','Quarry Lookout','Fern Valley','Dairy Farm Pass','Seraya Ridge','Catchment Path','The Switchbacks','Summit Road']:
+    ['Visitor Jetty','Mudflat Crossing','Plover Cove','Mangrove Loop','Kingfisher Hide','Nipah Channel','Straits Lookout','Last Boardwalk'];
+  const paths=[
+    [[810,1330,810,1040,190,1040],[190,1330],[190,810,820,810,820,550,200,550,200,300,670,300]],
+    [[780,1280,780,970,230,970],[230,1280],[230,730,520,730,520,520,850,520,850,290,300,290]],
+    [[860,1310,860,790,570,790,570,1080,200,1080],[200,1310],[200,540,780,540,780,310,250,310]],
+    [[840,1250,840,960,160,960],[160,1250],[160,700,820,700,820,340,440,340,440,520,210,520]],
+    [[840,1290,840,770,200,770],[200,1290],[200,540,830,540,830,280,180,280]],
+    [[820,1290,820,1020,180,1020],[180,1290],[180,720,820,720,820,1020,180,1020,180,460,760,460,760,260,340,260]],
+    [[830,1300,830,950,200,950],[200,1300],[200,680,830,680,830,360,200,360,200,680,530,680,530,510]],
+    [[850,1290,850,960,160,960],[160,1290],[160,680,850,680,850,1290,160,1290,160,680,850,680,850,300,170,300]]
+  ];
+  const hills=[
+    [[165,1280,165,955],[840,1280,840,955],[500,955,500,720,155,720,155,470,810,470,810,255,300,255]],
+    [[175,1300,175,835,385,835,385,1070],[810,1300,810,1070],[600,1070,600,590,185,590,185,295,795,295]],
+    [[150,1300,150,1080,355,1080,355,840],[850,1300,850,1080,645,1080,645,840],[500,840,500,650,850,650,850,405,160,405,160,640,325,640]],
+    [[815,1280,815,1030,165,1030,165,780],[165,1280,165,1030,815,1030,815,780],[500,780,500,570,835,570,835,270,160,270,160,570,320,570]],
+    [[140,1280,140,800,335,800,335,1040],[860,1280,860,800,665,800,665,1040],[500,1040,500,570,155,570,155,260,850,260,850,540,680,540]],
+    [[175,1300,175,1000,785,1000,785,740],[785,1300,785,1000,175,1000,175,740],[500,740,500,525,175,525,175,270,825,270,825,740,500,740,500,525,655,525]],
+    [[160,1290,160,1030,830,1030,830,740],[830,1290,830,1030,160,1030,160,740],[500,740,500,1290,160,1290,160,740,500,740,500,490,830,490,830,260,160,260]],
+    [[150,1300,150,760,330,760,330,1010],[850,1300,850,760,670,760,670,1010],[500,1010,500,535,830,535,830,270,165,270,165,535,500,535,500,1010,150,1010,150,1300,850,1300,850,1010,500,1010,500,535,675,535,675,420]]
+  ];
+  return {n:forest?'Bukit Timah Nature Reserve':'Sungei Buloh Wetland Reserve',
+    all:{area:'park',waves:15,grow:1.21,early:1,lay:forest?{fern:17,glow:6}:{roots:9,glow:5},
+      ground:forest?['#679758','#79a85c','#59894c','#436d42','#b7da7e','#355c40']:['#80b599','#9cc594','#70a988','#508e74','#d8e5a3','#326e63'],
+      cast:forest?['trespasser','trailbike','orchid','logger','blazer','developer']:['litter','sheller','angler','drone','feeder','smuggler'],
+      minis:forest?['crewman','foreman']:['trawler','dealer']},
+    stages:names.map((n,i)=>{
+      const [long,short,tail]=(forest?hills:paths)[i],flip=forest!==(i%3===1);
+      const X=x=>flip?1000-x:x,points=a=>Array.from({length:a.length/2},(_,j)=>[X(a[2*j]),a[2*j+1]]);
+      const lane=[...points([-40,1510,500,1510,500,long[1]]),{or:[points(long),points(short)]},...points(tail)];
+      const [x,y]=lane.at(-1),[u,v]=lane.at(-2);
+      const bands=[[X(340+i%3*100),long[1]-90,150],[X(685-i%2*100),580+i%3*68,155],
+        [X(220),850+i%3*95,172],[X(755),380+i%2*80,150]];
+      return {n,lane,site:[X(58),1485],home:[x+Math.sign(x-u)*55,y+Math.sign(y-v)*49-10],bands,
+        hp:(forest?[2.55,2.75,3.05,3.65,3.8,4.2,4.65,5.1]:[2.55,2.55,3,3.05,3.25,4.15,4.1,5.1])[i],
+        seeds:(forest?220:180)+5*i,off:forest?[['pond',X(500)-90,1380,X(500)+90,1440]]:[['river',0,long[1]-220,1000,long[1]-140]],
+        ...(i===7?{waves:20,grow:1.15,seeds:forest?300:250,boss:forest?'baron':'poacher'}:{})}
+    })};
+}
+WORLDS.push(reserveWorld(false),reserveWorld(true));
+
 /* Every world's stages in one row. A stage is known by its place here, counted from 1; players see `tag`, such as 2-3. */
 const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>({...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1})));
 const tagOf=n=>STAGES[n-1]?.tag||'';
@@ -592,8 +639,39 @@ const PLANT=[
   {n:'Candy',a:'a_candy',tier:'secret',own:1,cost:600,limit:1,r:18,up:160,dmg:32,cd:.4,hit:'one',stubborn:1,pet:'chase',run:220,awake:1e9,nap:0,c:'#c4ec80',
     flip:{cd:3.5,light:[160,.4],heavy:[.19,6,420,45,1],huge:[.01,20],anchor:[1800,2,40],bomb:[1500,2.5,95]},
     d:"Scratch — Strike one enemy at a time.|Flip — Every 3.5s, throw an object. Light objects deal 160 damage and stun for 0.4s. Heavy objects deal 420 splash damage and stun for 1s.|Anchor — Deal 1,800 splash damage to the group around the enemy with the most current HP. Stun for 2s.|Bomb — After 2.5s, deal 1,500 damage in a large area.|Odds — Light 80%, heavy 19%, anchor or bomb 1% (equal chance). After 5 flips without a heavy object, the next is heavy. After 19 flips without an anchor or bomb, the next is one of those instead."},
-  {n:'Void Deck Cat',a:'a_void',tier:'secret',cost:100,limit:1,r:22,up:220,dmg:28,cd:.4,hit:'one',stubborn:1,pet:'chase',run:240,awake:1e9,nap:0,c:'#8995a2',deck:true,
+  {n:'Void Deck Cat',a:'a_void',world:3,tier:'secret',cost:100,limit:1,r:22,up:220,dmg:28,cd:.4,hit:'one',stubborn:1,pet:'chase',run:240,awake:1e9,nap:0,c:'#8995a2',deck:true,
     d:"Resident — Attack one enemy. Cannot upgrade.|Foster — When a wave starts, replace your foster with a random non-Secret cat (Lv. 1, P0). Calico can fetch up to 3 gifts.|Protective Instinct — Your team shares 9 lives. When an enemy enters the last 20% of its path, spend 1 life to hit it for 4× damage and Stun it for 3s. Once per enemy.|Temperamental — Gain 20% attack speed per life spent.|Feeding Time — At 0 lives, stop attacking and fostering. Animals based in range skip naps.|Second Helping — In Endless, Foster stays active even at 0 lives. Lives do not reset."}];
+PLANT.push(
+  {n:"Nipah Palm",a:"t_nipah",world:4,tier:"rare",cost:160,r:18,up:310,dmg:25,cd:1.1,hit:"one",v:660,many:2,c:"#b9e08f",d:"Volley — Hit up to 2 enemies."},
+  {n:"Sea Hibiscus",a:"t_hibiscus",world:4,tier:"rare",cost:205,r:18,up:335,dmg:29,cd:1.45,hit:"burst",v:660,aim:'Crowd',blast:52,hex:[12,2],c:"#ffd558",d:"Splash — Hex enemies at impact for 2s (+{hex}% damage taken)."},
+  {n:"Bakau Minyak",a:"t_bakau",world:4,tier:"rare",cost:235,r:18,up:370,dmg:78,cd:1.6,hit:"one",v:660,slow:[40,2],c:"#c46c49",d:"Anchor — Slow one enemy by {slow}% for 2s."},
+  {n:"Blind-your-eye",a:"t_blind",world:4,tier:"epic",cost:315,r:22,up:355,dmg:44,cd:2,hit:"burst",v:660,aim:'Crowd',blast:64,stink:[.35,3],c:"#e89362",d:"Latex — Hit enemies at impact. Poison deals 35% of attack damage per second for 3s."},
+  {n:"Cannonball Mangrove",a:"t_cannon",world:4,tier:"epic",cost:405,r:22,up:440,dmg:83,cd:2.6,hit:"burst",v:660,aim:'Crowd',blast:73,split:[105,.55],c:"#a47849",d:"Shatter — Hit enemies at impact. After 0.3s, hit a wider area for 55% damage."},
+  {n:"Common Sandpiper",a:"a_sandpiper",world:4,tier:"rare",cost:65,r:15,up:130,dmg:12,cd:.35,hit:"one",kin:'Shorebirds',pet:'chase',fly:10,run:255,awake:5,nap:1,c:"#ba9066",d:"Pursuit — Peck for 5s. Rest for 1s."},
+  {n:"Giant Mud Crab",a:"a_mudcrab",world:4,tier:"rare",cost:105,r:15,up:145,dmg:67,cd:1.45,hit:"one",kin:'Crabs',pet:'lurk',run:90,long:76,bite:.6,c:"#627754",d:"Ambush — Pinch one enemy. Stun for 0.6s."},
+  {n:"Banded Archerfish",a:"a_archer",world:4,tier:"rare",cost:145,r:15,up:175,dmg:38,cd:.6,hit:"one",kin:'Fish',pet:'lurk',run:140,long:145,grudge:[.12,4],c:"#9acada",d:"Water jet — Each previous hit on the same enemy adds 12% damage, up to 48%."},
+  {n:"Mangrove Frog",a:"a_jumper",world:4,tier:"rare",cost:125,r:15,up:160,dmg:32,cd:1.5,hit:"burst",kin:'Frogs',pet:'flop',aim:'Crowd',run:150,air:.33,arch:44,blast:55,slow:[35,1.2],c:"#91ad64",d:"Pounce — Slow enemies at impact by {slow}% for 1.2s."},
+  {n:"Little Tern",a:"a_tern",world:4,tier:"rare",cost:175,r:15,up:175,dmg:45,cd:1.55,hit:"column",kin:'Shorebirds',pet:'swoop',aim:'Crowd',run:375,wide:46,stun:.25,c:"#d4e1eb",d:"Dive — Hit enemies on both passes. Stun for {stun}s per hit."},
+  {n:"Little Egret",a:"a_egret",world:4,tier:"rare",cost:190,r:15,up:175,dmg:90,cd:1.1,hit:"one",kin:'Herons',pet:'lurk',fly:16,run:190,long:106,cull:.75,c:"#fff8dc",d:"Ambush — Deal up to 75% more damage as the target loses HP."},
+  {n:"Stork-billed Kingfisher",a:"a_storkbill",world:4,tier:"epic",cost:245,r:19,up:195,dmg:160,cd:1.2,hit:"one",kin:'Kingfishers',pet:'leap',fly:20,run:270,air:.27,arch:48,bite:.95,c:"#318ca4",d:"Dive — Strike one enemy. Stun for 0.95s."},
+  {n:"Baya Weaver",a:"a_weaver",world:4,tier:"epic",cost:270,r:19,up:185,dmg:33,cd:.37,hit:"one",kin:'Weavers',pet:'chase',fly:15,run:270,awake:12,nap:1,sting:[.5,2],hex:[18,2],c:"#ffcf38",d:"Pursuit — Hex for 2s (+{hex}% damage taken). Poison deals 50% of attack damage per second for 2s. Rest 1s after 12s."},
+  {n:"Giant Trevally",a:"a_skipjack",world:4,tier:"epic",cost:345,r:19,up:175,dmg:85,cd:1.9,hit:"burst",kin:'Fish',pet:'flop',aim:'Crowd',run:180,air:.42,arch:52,blast:71,hops:2,stun:.45,c:"#7198ab",d:"Breach — Leap twice. Each landing hits nearby enemies and stuns for {stun}s."},
+  {n:"Lesser Adjutant",a:"a_adjutant",world:4,tier:"mythic",cost:655,r:25,up:215,dmg:205,cd:.86,hit:"one",kin:'Storks',pet:'lurk',fly:23,run:220,long:145,aim:'Toughest',cull:1.2,harvest:3,c:"#374353",d:"Scavenge — Deal up to 120% more damage as the target loses HP. Every third strike hits up to 4 other enemies near the target for 60% of that strike."},
+  {n:"Red Meranti",a:"t_meranti",world:5,tier:"rare",cost:175,r:18,up:390,dmg:65,cd:1.4,hit:"one",v:660,aim:'Toughest',c:"#cf7251",d:"Snipe — Target the enemy with the most HP by default."},
+  {n:"Rattan",a:"t_rattan",world:5,tier:"rare",cost:195,r:18,up:325,dmg:23,cd:1.5,hit:"burst",v:660,aim:'Crowd',blast:50,slow:[30,1.8],c:"#c8db61",d:"Tangle — Slow enemies at impact by {slow}% for 1.8s."},
+  {n:"Simpoh Air",a:"t_dillenia",world:5,tier:"rare",cost:220,r:18,up:350,dmg:24,cd:1.3,hit:"one",v:660,many:3,hex:[10,2],c:"#ffd84c",d:"Volley — Hit up to 3 enemies. Hex for 2s (+{hex}% damage taken)."},
+  {n:"Strangler Fig",a:"t_strangler",world:5,tier:"epic",cost:335,r:22,up:380,dmg:51,cd:2.1,hit:"burst",v:660,aim:'Crowd',blast:58,gum:2,slow:[45,2],c:"#d45258",d:"Snare — Leave a trap for 2s. Hit each enemy once and slow it by {slow}% for 2s."},
+  {n:"Jelawai",a:"t_jelawai",world:5,tier:"epic",cost:425,r:22,up:400,dmg:65,cd:1.65,hit:"one",v:660,many:3,stun:.35,c:"#e0a449",d:"Volley — Hit up to 3 enemies. Stun for {stun}s."},
+  {n:"Common Treeshrew",a:"a_shrew",world:5,tier:"rare",cost:75,r:15,up:135,dmg:15,cd:.32,hit:"one",kin:'Treeshrews',pet:'chase',run:260,awake:4,nap:1.5,c:"#a06540",d:"Pursuit — Bite for 4s. Rest for 1.5s."},
+  {n:"Forest Snail",a:"a_snail",world:5,tier:"rare",cost:95,r:15,up:135,dmg:54,cd:1.4,hit:"one",kin:'Snails',pet:'lurk',run:60,long:75,sting:[.4,3],hex:[8,3],c:"#bb7039",d:"Ambush — Hex for 3s (+{hex}% damage taken). Poison deals 40% of attack damage per second for 3s."},
+  {n:"Pink-necked Green Pigeon",a:"a_pigeon",world:5,tier:"rare",cost:150,r:15,up:175,dmg:38,cd:1.65,hit:"around",kin:'Pigeons',pet:'sing',fly:15,run:215,air:.4,arch:42,blast:108,stun:.35,v:335,c:"#8ab851",d:"Coo — Call from a perch. Hit nearby enemies and stun them for {stun}s."},
+  {n:"Giant Stick Insect",a:"a_stick",world:5,tier:"rare",cost:135,r:15,up:155,dmg:93,cd:1.6,hit:"one",kin:'Insects',pet:'lurk',run:90,long:102,still:[.4,3],c:"#918651",d:"Ambush — Gain 40% damage per second between strikes, up to 120%. Deal 50% more to boosted enemies."},
+  {n:"Lesser Mousedeer",a:"a_mouse",world:5,tier:"rare",cost:165,r:15,up:160,dmg:76,cd:1.2,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:300,wide:46,c:"#ac7146",d:"Charge — Hit each enemy in a line."},
+  {n:"Straw-headed Bulbul",a:"a_bulbul",world:5,tier:"rare",cost:185,r:15,up:170,dmg:32,cd:.48,hit:"one",kin:'Bulbuls',pet:'chase',fly:14,run:245,awake:8,nap:1,bite:.25,c:"#d0aa5d",d:"Pursuit — Stun for 0.25s per hit. Rest 1s after 8s."},
+  {n:"Malayan Porcupine",a:"a_porcupine",world:5,tier:"epic",cost:250,r:19,up:160,dmg:65,cd:1.35,hit:"one",kin:'Porcupines',pet:'sweep',run:145,blast:82,many:5,stun:.45,c:"#564754",d:"Quills — Hit up to 5 nearby enemies. Stun for {stun}s."},
+  {n:"Greater Racket-tailed Drongo",a:"a_drongo",world:5,tier:"epic",cost:295,r:19,up:200,dmg:69,cd:1.7,hit:"column",kin:'Drongos',pet:'swoop',aim:'Crowd',run:420,wide:74,slow:[35,2],c:"#344460",d:"Swoop — Hit enemies on both passes. Slow by {slow}% for 2s."},
+  {n:"Wild Boar",a:"a_boar",world:5,tier:"epic",cost:365,r:19,up:180,dmg:108,cd:1.6,hit:"burst",kin:'Boars',pet:'flop',aim:'Crowd',run:205,air:.32,arch:18,blast:86,stun:.7,c:"#714839",d:"Slam — Hit enemies at impact. Stun for {stun}s."},
+  {n:"Sambar Deer",a:"a_sambar",world:5,tier:"mythic",cost:670,r:25,up:215,dmg:145,cd:1.65,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:335,wide:90,rut:1,stun:.85,c:"#a86a44",d:"Stampede — Charge through enemies and stun them for {stun}s. On the return trip, hit them again for 50% damage without stunning."});
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
@@ -653,6 +731,24 @@ const CLAN=['a_oyen','a_kampung','a_black','a_siamese','a_clouded','a_leopard','
    loud     [share more damage for every call in a row, most calls that count]
    grow     [share more damage for every human that falls in its range, most humans that count] */
 const WAKE={
+  t_nipah:{n:"Fruit cluster",d:"Hit up to 4 enemies.",dmg:.1,many:4},
+  t_hibiscus:{n:"Drifting seeds",d:"Roll 145 units back along the path for 60% damage.",dmg:.1,roll:[145,270,.6]},
+  t_bakau:{n:"Forked roots",d:"Hit up to 2 enemies.",dmg:.1,many:2},
+  a_sandpiper:{n:"Quick pick",d:"The first hit on each enemy deals 4× damage.",dmg:.1,first:4},
+  a_mudcrab:{n:"Vice grip",d:"Deal 60% damage again after 0.3s and 0.6s.",dmg:.1,clamp:[2,.3,.6]},
+  a_archer:{n:"Exposed",d:"Hex the target for 2s (+16% damage taken).",dmg:.1,mob:[16,2]},
+  a_jumper:{n:"Double jump",d:"Leap twice per attack.",dmg:.1,hops:2},
+  a_tern:{n:"Wide wings",d:"Widen the flight path by 80%.",dmg:.1,camp:1.8},
+  a_egret:{n:"Third strike",d:"Every third hit deals 2.5× damage.",dmg:.1,snap:[3,2.5]},
+  t_meranti:{n:"Twin seeds",d:"Hit up to 2 enemies.",dmg:.1,many:2},
+  t_rattan:{n:"Trailing vine",d:"Roll 200 units back along the path for 70% damage.",dmg:.1,roll:[200,320,.7]},
+  t_dillenia:{n:"Five petals",d:"Hit up to 5 enemies.",dmg:.1,many:5},
+  a_shrew:{n:"Flurry",d:"Every fourth hit deals triple damage.",dmg:.1,snap:[4,3]},
+  a_snail:{n:"Acid trail",d:"The first hit on each enemy deals triple damage.",dmg:.1,first:3},
+  a_pigeon:{n:"Chorus",d:"Consecutive calls gain 18% damage each, up to 90%. Reset after 8s of silence.",dmg:.1,loud:[.18,5]},
+  a_stick:{n:"Camouflage",d:"Hex the target for 2s (+22% damage taken).",dmg:.1,mob:[22,2]},
+  a_mouse:{n:"Double back",d:"Hit enemies again on the return trip.",dmg:.1,turn:1},
+  a_bulbul:{n:"Alarm call",d:"Every fifth hit deals 150% attack damage to all enemies in range after 0.35s.",dmg:.1,flock:[5,1.5]},
   a_kampung:{n:'Stray friends',d:"Summon 2 strays. Each deals 50% attack damage.",dmg:.1,pals:2,share:.5},
   a_singapura:{n:'Drain cat',d:"Travel through drains and strike up to 8 enemies.",dmg:.1,drain:1,many:8},
   a_macaque:{n:'Give that back!',d:"Force each robbed enemy to retreat for 2.5s, once per enemy.",dmg:.4,back:2.5},
@@ -719,7 +815,7 @@ const HARD=[1,3.15,5.5,8.5],GROW=1.2;   // 1, 2, 3, 4 players; health growth per
 /* Real seconds between a cleared wave and the next one starting by itself. The first wave waits for the button. */
 const BREAK=30;
 const START=250,SPEEDS=[1,2,3,5,7];  // gold each player begins with; what the host's speed button steps through
-const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)};
+const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)};
 /* Percent of extra range from the strongest awakened Bungor near a placed unit. yard = the units on the map, as this device knows them. */
 let yard=[];
 function farAt(t){let m=0;for(const b of yard){if(b.status===2||b===t||b.id===t.id||!PLANT[b.k].wake?.far)continue;const B=row(b);if(B.trick&&B.trick.far[b.l-1]>m&&Math.hypot(b.x-t.x,b.y-t.y)<=B.up*Math.pow(1.08,b.l-1))m=B.trick.far[b.l-1]}return m}
@@ -742,6 +838,15 @@ const KIND=[
   {a:'zumba',n:'Zumba Captain',sp:26,hp:3000,pay:500,w:150,lose:20,tough:1,boss:2}];
 KIND.push({a:'pup',sp:158,hp:15,pay:0,w:23,lose:1},{a:'dancer',sp:94,hp:50,pay:0,w:28,lose:1},
   {a:'passenger',sp:105,hp:64,pay:0,w:28,lose:1},{a:'bodyguard',sp:27,hp:160,pay:0,w:38,lose:1});
+// Append to preserve all existing simulation and collection indices.
+KIND.push(
+  ...['litter','sheller','angler','drone','feeder','smuggler','trespasser','trailbike','orchid','logger','blazer','developer'].map((a,i)=>{
+    const [sp,hp,pay,w,lose]=[[78,53,6,29,1],[105,44,7,28,1],[65,75,8,32,1],[125,47,7,30,1],[64,95,10,32,1],[49,205,17,38,2],
+      [82,50,6,29,1],[140,42,7,29,1],[75,66,8,30,1],[54,151,13,36,2],[93,73,9,32,1],[49,216,17,38,2]][i];
+    return {a,sp,hp,pay,w,lose}
+  }),
+  ...[['trawler','Trawler Captain'],['dealer','Wildlife Dealer'],['crewman','Trail Foreman'],['foreman','Logging Chief'],['poacher','Poacher'],['baron','Land Baron']].map(([a,n],i)=>i<4?
+    {a,n,sp:40,hp:1050,pay:120,w:78,lose:6,tough:1,boss:1}:{a,n,sp:26,hp:3050,pay:500,w:135,lose:20,tough:1,boss:2}));
 const kind=Object.fromEntries(KIND.map((q,i)=>[q.a,i]));for(const q of KIND)q.a='h_'+q.a;
 KIND[kind.pup].a='a_dog';KIND[kind.dancer].a='h_jogger';KIND[kind.passenger].a='h_swimmer';KIND[kind.bodyguard].a='h_office';
 
@@ -1012,7 +1117,7 @@ function rareOf(side){
   return any(all)
 }
 const oddsOf=my=>my+1>=RATE.sure?100:my+1>=RATE.soft?RATE.mythic+(my+2-RATE.soft)*RATE.step:RATE.mythic;
-const ownRolls=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].own),secrets=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier==='secret'&&!PLANT[k].own),secretOdds=n=>{const Q=RATE.secret;return n+1>=Q.sure?100:n+1>=Q.soft?Q.base+(n+2-Q.soft)*Q.step:Q.base};
+const ownRolls=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].own),secrets=()=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier==='secret'&&!PLANT[k].own&&reached(PLANT[k].world)),secretOdds=n=>{const Q=RATE.secret;return n+1>=Q.sure?100:n+1>=Q.soft?Q.base+(n+2-Q.soft)*Q.step:Q.base};
 function rollOne(side){const G=save.pods,apo=pool('apo',side);if(apo.length&&Math.random()<RATE.apo)return grant(any(apo));
   for(const k of ownRolls())if(Math.random()<RATE.own)return grant(k);   // each has its own roll, the same on every pull: no spotlight, pity or Secret count touches it
   const sec=secrets();if(sec.length){if(Math.random()*100<secretOdds(G.sec)){G.sec=0;G.my++;G.ep=0;return grant(any(sec))}G.sec++}
@@ -1065,13 +1170,13 @@ function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=mor
   const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
   const N=8+n*2;for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k});t+=KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02)}
   for(const k of bosses(n))q.push({t:t+=1.5,k});
-  const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
+  const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=M.world===4?Number(n%2===1&&(o.k===kind.sheller||o.k===kind.angler)):turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
   for(const o of q)S.queue.push({...o,w:n,hp:KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n: the stage's boss on its last wave, otherwise a miniboss every fifth wave from the tenth, more of them long after a win */
 function bosses(n){const A=M.minis||AREA[M.area].minis;if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
   if(n<10||n%5)return[];return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])}
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
-  const q=pots[p]?.[k]|0,P=grown(k,q),no=(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
+  const q=pots[p]?.[k]|0,P=grown(k,q),no=(M.world===4&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<P.cost?'Not enough gold':'');if(no)return{no};
   S.gold[p]-=P.cost;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
@@ -1243,6 +1348,11 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(T.first&&!e.bitten?.has(t.id)){(e.bitten||=new Set()).add(t.id);n*=T.first;S.shots.push([t.id,-22,Math.round(e.at[0]),Math.round(e.at[1])])}
     if(P.grudge){const m=e.pecks||=new Map(),had=m.get(t.id)||0;n*=1+P.grudge[0]*Math.min(P.grudge[1],had);m.set(t.id,had+1)}
     if(T.snap&&(t.pecks=(t.pecks||0)+1)%T.snap[0]===0){n*=T.snap[1];S.shots.push([t.id,-34,Math.round(e.at[0]),Math.round(e.at[1])])}
+    if(P.harvest&&(t.reaps=(t.reaps||0)+1)%P.harvest===0){
+      const on=S.en.filter(o=>o!==e&&o.hp>0&&away(o,...e.at)<=105).sort(by).slice(0,4);
+      if(on.length)S.hits.push({t:S.t,dmg:n*.6,on});
+      for(const o of on)S.shots.push([t.id,o.id,Math.round(o.at[0]),Math.round(o.at[1])])
+    }
     if(P.still){if(e.boost)n*=1.5;n*=1+P.still[0]*Math.min(P.still[1],S.t-(t.hit||0));t.hit=S.t}
     if(T.flock&&(t.pecks=(t.pecks||0)+1)%T.flock[0]===0){S.hits.push({t:S.t+.35,dmg:dmg*T.flock[1],x:t.x,y:t.y,r});S.shots.push([t.id,-29,Math.round(t.x),Math.round(t.y)])}
     if(T.clamp)for(let i=1;i<=T.clamp[0];i++)S.hits.push({t:S.t+i*T.clamp[1],dmg:n*T.clamp[2],on:[e]});
@@ -1361,9 +1471,9 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   if(P.pet==='charge'){const c=t.dash;if(c){t.px+=c.x*P.run*TICK;t.py+=c.y*P.run*TICK;t.pose=POSE.run;c.left-=P.run*TICK;
       const on=S.en.filter(e=>e.hp>0&&!c.hit.has(e.id)&&away(e)<=P.wide/2);
       if(on.length&&T.roll&&!c.sent){c.sent=1;const d=on[0].d,[far,v,f]=T.roll;S.hits.push({t:S.t,roll:v,d,end:Math.max(wayAt(d)[0],d-far),dmg:dmg*f,met:new Set()});S.shots.push([t.id,-3,Math.round(c.x),Math.round(c.y),Math.round(d)])}
-      for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])])}if(on.length)S.hits.push({t:S.t,dmg,on});
+      for(const e of on){c.hit.add(e.id);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])])}if(on.length)S.hits.push({t:S.t,dmg:P.rut&&c.n?dmg*.5:dmg,stun:c.n?0:P.stun,on});
       if(c.left<=0||t.px<10||t.px>W-10||t.py<30||t.py>H-10){t.dash=null;
-        if(T.turn&&!c.n){const l=Math.hypot(t.x-t.px,t.y-t.py)||1;t.m=t.x<t.px?-1:1;t.dash={x:(t.x-t.px)/l,y:(t.y-t.py)/l,left:l,hit:new Set(),n:1}}
+        if((T.turn||P.rut)&&!c.n){const l=Math.hypot(t.x-t.px,t.y-t.py)||1;t.m=t.x<t.px?-1:1;t.dash={x:(t.x-t.px)/l,y:(t.y-t.py)/l,left:l,hit:new Set(),n:1}}
         const e=T.zig&&(c.n|0)<T.zig&&near.filter(e=>!c.hit.has(e.id)).sort((a,b)=>away(a)-away(b))[0];if(e){const[x,y]=at(e.d+speedOf(e.k,held(e))*away(e)/P.run),l=Math.hypot(x-t.px,y-t.py)||1;t.m=x<t.px?-1:1;t.dash={x:(x-t.px)/l,y:(y-t.py)/l,left:l+45,hit:c.hit,n:(c.n|0)+1}}}return}
     if(!home){if(back(P.run*.5)){t.cd=P.cd;idle()}return}if(!near.length||t.cd>0)return idle();
     /* Aims at where the human will be, and runs on past it */
@@ -1551,7 +1661,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of S.en)if(!o.stink&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=e.stink[2])reek(o,e.stink);
   if(boxes.length)deckTick(boxes,crossings);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
-  for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),quick=(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T);
+  for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),quick=(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1);
     if(P.deck){deckAttack(t,P,r,dmg,quick);continue}
     const startHit=S.hits.length;
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P);continue}
@@ -1636,7 +1746,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-45-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-46-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -1880,7 +1990,7 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:fals
     yard=this.towers;for(const t of this.towers.flatMap(t=>[t,...numbers(palsOf(t)).map(i=>({...t,...strayHome(t,i),id:strayId(t,i)}))])){if(!PLANT[t.k].pet)continue;const o=pa.get(t.id),q=pb.get(t.id);if(!o&&!q)continue;
       const[,x,y,,z]=o||[0,t.x,t.y,0,0],[,X,Y,,Z]=q||[0,t.x,t.y,0,0],w=(f<.5?o||q:q||o)[3];const jump=Math.hypot(X-x,Y-y)>120*Math.max(1,A.v||1),g=jump?+(f>.5):f;pets.set(t.id,{x:x+(X-x)*g,y:y+(Y-y)*g,z:z+(Z-z)*f,pose:w>>1,m:w&1?-1:1,fx:(f<.5?o||q:q||o)[5]})}
     const n=a[a.length-1],field=(B||A).field;
-    if(FIELD[M.world])for(const t of this.towers)t.status=field?.find(q=>q[0]===t.id)?.[1]||0;
+    if(FIELD[M.world])for(const t of this.towers)t.status=field?.find(q=>q[0]===t.id)?.[1]||(M.world===5&&stormPenalty(n.w,PLANT[t.k])?1:0);
     return{field,en,pets,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 /* Enemy state: movement penalty (negative for haste), Hex, Burn, poison, bat stacks and field effects. Trailing zeros are left out, which is all of them for most. */
 function signs(e){const a=[held(e),+hexed(e),+burning(e),+smells(e),e.itch||0,fieldMark(e)];while(a.length&&!a[a.length-1])a.pop();return a}
@@ -1960,9 +2070,10 @@ const ZOO=/*ZOO*/;for(const n in ZOO)ART[n]=ZOO[n];   // this game's own drawing
 const FOLK=/*FOLK*/;for(const n in FOLK)ART[n]=FOLK[n];   // and World 1's humans and buildings, on a third
 const GROVE=/*GROVE*/;for(const n in GROVE)ART[n]=GROVE[n];   // trees of the worlds' own rosters, painted by Rootbound's code
 const HEAVEN=/*HEAVEN*/;for(const n in HEAVEN)ART[n]=HEAVEN[n];   // The Ketapang, its fruit and its dead, painted by Rootbound's code
+/*RESERVE_ART*/
 /*VOID_SHEET*/
 const deckArt=new Set(['a_void','d_void','d_meal','d_resident']);
-const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;wood.src='data:image/webp;base64,/*GROVES*/';folk.src='data:image/webp;base64,/*HUMANS*/';im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';sky.src='data:image/webp;base64,/*THEKET*/';
+const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;wood.src='data:image/webp;base64,/*GROVES*/';folk.src='data:image/webp;base64,/*HUMANS*/';im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';sky.src='data:image/webp;base64,/*THEKET*/';
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
@@ -2000,7 +2111,7 @@ function lane(g,rows){g.lineJoin='round';for(const[w,c,dy,dash]of rows){g.save()
 const roadC=q=>AREA[q.area].road[3][1],OFFC={pond:'#5fb2cf',river:'#5fb2cf',sea:'#4aa6c8',pit:'#4a3a30',front:'#6a6480'};
 /* Things lying flat on the ground, each drawn around 0,0 in units as seen on screen. For show only. */
 const box=(g,c,x,y,w,h,r=0)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},rim=(g,c,w,x,y,W,H,r=0)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.roundRect(x,y,W,H,r);g.stroke()};
-const LAY={parasol:beachParasol,palm:palmShade,
+const LAY={fern:forestFloor,roots:wetlandRoots,parasol:beachParasol,palm:palmShade,
   mat(g,r){g.transform(1,0,-.3,1,0,0);const c=['#d9503f','#3f7fc4','#8a5fc0'][r()*3|0];box(g,'rgba(40,50,20,.18)',-27,-14,56,31,2);box(g,'#fff6e4',-28,-16,56,31,2);g.globalAlpha=.75;for(let i=0;i<4;i++)box(g,c,-28+i*14,-16,7,31);g.globalAlpha=.45;for(let i=0;i<2;i++)box(g,c,-28,-16+i*15.5,56,7.7);g.globalAlpha=1;box(g,'#fff',-6,-6,11,7,3);box(g,'#a8703c',10,-9,12,8,2)},
   bench(g){box(g,'rgba(40,40,20,.2)',-20,4,42,5,2);for(let i=0;i<3;i++)box(g,'#a8744a',-20,-7+i*4,40,3,1);box(g,'#6a4a30',-16,-8,3,13);box(g,'#6a4a30',13,-8,3,13)},
   hop(g){g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=2;for(let i=0;i<6;i++){const y=26-i*10;if(i%2)for(const x of[-15,0])g.strokeRect(x,y,15,10);else g.strokeRect(-7.5,y,15,10)}},
@@ -2056,7 +2167,8 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
   g.lineCap='round';lane(g,D.road.map(([w,c,dy])=>[LANE*2+w,c,dy]));g.lineCap='butt';
   g.save();wet(g);lane(g,[[LANE*2+20,'rgba(20,50,70,.35)',9],[LANE*2+16,'#6b4a2c',3],[LANE*2+16,'#94683f',0],[LANE*2+2,'#c9986a',0],[LANE*2+2,'rgba(90,55,30,.4)',0,[2,11]]]);g.restore();
   if(A==='site')lane(g,[[LANE*2-26,'rgba(90,58,28,.3)',0,[7,6]],[LANE*2-38,D.road[3][1],0]]);   // tyre marks
-  if(A==='park')lane(g,[[LANE*2-14,'rgba(150,95,60,.22)',0,[1.6,17]]]);
+  if(M.world===4)lane(g,[[LANE*2-3,'#78462755',0,[2,12]]]);
+  else if(A==='park')lane(g,[[LANE*2-14,'rgba(150,95,60,.22)',0,[1.6,17]]]);
   const crossings=[];
   if(A==='shop'){lane(g,[[3,'#f4efe2',0,[26,22]]]);
     const row=path.map((p,i)=>[p,path[i+1]||p]).filter(([a,b])=>a!==b);let n=0;const put=crossings;
@@ -2129,7 +2241,7 @@ function tow(e,t){const w=KIND[e.k].w,x=e.x-e.m*(w*.4+16);oval(x,e.y,12,'rgba(60
 function glory(o,t){const r=PLANT[o.k].r+3,y=o.y*K;oval(o.x,y,r,null,'rgba(43,34,51,.55)',4);oval(o.x,y,r,null,'#ffd447',2.2);for(let i=0;i<3;i++){const a=t/900+i*2.094,X=o.x+Math.cos(a)*r,Y=y+Math.sin(a)*r*K,q=2.6+Math.sin(t/180+i*2)*.9;cx.fillStyle='#fffdf0';cx.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?q*.45:q*1.7;cx.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}cx.fill()}}
 function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';if(mode!=='solo')oval(t.x,y,r,null,'#302437',6/sc);
   oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].deck){if(t.n===9||!atHome(t,spotOf(t))||spotOf(t).pose===POSE.hit)spr('d_void',t.x,t.n===9?y-7:y)}
-  else if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
+  else if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Shorebirds:'d_nest',Storks:'d_pond',Fish:'d_pond',Frogs:'d_pond',Weavers:'d_nest',Treeshrews:'d_stump',Snails:'d_rock',Pigeons:'d_nest',Insects:'d_twigs',Deer:'d_twigs',Bulbuls:'d_nest',Porcupines:'d_mound',Drongos:'d_nest',Boars:'d_mound',Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
 function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
 /* The mark of a boosted plant: an arrow up, beside its base */
@@ -2585,15 +2697,17 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   /* Where the other players are pointing */
   const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p);let m=marks.get(p);if(!m)marks.set(p,m={x,y});m.x+=(x-m.x)*.35;m.y+=(y-m.y)*.35;cx.setLineDash([7,5]);oval(m.x,m.y*K,22,null,COL[p&3],3);cx.setLineDash([]);disc(m.x,m.y*K,4,COL[p&3])}
   for(const p of marks.keys())if(!live.has(p))marks.delete(p);
-  if(ghost&&!v.over){const no=why(v),{x,y}=ghost,P=mine(pick);showHit(P,P.up,ghost,null,no);
+  if(ghost&&!v.over){const no=why(v),{x,y}=ghost,P=mine(pick);
+    const preview=M.world===5?reach({x,y,l:1,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,P)?1:0}):P.up;
+    showHit(P,preview,ghost,null,no);
     /* Boosting plants close enough to matter show their range, so a new plant can be put inside it. */
     for(const b of v.towers)if((PLANT[b.k].boost||PLANT[b.k].haste)&&Math.hypot(b.x-x,b.y-y)<reach(b)+90)oval(b.x,b.y*K,reach(b),null,'#c98cf0',3);
-    covers(P,P.up,ghost,v.towers);
+    covers(P,preview,ghost,v.towers);
     for(const o of v.towers)if(Math.hypot(o.x-x,o.y-y)<150)oval(o.x,o.y*K,PLANT[o.k].r,null,'rgba(255,246,223,.9)');
     oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1;if(!no&&(boostAt(x,y,v.towers)||boostAt(x,y,v.towers,null,'haste')))arrow(x+P.r+3,y*K-3)}
   drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
 const owed=()=>[...V.pend.values()].reduce((n,p)=>n+mine(p.k).cost,0);
-const why=v=>closedPlot(v.field,ghost.x,ghost.y)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<mine(pick).cost?'Not enough gold':'');
+const why=v=>(M.world===4&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<mine(pick).cost?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 /* Only the host (or a solo player) can change speed. Guests see it when it is not normal. */
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
@@ -2605,7 +2719,10 @@ function hurt(n){const el=$('hurt');if(!el)return;if(n===null||n===undefined){li
   if(livesWas!==null&&n<livesWas){const loss=livesWas-n;el.classList.add('hit');el.style.opacity=Math.min(1,.45+.15*loss);void el.offsetWidth;clearTimeout(hurtT);
     hurtT=setTimeout(()=>{el.classList.remove('hit');el.style.opacity=''},90)}
   el.classList.toggle('low',n>0&&n<=5);livesWas=n}
-function hud(v){tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
+function hud(v){
+  const weather=M.world===4?(highTide(v.wave)?'High tide':'Low tide'):M.world===5&&storm(v.wave)?'Thunderstorm':'';
+  $('weather').hidden=!weather;put('weather',weather);
+  tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
   put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
   if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(pace()+(mode==='guest'?'':' Tap Start to send one early.'),2200)}
   $('swap').hidden=v.over||fixed();
@@ -2865,7 +2982,7 @@ function reminders(P,R,as){
   if(P.stun)notes.push('Stun stops movement. Most stuns cannot apply again for '+CALM+'s after it ends.');
   return '<p>'+(as.length?'Default target · '+AIM[instinct(P)].n+' ('+AIM[instinct(P)].say+')':'Automatic targeting')+(P.limit?' · Limit '+P.limit+' per player':'')+'</p>'+notes.map(n=>'<p><small>'+n+'</small></p>').join('')
 }
-function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?'A Secret can turn up in any pull, though hardly ever.':!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
+function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?(!reached(P.world)?'Clear 2-8 to add Void Deck Cat to Seed Pods and Lures.':'Secrets can appear in Seed Pods and Lures.'):!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
   const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+ruleText(R)+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
@@ -2926,7 +3043,7 @@ function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).
    comes close to a Mythic. Trees give half as much again and give every day, which quietly favours pulling for trees.
    Only for this player's own screen: nothing about it is sent to anyone. */
 const VISIT=3,GHOST=.25,GIFT={tree:{rare:6,epic:12,mythic:24,secret:36,apo:60},animal:{rare:4,epic:8,mythic:16,secret:24,apo:40}},STEP={rare:.4,epic:.15,mythic:.1,secret:.1,apo:.1};
-const HAB={Cats:['lawn'],Primates:['tree'],Dogs:['lawn'],Fowl:['lawn'],Mynas:['lawn','tree'],Crows:['lawn','beach'],
+const HAB={Pigeons:["tree"],Shorebirds:["pond","beach"],Storks:["pond"],Weavers:["tree"],Fish:["pond"],Frogs:["pond"],Bulbuls:["tree"],Drongos:["tree"],Insects:["tree"],Treeshrews:["tree"],Snails:["rocks"],Cats:['lawn'],Primates:['tree'],Dogs:['lawn'],Fowl:['lawn'],Mynas:['lawn','tree'],Crows:['lawn','beach'],
   Hornbills:['tree'],Squirrels:['tree'],Civets:['tree'],Colugos:['tree'],Owls:['tree'],Bats:['tree'],Spiders:['tree'],Sunbirds:['tree'],Koels:['tree'],
   Eagles:['tree','rocks'],Snakes:['rocks','tree'],Lizards:['rocks','pond'],Pangolins:['rocks','tree'],
   Otters:['pond','beach'],Herons:['pond','beach'],Kingfishers:['pond','tree'],Swans:['pond'],Waterhens:['pond'],Toads:['pond'],Turtles:['pond'],Snakeheads:['pond'],Crocodiles:['pond','beach'],
@@ -3050,7 +3167,7 @@ function pullInfo(G,apo){
     '<p><b>Rare</b> · 50% draw from unowned or below-P7 Rares when available. Otherwise, draw from all eligible Rares. Spotlights don’t affect Rares.</p>'+
     '<p><b>Epic or better</b> by pull '+RATE.ep+'.</p>'+
     '<p><b>Mythic</b> odds rise from pull '+RATE.soft+'. Guaranteed at '+RATE.sure+'.</p>'+
-    (secrets().length?'<p><b>Secret</b> · '+Q.base+'% on either tab. Odds rise from pull '+Q.soft+'. Guaranteed at '+Q.sure+'.</p>':'')+
+    (secrets().length?'<p><b>Secret</b> · '+Q.base+'% on either tab. Odds rise from pull '+Q.soft+'. Guaranteed at '+Q.sure+'. '+(reached(3)?'Void Deck Cat is in the pool.':'Void Deck Cat joins after 2-8.')+'</p>':'')+
     (extra?'<section><b>Separate rolls</b><ul>'+extra+'</ul>These drops leave all counters unchanged.</section>':'')+
     '<p><b>Duplicates</b> add 1 Potential. After level '+(COPIES-1)+', they give Sap.</p></div></details>'
 }
@@ -3100,6 +3217,48 @@ function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
 /*MUSIC*/
 /*SOUNDS*/
+for(const [a,base] of Object.entries({
+  t_nipah:'t_rambutan',
+  t_hibiscus:'t_mangosteen',
+  t_bakau:'t_rambutan',
+  t_blind:'t_mangosteen',
+  t_cannon:'t_mangosteen',
+  a_sandpiper:'a_myna',
+  a_mudcrab:'a_heron',
+  a_archer:'a_heron',
+  a_jumper:'a_toad',
+  a_tern:'a_bat',
+  a_egret:'a_heron',
+  a_storkbill:'a_fiddler',
+  a_weaver:'a_myna',
+  a_skipjack:'a_toad',
+  a_adjutant:'a_heron',
+  t_meranti:'t_rambutan',
+  t_rattan:'t_mangosteen',
+  t_dillenia:'t_rambutan',
+  t_strangler:'t_mangosteen',
+  t_jelawai:'t_rambutan',
+  a_shrew:'a_myna',
+  a_snail:'a_heron',
+  a_pigeon:'a_koel',
+  a_stick:'a_heron',
+  a_mouse:'a_horseshoe',
+  a_bulbul:'a_myna',
+  a_porcupine:'a_octopus',
+  a_drongo:'a_bat',
+  a_boar:'a_toad',
+  a_sambar:'a_horseshoe'
+})){
+  LOOK[a]=LOOK[base];
+  if(SFX[base])SFX[a]=SFX[base];
+  if(PLANT[kOf(a)].fly&&CALLS[base])CALLS[a]=CALLS[base]
+}
+
+SFX.thunder=[['n',420,55,2,.68,0,{in:.11,fall:1.1}],['s',86,45,1,.34,.07,{in:.07,fall:2}]];
+CALLS.a_pigeon=[['s',505,375,.38,.6,0,{in:.07,wob:[6,.035]}],['s',455,380,.28,.4,.43,{in:.06}]];
+CALLS.a_adjutant=rep(4,.082,(i,a)=>[['n',1950,620,.05,.66,a,{fall:48}],['t',460,210,.04,.4,a]]);
+SFX.a_sambar=rep(3,.062,(i,a)=>[['s',155,53,.13,.85,a,{fall:18}],['n',1800,350,.07,.4,a]]);
+SFX.a_pigeon=[['s',660,420,.17,.55,0,{in:.025}],['s',840,535,.16,.3,.08]];
 /*LURES*/
 /* Rootbound's seed pod, a ketapang fruit. x, y is its foot and s its size; 1 is about 120 px tall. p: up to .35 it drops in, then it shakes, and from .6 it splits. */
 function pod(c,x,y,s,p,tier,t){const g0=TIERS[tier].glow,glow=a=>g0+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0'),PI=Math.PI;c.save();

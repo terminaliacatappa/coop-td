@@ -17,6 +17,7 @@ page = page.replace("/*LURES*/", (r / "src/lures.js").read_text())
 page = page.replace("/*HEAVEN*/", (r / "src/theket.json").read_text())
 page = page.replace("/*THEKET*/", base64.b64encode((r / "src/theket.webp").read_bytes()).decode())
 cats = (r / "tools/animals/draw.js").read_text().split("/* ---------- monkeys ---------- */")[0]
+page = page.replace("/*RESERVE_ART*/", (r / "src/reserve-art.js").read_text())
 page = page.replace("/*VOID_SHEET*/", (r / "src/void.js").read_text().replace("/*CAT_PAINTER*/", cats))
 page = page.replace("/*ATLAS*/", (r / "src/sprites.json").read_text())
 page = page.replace("/*ZOO*/", (r / "src/animals.json").read_text())
