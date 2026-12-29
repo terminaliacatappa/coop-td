@@ -238,3 +238,54 @@ test('Worlds 3–5 ease into the full final waves and retain both boss fights',(
     if(j===7)for(const w of [20,25])assert.equal(bosses(w)[0],kind[M.boss])
   }
 `));
+test('Symbiosis counts allied bases once with rarity weights and caps at eight',()=>simulate(`
+  const base=(a,q=0)=>({id:nid++,k:kOf(a),q,l:1,x:400,y:400,p:1});
+  const cat=base('a_candy',4),tree=base('t_durian',4);
+  cat.p=0;cat.px=2000;
+  const list=[cat,tree];yard=list;
+  const points=t=>formation(list).get(t)||0;
+  assert.equal(points(tree),4);assert.equal(points(cat),symWeight[row(tree).tier]);
+  assert.equal(symSpeed(row(tree),4),1.12);
+  assert.equal(symDamage(row(cat),8),1.32);
+  assert.equal(symSpeed(row(cat),8),1);
+  assert.equal(symSpeed(row(tree),8),1.24);
+  list.pop();
+  for(const [tier,value] of Object.entries(symWeight)){
+    if(tier==="secret")continue; // Current Secrets are animals, tested against Durian above.
+    const t=base(PLANT.find(p=>p.tier===tier&&!symAnimal(p)).a);
+    list.push(t);assert.equal(points(cat),value);assert.equal(points(t),0);list.pop()
+  }
+  const group=base('a_clowder');group.pals=Array(9).fill(cat);
+  list.push(tree,group);assert.equal(points(tree),8);
+  list.push(base('a_void'));assert.equal(points(tree),8);
+  list.splice(2);assert.equal(points(tree),4);
+  cat.status=2;assert.equal(points(tree),0);cat.status=0;
+  cat.x=tree.x+reach(cat)+1;assert.equal(points(tree),0);
+  cat.l=2;assert.equal(points(tree),4);
+  cat.status=1;assert.equal(points(tree),0)
+`));
+test('Symbiosis speeds tree cooldowns, survives guest packing and ends on sale',()=>simulate(`
+  const t={id:10,k:kOf('t_durian'),q:4,l:1,x:300,y:400,p:0,cd:1};
+  const b={...t,id:11,k:kOf('a_candy'),p:1,x:380,q:0};settle(b);
+  S.towers=[t,b];step();
+  assert.ok(Math.abs(t.cd-(1-1.12*TICK))<1e-8);
+  const guest=unpack(pack());assert.equal(formation(guest).get(guest[0]),4);
+  assert.equal(act(1,11,'sell'),'');assert.equal(formation(S.towers).get(t),0)
+`));
+test('Symbiosis displays points and draws only mutual links on selection and preview',()=>simulate(
+  part('function under(x,y,slop)',"$('aimB').onclick=")+part('const symVisual=', 'function frame()')+`
+  const nodes={},$=id=>nodes[id]||={dataset:{},children:[]},put=()=>{},owed=()=>0,crest=()=>'',shape=()=>'';
+  const cat={id:1,p:0,k:kOf('a_candy'),x:400,y:700,q:4,l:1,o:0};
+  const tree={...cat,id:2,p:1,x:480,k:kOf('t_durian'),q:0};
+  const far={...tree,id:3,x:690};
+  const towers=[cat,tree,far];yard=towers;
+  let lines=0;const sc=.4,oval=()=>{},cx=new Proxy({lineTo(){lines++}},{get:(o,k)=>o[k]||(()=>{})});
+  panel({towers,gold:500},cat);
+  assert.match($('symRead').innerHTML,/2[\/]8.*[+]8% damage/);
+  drawSym(towers,null,1);assert.equal(lines,0);
+  drawSym(towers,cat,2);assert.equal(lines,1);
+  drawSym([tree,far],cat,3,true);assert.equal(lines,2);
+  tree.q=4;panel({towers,gold:500},tree);
+  assert.match($('symRead').innerHTML,/4[\/]8.*[+]12% attack speed/);
+  panel({towers,gold:500},far);assert.ok($('symRead').hidden)
+`));

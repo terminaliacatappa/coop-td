@@ -32,7 +32,7 @@ test('all Potential levels render, P0 and Rare awakenings are preserved',()=>{
       assert.ok(Number.isFinite(R.dmg)&&Number.isFinite(R.cost),P.n);
       assert.doesNotMatch(c.levelText(P,path[q-1]),/undefined|NaN/);
       assert.equal(!!R.phase,q>=2&&['epic','mythic'].includes(P.tier),P.n);
-      assert.equal(!!R.relay,q>=4&&['epic','mythic','secret'].includes(P.tier),P.n);
+      assert.equal(!!R.symbiosis,q>=4&&['epic','mythic','secret'].includes(P.tier),P.n);
       assert.equal(!!R.skill,q===7&&P.tier!=='rare',P.n)
     }
     if(P.tier==='rare'){
@@ -40,22 +40,6 @@ test('all Potential levels render, P0 and Rare awakenings are preserved',()=>{
       assert.equal(c.grown(k,7).trick,P.wake)
     }
   }
-});
-test('Relay survives host transfer, is consumed once and never compounds',()=>{
-  const c=simulation(),tree=c.unit('t_durian',4),pet=c.unit('a_leopard',4);
-  const e={id:1,k:0,hp:1000,max:1000};
-  c.S.en=[e];c.S.hits=[{dmg:100,on:[e]}];c.tagHits(0,tree);
-  c.struck(e,c.S.hits[0]);assert.equal(e.hp,884);
-  c.struck(e,{source:tree,dmg:10});
-  c.S=c.thaw(JSON.parse(JSON.stringify(c.freeze(c.S,false))));
-  const target=c.S.en[0];
-  assert.equal(c.S.hits[0].source,tree);
-  const before=target.hp;
-  c.struck(target,{source:pet,dmg:100});
-  assert.ok(Math.abs(before-target.hp-113.92)<1e-6);
-  assert.equal(target.relayDamage,12);
-  assert.equal(c.relayHit(pet,target,1),0);
-  c.S.t=4;assert.equal(c.relayHit(tree,target,1),0)
 });
 test('phase and mastery exclude percent damage and respect target conditions',()=>{
   const c=simulation(),e={k:0,hp:500,max:1000};
@@ -84,7 +68,7 @@ test('flat hit averages stay within -10% to +15% of the original paths',()=>{
         let damage=0;
         for(let hp=1;hp<=100;hp++){
           const hit=R.dmg*(1+c.hitBonus(R,{hp,max:100,slowT:combo?2:0}));
-          damage+=hit*(1+(combo?R.relay||0:0)/100)
+          damage+=hit
         }
         const ratio=damage/(100*base*P.dmg);
         assert.ok(ratio>=.9&&ratio<=1.15,P.n+' P'+q+' '+ratio)

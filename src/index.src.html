@@ -100,6 +100,8 @@ button:disabled{opacity:.5;cursor:default}
 /* Orders for the selected unit, along the bottom of the map */
 #aims{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:6px 8px;background:var(--ink);color:var(--paper);border-radius:12px 12px 0 0}
 #aims p{margin:0 4px 5px;font-size:14px;line-height:1.2}
+#symRead{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:var(--sun);padding:2px 4px 5px;pointer-events:none}
+#symRead i{flex:1;max-width:88px;height:7px;border-radius:5px;background:linear-gradient(to right,var(--sun) var(--fill),#665b70 var(--fill));mask:repeating-linear-gradient(to right,#000 0 calc(12.5% - 2px),transparent 0 12.5%)}
 #aimB{display:flex;gap:4px;max-width:520px}
 #aimB button{flex:1 1 auto;padding:0 4px;color:var(--ink);font-weight:800;font-size:14px}
 #aimB button[aria-pressed=true]{background:var(--sun)}
@@ -301,7 +303,7 @@ button.owner{border-left:12px solid var(--owner)}
     <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="swap" hidden>Change team</button>
-    <div id="aims" hidden><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
+    <div id="aims" hidden><div id="symRead" hidden></div><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
     <div id="sheet" hidden></div>
@@ -1087,8 +1089,7 @@ function levelsOf(P){
     path[1]={phase:opening?pc:-pc,text:opening?'Ambush · +'+pc+'% hit damage above 50% HP':'Finish · +'+pc+'% hit damage at or below 50% HP'}
   }
   if(P.tier!=='apo'){
-    const relay=effect?6:12;
-    path[3]={relay,text:'Relay · The next '+(P.pet?'tree':'animal')+' hit within 3s repeats '+relay+'% of this hit’s damage. Does not stack.'};
+    path[3]={symbiosis:true,text:'Symbiosis · '+(P.pet?'+4% damage per point from trees':'+3% attack speed per point from animals')+' in mutual range. Max 8 points.'};
     if(effect)path[3].fx=1.2
   }
 
@@ -1115,12 +1116,45 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
   if(P.tier!=='rare'){
     const path=levelsOf(P);
     if(path[1].phase&&q>=2)R.phase=path[1].phase;
-    if(path[3].relay&&q>=4)R.relay=path[3].relay;
+    if(path[3].symbiosis&&q>=4)R.symbiosis=true;
     if(q===7){R.skill=path[6].skill;R.pc=path[6].pc}
   }
   if(q===COPIES-1&&P.wake){R.trick=P.wake;R.dmg*=1+P.wake.dmg;if(P.wake.many)R.many=P.wake.many}
   ROWS.set(id,R);return R}
 const row=t=>grown(t.k,t.q|0);
+const symWeight={rare:1,epic:2,mythic:3,secret:4,apo:5};
+const symAnimal=P=>!!P.pet&&P.pet!=='god';
+function symPair(a,b,ra,rb){
+  if(a.status===2||b.status===2||symAnimal(PLANT[a.k])===symAnimal(PLANT[b.k]))return false;
+  return (a.x-b.x)**2+(a.y-b.y)**2<=Math.min(ra,rb)**2
+}
+// Cache by formation, never by roaming coordinates. No extra snapshot fields.
+const symCache=new WeakMap();
+function formation(list){
+  const prev=symCache.get(list);
+  if(prev&&prev.map===M&&prev.state.length===list.length&&list.every((t,i)=>{
+    const b=prev.state[i];
+    return b.t===t&&b.l===t.l&&b.status===t.status&&b.q===t.q&&b.k===t.k&&b.x===t.x&&b.y===t.y
+  }))return prev.points;
+  yard=list;
+  const points=new Map(),state=list.map(t=>({t,l:t.l,status:t.status,k:t.k,q:t.q,x:t.x,y:t.y}));
+  if(list.some(t=>row(t).symbiosis)){
+    const ranges=list.map(reach);
+    for(let i=0;i<list.length;i++){
+      const t=list[i];if(!row(t).symbiosis)continue;
+      let n=0;
+      for(let j=0;j<list.length&&n<8;j++){
+        const b=list[j];
+        if(symPair(t,b,ranges[i],ranges[j]))n+=symWeight[PLANT[b.k].tier]
+      }
+      points.set(t,Math.min(8,n))
+    }
+  }
+  symCache.set(list,{map:M,state,points});
+  return points
+}
+const symDamage=(P,n)=>symAnimal(P)?1+.04*n:1;
+const symSpeed=(P,n)=>symAnimal(P)?1:1+.03*n;
 
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
 const DAILY=1000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
@@ -1297,26 +1331,11 @@ function hitBonus(P,e){
     P.skill==='control'&&(e.slowT>S.t||e.stunT>S.t||e.hexT>S.t))pc+=P.pc;
   return pc/100
 }
-// Relay carries a fraction of damage actually dealt. A follow-up may leave its own
-// Relay, but never includes the previous bonus. Keep only the strongest live setup.
-function relayHit(P,e,dealt){
-  const side=P.pet?1:0;
-  let bonus=0;
-  if(e.relayUntil>S.t&&e.relaySide!==side){bonus=e.relayDamage;e.relayUntil=0}
-  if(P.relay){
-    const damage=dealt*P.relay/100;
-    if(!(e.relayUntil>S.t)||damage>=e.relayDamage){
-      e.relayUntil=S.t+3;e.relaySide=side;e.relayDamage=damage
-    }
-  }
-  return bonus
-}
 function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};if(h.sour)e.sour=h.sour;let n=h.dmg+(h.pct||0)/100*e.max*T.share;if(h.floor&&T.share===1)n=Math.max(n,h.floor);
   if(h.source&&(h.source.phase||h.source.skill))n+=h.dmg*hitBonus(h.source,e);
   if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
   if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
   if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;const had=Math.max(0,e.hp);
-  if(h.source&&n>0&&had>0&&(h.source.relay||e.relayUntil>S.t))n+=relayHit(h.source,e,Math.min(had,n));
   e.hp-=n;if(h.due)e.due-=h.dmg;
   if(h.tie){e.tie=h.tie;e.tieT=S.t+h.tie.s}
   if(S.t<(e.tieT||0))for(const o of e.tie.on)if(o!==e&&o.hp>0)o.hp-=Math.min(n,had)*e.tie.f;   // what one feels, the others tied to it feel too
@@ -1752,7 +1771,7 @@ function skipNap(t,P){
   t.nap=0;
   if(P.pet==='chase'||P.pet==='fetch')t.out=0
 }
-function deckTick(boxes,crossings){
+function deckTick(boxes,crossings,points){
   const guards=boxes.filter(t=>t.status!==2);
   if(guards.length&&S.deckUsed<9){
     for(const e of crossings){
@@ -1760,7 +1779,7 @@ function deckTick(boxes,crossings){
       if(e.hp<=0)continue;
       const t=guards[S.deckUsed%guards.length],P=row(t);
       e.guarded=true;S.deckUsed++;S.fresh=1;
-      struck(e,{by:t.id,dmg:4*P.dmg,source:P,stun:3,hard:true});
+      struck(e,{by:t.id,dmg:4*P.dmg*symDamage(P,points.get(t)||0),source:P,stun:3,hard:true});
       S.shots.push([t.id,-48,Math.round(e.at[0]),Math.round(e.at[1])])
     }
   }
@@ -1780,7 +1799,7 @@ function deckTick(boxes,crossings){
     }
   }
 }
-function deckAttack(t,P,r,dmg,quick){
+function deckAttack(t,P,r,dmg,quick,sp){
   if(t.n<9){
     t.cd-=TICK*quick*.2*t.n;
     const first=S.hits.length;roam(t,P,r,dmg,quick);tagHits(first,P)
@@ -1790,7 +1809,7 @@ function deckAttack(t,P,r,dmg,quick){
   const cat=t.pals?.[0];if(!cat)return;
   const C=PLANT[cat.k],start=S.hits.length;
   cat.cd-=TICK*quick;
-  roam(cat,C,C.up,C.dmg,quick);tagHits(start,C)
+  roam(cat,C,C.up,C.dmg*symDamage(P,sp),quick);tagHits(start,C)
 }
 /* Nine lives: a human at the banyan's door is dragged back to where they came in, as long as a Clowder has cats left for it. True if so. */
 function rescue(e){for(const t of S.towers){const P=PLANT[t.k];if(!P.nine)continue;const used=S.nine[t.p]|0,n=KIND[e.k].tough?P.tough:1;if(used+n>P.nine)continue;
@@ -1812,10 +1831,11 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}if(e.aloft&&!S.towers.some(t=>t.id===e.aloft&&t.dash?.e===e))e.aloft=0;e.at=e.aloft?[-999,-999]:at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
   enemyGrid=null;
   for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of inRadius(e.at[0],e.at[1],e.stink[2]))if(!o.stink)reek(o,e.stink);
-  if(boxes.length)deckTick(boxes,crossings);
+  const points=formation(S.towers);
+  if(boxes.length)deckTick(boxes,crossings,points);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
-  for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),quick=(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1);
-    if(P.deck){deckAttack(t,P,r,dmg,quick);continue}
+  for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1);
+    if(P.deck){deckAttack(t,P,r,dmg,quick,sp);continue}
     const startHit=S.hits.length;
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
@@ -1905,7 +1925,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-55-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-56-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2819,10 +2839,47 @@ function sprouts(L,t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.rise||k<0|
 
 /*KETAPANG*/
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
+// Overlay only the selected or proposed links. Keep the battlefield quiet otherwise.
+const symVisual=new Map();
+function drawSym(list,focus,time,preview=false){
+  const points=formation(list);
+  cx.save();
+  if(focus){
+    const r=reach(focus);
+    for(const b of list){
+      if(!(row(focus).symbiosis||row(b).symbiosis)||!symPair(focus,b,r,reach(b)))continue;
+      cx.lineWidth=2/sc;cx.strokeStyle='#ffda58';cx.globalAlpha=.72;
+      cx.beginPath();cx.moveTo(focus.x,focus.y*K);cx.lineTo(b.x,b.y*K);cx.stroke();
+      cx.globalAlpha=.8+.2*Math.sin(time/140);
+      oval(b.x,b.y*K,PLANT[b.k].r+5,null,'#ffdc66',2.5/sc)
+    }
+  }
+  if(!preview){
+    for(const id of symVisual.keys())if(!points.has(id))symVisual.delete(id);
+    for(const [o,n] of points){
+      if(!n){symVisual.delete(o);continue}
+      if(!symVisual.has(o))symVisual.set(o,time);
+      const age=(time-symVisual.get(o))/420,r=PLANT[o.k].r;
+      if(age<1){cx.globalAlpha=1-age;oval(o.x,o.y*K,r+age*24,null,'#ffe77d',3/sc)}
+      cx.save();cx.globalAlpha=1;cx.translate(o.x-r,o.y*K+4);cx.scale(1/sc,1/sc);
+      cx.fillStyle='#302437';cx.beginPath();cx.arc(0,0,8,0,7);cx.fill();
+      cx.fillStyle=n<4?'#a3ed70':'#ffce40';
+      if(n===8){
+        for(let i=0;i<5;i++){cx.rotate(Math.PI*2/5);cx.beginPath();cx.arc(0,-3.6,2.9,0,7);cx.fill()}
+        cx.fillStyle='#ab5316';cx.beginPath();cx.arc(0,0,2.4,0,7);cx.fill()
+      }else{
+        cx.fillRect(-.9,0,1.8,5);
+        for(const d of [-1,1]){cx.beginPath();cx.ellipse(d*2.6,-1.6,3.7,2.1,-d*.7,0,7);cx.fill()}
+      }
+      cx.restore()
+    }
+  }
+  cx.restore()
+}
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
-  if(!v){seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
+  if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   fieldEffects(v,t,T);
@@ -2874,12 +2931,15 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   /* Where the other players are pointing */
   const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p);let m=marks.get(p);if(!m)marks.set(p,m={x,y});m.x+=(x-m.x)*.35;m.y+=(y-m.y)*.35;cx.setLineDash([7,5]);oval(m.x,m.y*K,22,null,COL[p&3],3);cx.setLineDash([]);disc(m.x,m.y*K,4,COL[p&3])}
   for(const p of marks.keys())if(!live.has(p))marks.delete(p);
+  drawSym(v.towers,ghost?null:me1,t);
   if(ghost&&!v.over){const no=why(v),{x,y}=ghost,P=mine(pick);
-    const preview=M.world===5?reach({x,y,l:1,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,P)?1:0}):P.up;
+    const proposed={x,y,l:1,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,P)?1:0};
+    const preview=reach(proposed);
     showHit(P,preview,ghost,null,no);
     /* Boosting plants close enough to matter show their range, so a new plant can be put inside it. */
     for(const b of v.towers)if((PLANT[b.k].boost||PLANT[b.k].haste)&&Math.hypot(b.x-x,b.y-y)<reach(b)+90)oval(b.x,b.y*K,reach(b),null,'#c98cf0',3);
     covers(P,preview,ghost,v.towers);
+    if(!no)drawSym(v.towers,proposed,t,true);
     for(const o of v.towers)if(Math.hypot(o.x-x,o.y-y)<150)oval(o.x,o.y*K,PLANT[o.k].r,null,'rgba(255,246,223,.9)');
     oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1;if(!no&&(boostAt(x,y,v.towers)||boostAt(x,y,v.towers,null,'haste')))arrow(x+P.r+3,y*K-3)}
   drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
@@ -2970,7 +3030,14 @@ function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
   html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
-  const can=mine?ordersOf(PLANT[t.k]):[];$('aims').hidden=!can.length;if(!can.length)return;
+  const can=mine?ordersOf(PLANT[t.k]):[],sym=row(t).symbiosis;
+  $('symRead').hidden=!sym;
+  if(sym){
+    const sp=formation(v.towers).get(t)||0;
+    html($('symRead'),'Symbiosis '+sp+'/8<i style="--fill:'+sp*12.5+'%"></i>+'+(symAnimal(row(t))?sp*4+'% damage':sp*3+'% attack speed'))
+  }
+  $('aimT').hidden=$('aimB').hidden=!can.length;
+  $('aims').hidden=!can.length&&!sym;if(!can.length)return;
   html($('aimB'),can.map(i=>'<button data-o="'+i+'">'+AIM[i].n+'</button>').join(''));for(const b of $('aimB').children){const on=String(+b.dataset.o===t.o);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
   put('aimT',(t.o===instinct(PLANT[t.k])?'Instinct: ':'Your order: ')+AIM[t.o].say)}
 $('aimB').onclick=e=>{const b=e.target.closest('button');if(b)doAct('aim',+b.dataset.o)};
@@ -3192,7 +3259,7 @@ function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+(P.deck?' · Lv. 1</small>':' · Lv. 1 / 2 / 3</small>')+(P.deck?[1]:[1,2,3]).map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
     reminders(P,R,as)+
-    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
+    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(levelsOf(P)[3].symbiosis?'<details><summary>More · Symbiosis</summary><p>Both bases must be in range of each other. Count each allied deployment once, including teammates. Summons add no points. Only units with Symbiosis gain the bonus.</p><p>Rare 1 · Epic 2 · Mythic 3 · Secret 4 · Apotheotic 5</p><p>At 8 points, trees attack 24% faster and animals deal 32% more damage. Gold income is unchanged.</p></details>':'')+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
 
 /* ---------- errands ---------- */
 const span=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h>=24?Math.floor(h/24)+' d'+(h%24?' '+h%24+' h':''):h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
