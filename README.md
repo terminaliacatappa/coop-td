@@ -2,7 +2,7 @@
 
 A co-op tower defense for the browser.
 
-`index.html` is the whole game. Edit `src/index.src.html`, then run `python3 build.py`.
+Serve `index.html` alongside the five WebP sheets in `src/`. Edit `src/index.src.html`, then run `python3 build.py`.
 
 - Plants, humans and buildings are baked from [Rootbound](https://github.com/terminaliacatappa/rootbound)'s own battle drawing code into `src/sprites.webp`, with `src/sprites.json` listing each frame as x, y, width, height, anchor x, anchor y at 2 px per map unit.
 - The map is measured as flat ground and drawn squashed by `K` to look angled. Only plant bases collide.

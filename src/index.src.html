@@ -297,10 +297,11 @@ button.owner{border-left:12px solid var(--owner)}
 #boot strong{font-size:32px;color:#ffc93c}
 #boot button{padding:12px 24px;background:#ffc93c;color:#2b2233}
 </style></head><body>
-<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Loading game…</p><button hidden id="bootRetry">Retry</button></div>
+<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 58…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
 <script>
 const catappaBoot=(()=>{
   const screen=document.getElementById('boot'),label=document.getElementById('bootText'),retry=document.getElementById('bootRetry');
+  label.textContent='Loading game code…';
   retry.onclick=()=>{
     const url=new URL(location.href);
     url.searchParams.set('reload',Date.now());
@@ -328,7 +329,7 @@ const catappaBoot=(()=>{
     };
     document.head.appendChild(script)
   });
-  return {sdk,ready,failed}
+  return {sdk,ready,failed,stage(text){label.textContent=text}}
 })();
 </script>
 <div id="app">
@@ -347,6 +348,7 @@ const catappaBoot=(()=>{
 </div>
 <script>/*PEERJS*/</script>
 <script>
+catappaBoot.stage('Preparing game…');
 catappaBoot.sdk.then(function startCatappa(){
 'use strict';
 const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), now=()=>performance.now();
@@ -1088,6 +1090,7 @@ let save;
 function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch{}
   if(!o){o={};try{const t=JSON.parse(localStorage.coopTdTeam);if(Array.isArray(t))o.loads=[TRY?t:[...new Set([...t.filter(a=>STARTERS.includes(a)),...STARTERS])]]}catch{}}   // the one team from before there were loadouts
   save=mend(o)}
+catappaBoot.stage('Reading local progress…');
 loadSave();
 let full1=false;   // a browser that can't store anything says so once
 function keep(){try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
@@ -1958,7 +1961,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-57-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-58-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2303,7 +2306,7 @@ const HEAVEN=/*HEAVEN*/;for(const n in HEAVEN)ART[n]=HEAVEN[n];   // The Ketapan
 /*RESERVE_ART*/
 /*VOID_SHEET*/
 const deckArt=new Set(['a_void','d_void','d_meal','d_resident']);
-const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;wood.src='data:image/webp;base64,/*GROVES*/';folk.src='data:image/webp;base64,/*HUMANS*/';im.src='data:image/webp;base64,/*SPRITES*/';zoo.src='data:image/webp;base64,/*ANIMALS*/';sky.src='data:image/webp;base64,/*THEKET*/';
+const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'/*GROVES*/'],[folk,'/*HUMANS*/'],[im,'/*SPRITES*/'],[zoo,'/*ANIMALS*/'],[sky,'/*THEKET*/']];
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
@@ -3048,9 +3051,39 @@ let mug=[];   // each plant's picture for buttons and lists
 const img=k=>mug[k]?'<img src="'+mug[k]+'" alt="">':'';
 function bar(){const now=team.map(k=>k+':'+mine(k).cost).join();if(!mug.length||$('pal').dataset.t===now)return;$('pal').dataset.t=now;
   $('pal').innerHTML=team.map(k=>{const P=mine(k);return'<button aria-label="'+P.n+', '+spoken(P)+', '+P.cost+' gold">'+corner(P)+img(k)+P.cost+'</button>'}).join('')}
-const drawn=()=>{if(!im.naturalWidth||!zoo.naturalWidth||!wood.naturalWidth||!sky.naturalWidth)return;if(!HOLY.ready)HOLY.wake(sky);mug=PLANT.map(P=>{const c=document.createElement('canvas'),q=ART[P.a][0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
+const drawn=()=>{if(!HOLY.ready)HOLY.wake(sky);mug=PLANT.map(P=>{const c=document.createElement('canvas'),q=ART[P.a][0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
     c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()});
-  bar();drawLobby();drawMine();redraw()};im.onload=zoo.onload=wood.onload=sky.onload=drawn;drawn();
+  bar();drawLobby();drawMine();redraw()};
+// Start independently of sign-in. Retry only missing sheets, never account actions.
+let waitingForArt=false,artTimer,artSlow=false;
+function artStatus(){
+  if(!waitingForArt)return;
+  const missing=artwork.filter(([image])=>!image.naturalWidth);
+  if(!missing.length){
+    clearTimeout(artTimer);
+    try{drawn()}catch(err){
+      console.error('Preparing artwork failed',err);
+      show('art','<div class="card">Couldn’t prepare artwork.</div><button id="retryArt">Retry</button>');
+      $('retryArt').onclick=artStatus;return
+    }
+    waitingForArt=false;enterGame();return
+  }
+  const retry=artSlow||missing.some(([image])=>image.complete);
+  show('art','<div class="card">Loading artwork · '+(artwork.length-missing.length)+'/5</div>'+(retry?'<button id="retryArt">Retry</button>':''));
+  if(retry)$('retryArt').onclick=()=>{
+    for(const [image,url] of missing)if(!image.naturalWidth)image.src=url+'&retry='+Date.now();
+    waitForArt()
+  }
+}
+function waitForArt(){
+  waitingForArt=true;artSlow=false;clearTimeout(artTimer);
+  artTimer=setTimeout(()=>{artSlow=true;artStatus()},15000);
+  artStatus()
+}
+for(const [image,url] of artwork){
+  image.onload=image.onerror=artStatus;
+  image.src=url
+}
 /* The plant whose base is at this spot, or the nearest one within a fingertip. Leaves never count, and bases never overlap, so a tap means one plant. */
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
@@ -3746,12 +3779,14 @@ function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hus
 async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
+catappaBoot.stage('Setting up display…');
 try{telegramLayout()}catch(e){console.warn('Telegram layout unavailable',e)}
 if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));
 else addEventListener('resize',resize);
 resize();hush();
 function enterGame(){
 if(!account)return loginScreen();
+if(!mug.length)return waitForArt();
 resumeAuto();
 if(accountGameStarted)return menu();
 accountGameStarted=true;menu();frame();

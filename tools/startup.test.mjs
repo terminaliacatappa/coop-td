@@ -31,3 +31,25 @@ test('Telegram SDK success, failure and timeout all unblock startup',async()=>{
     assert.equal(url.hash,ctx.location.hash);assert.equal(url.searchParams.get('telegram'),'1');assert.ok(url.searchParams.has('reload'))
   }
 });
+test('startup page loads versioned artwork separately and retries only missing sheets',()=>{
+  assert.ok(Buffer.byteLength(html)<1000000);
+  const urls=[...html.matchAll(/'(src\/[a-z]+\.webp)\?v=([a-f0-9]{12})'/g)];
+  assert.equal(urls.length,5);
+  const artwork=urls.map(([url,path])=>{
+    assert.equal(readFileSync(new URL('../'+path,import.meta.url),'ascii').slice(0,4),'RIFF');
+    return [{naturalWidth:0,complete:false},url.slice(1,-1)]
+  });
+  let entered=0,prepared=0,screen='',timer;
+  const retry={},ctx={artwork,show:(_,s)=>screen=s,$:()=>retry,drawn:()=>prepared++,enterGame:()=>entered++,
+    setTimeout:f=>{timer=f},clearTimeout(){}};
+  runInNewContext(html.slice(html.indexOf('let waitingForArt='),html.indexOf('/* The plant whose base')) ,ctx);
+  for(const [im] of artwork.slice(0,4)){im.naturalWidth=100;im.onload()}
+  assert.equal(screen,'');
+  ctx.waitForArt();assert.match(screen,/4\/5/);
+  timer();assert.match(screen,/Retry/);
+  retry.onclick();
+  assert.equal(artwork[0][0].src,artwork[0][1]);
+  const last=artwork[4][0];assert.match(last.src,/retry=/);
+  last.naturalWidth=100;last.onload();last.onload();
+  assert.equal(entered,1);assert.equal(prepared,1)
+});
