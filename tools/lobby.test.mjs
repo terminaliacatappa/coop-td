@@ -174,3 +174,28 @@ test('Merchant hints only appear for co-op loadouts and selected Merchant cards'
   c.pick=4;c.draw();assert.ok(counter.hidden);
   c.pick=0;c.mode='solo';c.draw();assert.ok(counter.hidden);assert.equal(c.note(),'')
 })
+
+test('host halves snapshot rate under pressure and recovers after two quiet seconds',()=>{
+  const c={SNAP_MS:50};
+  runInNewContext(section('let busyUntil=','let acc=0,lastT='),c);
+  assert.equal(c.snapshotPeriod(100,1,25),50);
+  assert.equal(c.snapshotPeriod(150,1,160),100);
+  assert.equal(c.snapshotPeriod(2050,12,12),100);
+  assert.equal(c.snapshotPeriod(4049,1,12),100);
+  assert.equal(c.snapshotPeriod(4050,1,12),50);
+  for(const fallback of [false,true]){
+    const ch={readyState:'open',bufferedAmount:25000};
+    const link=fallback?{conn:{dataChannel:ch}}:{f:ch};
+    assert.ok(c.snapshotReady(link,100));
+    assert.ok(!c.snapshotReady(link,150));
+    assert.ok(c.snapshotReady({},150));
+    assert.ok(c.snapshotReady(link,200));
+    ch.bufferedAmount=61000;
+    assert.ok(!c.snapshotReady(link,300));
+    ch.bufferedAmount=0;
+    assert.ok(c.snapshotReady(link,400));
+    assert.ok(!c.snapshotReady(link,450));
+    assert.ok(c.snapshotReady(link,1800));
+    assert.ok(c.snapshotReady(link,1850))
+  }
+});

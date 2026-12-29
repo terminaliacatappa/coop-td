@@ -222,6 +222,19 @@ button:disabled{opacity:.5;cursor:default}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:9px 11px;border-radius:10px;background:rgba(43,34,51,.08)}.nums small{display:block;font-size:12px}.nums .all{grid-column:1/-1}
 .lv{list-style:none;margin:0;padding:0;display:grid;gap:3px}.lv li{padding-left:22px;position:relative}.lv li::before{content:"";position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid rgba(43,34,51,.4)}.lv li.on::before{background:#3f8a2f;border-color:var(--ink)}
 .hero{display:flex;align-items:center;gap:8px}.hero canvas{position:static;flex:none;width:75px;height:95px;touch-action:auto}
+#sheet.spotPicker .panel{width:min(460px,100%);max-height:100%;grid-template-columns:1fr 2fr;grid-template-rows:minmax(0,1fr) auto}
+#sheet.spotPicker .card{grid-column:1/-1;min-height:0;padding:12px;gap:9px;grid-template-rows:auto auto minmax(0,1fr)}
+#sheet.spotPicker .main{grid-column:2;grid-row:2;font-size:21px;min-height:48px}
+#sheet.spotPicker .small{grid-column:1;grid-row:2}
+.spotInfo{background:#fbefc4;text-align:left;padding:10px;border-radius:10px;font:700 14px/1.3 Nunito,sans-serif;overflow-y:auto;height:min(175px,28vh);overscroll-behavior:contain}
+.spotInfo strong{font:400 19px/1.1 "Lilita One",Nunito,sans-serif}
+.spotInfo .tags{margin:5px 0;gap:4px 9px;font-size:13px}
+.spotInfo p+p{margin-top:4px}
+.spot{overflow-y:auto;overscroll-behavior:contain;align-content:start}
+.spot button{overflow-wrap:anywhere;gap:4px;grid-template-rows:auto 1fr auto}
+.spot .tgs{justify-content:center;flex-wrap:wrap}
+.spot .tgs:empty{display:none}
+@media(max-height:480px){#sheet.spotPicker{padding:8px}#sheet.spotPicker .card{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr)}#sheet.spotPicker h2{grid-column:1/-1}.spotInfo{height:auto}}
 .spot{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
 .card .spot button{min-height:0;padding:5px 2px;display:grid;justify-items:center;font:800 12px/1.15 Nunito,sans-serif;background:#fbefc4;border:2px solid rgba(43,34,51,.3);box-shadow:none}
 .card .spot button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}.spot img{width:44px;height:44px;object-fit:contain}
@@ -236,7 +249,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .odds>div{display:grid;gap:8px;text-align:left}.odds ul{padding-left:18px;margin:4px 0}
 .odds summary{justify-content:space-between;text-decoration:none;border-block:1px solid #2b22332b}
 .odds summary:after{content:'+';font-size:22px}.odds[open] summary:after{content:'−'}
-.lits button span{min-width:0;overflow-wrap:anywhere}
+.lits .tgs{display:flex;flex-wrap:wrap;margin:3px 0}.lits button span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:400px){.hero canvas{width:52px;height:auto}.hero p{font-size:14px}.lits img{width:34px;height:34px}}
 .past{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(43,34,51,.2);font-size:14px}
 #sheet.pull{background:rgba(29,22,34,.94)}#sheet.pull h2{color:var(--paper);font-size:32px}
@@ -1297,10 +1310,60 @@ const reek=(e,q)=>{e.stink=q;e.stinkT=S.t+q[1]};
 /* Marks: a human under a hex is marked. Units that take orders go for marked humans in their range before anyone else, whoever hexed them,
    and pick between several by their own order. Hexers themselves don't look at marks: their own order decides whom they mark next. */
 const called=(t,e)=>e&&hexed(e)&&!PLANT[t.k].hex&&ordersOf(PLANT[t.k]).length?1:0;
-/* Humans in range, best target first, for a unit that goes for crowds: by how many a shot at each would hit.
-   spot = where a human will be when the shot lands, hits(aim, p) = would a shot at aim reach p, skip = humans not worth counting. */
-function swarm(t,near,spot,hits,skip=()=>false){const all=S.en.filter(e=>life(e)>0&&!skip(e)).map(spot),n=new Map(near.map(e=>{const q=spot(e);return[e,all.filter(p=>hits(q,p)).length]}));
-  return near.sort((a,b)=>called(t,b)-called(t,a)||n.get(b)-n.get(a)||togo(a.d)-togo(b.d))}
+// Index current positions lazily for crowded ticks. Buckets store array indices,
+// so exact ties, infection spread and hit resolution retain simulation order.
+// Avoid square roots except at the boundary, where the previous distance
+// calculation decides ties (including targets exactly on a range circle).
+function withinRadius(dx,dy,r){
+  if(Math.abs(dx)>r||Math.abs(dy)>r)return false;
+  const delta=dx*dx+dy*dy-r*r;
+  return Math.abs(delta)<1e-8?Math.hypot(dx,dy)<=r:delta<0
+}
+let enemyGrid=null;
+function inRadius(x,y,r){
+  const list=S.en,inside=e=>withinRadius(e.at[0]-x,e.at[1]-y,r);
+  if(list.length<128||r>550)return list.filter(inside);
+  if(!enemyGrid||enemyGrid.list!==list){
+    const cells=new Map();
+    for(let i=0;i<list.length;i++){
+      const p=list[i].at,key=Math.floor(p[0]/160)+64*Math.floor(p[1]/160);
+      let cell=cells.get(key);if(!cell)cells.set(key,cell=[]);cell.push(i)
+    }
+    enemyGrid={cells,list}
+  }
+  const found=[];
+  for(let j=Math.floor((y-r)/160);j<=Math.floor((y+r)/160);j++)
+    for(let i=Math.floor((x-r)/160);i<=Math.floor((x+r)/160);i++){
+      const cell=enemyGrid.cells.get(i+64*j);
+      if(cell)for(const k of cell)if(inside(list[k]))found.push(k)
+    }
+  return found.sort((a,b)=>a-b).map(k=>list[k])
+}
+// Crowd targeting uses projected positions. Index those separately per attack;
+// candidates outside the tower's reach can still be caught in the blast.
+function swarm(t,near,spot,hits,skip=()=>false,radius=0){
+  if(near.length<2)return near;
+  const grid=radius>0&&near.length*S.en.length>1600?new Map():null;
+  const all=[],n=new Map();
+  for(const e of S.en)if(life(e)>0&&!skip(e)){
+    const p=spot(e);
+    if(!grid){all.push(p);continue}
+    const key=Math.floor(p[0]/radius)+4096*Math.floor(p[1]/radius);
+    let cell=grid.get(key);if(!cell)grid.set(key,cell=[]);cell.push(p)
+  }
+  for(const e of near){
+    const q=spot(e);let count=0;
+    if(grid){
+      const x=Math.floor(q[0]/radius),y=Math.floor(q[1]/radius);
+      for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++){
+        const cell=grid.get(i+4096*j);
+        if(cell)for(const p of cell)if(hits(q,p))count++
+      }
+    }else for(const p of all)if(hits(q,p))count++;
+    n.set(e,count)
+  }
+  return near.sort((a,b)=>called(t,b)-called(t,a)||n.get(b)-n.get(a)||togo(a.d)-togo(b.d))
+}
 /* ---------- animals: the host moves them, guests get their places in every snapshot ----------
    An animal lives at the spot it was placed on (t.x, t.y) and hunts inside its range around it. px, py is where it is now, z how high.
    chase   runs after one human and scratches until it's out of range or tired, then goes home for a nap
@@ -1376,7 +1439,7 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
   if(a&&S.t-a.t0>=a.end){t.rite=null;if(a.kind===1)g.fall=Math.max(S.t+.5,a.t0+L.every[l]/2)}
   if(!t.rite&&near.length&&S.t>=g.slam){
     /* The human with the most others around it, where it will be when the tree comes down */
-    const later=e=>e.d+speedOf(e.k,held(e))*GOD.impact,e=swarm(t,[...near],e=>at(later(e)),(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=L.r)[0],d=keepOn(later(e),e.d),[x,y]=at(d),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
+    const later=e=>e.d+speedOf(e.k,held(e))*GOD.impact,e=swarm(t,[...near],e=>at(later(e)),(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],L.r),undefined,L.r)[0],d=keepOn(later(e),e.d),[x,y]=at(d),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
     let at0=last;const beams=Array.from({length:L.beams[l]},()=>{const b=at0;at0+=.15+Math.random()*.65;return b});
     t.rite={kind:1,n:++g.rite,t0:S.t,d,x,y,x0:t.px,y0:t.py,beams,end:at0+GOD.burst};g.slam=S.t+L.every[l];g.fall=1e9;g.x=g.y=0;
     hit(GOD.impact,x,y,{r:L.r,dmg:0,pct:40,floor:dmg*8});hit(GOD.impact,x,y,{r:L.r*.46,dmg:0,stun:P.stun});
@@ -1400,11 +1463,11 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
 const riteOf=t=>t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
 function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
-  const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=S.en.filter(e=>e.hp>0&&away(e,t.x,t.y)<=r).sort(by);
+  const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=inRadius(t.x,t.y,r).filter(e=>e.hp>0).sort(by);
   if(P.pet==='god')return ascend(t,P,r,dmg,near,quick);
   if(P.pet==='clowder')return clowder(t,r,dmg,near,quick);
   /* The human to go for now. An animal still on its way sticks with the one it chose (t.prey), or it would dither between two. Only a mark turns it around. */
-  const best=(spot,hits)=>AIM[t.o].crowd?swarm(t,near,spot,hits)[0]:near[0];
+  const best=(spot,hits,radius)=>AIM[t.o].crowd?swarm(t,near,spot,hits,undefined,radius)[0]:near[0];
   const T=P.trick||{};
   const claw=(e,gold)=>{let n=dmg;if(P.cull)n*=1+P.cull*(1-Math.max(0,e.hp)/e.max);if(P.rage){t.fury=Math.min(P.rage[1],(t.fury||0)+1);n*=1+P.rage[0]*t.fury}
     if(T.first&&!e.bitten?.has(t.id)){(e.bitten||=new Set()).add(t.id);n*=T.first;S.shots.push([t.id,-22,Math.round(e.at[0]),Math.round(e.at[1])])}
@@ -1470,7 +1533,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     /* The awakened owl: whoever it hit is gone, so on to the next */
     if(T.chain&&t.kill){const e=t.kill.hp<=0&&near[0];t.kill=null;if(e){const[x,y]=at(e.d+speedOf(e.k,held(e))*P.air);spring(t,x,y,0,P,()=>{const o=e.hp>0&&away(e)<45?e:S.en.filter(e=>e.hp>0&&away(e)<45).sort((a,b)=>away(a)-away(b))[0];t.cd=P.cd;if(o){claw(o);t.kill=o;t.busy=S.t+.2}});return}}
     const hops=T.hops||P.hops,hop=hops&&t.hop&&t.hop<hops&&near.length;if(!home&&!hop){t.hop=0;if(back(P.run))idle();return}
-    if(!near.length||t.cd>0&&!hop)return idle();const land=e=>at(e.d+speedOf(e.k,held(e))*P.air),e=best(land,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast),[x,y]=land(e);
+    if(!near.length||t.cd>0&&!hop)return idle();const land=e=>at(e.d+speedOf(e.k,held(e))*P.air),e=best(land,(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],P.blast),P.blast),[x,y]=land(e);
     spring(t,x,y,0,P,()=>{t.cd=P.cd;t.busy=S.t+.3;
       if(P.pet==='flop'){t.hop=hop?t.hop+1:1;if(T.mud){S.hits.push({t:S.t+.05,till:S.t+T.mud[0],dmg:dmg*T.mud[1],slow:P.slow,x,y,r:P.blast,met:new Set()});S.shots.push([t.id,-32,Math.round(x),Math.round(y)])}S.hits.push({t:S.t,dmg,bind:P.a==='a_mudskipper'?2:0,slow:P.slow,stun:P.stun,stink:P.stink&&[dmg*P.stink[0],P.stink[1],0],x,y,r:P.blast});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}
       else{const o=e.hp>0&&away(e)<45?e:S.en.filter(e=>e.hp>0&&away(e)<45).sort((a,b)=>away(a)-away(b))[0];if(o){claw(o);t.kill=o;t.busy=S.t+.3}}});return}
@@ -1489,7 +1552,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     let d=e.d;for(let i=0;i<3;i++){const[x,y]=at(d);d=keepOn(e.d+speedOf(e.k,held(e))*Math.hypot(x-t.x,y-t.y)/P.run+12,e.d)}
     while(d>e.d&&(([x,y])=>Math.hypot(x-t.x,y-t.y)>r)(at(d)))d-=8;t.dash={d,end:keepOn(d-P.long,e.d),hit:new Set()};return}
   if(P.pet==='bomb'){const c=t.dash;
-    if(c){const e=c.left&&(near.find(e=>e.id===t.prey)||best(e=>at(e.d+speedOf(e.k,held(e))*.6),(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast));
+    if(c){const e=c.left&&(near.find(e=>e.id===t.prey)||best(e=>at(e.d+speedOf(e.k,held(e))*.6),(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],P.blast)));
       if(e){t.prey=e.id;t.z+=(58-t.z)*.12;const[x,y]=at(e.d+speedOf(e.k,held(e))*air(P,0));if(!walk(t,x,y,P.run)||t.z<34)return;t.prey=0;c.left--;t.busy=S.t+.16;t.pose=POSE.hit;
         S.hits.push({t:S.t+air(P,0),dmg,x,y,r:P.blast});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)]);return}
       const l=Math.hypot(t.px-t.x,t.py-t.y);t.z+=(Math.min(58,l*.7)-t.z)*.2;if(back(P.run,l<40?POSE.air:POSE.run)){t.z=0;t.dash=null;t.cd=P.cd;idle()}return}
@@ -1557,13 +1620,13 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     /* A few jabs each, then the next face */
     let e=t.out<4&&near.find(e=>e.id===t.on);if(!e){const taken=new Set(S.towers.map(o=>o!==t&&PLANT[o.k].pet==='flit'&&o.on)),left=near.filter(e=>e.id!==t.on&&!taken.has(e.id));e=called(t,near[0])?near[0]:left.sort((a,b)=>away(a)-away(b))[0]||near[0];t.on=e.id;t.out=0}
     if(reachFor(e)){t.pose=POSE.air;if(t.cd<=0){t.cd=P.cd;t.out++;claw(e)}}return}
-  if(P.pet==='sweep'){const e=near.find(e=>e.id===t.prey)||(near.length?swarm(t,near,e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast)[0]:null);t.prey=e?e.id:0;if(!e){t.quiet+=TICK;if(t.quiet<1&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
+  if(P.pet==='sweep'){const e=near.find(e=>e.id===t.prey)||(near.length?swarm(t,near,e=>e.at,(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],P.blast),undefined,P.blast)[0]:null);t.prey=e?e.id:0;if(!e){t.quiet+=TICK;if(t.quiet<1&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
     t.quiet=0;if(away(e)>P.blast*.45)walk(t,...e.at,P.run);else t.pose=POSE.sit;if(t.cd>0||away(e)>P.blast*.8)return;t.cd=P.cd;t.prey=0;t.busy=S.t+.35;t.pose=POSE.hit;
     if(P.many){const on=S.en.filter(e=>e.hp>0&&away(e)<=P.blast).sort((a,b)=>away(a)-away(b)).slice(0,P.many);S.hits.push({t:S.t+.1,dmg,stun:P.stun,on});for(const e of on)S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);return}
     S.hits.push({t:S.t+.1,dmg,stink:T.spines&&[dmg*T.spines[0],T.spines[1],0],x:t.px,y:t.py,r:P.blast});S.shots.push([t.id,e.id,Math.round(t.px),Math.round(t.py)]);return}
   if(P.pet==='snatch'){const c=t.dash;
     if(c){const e=c.e;if(!S.en.includes(e)||e.hp<=0){t.dash=null;t.load=0;return}
-      if(c.fall){t.pose=POSE.hit;if(S.t<c.fall)return;t.dash=null;t.load=0;t.cd=P.cd;e.aloft=0;e.d=c.d;e.at=at(c.d);S.hits.push({t:S.t,dmg,on:[e]},{t:S.t,dmg,stun:P.stun,x:e.at[0],y:e.at[1],r:P.blast});return}
+      if(c.fall){t.pose=POSE.hit;if(S.t<c.fall)return;t.dash=null;t.load=0;t.cd=P.cd;e.aloft=0;e.d=c.d;enemyGrid=null;e.at=at(c.d);S.hits.push({t:S.t,dmg,on:[e]},{t:S.t,dmg,stun:P.stun,x:e.at[0],y:e.at[1],r:P.blast});return}
       /* Whoever it means to drop them on keeps walking, so it follows */
       if(c.o&&c.o.hp>0&&!c.o.aloft&&S.en.includes(c.o))c.d=c.o.d;const[x,y]=at(c.d);t.z+=(64-t.z)*.1;if(!walk(t,x,y,P.run,POSE.carry)){return}t.pose=POSE.carry;if(t.z<48)return;
       c.fall=S.t+.28;S.shots.push([t.id,-27,Math.round(x),Math.round(y),e.k]);return}
@@ -1573,11 +1636,11 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       /* Back along the lane, onto whoever has the most company there. With nobody behind, as far back as it flies. */
       const rear=S.en.filter(o=>o!==e&&o.hp>0&&!o.aloft&&away(o,t.x,t.y)<=r&&togo(o.d)>=togo(e.d)-20),mates=o=>rear.filter(q=>Math.hypot(q.at[0]-o.at[0],q.at[1]-o.at[1])<=P.blast).length,o=rear.map(o=>[mates(o),togo(o.d),o]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0]?.[2];
       let d=e.d;if(!o)for(let i=0;i<40;i++){const n=keepOn(d-10,e.d),[x,y]=at(n);if(n===d||Math.hypot(x-t.x,y-t.y)>r)break;d=n}
-      e.aloft=t.id;e.at=[-999,-999];t.load=e.id;t.dash={e,o,d};t.pose=POSE.carry});return}
+      e.aloft=t.id;enemyGrid=null;e.at=[-999,-999];t.load=e.id;t.dash={e,o,d};t.pose=POSE.carry});return}
   if(P.pet==='deathroll'){const c=t.dash;
     if(c){const e=c.e,on=e.hp>0&&!e.aloft&&S.en.includes(e);t.pose=POSE.hit;
       if(!on||S.t>=c.until){t.dash=null;t.on=0;t.cd=P.cd;t.busy=S.t+.4;t.pose=POSE.sit;if(on)S.hits.push({t:S.t,dmg:dmg*2,stun:P.stun,on:[e]});return}
-      if(KIND[e.k].tough)struck(e,{dmg:0,slow:[80,.2]});else{e.stunT=Math.max(e.stunT||0,S.t+.1);const n=keepOn(e.d-P.drag*TICK,e.d),[x,y]=at(n);if(Math.hypot(x-t.x,y-t.y)<=r+30)e.d=n;e.at=at(e.d)}
+      if(KIND[e.k].tough)struck(e,{dmg:0,slow:[80,.2]});else{e.stunT=Math.max(e.stunT||0,S.t+.1);const n=keepOn(e.d-P.drag*TICK,e.d),[x,y]=at(n);if(Math.hypot(x-t.x,y-t.y)<=r+30)e.d=n;enemyGrid=null;e.at=at(e.d)}
       t.px=e.at[0]-t.m*14;t.py=e.at[1]+4;if(S.t<c.next)return;c.next=S.t+.3;S.hits.push({t:S.t,dmg,on:[e]});S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);
       const by=S.en.filter(o=>o!==e&&o.hp>0&&away(o)<=P.blast);if(by.length)S.hits.push({t:S.t,dmg:dmg*.6,on:by});return}
     if(!near.length){t.quiet+=TICK;if(t.quiet<1.5&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
@@ -1620,7 +1683,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     const e=near.find(e=>!hexed(e))||near[0],v=speedOf(e.k,held(e));let d=e.d+40;for(let i=0;i<3;i++){const[x,y]=at(d);d=e.d+v*(away({at:[x,y]})/P.run)+30}
     d=keepOn(d,e.d);const[mx,my]=at(d),[ax,ay]=at(d-6),[bx,by2]=at(d+6),l=Math.hypot(bx-ax,by2-ay)||1,side=Math.sign((t.px-mx)*(ay-by2)+(t.py-my)*(bx-ax))||1,q=-side*(LANE+22);
     t.dash={d,mx,my,x:Math.max(12,Math.min(W-12,mx+(ay-by2)/l*q)),y:Math.max(40,Math.min(H-12,my+(bx-ax)/l*q))};return}
-  if(P.pet==='show'){const free=near.filter(e=>S.t>=(e.calm||0)),e=free.find(e=>e.id===t.prey)||(free.length?swarm(t,free,e=>e.at,(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast,e=>S.t<(e.calm||0))[0]:null);t.prey=e?e.id:0;
+  if(P.pet==='show'){const free=near.filter(e=>S.t>=(e.calm||0)),e=free.find(e=>e.id===t.prey)||(free.length?swarm(t,free,e=>e.at,(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],P.blast),e=>S.t<(e.calm||0))[0]:null);t.prey=e?e.id:0;
     if(!e||t.cd>1.2){if(back(P.run))idle();return}
     if(away(e)>P.blast*.55){walk(t,...e.at,P.run);return}t.pose=POSE.sit;if(t.cd>0)return;t.cd=P.cd;t.prey=0;t.busy=S.t+P.stun;t.pose=POSE.hit;t.m=e.at[0]<t.px?-1:1;
     S.hits.push({t:S.t+.15,dmg,stun:P.stun,x:t.px,y:t.py,r:P.blast});S.shots.push([t.id,e.id,Math.round(t.px),Math.round(t.py)]);return}
@@ -1720,7 +1783,8 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
       if(before<line&&e.d>=line)crossings.push(e)
     }
     if(h>100){const from=wayAt(e.d)[0];if(e.d<=from){e.d=from;e.drag=false}}if(e.aloft&&!S.towers.some(t=>t.id===e.aloft&&t.dash?.e===e))e.aloft=0;e.at=e.aloft?[-999,-999]:at(e.d);if(burning(e))e.hp-=e.burn*TICK;if(smells(e))e.hp-=e.stink[0]*TICK}
-  for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of S.en)if(!o.stink&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=e.stink[2])reek(o,e.stink);
+  enemyGrid=null;
+  for(const e of S.en)if(smells(e)&&e.hp>0)for(const o of inRadius(e.at[0],e.at[1],e.stink[2]))if(!o.stink)reek(o,e.stink);
   if(boxes.length)deckTick(boxes,crossings);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
   for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),quick=(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1);
@@ -1728,15 +1792,21 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     const startHit=S.hits.length;
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P);continue}
     /* Shots at one human never miss, so nobody aims at a human that what is already in the air will finish off. */
-    const A=AIM[t.o],near=S.en.filter(e=>(P.hit==='one'?life(e):e.hp)>0&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=r).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||togo(a.d)-togo(b.d));
+    const A=AIM[t.o],near=inRadius(t.x,t.y,r).filter(e=>(P.hit==='one'?life(e):e.hp)>0).sort((a,b)=>called(t,b)-called(t,a)||A.by(a,b)||togo(a.d)-togo(b.d));
     if(!near.length){t.cd=0;continue}t.cd=P.cd;
     let stun=P.stun||0;if(P.every){if(S.t<(t.rest||0))stun=0;else t.rest=S.t+P.every}
     const far=(x,y)=>Math.hypot(x-t.x,y-t.y),strike=(e,x,y,after,area)=>{S.hits.push({t:S.t+after,by:t.id,root:P.a==='t_avicennia',dmg,stun,firm:P.firm,gust:P.gust,slow:P.slow,hex:P.hex,sour:T.pass&&[dmg*T.pass[0],T.pass[1],P.hex,t.id],itch:T.itch,ko:T.ko,burn:P.scorch&&[0,dmg*P.scorch[0],P.scorch[1]],stink:P.stink&&[dmg*P.stink[0],P.stink[1],0],...area});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])},n=P.many||1;
     /* Where a human will be when a shot fired now arrives */
-    const lead=e=>{let q=e.at;for(let i=0;i<2;i++)q=at(e.d+speedOf(e.k,held(e))*air(P,far(...q)));return q};
+    const projected=P.hit==='burst'&&A.crowd?new Map():null;
+    const lead=e=>{
+      const cached=projected?.get(e);if(cached)return cached;
+      const speed=speedOf(e.k,held(e));let q=e.at;
+      for(let i=0;i<2;i++)q=at(e.d+speed*air(P,far(q[0],q[1])));
+      projected?.set(e,q);return q
+    };
     if(P.hit==='one')for(const e of near.slice(0,n)){const tie=T.tie&&near.length>1?{on:near.slice(0,n),f:T.tie[0],s:T.tie[1]}:null;e.due=(e.due||0)+dmg;strike(e,...e.at,air(P,far(...e.at)),{on:[e],due:true,tie})}
-    else if(P.hit==='burst'){const land=[],hits=(q,p)=>Math.hypot(q[0]-p[0],q[1]-p[1])<=P.blast,got=e=>land.some(l=>hits(l,lead(e)));
-      for(let i=0;i<n;i++){const free=near.filter(e=>!got(e)),e=(A.crowd?swarm(t,free,lead,hits,got):free)[0];if(!e)break;
+    else if(P.hit==='burst'){const land=[],hits=(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],P.blast),got=e=>land.some(l=>hits(l,lead(e)));
+      for(let i=0;i<n;i++){const free=i?near.filter(e=>!got(e)):near.slice(),e=(A.crowd?swarm(t,free,lead,hits,got,P.blast):free)[0];if(!e)break;
         const[x,y]=lead(e);land.push([x,y]);{const s=air(P,far(x,y));strike(e,x,y,s,{x,y,r:P.blast,...(P.gum?{till:S.t+s+P.gum,met:new Set(),bubble:T.bubble}:{})});if(P.whirl)for(let i=1;i<P.whirl[0];i++)S.hits.push({t:S.t+s+i*P.whirl[1],dmg,x,y,r:P.blast});if(T.roll){const[far,v,f]=T.roll,d=e.d+speedOf(e.k,held(e))*s;S.hits.push({t:S.t+s,roll:v,d,end:Math.max(wayAt(d)[0],d-far),dmg:dmg*f,met:new Set()});S.shots.push([t.id,-3,Math.round(x),Math.round(y),Math.round(d)])}if(P.split)S.hits.push({t:S.t+s+.3,dmg:dmg*P.split[1],x,y,r:P.split[0]})}}}
     else{const e=(A.crowd?swarm(t,near,lead,(q,p)=>inside(P,r,t,...q,...p)):near)[0],[x,y]=lead(e);strike(e,x,y,WIND,{P,r,o:{x:t.x,y:t.y},x,y,met:new Set()});
       if(T.all&&(t.shot=(t.shot||0)+1)%T.all===0){S.hits.push({t:S.t+WIND+.25,dmg,P:{...P,hit:'around'},r,o:{x:t.x,y:t.y},x,y,met:new Set()});S.shots.push([t.id,-26,Math.round(t.x),Math.round(t.y)])}
@@ -1744,12 +1814,12 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     tagHits(startHit,P)}
   S.hits=S.hits.filter(h=>{if(h.t>S.t)return true;
     if(h.roll){h.d-=h.roll*TICK;const[x,y]=at(h.d);for(const e of S.en)if(e.hp>0&&!h.met.has(e)&&Math.hypot(e.at[0]-x,e.at[1]-y)<=26){h.met.add(e);struck(e,h)}return h.d>h.end}   // a coconut on its way back along the lane
-    if(h.till){for(const e of S.en)if(Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r){if(!h.met.has(e)){h.met.add(e);struck(e,h)}else if(h.slow)struck(e,{dmg:0,slow:h.slow,bind:h.bind})}if(S.t<h.till)return true;
+    if(h.till){for(const e of inRadius(h.x,h.y,h.r)){if(!h.met.has(e)){h.met.add(e);struck(e,h)}else if(h.slow)struck(e,{dmg:0,slow:h.slow,bind:h.bind})}if(S.t<h.till)return true;
       if(h.bubble){const[f,r,s]=h.bubble;for(const e of S.en)if(e.hp>0&&Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=r){struck(e,{dmg:h.dmg*f,back:!e.blown&&[s,350]});e.blown=true};S.shots.push([h.by,-7,Math.round(h.x),Math.round(h.y)])}return false}   // a spot that stays dangerous
     if(h.met){const f=(S.t-h.t)*h.P.v;   // how far it has spread
       for(const e of S.en)if(!h.met.has(e)&&Math.hypot(e.at[0]-h.o.x,e.at[1]-h.o.y)<=f&&inside(h.P,h.r,h.o,h.x,h.y,...e.at)){h.met.add(e);struck(e,h)}
       return f<h.r}
-    for(const e of h.on||S.en.filter(e=>Math.hypot(e.at[0]-h.x,e.at[1]-h.y)<=h.r))struck(e,h);return false});
+    for(const e of h.on||inRadius(h.x,h.y,h.r))struck(e,h);return false});
   const lucky=S.towers.filter(t=>PLANT[t.k].wake?.grow&&row(t).trick);
   for(const e of S.en)if(e.hp<=0&&e.sour&&hexed(e)){const[dmg,far,hex,by]=e.sour;e.sour=null;S.shots.push([by,-30,Math.round(e.at[0]),Math.round(e.at[1])]);for(const o of S.en)if(o!==e&&o.hp>0&&Math.hypot(o.at[0]-e.at[0],o.at[1]-e.at[1])<=far)struck(o,{dmg,hex})}
   if(FIELD[M.world])for(const e of S.en)if(e.hp<=0&&togo(e.d)>0){
@@ -1808,7 +1878,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-49-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-52-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2094,6 +2164,20 @@ function noteUnit(k){const s=gameNow(),a=PLANT[k]?.a;if(!a||!s||typeof s.i!=='st
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);
 
 /* ---------- clock: a worker, so the host keeps running if the tab is in the background ---------- */
+// Use the existing 100 ms interpolation buffer. A busy host sends snapshots
+// every 100 ms until it has had two quiet seconds. Control messages bypass this.
+let busyUntil=0;
+function snapshotPeriod(time,work,enemies){
+  if(work>=12||enemies>=160)busyUntil=time+2000;
+  return time<busyUntil?100:SNAP_MS
+}
+function snapshotReady(l,time){
+  const fastOpen=l.f?.readyState==='open';
+  const buffered=(fastOpen?l.f:l.conn?.dataChannel)?.bufferedAmount||0;
+  if(buffered>=24000)l.slowUntil=time+1500;
+  if(buffered>=60000||(time<l.slowUntil&&time-l.lastState<96))return false;
+  l.lastState=time;return true
+}
 let acc=0,lastT=now(),lastSnap=0,lastPing=0,lastEye=0,lastRate=now(),netShots=[];
 function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   if(n-lastT>2000)for(const l of links)l.last=n;   // this device was asleep, so the silence was ours, not theirs
@@ -2103,15 +2187,18 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   advanceWaves(dt);
   if(S&&(mode==='solo'||mode==='host')){if(!waitFor)acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
       acc-=TICK;step();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
-    if(mode==='host'&&links.length&&n-lastSnap>=SNAP_MS-4){lastSnap=n;
-      const base={k:'s',field:fieldState(),i:S.id,d:through(),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
-      /* Fast channels use JSON. Encode the shared fields once on first use,
-         leaving the reliable fallback and single-guest path as plain objects. */
-      const camera=[me,...eye()];let prefix;
-      function encode({g,c,m}){
-        prefix??=JSON.stringify(base).slice(0,-1)+',';
-        return prefix+JSON.stringify({g,c,m}).slice(1)}
-      for(const l of links){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([me,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push(camera);fast(l,{...base,g:S.gold[l.pid],c,m},links.length>1?encode:undefined)}
+    if(mode==='host'&&links.length&&n-lastSnap>=snapshotPeriod(n,now()-n,S.en.length)-4){lastSnap=n;
+      const recipients=links.filter(l=>snapshotReady(l,n));
+      if(recipients.length){
+        const base={k:'s',field:fieldState(),i:S.id,d:through(),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
+        /* Fast channels use JSON. Encode the shared fields once on first use,
+           leaving the reliable fallback and single-guest path as plain objects. */
+        const camera=[me,...eye()];let prefix;
+        function encode({g,c,m}){
+          prefix??=JSON.stringify(base).slice(0,-1)+',';
+          return prefix+JSON.stringify({g,c,m}).slice(1)}
+        for(const l of recipients){const c=links.filter(o=>o!==l&&o.cur).map(o=>[o.pid,Math.round(o.cur[0]),Math.round(o.cur[1])]);if(ghost)c.push([me,Math.round(ghost.x),Math.round(ghost.y)]);const m=links.filter(o=>o!==l&&o.cam).map(o=>[o.pid,...o.cam]);m.push(camera);fast(l,{...base,g:S.gold[l.pid],c,m},links.length>1?encode:undefined)}
+      }
       netShots=[]}else if(!links.length&&netShots.length)netShots=[]}
   if(mode==='host'&&S&&on&&links.length&&n-lastKeep>=KEEP_MS)keepAll();
   noteStats(dt);
@@ -2987,7 +3074,7 @@ const purse=()=>'<span class="purse"><span>'+seedPic+num(save.seeds)+' Seeds</sp
 function pop(html,btns,cls=''){const s=$('sheet');s.hidden=false;s.className=cls;s.innerHTML='<div class="panel" role="dialog" aria-modal="true"><div class="card">'+html+'</div>'+btns.map((b,i)=>'<button class="'+(i?'small':'main')+'">'+b[0]+'</button>').join('')+'</div>';
   [...s.firstChild.children].slice(1).forEach((b,i)=>b.onclick=()=>{shut();btns[i][1]&&btns[i][1]()});s.querySelector('button')?.focus({preventScroll:true})}
 function shut(){const s=$('sheet');s.hidden=true;s.className='';s.innerHTML=''}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!$('sheet').className)shut()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&(!$('sheet').className||$('sheet').classList.contains('spotPicker')))shut()});
 
 /* ---------- the menu ---------- */
 function menu(){stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
@@ -3011,13 +3098,14 @@ function shelves(at){
   if(sortBy==='role')return[...CLASS.map(([n])=>n),'Damage only'].map(n=>[n,null,rareFirst(at.filter(k=>(classOf(PLANT[k])[0]||'Damage only')===n))]);
   if(sortBy==='type')return Object.keys(GLYPH).map(n=>[n,null,rareFirst(at.filter(k=>typeOf(PLANT[k])===n))]);
   return[...RANK].reverse().map(t=>[TIERS[t].n,TIERS[t].c,byCost(at.filter(k=>PLANT[k].tier===t))])}
-function reserve(){const have=PLANT.filter((_,k)=>owned(k)).length,opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
-  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><button class="pickb" id="fieldGuide">Enemies</button><span>'+have+' / '+PLANT.length+'</span></h2><div class="rctl"><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div>'+
+const reserveKeys=()=>PLANT.map((_,k)=>k).filter(k=>!PLANT[k].own||owned(k));
+function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).length,opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
+  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><button class="pickb" id="fieldGuide">Enemies</button><span>'+have+' / '+visible.length+'</span></h2><div class="rctl"><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div>'+
     '<div class="picks"><label>Show <select id="rKind">'+opt('all','Everything',rShow)+GROUPS.filter(g=>PLANT.some(P=>groupOf(P)===g)).map(g=>opt(g,g,rShow)).join('')+'</select></label><label>Sort by <select id="rSort">'+Object.entries(SORTS).map(([v,[n]])=>opt(v,n,sortBy)).join('')+'</select></label></div></div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.v;reserve()}};
   $('fieldGuide').onclick=()=>fieldBook();
   $('rKind').onchange=e=>{rShow=e.target.value;reserve()};$('rSort').onchange=e=>{sortBy=e.target.value;reserve()};
-  const at=PLANT.map((_,k)=>k).filter(k=>(only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only))&&(rShow==='all'||groupOf(PLANT[k])===rShow));
+  const at=visible.filter(k=>(only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only))&&(rShow==='all'||groupOf(PLANT[k])===rShow));
   $('tiles').innerHTML=shelves(at).map(([n,c,a])=>a.length?(n?'<h3'+(c?' style="color:'+c+'"':'')+'>'+n+'</h3>':'')+a.map(k=>{const P=PLANT[k],h=owned(k),t=P.tier;
     return'<button class="got'+(h?'':' not')+'" data-k="'+k+'" '+tint(P)+'>'+(P.world?'<span class="wn" aria-label="From World '+P.world+'">'+P.world+'</span>':'')+img(k)+(h?P.n+pips(potOf(k),k):'<span aria-label="'+TIERS[t].n+' unit you do not have yet">???</span>')+'</button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
@@ -3254,35 +3342,61 @@ function pkPick(w,i){const G=save.park,cur=G.spots[w-1][i],at=a=>{for(const p of
 
 /* ---------- Seed Pods and Lures ---------- */
 let side='pods';   // the one on screen
-function pullInfo(G,apo){
+function pullInfo(G){
   const count=(label,n)=>'<span>'+label+' <b>'+num(n)+'</b></span>';
-  const special=(k,rate)=>'<li>'+PLANT[k].n+' · 1 in '+num(Math.round(1/rate))+'</li>';
-  const extra=(apo===undefined?'':special(apo,RATE.apo))+ownRolls().map(k=>special(k,RATE.own)).join('');
-  const Q=RATE.secret;
   return '<div class="counts"><small>Pulls since last drop · Both tabs</small><div>'+count('Epic+',G.ep)+count('Mythic',G.my)+count('Secret',G.sec)+'</div></div>'+
     '<details class="odds"><summary>More · Pull odds</summary><div>'+
     '<p><b>Base rates</b><br>Rare '+(100-RATE.mythic-RATE.epic)+'% · Epic '+RATE.epic+'% · Mythic '+RATE.mythic+'%</p>'+
     '<p><b>Rare</b> · 50% draw from unowned or below-P7 Rares when available. Otherwise, draw from all eligible Rares. Spotlights don’t affect Rares.</p>'+
     '<p><b>Epic or better</b> by pull '+RATE.ep+'.</p>'+
     '<p><b>Mythic</b> odds rise from pull '+RATE.soft+'. Guaranteed at '+RATE.sure+'.</p>'+
-    (secrets().length?'<p><b>Secret</b> · '+Q.base+'% on either tab. Odds rise from pull '+Q.soft+'. Guaranteed at '+Q.sure+'. '+(reached(3)?'Void Deck Cat is in the pool.':'Void Deck Cat joins after 2-8.')+'</p>':'')+
-    (extra?'<section><b>Separate rolls</b><ul>'+extra+'</ul>These drops leave all counters unchanged.</section>':'')+
-    '<p><b>Duplicates</b> add 1 Potential. After level '+(COPIES-1)+', they give Sap.</p></div></details>'
+    '</div></details>'
 }
-function pods(to){side=to;const D=SIDE[side],G=save.pods,apo=pool('apo',side)[0],yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';
+function pods(to){side=to;const D=SIDE[side],G=save.pods,yes=n=>save.seeds>=PULL*n?'':' disabled',sap=n=>save.sap>=SAP*n?'':' disabled';
   show('pods','<div class="card" id="team"><div class="chips two" role="group" aria-label="What to pull">'+Object.entries(SIDE).map(([v,d])=>'<button data-v="'+v+'" aria-pressed="'+(v===side)+'">'+d.n+'<small>'+d.of+'</small></button>').join('')+'</div>'+purse()+'<div class="scroll"><div class="hero"><canvas id="podArt" width="'+(side==='pods'?150:260)+'" height="190"></canvas><div><h3>Spotlights</h3><p>Your pick has a 50% chance. Miss once and it’s guaranteed on the next pull of that rarity.</p></div></div>'+
-    '<div class="lits">'+['epic','mythic'].map(t=>{const k=spotlight(side,t),T=TIERS[t];return k===undefined?'':'<button data-t="'+t+'" '+tint(PLANT[k])+'>'+img(k)+'<span><b class="tier">'+T.n+'</b>'+PLANT[k].n+'<small>'+(G[LIT[t][1]][side]?'Guaranteed next':'Change')+'</small></span></button>'}).join('')+'</div>'+
+    '<div class="lits">'+['epic','mythic'].map(t=>{const k=spotlight(side,t),T=TIERS[t];return k===undefined?'':'<button data-t="'+t+'" '+tint(PLANT[k])+'>'+img(k)+'<span><b class="tier">'+T.n+'</b>'+PLANT[k].n+spotIcons(PLANT[k])+'<small>'+(G[LIT[t][1]][side]?'Guaranteed next':'Change')+'</small></span></button>'}).join('')+'</div>'+
     '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
-    pullInfo(G,apo)+
+    pullInfo(G)+
     '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||PLANT[kOf(a)].tier==='secret')).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
   $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
   $('veil').querySelector('.lits').onclick=e=>{const b=e.target.closest('button');if(b)light(b.dataset.t)};
   $('veil').querySelector('.pulls').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pull(+b.dataset.n,!!b.dataset.s)}}
 /* Choosing a spotlight. The newest world's units come first. */
-function light(t){const D=SIDE[side],s=spotlight(side,t),all=pool(t,side).sort((a,b)=>(PLANT[b].world||0)-(PLANT[a].world||0)||PLANT[a].cost-PLANT[b].cost);
-  pop('<h2>Spotlight '+TIERS[t].n+' '+D.it+'</h2><div class="spot">'+all.map(k=>'<button data-k="'+k+'" aria-pressed="'+(k===s)+'">'+img(k)+PLANT[k].n+'</button>').join('')+'</div>',[['Close']]);
-  $('sheet').querySelector('.spot').onclick=e=>{const b=e.target.closest('button');if(!b)return;save.pods[LIT[t][0]][side]=PLANT[+b.dataset.k].a;keep();shut();const y=$('veil').querySelector('.scroll').scrollTop;pods(side);$('veil').querySelector('.scroll').scrollTop=y}}
+function spotIcons(P){
+  return '<span class="tgs">'+shape(P)+classOf(P).map(crest).join('')+'</span>'
+}
+function spotPreview(k){
+  const P=PLANT[k],q=owned(k)?potOf(k):0,R=grown(k,q);
+  return '<strong>'+P.n+'</strong> · '+R.cost+' gold · '+(owned(k)?'P'+q:'Unowned')+
+    '<div class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+
+    classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</div>'+ruleText(R)
+}
+function light(t){
+  const tab=side,D=SIDE[tab],current=spotlight(tab,t);
+  const all=pool(t,tab).sort((a,b)=>(PLANT[b].world||0)-(PLANT[a].world||0)||PLANT[a].cost-PLANT[b].cost);
+  if(!all.length)return;
+  let selected=current;
+  function confirm(){
+    if(selected===current||!pool(t,tab).includes(selected))return;
+    save.pods[LIT[t][0]][tab]=PLANT[selected].a;keep();
+    const y=$('veil').querySelector('.scroll').scrollTop;
+    pods(tab);$('veil').querySelector('.scroll').scrollTop=y
+  }
+  pop('<h2>'+TIERS[t].n+' '+D.it+' spotlight</h2><div class="spotInfo" aria-live="polite"></div><div class="spot">'+
+    all.map(k=>'<button data-k="'+k+'" aria-label="'+PLANT[k].n+', '+spoken(PLANT[k])+'">'+img(k)+PLANT[k].n+spotIcons(PLANT[k])+'</button>').join('')+'</div>',
+    [['Set spotlight',confirm],['Cancel']],'spotPicker');
+  const sheet=$('sheet'),grid=sheet.querySelector('.spot'),info=sheet.querySelector('.spotInfo'),apply=sheet.querySelector('.main');
+  function preview(k){
+    selected=k;
+    for(const button of grid.children)button.setAttribute('aria-pressed',+button.dataset.k===k);
+    info.innerHTML=spotPreview(k);info.scrollTop=0;
+    apply.disabled=k===current;apply.textContent=apply.disabled?'Current spotlight':'Set spotlight'
+  }
+  grid.onclick=e=>{const b=e.target.closest('button');if(b)preview(+b.dataset.k)};
+  preview(current);
+  grid.querySelector('[aria-pressed=true]').focus()
+}
 /* Everything is decided and saved before the pod opens or the animals come, so closing the game halfway loses nothing. */
 function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},()=>rollOne(side));keep();if(got.some(r=>r.tier==='apo'))queueAuto();if($('veil').dataset.is==='pods')pods(side);reveal(got,n,sap)}
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;

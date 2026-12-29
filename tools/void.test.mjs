@@ -137,3 +137,48 @@ test('an escape costs a life and only an eligible awakened Mangosteen heals at w
   tree.q=6;feed(2);assert.equal(S.lives,15);
   tree.q=7;S.lives=0;feed(2);assert.equal(S.lives,0);
 `));
+
+test('pull odds end at Mythic and independent Secret pulls stay off the Reserve until owned',()=>simulate(
+  part('function pullInfo(', 'function pods(to)')+part('const reserveKeys=', 'function reserve()')+`
+  const num=String,owned=k=>!!save.inv[PLANT[k].a];
+  const html=pullInfo(save.pods);
+  assert.ok(html.endsWith('Guaranteed at '+RATE.sure+'.</p></div></details>'));
+  assert.doesNotMatch(html,/Candy|Fatty|Separate rolls|Duplicates|Void Deck Cat/);
+  for(const k of [kOf('a_candy'),kOf('a_trio')]){
+    assert.ok(!reserveKeys().includes(k));
+    grant(k);assert.ok(reserveKeys().includes(k))
+  }
+`));
+
+test('spotlights preview every eligible unit before committing a choice',()=>simulate(
+  part('const dots=(r,...p)', 'let mug=[]')+part('function ruleText(', 'function reminders(')+
+  part('function spotIcons(', '/* Everything is decided')+`
+  done=39;
+  let side,confirm,saved=0;
+  const owned=k=>!!save.inv[PLANT[k].a],potOf=()=>7,img=()=>'',keep=()=>saved++,pods=()=>{};
+  const grid={children:[],querySelector:()=>({focus(){}})},info={},apply={},scroll={scrollTop:100};
+  const $=()=>({querySelector:s=>({'.spot':grid,'.spotInfo':info,'.main':apply,'.scroll':scroll})[s]});
+  const pop=(html,buttons)=>{
+    confirm=buttons[0][1];
+    grid.children=Array.from(html.matchAll(/data-k="([0-9]+)"/g),m=>({dataset:{k:m[1]},setAttribute(){}}))
+  };
+  Object.assign(save.pods,{espot:{},spot:{},sure:{},esure:{}});
+  for(side of ['pods','lures'])for(const t of ['epic','mythic']){
+    const start=spotlight(side,t),before=saved;
+    light(t);assert.ok(apply.disabled);
+    for(const b of grid.children){
+      const k=+b.dataset.k;
+      assert.equal(PLANT[k].tier,t);
+      grid.onclick({target:{closest:()=>b}});
+      assert.ok(info.innerHTML.includes(PLANT[k].n));
+      assert.ok(info.innerHTML.includes('Unowned'));
+      assert.doesNotMatch(info.innerHTML,/undefined|NaN|[{]/);
+      assert.equal(spotlight(side,t),start)
+    }
+    assert.equal(saved,before);
+    const other=grid.children.find(b=>+b.dataset.k!==start);
+    grid.onclick({target:{closest:()=>other}});
+    confirm();assert.equal(spotlight(side,t),+other.dataset.k);
+    assert.equal(saved,before+1);assert.equal(scroll.scrollTop,100)
+  }
+`));

@@ -154,3 +154,32 @@ test('five additional campaign waves from 3-1, with the original health ramp and
     assert.equal(late(S.wave),late(M.waves))
   }
 `));
+
+test('crowded targeting preserves range boundaries, original order and projected splash counts',()=>simulate(`
+  S=newGame();
+  const t={k:kOf('t_mangosteen'),x:420,y:800};
+  S.en=Array.from({length:500},(_,id)=>({id,hp:100,d:id*3,at:[id*97%1000,id*41%2800]}));
+  S.en[0].at=[-999,-999];
+  S.en[1].at=[160,160];
+  S.en[2].at=[163,164];
+  for(const r of [0,5,160,360,3000]){
+    const expected=S.en.filter(e=>Math.hypot(e.at[0]-160,e.at[1]-160)<=r);
+    assert.deepEqual(inRadius(160,160,r),expected)
+  }
+  const spot=e=>[e.at[0]+e.id%9,e.at[1]-e.id%15],skip=e=>e.id%5===0;
+  const hits=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=60;
+  const near=inRadius(t.x,t.y,400);
+  const expected=swarm(t,near.slice(),spot,hits,skip);
+  assert.deepEqual(swarm(t,near.slice(),spot,hits,skip,60),expected);
+`));
+
+test('four players can still start every wave immediately and advance automatically under load',()=>simulate(`
+  links.push({pid:2},{pid:3});layout(32);S=newGame();
+  for(let i=0;i<24;i++)sendWave();
+  assert.equal(S.open.length,24);
+  for(let i=0;i<300;i++)step();
+  assert.ok(S.en.length>160);
+  const waitFor=false;
+  advanceWaves(BREAK);
+  assert.equal(S.wave,25);assert.equal(S.open.length,25)
+`));
