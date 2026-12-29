@@ -49,7 +49,7 @@ test('Rare draws ignore spotlights and check the current inventory on each roll'
 test('shared pounces, Feeding Time, sale, handover and Endless',()=>simulate(`
   const a=deploy(0,0),b=deploy(1,1);
   assert.ok(a&&b);assert.equal(S.gold[0],150);
-  assert.equal(enough(0,k,[a,b]),"");assert.ok(act(0,a.id,'up'));
+  assert.ok(place(0,...spots[2],k).no);assert.ok(act(0,a.id,'up'));
   sendWave();step();assert.equal(a.pals.length,1);
   const [start,end]=ways[0],line=start+.8*(end-start);
   const enemy=id=>({id,k:0,w:1,hp:1000,max:1000,d:line-.01});
@@ -182,17 +182,16 @@ test('spotlights preview every eligible unit before committing a choice',()=>sim
     assert.equal(saved,before+1);assert.equal(scroll.scrollTop,100)
   }
 `));
-test('each Secret allows two placements per player including pending orders',()=>simulate(`
+test('each Secret allows one placement per player including pending orders',()=>simulate(`
   for(const unit of PLANT.filter(P=>P.tier==='secret')){
     const id=kOf(unit.a);
     for(mode of ['solo','host','guest']){
       S=newGame();S.gold[0]=S.gold[1]=10000;crew[0]=crew[1]=[id];
       const add=p=>{for(const xy of spots){const r=place(p,...xy,id);if(r.t)return r.t}};
+      assert.match(enough(0,id,[{k:id}]),/Only 1/);
       assert.ok(add(0));
-      assert.ok(enough(0,id,[...S.towers,{k:id}]));
-      assert.ok(add(0));
-      assert.match(place(0,...spots[0],id).no,/Only 2/);
-      assert.ok(add(1));assert.ok(add(1));
+      assert.match(place(0,...spots[0],id).no,/Only 1/);
+      assert.ok(add(1));assert.match(place(1,...spots[0],id).no,/Only 1/);
     }
   }
 `));

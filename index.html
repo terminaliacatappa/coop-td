@@ -606,7 +606,7 @@ const PLANT=[
   /* Secret, exempt from the animals' short range. Nine cats that all rush out at once: `gang` is how many, `raid` the seconds they stay out, cd the rest between raids,
      bite the seconds between one cat's scratches. nine = how many humans they drag back to the start in a battle, tough = how many of the nine a miniboss or boss costs. */
   {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,r:34,up:450,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
-    d:"Pack — Deploy 9 cats. Each uses its own attacks and effects.|Pride — Your other cats attack {bench}% faster while this unit is on your team. Replace that bonus with {pride}% while deployed.|Nine Lives — Spend 1 life to return an escaping enemy to the start. Bosses and minibosses cost 3 lives. Your Clowders share 9 lives per battle. Only the strongest active Pride applies."},
+    d:"Pack — Deploy 9 cats. Each uses its own attacks and effects.|Pride — Your other cats attack {bench}% faster while this unit is on your team. Replace that bonus with {pride}% while deployed.|Nine Lives — Spend 1 life to return an escaping enemy to the start. Bosses and minibosses cost 3 lives. You have 9 lives per battle."},
   /* World 1, the Botanic Gardens. `world` puts a unit in that world's own pulls, trees and animals together. */
   {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:"Cone — Hit each enemy in a 46° arc."},
   {n:'Chinese Banyan',a:'t_banyan',world:1,tier:'epic',cost:290,r:26,up:360,dmg:84,cd:2.6,v:520,hit:'one',many:3,stun:1.1,c:'#a98d6c',d:"Volley — Hit up to 3 enemies. Stun each for {stun}s."},
@@ -702,7 +702,7 @@ PLANT.push(
   {n:"Sambar Deer",a:"a_sambar",world:5,tier:"mythic",cost:670,r:25,up:215,dmg:145,cd:1.65,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:335,wide:90,rut:1,stun:.85,c:"#a86a44",d:"Stampede — Charge through enemies and stun them for {stun}s. On the return trip, hit them again for 50% damage without stunning."});
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
-for(const P of PLANT)if(P.tier==='secret')P.limit=2;
+for(const P of PLANT)if(P.tier==='secret')P.limit=1;
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
 /* Fatty, Poppy and Fred, the three of the unit 'Fatty, Poppy, Fred': their own rows, in the order they sit. Fred lies on the path like Oyen; poop =
@@ -2395,11 +2395,11 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-54-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-55-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='70c2',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='192e',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
