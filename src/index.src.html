@@ -297,7 +297,7 @@ button.owner{border-left:12px solid var(--owner)}
 #boot strong{font-size:32px;color:#ffc93c}
 #boot button{padding:12px 24px;background:#ffc93c;color:#2b2233}
 </style></head><body>
-<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 58…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
+<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 59…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
 <script>
 const catappaBoot=(()=>{
   const screen=document.getElementById('boot'),label=document.getElementById('bootText'),retry=document.getElementById('bootRetry');
@@ -1961,7 +1961,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-58-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-59-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2306,7 +2306,14 @@ const HEAVEN=/*HEAVEN*/;for(const n in HEAVEN)ART[n]=HEAVEN[n];   // The Ketapan
 /*RESERVE_ART*/
 /*VOID_SHEET*/
 const deckArt=new Set(['a_void','d_void','d_meal','d_resident']);
-const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),sheet=n=>reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'/*GROVES*/'],[folk,'/*HUMANS*/'],[im,'/*SPRITES*/'],[zoo,'/*ANIMALS*/'],[sky,'/*THEKET*/']];
+const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),originalSheet=n=>reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'/*GROVES*/'],[folk,'/*HUMANS*/'],[im,'/*SPRITES*/'],[zoo,'/*ANIMALS*/'],[sky,'/*THEKET*/']];
+// Preserve full-size atlas coordinates for both versions of every frame.
+const previews=new Map(),sheet=n=>availableArt(originalSheet(n));
+function availableArt(full){return full.complete&&full.naturalWidth?full:previews.get(full)||full}
+function drawFrame(g,image,x,y,w,h,dx,dy,dw,dh){
+  const sx=image.atlasX||1,sy=image.atlasY||1;
+  g.drawImage(image,x*sx,y*sy,w*sx,h*sy,dx,dy,dw,dh)
+}
 const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
@@ -2424,9 +2431,9 @@ function overview(v,t){if(v.lives<hadLives){leak=t;fray('leak',1.4)}hadLives=v.l
   for(const[p,...a]of v.eyes||[])if(p!==me)view(a,COL[p&3],14);view(eye(),'#fff',16)}
 /* From here on, drawing uses map units with y already squashed by K. */
 function spr(name,x,y,f=0,m=1,z=1,sway=0){const F=ART[name],q=F[f%F.length],X=ox+x*sc,Y=oy+y*sc,far=q[2]*z*sc;if(X<-far||X>vw+far||Y<-20||Y>vh+q[3]*z*sc)return;   // off screen
-  cx.save();cx.translate(x,y);if(sway)cx.transform(1,0,sway,1,0,0);cx.scale(m*z/2,z/2);cx.drawImage(sheet(name),q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()}
+  cx.save();cx.translate(x,y);if(sway)cx.transform(1,0,sway,1,0,0);cx.scale(m*z/2,z/2);drawFrame(cx,sheet(name),q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()}
 /* A picture around its own middle, wherever the canvas is */
-function spr0(n){const q=ART[n][0];cx.drawImage(sheet(n),q[0],q[1],q[2],q[3],-q[2]/4,-q[3]/4,q[2]/2,q[3]/2)}
+function spr0(n){const q=ART[n][0];drawFrame(cx,sheet(n),q[0],q[1],q[2],q[3],-q[2]/4,-q[3]/4,q[2]/2,q[3]/2)}
 function oval(x,y,r,fill,line,w=2.5){cx.beginPath();cx.ellipse(x,y,r,r*K,0,0,7);if(fill){cx.fillStyle=fill;cx.fill()}if(line){cx.strokeStyle=line;cx.lineWidth=w;cx.stroke()}}
 const size=t=>1+.1*(t.l-1)+(PLANT[t.k].feast?.008*(t.n||0):0)+(PLANT[t.k].wake?.house&&cur&&row(t).trick?.03*Math.min(PLANT[t.k].wake.house[1],cur.wave||0):0);   // the python also grows with every meal
 const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
@@ -2445,7 +2452,7 @@ function animal(t,time){if(PLANT[t.k].gang&&!t.art)return;   // only its cats sh
   if(P.pet==='stream'){let q=trails.get(t.id);if(h||!q)trails.set(t.id,q=[]);if(!h){const l=q[0];if(!l||Math.hypot(l[0]-p.x,l[1]-p.y)>3)q.unshift([p.x,p.y,m]);q.length=Math.min(q.length,60);
       for(const[i,w]of P.brood?[[2,.86],[1,.94]]:[[3,.72],[2,.86],[1,.94]]){let left=i*30+(P.brood?12:0),a=[p.x,p.y],b=null;for(const o of q){const s=Math.hypot(o[0]-a[0],o[1]-a[1]);if(s>=left){b=o;break}left-=s;a=o}if(b){oval(b[0],b[1]*K,10*w,'rgba(60,40,10,.25)');spr(P.brood?P.brood[0]:P.a,b[0],b[1]*K,2+(run+i)%4,b[2],z*w)}}}}
   if(P.pet==='snatch'&&p.pose===POSE.carry){const e=Number.isFinite(p.fx)&&cur.en.find(e=>e.id===p.fx);if(e){const w=KIND[e.k];spr(w.a,p.x+m*7,y-p.z+(ART[w.a][0][5]/2)*.93-10,Math.floor(time/70),m,.93,Math.sin(time/130)*.16)}}
-  if(P.pet==='gulp'&&!h){const q=trails.get(t.id),a=q&&q.a||0,bite=p.pose===POSE.hit;cx.save();cx.translate(p.x+(bite?m*5:0),y-6*z);cx.rotate(m*Math.max(-1.15,Math.min(1.15,a)));const o=ART.d_pyhead[bite?2:Math.sin(time/420+t.id)>.72?1:0];cx.scale(m*z/2,z/2);cx.drawImage(sheet('d_pyhead'),o[0],o[1],o[2],o[3],-o[4],-o[5],o[2],o[3]);cx.restore();return}
+  if(P.pet==='gulp'&&!h){const q=trails.get(t.id),a=q&&q.a||0,bite=p.pose===POSE.hit;cx.save();cx.translate(p.x+(bite?m*5:0),y-6*z);cx.rotate(m*Math.max(-1.15,Math.min(1.15,a)));const o=ART.d_pyhead[bite?2:Math.sin(time/420+t.id)>.72?1:0];cx.scale(m*z/2,z/2);drawFrame(cx,sheet('d_pyhead'),o[0],o[1],o[2],o[3],-o[4],-o[5],o[2],o[3]);cx.restore();return}
   /* The awakened bat's friends */
   if(P.pet==='swoop'&&!h&&row(t).trick?.camp)for(const s of[-1,1])spr(P.a,p.x-m*14,y-p.z+s*24,(f<6?2+(run+1+(s>0))%4:f),m,z*.86);
   if(P.deck){
@@ -2812,7 +2819,7 @@ function omens(t){for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0|
   cx.strokeStyle='#d9c6ff';cx.lineWidth=2.4;cx.lineCap='round';cx.beginPath();for(const m of[-1,1]){cx.moveTo(b.x-m*R*.4,b.y-R*.4*K);cx.lineTo(b.x+m*R*.4,b.y+R*.4*K)}cx.stroke();cx.globalAlpha=1}}
 /* What Candy flips, by its frame in d_flip: how high it goes, how fast it turns, how big it is, and what it does where it lands.
    Whatever lands lies there a moment (`thing` in bits). The bomb lies there till it goes off. */
-const thingAt=(i,x,y,r,z,a=1)=>{const q=ART.d_flip[i];cx.save();cx.globalAlpha*=a;cx.translate(x,y);cx.rotate(r);cx.scale(z/2,z/2);cx.drawImage(sheet('d_flip'),q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()};
+const thingAt=(i,x,y,r,z,a=1)=>{const q=ART.d_flip[i];cx.save();cx.globalAlpha*=a;cx.translate(x,y);cx.rotate(r);cx.scale(z/2,z/2);drawFrame(cx,sheet('d_flip'),q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()};
 const FLIP=[0,1,2,3,4,5,6].map(i=>({i,up:[40,40,40,70,70,0,90][i],spin:[2.2,2.6,3,.8,.9,0,1.2][i],z:[1.8,1.7,1.8,1.1,1,1.6,1.1][i],
   fly(x,y,t,k,f){const L=f.L;thingAt(i,x,y,i===5?0:f.turn+L.spin*(t-f.t)/1000*6.28,L.z*(i===5?1+(1-k)*.25:1))},
   hit(x,y,q){const v=cur?.speed||1;
@@ -2915,7 +2922,7 @@ function drawSym(list,focus,time,preview=false){
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
-  if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(im.complete)for(const l of L)l[1]();return}
+  if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   fieldEffects(v,t,T);
@@ -3051,14 +3058,15 @@ let mug=[];   // each plant's picture for buttons and lists
 const img=k=>mug[k]?'<img src="'+mug[k]+'" alt="">':'';
 function bar(){const now=team.map(k=>k+':'+mine(k).cost).join();if(!mug.length||$('pal').dataset.t===now)return;$('pal').dataset.t=now;
   $('pal').innerHTML=team.map(k=>{const P=mine(k);return'<button aria-label="'+P.n+', '+spoken(P)+', '+P.cost+' gold">'+corner(P)+img(k)+P.cost+'</button>'}).join('')}
-const drawn=()=>{if(!HOLY.ready)HOLY.wake(sky);mug=PLANT.map(P=>{const c=document.createElement('canvas'),q=ART[P.a][0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
-    c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()});
+const portrait=P=>{const c=document.createElement('canvas'),q=ART[P.a][0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
+    drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()};
+const drawn=()=>{if(!HOLY.ready)HOLY.wake(availableArt(sky));mug=PLANT.map(portrait);
   bar();drawLobby();drawMine();redraw()};
 // Start independently of sign-in. Retry only missing sheets, never account actions.
 let waitingForArt=false,artTimer,artSlow=false;
 function artStatus(){
   if(!waitingForArt)return;
-  const missing=artwork.filter(([image])=>!image.naturalWidth);
+  const missing=artwork.filter(([image])=>!previews.has(image)&&!(image.complete&&image.naturalWidth));
   if(!missing.length){
     clearTimeout(artTimer);
     try{drawn()}catch(err){
@@ -3071,7 +3079,7 @@ function artStatus(){
   const retry=artSlow||missing.some(([image])=>image.complete);
   show('art','<div class="card">Loading artwork · '+(artwork.length-missing.length)+'/5</div>'+(retry?'<button id="retryArt">Retry</button>':''));
   if(retry)$('retryArt').onclick=()=>{
-    for(const [image,url] of missing)if(!image.naturalWidth)image.src=url+'&retry='+Date.now();
+    for(const [image,url] of missing)if(!availableArt(image).naturalWidth)image.src=url+'&retry='+Date.now();
     waitForArt()
   }
 }
@@ -3080,10 +3088,31 @@ function waitForArt(){
   artTimer=setTimeout(()=>{artSlow=true;artStatus()},15000);
   artStatus()
 }
-for(const [image,url] of artwork){
-  image.onload=image.onerror=artStatus;
-  image.src=url
+function loadArtwork(rows){
+  for(const [image,url] of artwork){
+    const [,width,height,data]=rows.find(r=>r[0]===url);
+    const small=new Image();
+    small.onload=()=>{
+      small.atlasX=small.naturalWidth/width;small.atlasY=small.naturalHeight/height;
+      if(!image.complete||!image.naturalWidth)previews.set(image,small);
+      artStatus()
+    };
+    small.onerror=artStatus;
+    small.src='data:image/webp;base64,'+data;
+    image.onerror=artStatus;
+    image.onload=()=>{
+      const upgraded=previews.delete(image);
+      if(upgraded&&mug.length){
+        if(image===sky)HOLY.wake(sky);
+        for(const [k,P] of PLANT.entries())if(originalSheet(P.a)===image)mug[k]=portrait(P);
+        $('pal').dataset.t='';bar()
+      }
+      artStatus()
+    };
+    image.src=url
+  }
 }
+loadArtwork(/*PREVIEWS*/);
 /* The plant whose base is at this spot, or the nearest one within a fingertip. Leaves never count, and bases never overlap, so a tap means one plant. */
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
@@ -3441,11 +3470,11 @@ function pkWaiting(w){const G=save.park;let n=G.vis.filter(v=>!v[3]&&(!w||v[1]==
 function pkBadge(){const b=$('mPk');if(!b)return;const n=pkWaiting();b.innerHTML='Park'+(n?'<small class="ready">'+n+(n>1?' gifts':' gift')+'</small>':'')}
 
 /* Drawing. Pictures are the battle's own, at 2 px per unit. */
-function pkPic(g,n,x,y,f=0,m=1,z=1,sway=0){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length];g.save();g.translate(x,y);if(sway)g.transform(1,0,sway,1,0,0);g.scale(m*z/2,z/2);g.drawImage(im,q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);g.restore()}
+function pkPic(g,n,x,y,f=0,m=1,z=1,sway=0){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length];g.save();g.translate(x,y);if(sway)g.transform(1,0,sway,1,0,0);g.scale(m*z/2,z/2);drawFrame(g,im,q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);g.restore()}
 /* A picture as a dark shadow, for the animal passing through */
 const pkShades=new Map();
 function pkDark(g,n,x,y,f,m,z){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length],key=n+'/'+(f%F.length);let c=pkShades.get(key);
-  if(!c){c=document.createElement('canvas');c.width=q[2];c.height=q[3];const d=c.getContext('2d');d.drawImage(im,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);d.globalCompositeOperation='source-in';d.fillStyle='#2b2233';d.fillRect(0,0,q[2],q[3]);pkShades.set(key,c)}
+  if(!c){c=document.createElement('canvas');c.width=q[2];c.height=q[3];const d=c.getContext('2d');drawFrame(d,im,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);d.globalCompositeOperation='source-in';d.fillStyle='#2b2233';d.fillRect(0,0,q[2],q[3]);pkShades.set(key,c)}
   g.save();g.translate(x,y);g.scale(m*z/2,z/2);g.globalAlpha=.55;g.drawImage(c,-q[4],-q[5]);g.restore()}
 const SEED=[new Path2D('M10 1.5C16 5 17.5 12 10 18.5 2.5 12 4 5 10 1.5z'),new Path2D('M10 1.5C14 4 15.4 7 15 9.2 11.5 7.6 8.5 7.6 5 9.2 4.6 7 6 4 10 1.5z')];
 function pkSeed(g,x,y,s){g.save();g.translate(x-10*s,y-19*s);g.scale(s,s);g.fillStyle='rgba(255,246,223,.55)';g.beginPath();g.arc(10,10,13,0,7);g.fill();g.lineWidth=1.6;g.strokeStyle='#2b2233';g.fillStyle='#a63a56';g.fill(SEED[0]);g.stroke(SEED[0]);g.fillStyle='#9cba44';g.fill(SEED[1]);g.restore()}
@@ -3600,10 +3629,10 @@ function unveil(got,n,sap){const then=()=>cards(got,n,sap),of=t=>got.find(r=>r.t
 /* Secret: nine pairs of eyes open in the dark, one after the other, then the lights go on. Tap to skip after a moment. */
 function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):(P.deck||P.a==='a_candy')?[[0,0,1]]:GANG,eyes=(P.deck||P.a==='a_candy')?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
   s.innerHTML='<button><span class="dark">'+G.map(([x,y],i)=>'<i style="left:'+(50+x*.75)+'%;top:'+(50+y*1.3)+'%;--c:'+eyes[i]+';--i:'+i+'"></i>').join('')+'</span><canvas></canvas><b>'+P.n+'</b><em>'+TIERS[P.tier].n+'</em></button>';
-  const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
+  const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected){uncue();then()}};b.onclick=()=>{if(now()-t0>1200)end()};setTimeout(end,calm()?2500:6500)}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
-function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radiant slam',1.9);const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];c.getContext('2d').drawImage(sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
+function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radiant slam',1.9);const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t0>2500)end()};setTimeout(end,6200)}
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
   s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+

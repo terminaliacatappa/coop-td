@@ -289,7 +289,7 @@ function halo7(c,t,cy,sp){const p=.5+.5*Math.sin(t*1.5);APO.glow(c,0,cy+10,430+3
    The host says where it is, how many sea almonds are ripe, and which rite it is in (see ascend()). The rest is worked out here from that. */
 const HOLY=(()=>{const Z=GOD.Z,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},hs=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,all=new Map();let ready=false;
-const piece=(img,q,w=q[2],h=q[3],x=0,y=0)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,q[0],q[1],q[2],q[3],x,y,q[2],q[3]);return c};
+const piece=(img,q,w=q[2],h=q[3],x=0,y=0)=>{const c=document.createElement('canvas');c.width=w;c.height=h;drawFrame(c.getContext('2d'),img,q[0],q[1],q[2],q[3],x,y,q[2],q[3]);return c};
 /* Once the sheet has loaded */
 function wake(img){const T=ART.a_theket[0];APO.bake({tree:piece(img,T),ox:T[4],oy:T[5]-266*2*Z,dpr:2*Z,fruit:ART.k_fruit.map(q=>piece(img,q,77,124,38.5-q[4],62-q[5]))});
   ELD.bake(ART.k_husk.map(q=>{const dark=piece(img,q),lit=piece(img,q),g=lit.getContext('2d');g.globalCompositeOperation='source-atop';g.fillStyle='rgba(226,230,255,.5)';g.fillRect(0,0,q[2],q[3]);return{dark,lit,w:q[2],h:q[3],ox:q[4],oy:q[5]}}));ready=true}

@@ -137,7 +137,7 @@ function fieldBook(current=false,featured){
   pop('<h2>'+(current?M.n:'Field guide')+'</h2><div class="scroll field">'+pages+'</div>',[['Done']],'tall');
   for(const c of $('sheet').querySelectorAll('[data-foe]')){
     const name=KIND[kind[c.dataset.foe]].a,[x,y,w,h]=ART[name][0],s=98/Math.max(w,h);
-    if(sheet(name).naturalWidth)c.getContext('2d').drawImage(sheet(name),x,y,w,h,(104-s*w)/2,(104-s*h)/2,w*s,h*s)
+    if(sheet(name).naturalWidth)drawFrame(c.getContext('2d'),sheet(name),x,y,w,h,(104-s*w)/2,(104-s*h)/2,w*s,h*s)
   }
 }
 const CAST_NAMES={trap:'Animal Trap',bait:'Bait',zumba:'Double Time',tycoon:'Private Security',permit:'Construction Permit',seize:'Land Acquisition',bbq:'Cookout',organiser:'Rally'};
