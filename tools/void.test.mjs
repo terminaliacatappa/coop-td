@@ -159,6 +159,7 @@ test('spotlights preview every eligible unit before committing a choice',()=>sim
   const grid={children:[],querySelector:()=>({focus(){}})},info={},apply={},scroll={scrollTop:100};
   const $=()=>({querySelector:s=>({'.spot':grid,'.spotInfo':info,'.main':apply,'.scroll':scroll})[s]});
   const pop=(html,buttons)=>{
+    assert.equal((html.match(/class="spotName"/g)||[]).length,(html.match(/data-k="/g)||[]).length);
     confirm=buttons[0][1];
     grid.children=Array.from(html.matchAll(/data-k="([0-9]+)"/g),m=>({dataset:{k:m[1]},setAttribute(){}}))
   };

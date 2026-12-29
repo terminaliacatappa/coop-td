@@ -227,17 +227,21 @@ button:disabled{opacity:.5;cursor:default}
 #sheet.spotPicker .card{grid-column:1/-1;min-height:0;padding:12px;gap:9px;grid-template-rows:auto auto minmax(0,1fr)}
 #sheet.spotPicker .main{grid-column:2;grid-row:2;font-size:21px;min-height:48px}
 #sheet.spotPicker .small{grid-column:1;grid-row:2}
-.spotInfo{background:#fbefc4;text-align:left;padding:10px;border-radius:10px;font:700 14px/1.3 Nunito,sans-serif;overflow-y:auto;height:min(175px,28vh);overscroll-behavior:contain}
+#sheet.spotPicker .main:disabled{opacity:1;background:#e5d5af;color:#655946}
+#sheet.spotPicker .panel{background:var(--ink);border-radius:15px}
+.spotInfo{background:#fbefc4;text-align:left;padding:10px;border-radius:10px;font:700 14px/1.3 Nunito,sans-serif;overflow-y:auto;height:min(150px,25vh);overscroll-behavior:contain}
 .spotInfo strong{font:400 19px/1.1 "Lilita One",Nunito,sans-serif}
 .spotInfo .tags{margin:5px 0;gap:4px 9px;font-size:13px}
 .spotInfo p+p{margin-top:4px}
 .spot{overflow-y:auto;overscroll-behavior:contain;align-content:start}
-.spot button{overflow-wrap:anywhere;gap:4px;grid-template-rows:auto 1fr auto}
+.spot .spotName{width:100%;overflow-wrap:anywhere;min-height:2.3em;display:grid;align-items:center}
+.spot button>*{flex:none}
+.spot button .tgs{margin-top:auto;max-width:100%}
 .spot .tgs{justify-content:center;flex-wrap:wrap}
 .spot .tgs:empty{display:none}
 @media(max-height:480px){#sheet.spotPicker{padding:8px}#sheet.spotPicker .card{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr)}#sheet.spotPicker h2{grid-column:1/-1}.spotInfo{height:auto}}
-.spot{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
-.card .spot button{min-height:0;padding:5px 2px;display:grid;justify-items:center;font:800 12px/1.15 Nunito,sans-serif;background:#fbefc4;border:2px solid rgba(43,34,51,.3);box-shadow:none}
+.spot{display:grid;min-height:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,90px),1fr));grid-auto-rows:max-content;gap:7px;padding-bottom:4px}
+.card .spot button{min-height:112px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font:800 12px/1.15 Nunito,sans-serif;background:#fbefc4;border:2px solid rgba(43,34,51,.3);box-shadow:none}
 .card .spot button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}.spot img{width:44px;height:44px;object-fit:contain}
 .lits{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card .lits button{min-height:72px;padding:6px 8px;display:flex;align-items:center;gap:7px;text-align:left;font:800 14px/1.15 Nunito,sans-serif;background:var(--l);border:2px solid var(--t);box-shadow:none}
 .lits img{flex:none;width:46px;height:46px;object-fit:contain}.lits small{display:block;margin-top:2px;font:700 12px/1.1 Nunito,sans-serif}
@@ -297,7 +301,7 @@ button.owner{border-left:12px solid var(--owner)}
 #boot strong{font-size:32px;color:#ffc93c}
 #boot button{padding:12px 24px;background:#ffc93c;color:#2b2233}
 </style></head><body>
-<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 59…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
+<div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 60…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
 <script>
 const catappaBoot=(()=>{
   const screen=document.getElementById('boot'),label=document.getElementById('bootText'),retry=document.getElementById('bootRetry');
@@ -1961,7 +1965,7 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-59-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-60-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -3595,7 +3599,7 @@ function light(t){
     pods(tab);$('veil').querySelector('.scroll').scrollTop=y
   }
   pop('<h2>'+TIERS[t].n+' '+D.it+' spotlight</h2><div class="spotInfo" aria-live="polite"></div><div class="spot">'+
-    all.map(k=>'<button data-k="'+k+'" aria-label="'+PLANT[k].n+', '+spoken(PLANT[k])+'">'+img(k)+PLANT[k].n+spotIcons(PLANT[k])+'</button>').join('')+'</div>',
+    all.map(k=>'<button data-k="'+k+'" aria-label="'+PLANT[k].n+', '+spoken(PLANT[k])+'">'+img(k)+'<span class="spotName">'+PLANT[k].n+'</span>'+spotIcons(PLANT[k])+'</button>').join('')+'</div>',
     [['Set spotlight',confirm],['Cancel']],'spotPicker');
   const sheet=$('sheet'),grid=sheet.querySelector('.spot'),info=sheet.querySelector('.spotInfo'),apply=sheet.querySelector('.main');
   function preview(k){
