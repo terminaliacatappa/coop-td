@@ -109,3 +109,31 @@ test('the built sprite sheet can paint the box, resident and feeding frames',()=
   assert.equal(c.ART.d_meal.length,2);
   assert.ok(c.ART.d_resident&&c.ART.d_void)
 });
+
+test('a fed Python replaces the previously selected Clowder in the battle panel',()=>simulate(
+  part('function under(x,y,slop)',"$('aimB').onclick=")+`
+  const nodes={},$=id=>nodes[id]||={dataset:{},children:[]},put=()=>{},owed=()=>0,crest=()=>'',shape=()=>''
+  const cats={id:1,p:0,k:kOf('a_clowder'),x:400,y:700,q:0,l:1,o:0};
+  const snake={...cats,id:2,x:462,k:kOf('a_python'),n:1};
+  S.towers=[cats,snake];yard=S.towers;
+  for(const towers of [S.towers,unpack(pack())]){
+    const curView={towers,gold:900};cur=curView;
+    panel(cur,under(400,700,65));
+    assert.match($('sName').innerHTML,/The Clowder/);
+    panel(cur,under(462,700,65));
+    assert.match($('sName').innerHTML,/Reticulated Python/);
+    assert.match($('sName').innerHTML,/[+]3%/);
+  }
+  var cur;
+`));
+test('an escape costs a life and only an eligible awakened Mangosteen heals at wave end',()=>simulate(`
+  const tree={id:1,k:kOf('t_mangosteen'),p:0,l:1,q:7,x:200,y:500,since:0,cd:100};
+  S.towers=[tree,{...tree,id:2}];S.wave=1;S.open=[1];
+  S.en=[{id:5,k:kind.auntie,hp:10,max:10,w:1,d:ways[0][1]-.1}];
+  S.queue=[{t:100,w:1}];step();assert.equal(S.lives,LIVES-1);
+  S.queue=[];step();assert.equal(S.lives,LIVES);
+  assert.equal(S.shots.filter(a=>a[1]===-4).length,1);
+  S.lives=15;tree.since=1;S.towers=[tree];feed(1);assert.equal(S.lives,15);
+  tree.q=6;feed(2);assert.equal(S.lives,15);
+  tree.q=7;S.lives=0;feed(2);assert.equal(S.lives,0);
+`));

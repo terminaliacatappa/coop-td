@@ -2298,11 +2298,11 @@ function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();   // links: host has one per guest, a guest has one (the host). on: past the lobby.
 /* Lets the host give a returning player their old colour, plants and gold back, also after a refresh. */
 let ME=Math.random().toString(36).slice(2);try{ME=sessionStorage.tdMe||=ME}catch{}
-const PRE='samsara-coop-td-48-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-49-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='2d11',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='9847',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3481,7 +3481,7 @@ const TRICK={
   '-43'(o,P,x,y){const q={z:1.8,m:1};claws(x,y-26,q,6,70,5,'#fff6df');claws(x,y-26,{...q,m:-1},5,62,4.4,'#e8873a');bit('bonk',x,y-30,{ms:320,z:1.4,grow:1});spray('puff',8,x,y,130,{vh:10,g:0,spin:0,rot:0})},   // and the big swipe
   '-2'(o,P,x,y){bits.push({a:'drain',x,y,t:now(),ms:900,h:0,vx:0,vy:0,vh:0,g:0,rot:0,spin:0,z:1});spray('drop',6,x,y,70,{h:4})},   // the Drain cat comes or goes
   '-3'(o,P,x,y,d,t,v){if(!P.pet)t+=air(P,Math.hypot(x-o.x,y/K-o.y))*1000/v;const[far,sp]=P.trick.roll,end=Math.max(wayAt(d)[0],d-far);bits.push({x:0,y:0,z:1,t,ms:(d-end)/sp*1000/v,roll:{d,end,a:P.pet?'coconut':'pandan'}})},
-  '-4'(o,P,x,y){bits.push({x:x-24,y:y-92,t:now(),ms:1700,z:1.2,say:'+1 life'});spray('white',7,x,y-40,60,{h:20});wash(x,y,70,'150,220,110',{ms:700})},
+  '-4'(o,P,x,y){bits.push({x:Math.max(8,Math.min(W-190,x-90)),y:y-92,t:now(),ms:2000,z:1.2,say:P.n+' +1 life'});spray('white',7,x,y-40,60,{h:20});wash(x,y,70,'150,220,110',{ms:700})},
   '-5'(o,P,x,y){bits.push({x:x-14,y:y-46,t:now(),ms:900,z:1.05,say:'K.O.!'});bit('bonk',x,y-26,{ms:320,z:1.2,grow:1})},
   '-6'(o,P,x,y,m,t,v){for(let i=0;i<3;i++)bit('yowl',x+m*12,y-18,{t:t+i*90/v,ms:420,vx:m*75,rot:m<0?Math.PI:0,z:1.1,swell:1})},   // a cat joins the Siamese
   '-8'(o,P,x,y,m,t,v){for(let i=0;i<4;i++)pops.push({x,y,t:t+i*110/v,ms:480/v,r:16,to:P.blast,c:i%2?'255,157,60':'255,240,208'});const p=spotOf(o);for(let i=0;i<3;i++)bit('yowl',x+p.m*22,y-34,{t:t+i*90/v,ms:420,vx:p.m*90,rot:p.m<0?Math.PI:0,z:1.7,swell:1});bits.push({x:x-24,y:y-74,t,ms:900,z:1.25,say:'ROAR!'})},   // the tiger
@@ -4009,9 +4009,14 @@ const drawn=()=>{if(!im.naturalWidth||!zoo.naturalWidth||!wood.naturalWidth||!sk
 /* The plant whose base is at this spot, or the nearest one within a fingertip. Leaves never count, and bases never overlap, so a tap means one plant. */
 function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){const d=Math.hypot(t.x-x,t.y-y)-PLANT[t.k].r;if(d<m){m=d;best=t}}return best}
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
+function growthText(t){
+  if(!t.n)return '';
+  const P=row(t),bonus=P.feast||P.trick?.grow;
+  return bonus?', +'+Math.round(bonus[0]*t.n*100)+'% damage':''
+}
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':t.n?', +'+Math.round(row(t).trick.grow[0]*t.n*100)+'% grown':'')+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
   const can=mine?ordersOf(PLANT[t.k]):[];$('aims').hidden=!can.length;if(!can.length)return;
   html($('aimB'),can.map(i=>'<button data-o="'+i+'">'+AIM[i].n+'</button>').join(''));for(const b of $('aimB').children){const on=String(+b.dataset.o===t.o);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)}
