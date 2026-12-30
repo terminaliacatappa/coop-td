@@ -192,7 +192,7 @@ function worldTick(){
     e.covered=false;e.boost=0;
     if(e.hp<=0||e.aloft)continue;
     const [x,y]=e.at,ready=!(e.nextMove>time),stunned=e.stunT>time;
-    if(M.world>=4){reserveEnemy(e,k,x,y,ready,time);continue}
+    if(M.world>=4||M.run&&runReserve.has(k)){reserveEnemy(e,k,x,y,ready,time);continue}
     if(k===kind.tycoon&&!e.finalOffer&&e.hp<e.max*.25){e.finalOffer=true;reinforce(e,'bodyguard',3)}
     if(stunned||e.bound>time)e.momentum=0;
     if(stunned)continue
@@ -234,7 +234,8 @@ function worldTick(){
     if(e.bound>time)e.momentum=0;
     e.boost=e.bound>time?0:Math.round(Math.max(e.boost,e.momentum||0,e.rally>time?e.bonus:0))
   }
-  for(const z of S.zones)if(!z.type)for(const e of S.en)if(insideField(e,z.x,z.y,z.r)&&!(e.exposed>time))e.covered=true
+  for(const z of S.zones)if(!z.type)for(const e of S.en)if(insideField(e,z.x,z.y,z.r)&&!(e.exposed>time))e.covered=true;
+  if(S.run)runTick()
 }
 // Sparse, transient visual state. A dropped snapshot self-corrects on the next one.
 function fieldState(){
@@ -362,6 +363,7 @@ function worldScenery(v,t){
   const s=t/1000;
   cx.save();cx.lineCap='round';
   for(const [type,a,b,c,d] of M.off){
+    if(type==='front'||type==='pit')continue;
     const w=c-a,h=d-b;
     if(type==='sea'){
       cx.lineWidth=4;cx.strokeStyle='#fffcebba';
@@ -418,7 +420,7 @@ function worldScenery(v,t){
   }
   cx.restore()
 }
-const fieldMark=e=>(e.covered&&!(e.exposed>S.t)?1:0)|(e.boost?2:0)|(e.finalOffer?4:0)|(e.restUntil>S.t?8:0);
+const fieldMark=e=>(e.covered&&!(e.exposed>S.t)?1:0)|(e.boost>0?2:0)|(e.finalOffer?4:0)|(e.restUntil>S.t?8:0)|(e.elite?16:0);
 function escortBadge(e,t){
   if(e.k===kind.bodyguard){
     const x=e.x+e.m*13,y=e.y-20;
@@ -431,6 +433,7 @@ function escortBadge(e,t){
   }
 }
 function enemyMark(e,w,t){
+  if(e.mark&16){oval(e.x,e.y,w*.62,'#ffc93c66','#2b2233',7);oval(e.x,e.y,w*.62,null,'#ffc93c',4);star(e.x,e.y-ART[KIND[e.k].a][0][5]/2-20,8,cx)}
   if(e.mark&1)oval(e.x,e.y,w*.77,'#74dff24d','#d0faff',3);
   if(e.mark&4)oval(e.x,e.y,w*.65,null,'#ffbf25',5);
   if(e.mark&2){

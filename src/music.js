@@ -109,7 +109,7 @@ async function bake(name){baking=true;
   let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
   const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reels[name]=b;baking=false}
 const pulling=()=>!$('sheet').hidden&&$('sheet').classList.contains('pull');
-function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=SONGS['world'+M.world]?'world'+M.world:'world1',tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,god=godMusic(stage),want=loud()&&!god?stage?tune:'menu':'';
+function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=M.song||(SONGS['world'+M.world]?'world'+M.world:'world1'),tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,god=godMusic(stage),want=loud()&&!god?stage?tune:'menu':'';
   if(loop&&loop.name!==want){loop.fade.gain.setTargetAtTime(0,t,.12);loop.src.stop(t+.8);loop=null;rest=Math.max(rest,now()+1000)}
   if(want&&!loop&&reels[want]){const src=ears.createBufferSource(),fade=ears.createGain();src.buffer=reels[want];src.loop=true;src.connect(fade);fade.connect(amp);src.start();loop={src,fade,name:want};ears.resume().catch(()=>{})}
   if((want||god)&&!baking){const n=[want||tune,'menu',tune,base+'b'].find(n=>SONGS[n]&&!reels[n]);if(n)bake(n)}

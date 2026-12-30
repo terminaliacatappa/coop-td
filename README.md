@@ -108,3 +108,12 @@ For local testing run `npx wrangler dev --config directory/wrangler.jsonc --var 
 After the campaign clear, each additional consecutive clear updates the local Seed balance and the run's paid-through wave together. The host sends cumulative progress on the reliable channel. Ordinary snapshots also confirm progress. On a successful rejoin, the host's greeting includes the latest consecutive clear, even if the group has since lost. New participants start at the current clear and receive no earlier milestone rewards. The local save remembers the current run and twelve recent payout boundaries.
 
 If the room disappears, players retain whatever their device last confirmed. A new device needs a transferred save to resume an existing payout boundary. Checkpoints do not schedule cloud backups. Existing first-time Endless milestone backups remain in place.
+
+## Monsoon, the endless mode
+
+`src/monsoon.js` holds all of it: maps (`RUNS`), crowds, weather, boons, waves, pay and screens. `build.py` puts it in after the worlds. A run has no last wave. Every fifth wave is led by minibosses or bosses and has to be cleared before the next, and then each player picks one of three boons for their own units. The weather turns every ten waves from wave 11, and maps open more roads at waves 11 and 21.
+
+- A map's stage number is 900 plus its place in `RUNS`, so the campaign's count is untouched. Monsoon opens after stage 1-5.
+- `RUN_HP` sets how fast health grows and `RUN_HARD` how much more there is with two, three and four players.
+- Waves pay 5 to 14 Seeds each. `MILES` (weekly milestones) and `MISSIONS` (four a week) pay once a week for each player, kept in `save.monsoon`.
+- Hooks in `src/index.src.html` start with `run` (`runDmg`, `runReach`, `runHit` and so on) and do nothing outside a run.

@@ -208,10 +208,10 @@ function browse(){
     if(!Array.isArray(rooms)){box.textContent=rooms||'Please wait before refreshing again.';return}
       box.replaceChildren();
       for(const r of rooms){
-        const map=STAGES[r.stage-1];if(!map||r.players>=MAX||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(r.code))continue;
-        const b=document.createElement('button'),locked=r.active&&r.stage>opens(done);
+        const map=rowOf(r.stage);if(!map||r.players>=MAX||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(r.code))continue;
+        const b=document.createElement('button'),locked=r.active&&!mayPlay(done,r.stage);
         b.className='roomEntry';b.disabled=locked;
-        b.textContent=playerName(r.name)+' · '+r.players+'/'+MAX+' · Stage '+map.tag+'\n'+(r.active?(r.wave?'Wave '+r.wave:'Preparing'):'Lobby')+' · '+(locked?'Stage locked':'Join');
+        b.textContent=playerName(r.name)+' · '+r.players+'/'+MAX+' · '+(map.run?map.tag:'Stage '+map.tag)+'\n'+(r.active?(r.wave?'Wave '+r.wave:'Preparing'):'Lobby')+' · '+(locked?'Stage locked':'Join');
         if(r.badged===true)b.insertAdjacentHTML('afterbegin',badgeHTML+' ');
         b.onclick=()=>newest(r.code,()=>join(r.code));box.append(b)
       }

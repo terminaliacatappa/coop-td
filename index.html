@@ -158,6 +158,19 @@ button:disabled{opacity:.5;cursor:default}
 #who li.in{border:2px solid var(--ink);background:#fff;color:var(--ink);font-size:18px}
 #who li.in::before{background:var(--c);border-color:var(--ink)}
 #who small{font-size:14px}
+/* Monsoon */
+#boonB{position:absolute;right:8px;bottom:8px;z-index:2;background:rgba(43,34,51,.92);color:var(--paper);font-size:15px}
+#boonB.hot{background:var(--sun);color:var(--ink);font:400 18px/1 "Lilita One",Nunito,sans-serif}
+#aims:not([hidden])~#boonB{bottom:92px}
+.panel button.monsoon{background:#2f6f9a;color:#fff}.monsoon small{display:block;margin-top:4px;font:700 14px/1 Nunito,sans-serif}
+.boons{display:grid;gap:8px;text-align:left}
+.panel .boon{display:block;width:100%;min-height:0;padding:9px 12px;border:3px solid var(--t);border-radius:12px;background:var(--l);box-shadow:none;text-align:left;font:700 15px/1.3 Nunito,sans-serif}
+.boon b{display:block;font:400 20px/1.15 "Lilita One",Nunito,sans-serif}.boon small{font-size:15px}.boon i{font-style:normal;opacity:.75}
+.cast{display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:rgba(43,34,51,.08);text-align:left;font-size:14px;line-height:1.3}.cast b{font-size:15px}
+#sheet.draft{padding:12px;background:rgba(43,34,51,.45)}#sheet.draft .card{gap:9px;padding:13px}
+#maps strong{display:block;font:400 17px/1.1 "Lilita One",Nunito,sans-serif}
+#veil[data-is=monsoon] #maps{overflow:visible;height:max-content;min-height:max-content}#veil[data-is=monsoon] .trip{gap:5px;padding:9px 12px}
+.miles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}.miles li{padding:6px 9px;border-radius:10px;background:rgba(43,34,51,.08)}.miles b{display:block;font:400 19px/1.1 "Lilita One",Nunito,sans-serif}.miles .got{background:#e1f1d2}.miles .next{background:var(--sun)}
 #veil[data-is=lobby] .panel{max-height:100%;grid-template-rows:minmax(0,1fr) auto auto}
 #veil[data-is=lobby] .card{overflow-y:auto;min-height:0;align-content:start;gap:8px;padding:12px}
 #who .check{margin-left:auto;font-size:13px;font-weight:900;padding:4px 8px;border-radius:12px;color:#694216;background:#ffedc6}
@@ -371,7 +384,7 @@ const catappaBoot=(()=>{
   <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
     <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
-    <button id="swap" hidden>Change team</button>
+    <button id="boonB" hidden></button><button id="swap" hidden>Change team</button>
     <div id="aims" hidden><div id="symRead" hidden></div><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
@@ -601,7 +614,8 @@ const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
     ...(i>=2&&j>=5?{finalMinis:j===7?1:2,duo:1,miniHp:.5,...(j<7?{grow:1.18}:{})}:{}),   // the last three stages of Worlds 3 to 5: fewer minibosses, at half health like all of Worlds 4 and 5
     baseWaves,waves:baseWaves+(i>=2?5:0)}
 }));
-const tagOf=n=>STAGES[n-1]?.tag||'';
+const tagOf=n=>rowOf(n)?.tag||'';
+const stageName=q=>q.run?q.tag+' · '+q.n:'Stage '+q.tag;
 let W=MAP.w;
 const H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
@@ -980,12 +994,12 @@ const HARD=[1,3.15,5.5,8.5],GROW=1.2;   // 1, 2, 3, 4 players; health growth per
 /* Real seconds between a cleared wave and the next one starting by itself. The first wave waits for the button. */
 const BREAK=30;
 const START=250,SPEEDS=[1,2,3,5,7];  // gold each player begins with; what the host's speed button steps through
-const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)};
+const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)*(M.run?runReach(t):1)};
 /* Percent of extra range from the strongest awakened Bungor near a placed unit. yard = the units on the map, as this device knows them. */
 let yard=[];
 function farAt(t){let m=0;for(const b of yard){if(b.status===2||b===t||b.id===t.id||!PLANT[b.k].wake?.far)continue;const B=row(b);if(B.trick&&B.trick.far[b.l-1]>m&&Math.hypot(b.x-t.x,b.y-t.y)<=B.up*Math.pow(1.08,b.l-1))m=B.trick.far[b.l-1]}return m}
-const upCost=t=>Math.round(row(t).cost*.8*t.l/5)*5;
-const sellFor=t=>{let c=row(t).cost;for(let l=1;l<t.l;l++)c+=upCost({k:t.k,q:t.q,l});return Math.floor(c*.7)};
+const upCost=t=>Math.round(row(t).cost*(M?.run?runCost(t.p??me):1)*.8*t.l/5)*5;
+const sellFor=t=>{let c=row(t).cost*(M?.run?runCost(t.p??me):1);for(let l=1;l<t.l;l++)c+=upCost({k:t.k,q:t.q,l,p:t.p});return Math.floor(c*.7)};
 /* sp = speed, w = health bar width, lose = lives lost when it reaches the banyan. A miniboss has boss:1, a world's boss boss:2: their name shows,
    and all of them are `tough`. Their pictures are h_ and the name here, from Rootbound or from this game's own sheet (tools/humans). */
 const KIND=[
@@ -1039,7 +1053,7 @@ function boostAt(x,y,list,t,what='boost'){let m=0;for(const b of list){const R=r
 const path=[],cum=[],face=[],ways=[],strips=[],GAP=1200,HOME=[0,0,42],SITE=[0,0,0];   // the two buildings: x, y, base size
 let stage=0,M=null,LEN=0;   // the stage being played, counted from 1, its row in STAGES, and its longest way's length
 const routes=q=>Array.from({length:Math.max(...q.lane.map(c=>c.or?c.or.length:1))},(_,r)=>q.lane.flatMap(c=>c.or?c.or[r%c.or.length]:[c]));
-function layout(n){stage=n;M=STAGES[n-1];W=M.width||MAP.w;path.length=cum.length=face.length=ways.length=strips.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;LEN=0;
+function layout(n){stage=n;M=n>STAGES.length?rowOf(n):STAGES[n-1];W=M.width||MAP.w;path.length=cum.length=face.length=ways.length=strips.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;LEN=0;
   for(const R of routes(M)){const P=R.map(([x,y,q])=>[x,y/K,q||52]),dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]},out=[P[0].slice(0,2)];let p=out[0];
     const line=(x,y)=>{const n=Math.ceil(Math.hypot(x-p[0],y-p[1])/6),o=p;for(let i=1;i<=n;i++)out.push(p=[o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n])};
     for(let i=1;i<P.length-1;i++){const[x,y,q]=P[i],a=dir(P[i-1],P[i]),b=dir(P[i],P[i+1]);if(a[0]*b[0]+a[1]*b[1]>.999)continue;line(x-a[0]*q,y-a[1]*q);
@@ -1090,7 +1104,7 @@ function wetSpot([k,x0,y0,x1,y1],x,y){
 const tideWave=()=>(mode==='guest'?cur?.wave:S?.wave)|0;
 /* Water of any kind, also a World 4 plot while high tide floods it. The middle of the base decides. */
 const inWater=(x,y,wave=tideWave())=>!!M&&((M.off||[]).some(o=>wetSpot(o,x,y))||M.world===4&&!!flooded(wave,x,y));
-const banyans=q=>q.homes||[q.home],entrances=q=>q.gates||(q.site2?[q.site,q.site2]:[q.site]);
+const banyans=q=>q.homes||[q.home],entrances=q=>q.gates||[q.site,q.site2,q.site3].filter(Boolean);
 const nearHome=(x,y,r)=>banyans(M).some(([u,v])=>Math.hypot(x-u,y-v/K)<HOME[2]+r);
 function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
@@ -1165,7 +1179,7 @@ const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach
 /* Before the parks became one island, every world had a park of its own with six spots. Where each of them is now, and where animals on the lawn go. */
 const OLDPARK=[[[726,1215],[379,1270],[447,714],[689,1095],[489,1186],[230,777]],[[869,804],[1382,1085],[1023,922],[1000,781],[927,1227],[1191,1056]],[[723,1372],[895,1639],[602,1652],[655,1530],[901,1399],[436,1397]],[[660,240],[240,691],[751,371],[684,650],[224,567],[751,489]],[[874,322],[825,237],[893,681],[1066,591],[1082,156],[900,158]]],OLDLAWN=[[700,1090],[1250,960],[700,1420],[560,520],[930,440]];
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
-function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Pages from before the island know neither put nor any other new field, and drop it when they save: an old tab, or another device that hasn't updated yet.
    They do keep codes as they are, so the island is noted there too, in pieces, and spots holds up to six things per world for them to show.
    A save that comes back without put gets it from the note. This browser also keeps a copy beside the save, for a tab that was open since before. */
@@ -1203,6 +1217,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     seeds:(o.seeds===undefined?f.seeds:n(o.seeds))+(upgrade?1000:0),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
+    monsoon:typeof mendMonsoon==='function'?mendMonsoon(o.monsoon,n,obj):f.monsoon,
     gift:text(o.gift)?o.gift:'',hi:o.hi?1:0,days:Math.max(0,Math.min(EARLY[1],Math.floor(+o.days)||0)),codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
     trips:f.trips.map((d,i)=>{
       const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go;
@@ -1431,7 +1446,7 @@ function ruleBlock(k,list){
   }
   return ''
 }
-function price(P){return P.cost+(activeChallenge?.rule==='cost'?(S?.placements||0)*10:0)}
+function price(P,p=me){return(M?.run?Math.round(P.cost*runCost(p)/5)*5:P.cost)+(activeChallenge?.rule==='cost'?(S?.placements||0)*10:0)}
 function combatRow(t){
   const key=t.credit??(t.k*4+t.p);
   return S.report[key]||={p:t.p,k:t.k,spent:0,damage:0,kills:0,income:0,stun:0,slow:0,hex:0,time:0,active:0}
@@ -1441,8 +1456,8 @@ function damageLog(e,had,key){
   if(a&&had>0){a.damage+=Math.max(0,had-Math.max(0,e.hp));if(e.hp<=0)a.kills++}
 }
 function extraDamage(e,n,key){const had=e.hp;e.hp-=n;damageLog(e,had,key)}
-function newGame(){const g=[null,null,null,null];g[hostP]=START;for(const l of links)g[l.pid]=START;return{id:Math.random().toString(36).slice(2,10),report:{},placements:0,challenge:activeChallenge,gold:g,earned:START,hard:1,speed:1,t:0,lives:activeChallenge?.rule==='life'?1:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],deckUsed:0}}
-function pay(n){S.earned+=n;S.gold=S.gold.map(g=>g===null?null:g+n)}
+function newGame(){const g=[null,null,null,null],start=M.run?RUN_START:START;g[hostP]=start;for(const l of links)g[l.pid]=start;return{...(M.run?{run:newRun(runPlayers())}:{}),id:Math.random().toString(36).slice(2,10),report:{},placements:0,challenge:activeChallenge,gold:g,earned:start,hard:1,speed:1,t:0,lives:activeChallenge?.rule==='life'?1:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],deckUsed:0}}
+function pay(n){S.earned+=n;S.gold=S.gold.map((g,p)=>g===null?null:g+(S.run?Math.round(n*runGold(p)):n))}
 /* Only present teammates split the bonus. Use 24ths of a coin for exact quarter, eighth and twelfth shares. */
 function merchantShare(p,n,players){
   const others=players.length-Number(players.includes(p));
@@ -1464,7 +1479,7 @@ const LIVES=20;
 function feed(w){if(S.challenge?.rule==='life')return;const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||!S.lives||S.lives>=LIVES)return;S.lives=Math.min(LIVES,S.lives+row(t).trick.heal);S.shots.push([t.id,-4,Math.round(HOME[0]),Math.round(HOME[1])])}
 /* open lists the waves that still have humans about. Each human carries its wave's number and health, so waves can overlap. */
 /* A stage is won once its last wave is cleared. After that the host may play on without end (free). */
-const canSend=()=>!S.over&&more();
+const canSend=()=>!S.over&&more()&&!(S.run&&runHeld());
 function advanceWaves(dt){
   if(S&&!waitFor&&S.next!==null&&!S.over&&!(mode==='solo'&&document.hidden)&&(S.next-=dt*S.speed)<=0)sendWave()
 }
@@ -1477,7 +1492,7 @@ function late(n){
   const original=stage>4&&n>start?1+.04*Math.min(5,n-start):1;
   return original*(1+.04*pressure(n))
 }
-function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=more()?BREAK:null;S.open.push(n);S.hard=HARD[crowd()-1];const q=[];let t=S.t+.3;
+function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=more()?BREAK:null;S.open.push(n);S.hard=(S.run?RUN_HARD:HARD)[crowd()-1];if(S.run){if(n%RUN_LEG===0)S.next=null;return runSend(n)}const q=[];let t=S.t+.3;
   const cast=(M.cast||AREA[M.area].cast).map(a=>kind[a]),pool=cast.slice(0,Math.max(2,Math.min(6,m+1)));
   const extra=pressure(n),N=8+n*2+2*extra;
   for(let i=0;i<N;i++){
@@ -1509,8 +1524,8 @@ function bosses(n){
   return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])
 }
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
-  const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers)||(M.world===4&&!PLANT[k].swims&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P)?'Not enough gold':'');if(no)return{no};
-  const paid=price(P);S.gold[p]-=paid;S.placements++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
+  const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers)||(M.world===4&&!PLANT[k].swims&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P,p)?'Not enough gold':'');if(no)return{no};
+  const paid=price(P,p);S.gold[p]-=paid;S.placements++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
 // Bulk orders spend only the requesting player's gold on their own units.
@@ -1550,12 +1565,12 @@ function hitBonus(P,e){
     P.skill==='control'&&(e.slowT>S.t||e.stunT>S.t||e.hexT>S.t))pc+=P.pc;
   return pc/100
 }
-function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*(h.whole?1:T.share);if(h.floor&&T.share===1)n=Math.max(n,h.floor);
+function struck(e,h){let T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};const worn=S.run?runShare(e.w):1;if(worn<1)T={...T,share:T.share*worn};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*(h.whole?worn:T.share);if(h.floor&&T.share===1)n=Math.max(n,h.floor);
   if(h.source&&(h.source.phase||h.source.skill))n+=h.dmg*hitBonus(h.source,e);
   if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
   if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
-  if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;const had=Math.max(0,e.hp);
-  e.hp-=n;if(h.due)e.due-=h.dmg;
+  if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;if(S.run&&h.credit!==undefined&&n)n=runHit(e,h,n);const had=Math.max(0,e.hp);
+  e.hp-=n;if(S.run&&had>0&&e.hp<=0&&h.credit!==undefined)e.slain=h.credit;if(h.due)e.due-=h.dmg;
   if(h.tie){e.tie=h.tie;e.tieT=S.t+h.tie.s}
   if(S.t<(e.tieT||0))for(const o of e.tie.on)if(o!==e&&o.hp>0)extraDamage(o,Math.min(n,had)*e.tie.f,h.credit);   // what one feels, the others tied to it feel too
   if(h.ko&&e.hp>0&&e.hp<e.max*h.ko*T.share){e.hp=0;S.shots.push([h.by,-5,Math.round(e.at[0]),Math.round(e.at[1])])}
@@ -1688,7 +1703,7 @@ const vary=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)
 /* How far along the lane the spot nearest to x, y is */
 function along0(x,y){let m=1e9,q=0;path.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;q=i}});return cum[q]}
 /* Do humans take this way by now? The later gates and flanks open with the waves, a tidal way only at low tide. */
-function openWay(i){return!M.branches||M.branches.some(b=>i===b.main||i===b.middle&&S.wave>=6||i===b.flank&&S.wave>=12||i===b.tide&&!highTide(S.wave))||S.en.some(e=>e.hp>0&&wayAt(e.d)===ways[i])}
+function openWay(i){return M.opens?S.wave>=M.opens[i]:!M.branches||M.branches.some(b=>i===b.main||i===b.middle&&S.wave>=6||i===b.flank&&S.wave>=12||i===b.tide&&!highTide(S.wave))||S.en.some(e=>e.hp>0&&wayAt(e.d)===ways[i])}
 /* Where a patrol starts: the spot nearest to x, y on a way that is open */
 function patrol(x,y){let m=1e9,q=0;ways.forEach(([a,b],w)=>{if(openWay(w))for(let i=seg(a+.02);i<path.length&&cum[i]<=b;i++){const p=path[i],d=Math.hypot(p[0]-x,p[1]-y);if(p[0]>25&&p[0]<W-25&&d<m){m=d;q=cum[i]}}});return q}
 /* Every way as spots 3 apart, [d, x, y, d...], with the places of every sixth spot by map cell. Worked out once per map, since fork() asks for them all the time. */
@@ -2304,7 +2319,7 @@ function worldTick(){
     e.covered=false;e.boost=0;
     if(e.hp<=0||e.aloft)continue;
     const [x,y]=e.at,ready=!(e.nextMove>time),stunned=e.stunT>time;
-    if(M.world>=4){reserveEnemy(e,k,x,y,ready,time);continue}
+    if(M.world>=4||M.run&&runReserve.has(k)){reserveEnemy(e,k,x,y,ready,time);continue}
     if(k===kind.tycoon&&!e.finalOffer&&e.hp<e.max*.25){e.finalOffer=true;reinforce(e,'bodyguard',3)}
     if(stunned||e.bound>time)e.momentum=0;
     if(stunned)continue
@@ -2346,7 +2361,8 @@ function worldTick(){
     if(e.bound>time)e.momentum=0;
     e.boost=e.bound>time?0:Math.round(Math.max(e.boost,e.momentum||0,e.rally>time?e.bonus:0))
   }
-  for(const z of S.zones)if(!z.type)for(const e of S.en)if(insideField(e,z.x,z.y,z.r)&&!(e.exposed>time))e.covered=true
+  for(const z of S.zones)if(!z.type)for(const e of S.en)if(insideField(e,z.x,z.y,z.r)&&!(e.exposed>time))e.covered=true;
+  if(S.run)runTick()
 }
 // Sparse, transient visual state. A dropped snapshot self-corrects on the next one.
 function fieldState(){
@@ -2474,6 +2490,7 @@ function worldScenery(v,t){
   const s=t/1000;
   cx.save();cx.lineCap='round';
   for(const [type,a,b,c,d] of M.off){
+    if(type==='front'||type==='pit')continue;
     const w=c-a,h=d-b;
     if(type==='sea'){
       cx.lineWidth=4;cx.strokeStyle='#fffcebba';
@@ -2530,7 +2547,7 @@ function worldScenery(v,t){
   }
   cx.restore()
 }
-const fieldMark=e=>(e.covered&&!(e.exposed>S.t)?1:0)|(e.boost?2:0)|(e.finalOffer?4:0)|(e.restUntil>S.t?8:0);
+const fieldMark=e=>(e.covered&&!(e.exposed>S.t)?1:0)|(e.boost>0?2:0)|(e.finalOffer?4:0)|(e.restUntil>S.t?8:0)|(e.elite?16:0);
 function escortBadge(e,t){
   if(e.k===kind.bodyguard){
     const x=e.x+e.m*13,y=e.y-20;
@@ -2543,6 +2560,7 @@ function escortBadge(e,t){
   }
 }
 function enemyMark(e,w,t){
+  if(e.mark&16){oval(e.x,e.y,w*.62,'#ffc93c66','#2b2233',7);oval(e.x,e.y,w*.62,null,'#ffc93c',4);star(e.x,e.y-ART[KIND[e.k].a][0][5]/2-20,8,cx)}
   if(e.mark&1)oval(e.x,e.y,w*.77,'#74dff24d','#d0faff',3);
   if(e.mark&4)oval(e.x,e.y,w*.65,null,'#ffbf25',5);
   if(e.mark&2){
@@ -2594,8 +2612,364 @@ function fieldLabels(v){
   cx.restore()
 }
 
+const RUN0=900,RUN_START=400,RUN_FROM=5,RUN_LEG=5,RUN_HOLD=45,RUN_HARD=[1,2.1,3.2,4.3],RUN_MOST=52;
+const RUNS=[
+  {n:'Marina Barrage',area:'park',hp:1,song:'world4',ground:['#86b566','#93c272','#7ba95c','#699750','#b4d98c','#557f42'],lay:{mat:6,bench:5,hop:1},
+   cast:['auntie','jogger','picnicker','cyclist','uncle','blower'],
+   lane:[{or:[
+     [[-40,1480],[820,1480,90],[820,1230,90],[200,1230,90],[200,620,110],[500,620,80],[500,420,80],[200,420,60],[200,270,60],[520,270]],
+     [[-40,1480],[820,1480,90],[820,620,110],[500,620,80],[500,420,80],[200,420,60],[200,270,60],[520,270]],
+     [[1040,1060],[500,1060,80],[500,420,80],[200,420,60],[200,270,60],[520,270]]]}],
+   opens:[1,11,21],closures:[{wave:11,line:[[820,1080],[820,720]]},{wave:21,line:[[960,1060],[600,1060]]}],
+   home:[575,258],site:[52,1452],site2:[948,1032],off:[['river',0,790,1000,930]]},
+  {n:'Pulau Ubin Quarry',area:'park',hp:.98,song:'world5',from:'b_jetty',ground:['#a9a673','#b6b380','#9c9966','#837f50','#cfcc9c','#6a673f'],lay:{bench:4,mat:3},
+   cast:['tourist','jogger','picnicker','cyclist','trailbike','blower'],
+   lane:[{or:[
+     [[-40,1500],[500,1500],[500,1280],[150,1280,170],[150,400,170],[850,400,170],[850,1280,170],[150,1280,170],[150,400,170],[500,400],[500,270],[240,270]],
+     [[-40,1500],[500,1500],[500,1280],[850,1280,170],[850,400,170],[150,400,170],[150,1280,170],[850,1280,170],[850,400,170],[500,400],[500,270],[240,270]],
+     [[-40,1500],[500,1500],[500,840,60],[150,840,60],[150,400,170],[500,400],[500,270],[240,270]]]}],
+   opens:[1,11,21],closures:[{wave:21,line:[[500,1180],[500,960]]}],
+   home:[185,258],site:[52,1472],off:[['pond',290,600,710,1080]]},
+  {n:'Chinatown Night Market',area:'shop',hp:1.3,song:'world2',night:1,front:'houses',ground:['#8a7494','#957f9f','#7f6989','#69546f','#b09abb','#553f5e'],lay:{rose:3,glow:9,cover:4,bench:5,chalk:2},
+   cast:['shopper','tourist','rider','office','influencer','luggage'],
+   lane:[{or:[
+     [[-40,1500],[860,1500],[860,1250],[140,1250],[140,1000],[860,1000],[860,750],[140,750],[140,500],[500,500],[500,300],[240,300]],
+     [[1040,1250],[140,1250],[140,1000],[860,1000],[860,750],[140,750],[140,500],[500,500],[500,300],[240,300]],
+     [[-40,1000],[860,1000],[860,750],[140,750],[140,500],[500,500],[500,300],[240,300]]]}],
+   opens:[1,11,21],closures:[{wave:11,line:[[975,1250],[905,1250]]},{wave:21,line:[[25,1000],[95,1000]]}],
+   home:[185,288],site:[52,1472],site2:[948,1222],site3:[52,972],off:[['front',0,0,1000,124]]},
+  {n:'MacRitchie Trail',area:'park',hp:1,song:'world3',ground:['#5d9160','#6b9f6a','#538556','#40704a','#92c284','#335b3c'],lay:{bench:5,mat:3,hop:1},
+   cast:['jogger','trespasser','picnicker','cyclist','orchid','blower'],
+   lane:[{or:[
+     [[-40,290],[500,290,90],[500,1180,90],[860,1180,90],[860,790,110],[140,790,110],[140,1430,110],[760,1430]],
+     [[-40,290],[500,290,90],[500,500,60],[140,500,100],[140,1430,110],[760,1430]],
+     [[1040,560],[500,560,60],[500,1430,60],[760,1430]]]}],
+   opens:[1,11,21],closures:[{wave:11,line:[[400,500],[200,500]]},{wave:21,line:[[960,560],[600,560]]}],
+   home:[815,1418],site:[52,262],site2:[948,532],off:[['pond',585,890,785,1080],['pond',225,920,415,1300]]}
+].map(q=>({...q,run:1,world:0,tag:'Monsoon',waves:Infinity,seeds:0}));
+const rowOf=n=>n>RUN0?RUNS[n-RUN0-1]:STAGES[n-1];
+const mayRun=d=>(d|0)>=RUN_FROM;
+FIELD[0]=Object.assign({},...[2,3,4,5].map(w=>Object.fromEntries(Object.entries(FIELD[w]).map(([k,[,...r]])=>[k,[1,...r]]))));
+const runReserve=new Set([4,5].flatMap(w=>Object.keys(FIELD[w])).map(a=>kind[a]));
+const CROWDS=[
+  {n:'Park regulars',cast:['uncle','jogger','dogwalker','picnicker','scooter','blower'],minis:['mower','organiser']},
+  {n:'Beach day-trippers',cast:['swimmer','blader','jogger','picnicker','cyclist','camper'],minis:['bbq','banana']},
+  {n:'Construction crew',cast:['surveyor','builder','forklift','chainsaw','surveyor','barrow'],minis:['excavator','mixer']},
+  {n:'Shoppers',cast:['shopper','office','rider','tourist','influencer','luggage'],minis:['guard','taitai']},
+  {n:'Mudflat poachers',cast:['litter','sheller','drone','angler','feeder','smuggler'],minis:['trawler','dealer']},
+  {n:'Illegal loggers',cast:['trespasser','trailbike','orchid','blazer','logger','developer'],minis:['crewman','foreman']}];
+const CHIEFS=['planner','zumba','tycoon','poacher','baron'];
+const WEATHER={
+  clear:{n:'Clear skies',d:'Nothing special.'},
+  heat:{n:'Heatwave',d:'Humans walk 15% faster. Kills pay 25% more gold.',speed:15,pay:1.25},
+  storm:{n:'Thunderstorm',d:'Trees lose 20% range. Kills pay 15% more gold.',trees:.8,pay:1.15},
+  haze:{n:'Haze',d:'All units lose 10% range. Clearing a wave pays double.',reach:.9,wave:2},
+  crowd:{n:'Long weekend',d:'50% more humans, each with 75% health.',mob:1.5,hp:.75},
+  parade:{n:'Night parade',d:'Twice as many elites, and they pay double.',elites:2,elitePay:2},
+  gust:{n:'Strong winds',d:'Animals attack 10% slower and trees 10% faster.',pets:.9,quick:1.1}};
+const ELITE={1:'Shielded',2:'Swift',3:'Mender'};
+const runDice=(seed,i)=>{let x=(seed^Math.imul(i+1,0x9e3779b1))>>>0;x=Math.imul(x^x>>>15,0x85ebca6b)>>>0;x=Math.imul(x^x>>>13,0xc2b2ae35)>>>0;return((x^x>>>16)>>>0)/4294967296};
+function runTurn(seed,list,i,salt){let was=-1;for(let j=0;j<=i;j++){let k=Math.floor(runDice(seed,salt+j)*(list.length-(was<0?0:1)));if(was>=0&&k>=was)k++;was=k}return list[was]}
+const BAD=Object.keys(WEATHER).filter(w=>w!=='clear');
+const weatherKey=(seed,wave)=>wave<=10?'clear':runTurn(seed,BAD,Math.floor((wave-1)/10)-1,500);
+const crowdOf=(seed,wave)=>{const leg=Math.floor((Math.max(1,wave)-1)/RUN_LEG);return leg?runTurn(seed,CROWDS,leg-1,900):{n:'The locals',cast:M.cast,minis:M.minis||AREA[M.area].minis}};
+const gameRun=()=>mode==='guest'?V.mon:S?.run;
+const runWave=()=>(mode==='guest'?cur?.wave:S?.wave)|0;
+const runSky=()=>{const r=gameRun();return r?WEATHER[weatherKey(r.seed,runWave())]:WEATHER.clear};
+const isTree=P=>!P.pet;
+const BOONS={
+  sap:{n:'Strong sap',t:'rare',max:6,d:'Your trees deal 25% more damage.',need:P=>isTree(P)},
+  claws:{n:'Sharp claws',t:'rare',max:6,d:'Your animals deal 25% more damage.',need:P=>!isTree(P)},
+  sun:{n:'Morning sun',t:'rare',max:5,d:'Your trees attack 15% faster.',need:P=>isTree(P)},
+  paws:{n:'Quick paws',t:'rare',max:5,d:'Your animals attack 15% faster.',need:P=>!isTree(P)},
+  shade:{n:'Long shadows',t:'rare',max:3,d:'Your units have 10% more range.'},
+  coins:{n:'Loose change',t:'rare',max:4,d:'You get 12% more gold from kills and waves.'},
+  nests:{n:'Cheap nests',t:'rare',max:3,d:'Your units and upgrades cost 8% less.'},
+  shoots:{n:'New shoots',t:'rare',max:5,d:'The team gets 4 lives.'},
+  gift:{n:'Red packet',t:'rare',max:99,d:'You get gold now. The later the wave, the more.'},
+  first:{n:'First bite',t:'epic',max:3,d:'Deal 40% more damage to humans above 80% health.'},
+  last:{n:'Last straw',t:'epic',max:3,d:'Deal 40% more damage to humans below 40% health.'},
+  mire:{n:'Stuck in mud',t:'epic',max:3,d:'Deal 30% more damage to slowed or stunned humans.',need:P=>P.slow||P.stun||P.bite},
+  giant:{n:'Giant slayer',t:'epic',max:3,d:'Deal 40% more damage to elites, minibosses and bosses.'},
+  mixed:{n:'Mixed grove',t:'epic',max:2,d:'Your units deal 5% more damage for every kind of unit you have out.'},
+  room:{n:'Elbow room',t:'epic',max:2,d:'Units with no other base close by deal 45% more damage.'},
+  bank:{n:'Piggy bank',t:'epic',max:2,d:'After each wave, get 10% of your unspent gold, up to 40 plus 4 per wave.'},
+  ember:{n:'Dry season',t:'epic',max:2,d:'Your hits burn for 20% of their damage a second, for 2 seconds.'},
+  rain:{n:'Cold rain',t:'epic',max:2,d:'Your hits slow humans by 15% for 1 second.'},
+  burst:{n:'Falling fruit',t:'mythic',max:2,d:'Humans you defeat burst and take 15% of their full health off everyone close by.'},
+  luck:{n:'Lucky leaf',t:'mythic',max:2,d:'10% of your hits deal five times the damage.'},
+  old:{n:'Old growth',t:'mythic',max:1,d:'Your units deal 5% more damage for every wave they have stood through, up to 100%.'},
+  crown:{n:'Full crown',t:'mythic',max:1,d:'Your units at the top level deal 60% more damage.'},
+  flock:{n:'Flock',t:'mythic',max:1,d:'Your animals attack 5% faster for every animal you have out, up to 60%.',need:P=>!isTree(P)},
+  canopy:{n:'Closed canopy',t:'mythic',max:1,d:'Your trees deal 8% more damage for every tree you have out, up to 80%.',need:P=>isTree(P)},
+  wind:{n:'Second wind',t:'mythic',max:1,d:'Once, when the last life is lost, the team stands up again with 8.',team:1}};
+const boonLevel=(p,id)=>gameRun()?.boons[p]?.[id]|0;
+function newRun(players){
+  const run={seed:Math.floor(Math.random()*4294967296),boons:[{},{},{},{}],offers:[[],[],[],[]],rolls:[2,2,2,2],draft:0,wait:false,hold:0,wind:0,seated:[]};
+  for(const p of players){run.seated.push(p);run.offers[p].push(drawBoons(run,p,0))}
+  return run
+}
+function drawBoons(run,p,wave){
+  const have=run.boons[p],rows=(crew[p]||[]).map(k=>PLANT[k]),out=[];
+  const fits=id=>{const B=BOONS[id];return!out.includes(id)&&(have[id]|0)<B.max&&(!B.need||rows.some(B.need))&&!(id==='wind'&&run.boons.some(b=>b.wind))};
+  const deep=Math.min(1,wave/40);
+  while(out.length<3){
+    const x=Math.random(),t=x<.05+.12*deep?'mythic':x<.35+.2*deep?'epic':'rare';
+    let list=Object.keys(BOONS).filter(id=>BOONS[id].t===t&&fits(id));
+    if(!list.length)list=Object.keys(BOONS).filter(fits);
+    if(!list.length)break;
+    out.push(list[Math.floor(Math.random()*list.length)])
+  }
+  return out
+}
+const runPlayers=()=>[hostP,...links.map(l=>l.pid)];
+function runJoin(p){
+  const run=S?.run;if(!run||run.seated.includes(p))return;
+  run.seated.push(p);for(let w=0;w<=run.draft;w+=RUN_LEG)run.offers[p].push(drawBoons(run,p,w))
+}
+function shareRun(){for(const l of links)send(l,{k:'run',run:S.run});runChanged()}
+function pickBoon(p,id){
+  const run=S?.run,offer=run?.offers[p]?.[0];
+  if(!offer||S.over||!offer.includes(id))return'That boon is gone.';
+  run.offers[p].shift();
+  if(id==='wind')run.wind=1;
+  if(id==='shoots')S.lives+=4;
+  if(id==='gift')S.gold[p]+=redPacket(S.wave);
+  run.boons[p][id]=(run.boons[p][id]|0)+1;
+  S.towers=S.towers.slice();
+  return''
+}
+const redPacket=w=>120+25*w;
+function rerollBoons(p){
+  const run=S?.run;if(!run||S.over||!run.offers[p]?.length||!(run.rolls[p]>0))return'No redraws left.';
+  run.rolls[p]--;run.offers[p][0]=drawBoons(run,p,run.draft);return''
+}
+const runHeld=()=>!!S.run&&(S.run.wait||S.wave>0&&S.wave%RUN_LEG===0&&S.open.length>0);
+function runDraft(){
+  const run=S.run;
+  if(S.over||S.open.length||!S.wave||S.wave%RUN_LEG||run.draft>=S.wave)return;
+  run.draft=S.wave;run.wait=true;run.hold=RUN_HOLD;S.towers=S.towers.slice();
+  for(const p of run.seated)run.offers[p].push(drawBoons(run,p,S.wave));
+  shareRun()
+}
+function runClock(dt){
+  const run=S.run;if(!run.wait||S.over)return;
+  if(links.length)run.hold-=dt;
+  if(runPlayers().some(p=>run.offers[p].length)&&run.hold>0)return;
+  run.wait=false;S.next=10;shareRun()
+}
+const RUN_HP={first:.28,base:5.5,grow:1.11,from:35,late:1.24};
+const runHp=n=>M.hp*RUN_HP.base*Math.min(1,RUN_HP.first+(1-RUN_HP.first)*(n-1)/9)*Math.pow(RUN_HP.grow,Math.min(n,RUN_HP.from)-1)*Math.pow(RUN_HP.late,Math.max(0,n-RUN_HP.from));
+function runBosses(n){
+  if(n%RUN_LEG)return[];
+  const {minis}=crowdOf(S.run.seed,n),pair=minis.map(a=>kind[a]);
+  if(n%10)return Array.from({length:1+Math.floor(n/20)},(_,i)=>pair[i%2]);
+  const chief=i=>kind[runTurn(S.run.seed,CHIEFS,n/10-1+i,1300)];
+  return[...Array.from({length:1+Math.floor(n/40)},(_,i)=>chief(i)),...Array.from({length:Math.floor(n/20)},(_,i)=>pair[i%2])]
+}
+function runSend(n){
+  const sky=WEATHER[weatherKey(S.run.seed,n)],cast=crowdOf(S.run.seed,n).cast.map(a=>kind[a]),step=(n-1)%RUN_LEG;
+  const pool=cast.slice(0,Math.min(6,2+step+(n>RUN_LEG?1:0))),want=(8+2*n)*(sky.mob||1),N=Math.round(Math.min(RUN_MOST*(sky.mob||1),want));
+  const hp=runHp(n)*S.hard*(sky.hp||1)*want/N,q=[];
+  let t=S.t+.3;
+  for(let i=0;i<N;i++){const k=pool[i%pool.length];q.push({t,k,hp:KIND[k].hp*hp});t+=(KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02))/(sky.mob||1)}
+  const elites=n<7?0:Math.min(10,Math.floor(n/6))*(sky.elites||1);
+  for(let i=0;i<elites;i++){const o=q[Math.floor((i+.5)*N/elites)];o.elite=1+Math.floor(Math.random()*3);o.hp*=2.5}
+  for(const k of runBosses(n))q.push({t:t+=1.5,k,hp:KIND[k].hp*runHp(n)*S.hard*(KIND[k].boss===1?.7:.8)});
+  const open=ways.map((_,i)=>i).filter(i=>n>=M.opens[i]);
+  q.forEach((o,i)=>{o.w=n;o.way=open[(i+n)%open.length]});
+  S.queue.push(...q);S.queue.sort((a,b)=>a.t-b.t)
+}
+function runTick(){
+  const speed=runSky().speed||0,mend=[];
+  for(const e of S.en){
+    if(e.hp<=0||e.aloft)continue;
+    if(e.elite===1&&!(e.exposed>S.t))e.covered=true;
+    if(e.elite===3&&!(e.mendAt>S.t)){if(e.mendAt)mend.push(e);e.mendAt=S.t+2}
+    if(!(e.stunT>S.t))e.boost=(e.boost||0)+speed+(e.elite===2&&!(e.bound>S.t)?30:0)
+  }
+  for(const m of mend)for(const e of S.en)if(e.at&&e.hp>0&&e.hp<e.max&&!hexed(e)&&insideField(m,...e.at,120))e.hp=Math.min(e.max,e.hp+e.max*.03)
+}
+const runPay=e=>{const sky=runSky();return(sky.pay||1)*(e.elite?3*(sky.elitePay||1):1)};
+const runLose=e=>Math.min(8,KIND[e.k].lose);
+const runShare=w=>w>20?Math.pow(.88,w-20):1;
+function runWaveCleared(w){
+  for(const p of S.run.seated){const l=boonLevel(p,'bank');if(l&&S.gold[p]!=null)S.gold[p]+=Math.floor(Math.min(S.gold[p]*.1,40+4*w)*l)}
+}
+function runWind(){if(!S.run.wind)return false;S.run.wind=0;S.lives=8;shareRun();return true}
+function runDeaths(){
+  for(const e of S.en){
+    if(e.hp>0||e.slain===undefined||!e.at)continue;
+    const p=e.slain&3,l=boonLevel(p,'burst');if(!l)continue;
+    const n=e.max*.15*l*runShare(e.w);
+    for(const o of inRadius(e.at[0],e.at[1],85))if(o!==e&&o.hp>0){extraDamage(o,Math.min(n,o.max*.15*l)*(KIND[o.k].tough?TOUGH.share:1),e.slain);if(o.hp<=0)o.slain=e.slain}
+    S.shots.push([-1,-60,Math.round(e.at[0]),Math.round(e.at[1])])
+  }
+}
+const runSeen=new WeakMap();
+function runYard(list,p){
+  let c=runSeen.get(list);if(!c||c.n!==list.length)runSeen.set(list,c={n:list.length,of:[],near:new Map()});
+  return c.of[p]||={trees:list.filter(t=>t.p===p&&isTree(PLANT[t.k])).length,pets:list.filter(t=>t.p===p&&!isTree(PLANT[t.k])).length,kinds:new Set(list.filter(t=>t.p===p).map(t=>t.k)).size,cache:c}
+}
+function runAlone(list,t){
+  const {near}=runYard(list,t.p).cache;
+  if(!near.has(t.id))near.set(t.id,!list.some(o=>o!==t&&Math.hypot(o.x-t.x,o.y-t.y)<120));
+  return near.get(t.id)
+}
+function runDmg(t){
+  const p=t.p,b=S.run.boons[p];if(!b)return 1;
+  const tree=isTree(PLANT[t.k]),Y=runYard(S.towers,p);
+  let m=1+.25*((tree?b.sap:b.claws)|0)+.05*Y.kinds*(b.mixed|0);
+  if(b.room&&runAlone(S.towers,t))m+=.45*b.room;
+  if(b.old)m+=Math.min(1,.05*Math.max(0,S.wave-t.since-1));
+  if(b.crown&&t.l>=TOP)m+=.6;
+  if(b.canopy&&tree)m+=Math.min(.8,.08*Y.trees);
+  return m
+}
+function runQuick(t){
+  const b=S.run.boons[t.p]||{},tree=isTree(PLANT[t.k]),sky=runSky();
+  return(1+.15*((tree?b.sun:b.paws)|0)+(b.flock&&!tree?Math.min(.6,.05*runYard(S.towers,t.p).pets):0))*(tree?sky.quick||1:sky.pets||1)
+}
+const runReach=t=>{const sky=runSky();return(1+.1*boonLevel(t.p??me,'shade'))*(sky.reach||1)*(isTree(PLANT[t.k])?sky.trees||1:1)};
+const runCost=p=>1-.08*boonLevel(p,'nests');
+const runGold=p=>1+.12*boonLevel(p,'coins');
+function runHit(e,h,n){
+  const b=S.run.boons[h.credit&3];if(!b)return n;
+  const f=e.hp/e.max;let m=1;
+  if(b.first&&f>.8)m+=.4*b.first;
+  if(b.last&&f<.4)m+=.4*b.last;
+  if(b.mire&&(S.t<(e.slowT||0)||S.t<(e.stunT||0)))m+=.3*b.mire;
+  if(b.giant&&(e.elite||KIND[e.k].tough))m+=.4*b.giant;
+  if(b.luck&&Math.random()<.1*b.luck)m*=5;
+  if(b.ember&&!h.burn&&h.dmg>0){const hot=h.dmg*.2*b.ember;if(!burning(e)||hot>e.burn){e.burn=hot;e.burnKey=h.credit;e.burnT=S.t+2}else if(e.burn<=hot)e.burnT=S.t+2}
+  if(b.rain&&!h.slow&&h.dmg>0){const s=15*b.rain*(KIND[e.k].tough?TOUGH.slow:1);if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+1}}
+  return n*m
+}
+const wavePay=w=>w<=10?5:w<=20?8:w<=30?11:14;
+const MILES=[[5,50,0],[10,100,0],[15,150,5],[20,250,10],[25,350,10],[30,450,15],[40,600,20],[50,800,30]];
+const MISSION=[150,10];
+const teamRows=()=>team.map(k=>PLANT[k]);
+const MISSIONS={
+  waves:{n:'Long haul',d:'Clear 40 waves in all.',need:40,add:()=>1},
+  chiefs:{n:'Head of the queue',d:'Clear 6 fifth waves, the ones minibosses lead.',need:6,add:c=>+!(c.w%RUN_LEG)},
+  boons:{n:'Collector',d:'Pick 10 boons.',need:10},
+  sky:{n:'Bad weather',d:'Clear 10 waves in bad weather, from wave 11 on.',need:10,add:c=>+(c.w>10)},
+  rares:{n:'Humble beginnings',d:'Clear 10 waves in one run with a team of Rares only.',need:10,most:1,add:c=>teamRows().every(P=>P.tier==='rare')?c.n:0},
+  few:{n:'Travel light',d:'Clear 12 waves in one run with a team of 5 units or fewer.',need:12,most:1,add:c=>team.length<=5?c.n:0},
+  trees:{n:'Standing still',d:'Clear 10 waves in one run with a team of trees only.',need:10,most:1,add:c=>teamRows().every(isTree)?c.n:0},
+  pets:{n:'Wild bunch',d:'Clear 12 waves in one run with a team of animals only.',need:12,most:1,add:c=>teamRows().some(isTree)?0:c.n},
+  poor:{n:'No side income',d:'Clear 12 waves in one run with no Merchants in your team.',need:12,most:1,add:c=>teamRows().some(isMerchant)?0:c.n},
+  maps:{n:'Sightseeing',d:'Clear 5 waves in one run on 3 different maps.',need:3,bits:1,add:c=>c.n>=5?1<<c.map:0},
+  whole:{n:'Not a scratch',d:'Clear wave 10 with 20 lives or more left.',need:1,most:1,add:c=>+(c.w===10&&c.n===10&&c.lives>=20)},
+  place:{n:'Local guide',d:'Clear 15 waves in one run on {map}.',need:15,most:1,add:(c,week)=>c.map===week%RUNS.length?c.n:0}};
+const weekNo=time=>{const d=new Date(tripReset({weekly:true},time));return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/604800000)};
+const missionsOf=week=>[['waves','chiefs','boons','sky'][week%4],['rares','few','trees','pets','poor'][week%5],['rares','few','trees','pets','poor'][(week+2)%5],['maps','whole','place'][week%3]];
+const missionText=(id,week)=>MISSIONS[id].d.replace('{map}',RUNS[week%RUNS.length].n);
+const bitCount=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
+const missionDone=(id,v)=>Math.min(MISSIONS[id].need,MISSIONS[id].bits?bitCount(v):v);
+function freshMonsoon(){return{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}}}
+function mendMonsoon(o,n,obj){
+  o=obj(o);const f=freshMonsoon(),top=obj(o.top);
+  return{week:n(o.week),best:Math.min(9999,n(o.best)),miles:n(o.miles)&255,prog:f.prog.map((_,i)=>Math.min(9999,n(Array.isArray(o.prog)?o.prog[i]:0))),got:n(o.got)&15,
+    top:Object.fromEntries(Object.entries(top).slice(0,20).filter(([q])=>q.length<=40&&q!=='__proto__').map(([q,v])=>[q,Math.min(9999,n(v))]))}
+}
+function thisMonsoon(){const G=save.monsoon,w=weekNo(Date.now());if(w>G.week)Object.assign(G,{...freshMonsoon(),top:G.top,week:w});return G}
+let runGains=null;
+const gainsOf=id=>runGains?.id===id?runGains:runGains={id,miles:[],missions:[]};
+function runGive(seeds,sap){save.seeds+=seeds;save.sap+=sap;unsaved=true;queueAuto(true)}
+function missionStep(id,f){
+  const G=thisMonsoon(),i=missionsOf(G.week).indexOf(id),Q=MISSIONS[id];if(i<0||G.got&1<<i)return;
+  const v=f(G);G.prog[i]=Q.bits?G.prog[i]|v:Q.most?Math.max(G.prog[i],v):G.prog[i]+v;unsaved=true;
+  if(missionDone(id,G.prog[i])<Q.need)return;
+  G.got|=1<<i;const s=gameNow();gainsOf(s?.i||'').missions.push(id);runGive(...MISSION);toast('Mission done: '+Q.n+' · +'+MISSION[0]+' Seeds, +'+MISSION[1]+' Sap',3500)
+}
+function noteRun(s,lives){
+  const d=s.d|0;if(typeof s.i!=='string'||!s.i||s.i.length>20||d<0||d>9999||d>(s.w|0))return false;
+  const R=runOf(s.i);if(!R.e){R.e=d+1;return true}
+  if(d<R.e)return false;
+  const G=thisMonsoon(),gains=gainsOf(s.i);
+  for(let w=R.e;w<=d;w++){
+    R.a||=w;const n=w-R.a+1,c={w,n,map:stage-RUN0-1,lives};
+    save.seeds+=wavePay(w);R.w+=wavePay(w);R.e=w+1;G.best=Math.max(G.best,n);if(n>(G.top[M.n]|0))G.top[M.n]=n;
+    MILES.forEach(([at,seeds,sap],i)=>{if(n<at||G.miles&1<<i)return;G.miles|=1<<i;gains.miles.push(i);runGive(seeds,sap);toast('Milestone: '+at+' waves · +'+seeds+' Seeds'+(sap?', +'+sap+' Sap':''),3500)});
+    for(const id of missionsOf(G.week))if(MISSIONS[id].add)missionStep(id,G=>MISSIONS[id].add(c,G.week))
+  }
+  return true
+}
+function readRun(o){
+  if(!o||typeof o!=='object')return null;
+  const arr=x=>Array.isArray(x)?x:[],ids=x=>arr(x).filter(id=>Object.hasOwn(BOONS,id)).slice(0,3);
+  return{seed:o.seed>>>0,wait:!!o.wait,draft:o.draft|0,wind:o.wind|0,boons:NAME.map((_,p)=>Object.fromEntries(Object.entries(arr(o.boons)[p]||{}).filter(([id])=>Object.hasOwn(BOONS,id)).map(([id,l])=>[id,Math.max(0,Math.min(99,l|0))]))),
+    offers:NAME.map((_,p)=>arr(arr(o.offers)[p]).slice(0,200).map(ids).filter(a=>a.length)),rolls:NAME.map((_,p)=>arr(o.rolls)[p]|0)}
+}
+let putOff='';
+let boonSent=false;
+const myOffer=()=>gameRun()?.offers[me]?.[0];
+const offerKey=()=>{const r=gameRun();return r?(gameNow()?.i||'')+'/'+r.offers[me].length+'/'+r.draft:''};
+function runChanged(){boonSent=false;bar();if($('sheet').classList.contains('draft'))myOffer()?drawDraft():shut()}
+function runHud(v){
+  const r=gameRun(),b=$('boonB'),has=!!r&&!v.over;if(b.hidden===has)b.hidden=!has;if(!has)return;
+  const n=r.offers[me].length,total=Object.values(r.boons[me]).reduce((a,l)=>a+l,0),text=n?'Pick a boon'+(n>1?' ('+n+')':''):'Boons '+total;
+  put('boonB',text);b.classList.toggle('hot',n>0);
+  if(n&&!boonSent&&putOff!==offerKey()&&$('sheet').hidden&&!$('veil').dataset.is&&!from&&!v.busy)drawDraft()
+}
+const boonCard=(id,l,tag='button')=>{const B=BOONS[id],T=TIERS[B.t];return'<'+tag+(tag==='button'?' data-boon="'+id+'"':'')+' class="boon" style="--t:'+T.c+';--l:'+T.l+'"><b>'+B.n+(l>1?' '+'I'.repeat(Math.min(l,3))+(l>3?'+'+(l-3):''):'')+'</b><small>'+(id==='gift'?'You get '+redPacket(runWave())+' gold now.':B.d)+(l>1&&id!=='gift'&&id!=='shoots'?' <i>You have '+(l-1)+'.</i>':'')+'</small></'+tag+'>'};
+function forecast(){
+  const r=gameRun(),w=runWave()+1,leg=Math.floor((w-1)/RUN_LEG)*RUN_LEG,key=weatherKey(r.seed,w),opens=[...new Set(M.opens)].find(o=>o>leg&&o<=leg+RUN_LEG&&o>1);
+  return'<p class="cast"><b>Waves '+(leg+1)+' to '+(leg+RUN_LEG)+' · '+crowdOf(r.seed,w).n+'</b>'+(key==='clear'?'':'<span>'+WEATHER[key].n+': '+WEATHER[key].d+'</span>')+(opens?'<span>A new road opens.</span>':'')+'</p>'
+}
+function drawDraft(){
+  const r=gameRun(),offer=myOffer();if(!offer)return;
+  const mine=r.boons[me],n=r.offers[me].length,mates=r.wait&&mode!=='solo'?here.filter(p=>p!==me&&r.offers[p]?.length).map(p=>playerLabel(p)):[];
+  pop('<h2>Pick a boon</h2>'+forecast()+'<div class="boons">'+offer.map(id=>boonCard(id,(mine[id]|0)+1)).join('')+'</div>'+(n>1?'<p>'+(n-1)+' more after this.</p>':'')+(mates.length?'<p>Still picking: '+list(mates)+'</p>':''),
+    [['Look at the map',()=>{putOff=offerKey()}],['New cards · '+r.rolls[me]+' left']],'draft');
+  const s=$('sheet'),[look,roll]=s.querySelectorAll('.panel>button');look.className='small';roll.disabled=!(r.rolls[me]>0);
+  roll.onclick=()=>{if(boonSent)return;if(mode==='guest'){boonSent=true;roll.disabled=true;send(links[0],{k:'reroll'})}else{const no=rerollBoons(me);if(no)toast(no);else shareRun()}};
+  for(const b of s.querySelectorAll('[data-boon]'))b.onclick=()=>chooseBoon(b.dataset.boon)
+}
+function chooseBoon(id){
+  if(boonSent)return;
+  if(mode==='guest'){boonSent=true;send(links[0],{k:'boon',id});shut()}
+  else{const no=pickBoon(me,id);if(no)return toast(no);shut();shareRun()}
+  sound('up',0,.8);if(runWave())missionStep('boons',()=>1)
+}
+function boonList(p=me){const b=gameRun()?.boons[p]||{},ids=Object.keys(b).filter(id=>b[id]);return ids.length?'<div class="boons">'+ids.map(id=>boonCard(id,b[id],'div').replace(/ <i>.*?<\/i>/,'')).join('')+'</div>':'<p>No boons yet.</p>'}
+$('boonB').onclick=()=>{
+  if($('veil').dataset.is||!gameRun())return;
+  if(myOffer()){putOff='';return drawDraft()}
+  const r=gameRun(),key=weatherKey(r.seed,Math.max(1,runWave()));
+  pop('<h2>Your boons</h2><div class="scroll"><p><b>'+WEATHER[key].n+'.</b> '+WEATHER[key].d+'</p>'+boonList()+'</div>',[['Back to battle']],'tall')
+};
+const gainRow=(what,seeds,sap)=>'<div><span>'+what+'</span><b>'+seedPic+'+'+seeds+(sap?' '+sapPic+'+'+sap:'')+'</b></div>';
+function runOver(v){
+  const own=mode!=='guest',s=gameNow(),R=save.stats.run,g=gainsOf(s?.i||''),G=save.monsoon,n=R.id===s?.i&&R.a?R.e-R.a:0;
+  hushed=now()+2600;sound('lost');queueAuto(true);
+  show('over','<h1>Washed out</h1><div class="card"><p id="msg"></p><div class="haul">'+gainRow(n+(n===1?' wave':' waves')+' cleared',n?R.w:0,0)+
+    g.miles.map(i=>gainRow('Milestone: '+MILES[i][0]+' waves',MILES[i][1],MILES[i][2])).join('')+g.missions.map(id=>gainRow('Mission: '+MISSIONS[id].n,...MISSION)).join('')+'</div>'+
+    '<details><summary>Your boons</summary>'+boonList()+'</details><button class="pickb" id="recap">Battle stats</button></div>'+
+    (mode==='solo'?'<button class="main" id="mA">New run</button>':own?'<button class="main" id="mC">Return to lobby</button>':'')+
+    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Monsoon</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">'+(own?'Menu':'Leave')+'</button>'));
+  $('msg').textContent='You reached wave '+v.wave+' of '+M.n+'. Your best there is '+(G.top[M.n]|0)+' waves cleared.';if(!G.top[M.n])$('msg').textContent='You reached wave '+v.wave+' of '+M.n+'.';
+  $('recap').onclick=()=>battleReport(v);if($('mA'))$('mA').onclick=restart;if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=menu
+}
+let runMap=1;
+function monsoon(){
+  activeChallenge=null;stop();mode='menu';bars(false);
+  const G=thisMonsoon(),ids=missionsOf(G.week),days=Math.max(1,Math.ceil((tripReset({weekly:true},Date.now())-Date.now())/864e5));
+  const next=MILES.findIndex((_,i)=>!(G.miles&1<<i));
+  show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll"><p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
+    '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]+' waves':'Not played yet')+'</small></span></button>').join('')+'</div>'+
+    '<h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
+    '<h3>Milestones</h3><p>Waves cleared in one run.</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
+    '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div><div class="row2"><button class="main" id="mS">Solo</button><button id="mH">Host</button></div><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+  $('veil').firstChild.classList.add('wide');
+  $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;runMap=+b.dataset.m;for(const o of $('maps').children)o.setAttribute('aria-pressed',o===b)};
+  const go=f=>()=>{want=RUN0+runMap;f()};
+  $('mS').onclick=go(soloGo);$('mH').onclick=()=>newest('host',go(host));$('mT').onclick=()=>choose(monsoon);$('mB').onclick=fight
+}
+
 function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
-  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp,way}=S.queue.shift();S.en.push({id:nid++,k,w,d:ways[(way|0)%ways.length][0],hp,max:hp})}
+  while(S.queue.length&&S.queue[0].t<=S.t){const{k,w,hp,way,elite}=S.queue.shift();S.en.push({id:nid++,k,w,d:ways[(way|0)%ways.length][0],hp,max:hp,...(elite?{elite}:{})})}
   if(FIELD[M.world])worldTick();
   const boxes=S.towers.filter(t=>PLANT[t.k].deck),crossings=boxes.length&&S.deckUsed<9?[]:null;
   for(const e of S.en){const h=held(e),before=e.d;e.d+=speedOf(e.k,h)*TICK;
@@ -2613,7 +2987,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
   if(boxes.length)deckTick(boxes,crossings,points);
   pairUp();const surge=surging();if(surge)for(const t of S.towers)if(!duetOf(t))hasten(t);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
-  for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(lift?DUET.haste:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1);
+  for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(lift?DUET.haste:1)*(S.run?runQuick(t):1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1)*(S.run?runDmg(t):1);
     if(P.deck){deckAttack(t,P,r,dmg,quick,sp);continue}
     const startHit=S.hits.length;
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P,t);continue}
@@ -2652,12 +3026,15 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     if(e.k===kind.dogwalker)reinforce(e,'pup',1);
     if(e.k===kind.banana)reinforce(e,'passenger',3)
   }
-  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){if(M.branches)S.breach=M.dest[ways.indexOf(wayAt(e.d))];S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
+  if(S.run)runDeaths();
+  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay*(S.run?runPay(e):1));for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){if(M.branches)S.breach=M.dest[ways.indexOf(wayAt(e.d))];S.lives=Math.max(0,S.lives-(S.run?runLose(e):KIND[e.k].lose));return false}return true});
+  if(!S.lives&&S.run)runWind();
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
-  if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
+  if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay((30+w*3)*(S.run&&runSky().wave||1));collect(w);feed(w);if(S.run)runWaveCleared(w);return false});
   if(was!==S.open.length)S.clearedWave=S.open.length?Math.min(...S.open)-1:S.wave;
   if(was!==S.open.length)for(const t of boxes)if(t.foster&&!S.open.includes(t.fosterWave))changeFoster(t,null);
   if(was&&!S.open.length){S.zones=[];if(!more()){S.over=S.won=true;S.hits=[];S.next=null}}
+  if(S.run)runDraft();
   if(!S.lives){S.over=true;if(listing)advertise();S.queue=[];S.hits=[]}}
 
 /* ---------- progress: how many stages are cleared, kept in this browser ---------- */
@@ -2681,6 +3058,7 @@ else try{
 function best(n,w){const q=STAGES[n-1],B=save.stats.best;if(!q||!(w>(Object.hasOwn(B,q.n)?B[q.n]:0)))return false;B[q.n]=w;return true}
 function fillBest(){let is=false;if(!TRY)for(let n=1;n<=done;n++)is=best(n,STAGES[n-1].baseWaves)||is;if(is)keep()}
 fillBest();
+const mayPlay=(d,n)=>n>STAGES.length?mayRun(d):opens(d)>=n;   // may someone who cleared d stages play stage or Monsoon map n?
 const opens=d=>Math.max(1,Math.min(STAGES.length,(d|0)+1));   // the last stage someone who cleared d stages may play
 function record(n){if(best(n,STAGES[n-1]?.waves))keep();if(!(n>done))return;done=n;if(n<STAGES.length)fresh=n+1;storeCampaign()}
 /* prog[p] is how many stages player p has cleared. A team plays only what everyone in it has unlocked. */
@@ -2692,9 +3070,9 @@ const held4=()=>{const a=team4(),c=cap(),low=a.filter(p=>upTo(p)===c);return low
 const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
 const whoIs=a=>list(a.map(p=>p===me?'you':NAME[p]).sort((x,y)=>(x==='you')-(y==='you')));
 const has=a=>a.length===1&&a[0]!==me?' has':' have';
-function holdMsg(){const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+tagOf(cap())+', so that is the furthest you can play together. Clear it and the next one opens.'}
-function setStage(n){n=Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;const old=W;layout(n);if(bg){paint();if(old!==W)resize()}}
-const fit=()=>setStage(Math.min(want,cap()));
+function holdMsg(){if(want>RUN0&&!M.run){const low=team4().filter(p=>!mayRun(p===me?done:prog[p]));if(low.length)return'Monsoon opens after stage '+tagOf(RUN_FROM)+'. '+whoIs(low)[0].toUpperCase()+whoIs(low).slice(1)+(low.length===1&&low[0]!==me?' is':' are')+' not there yet.'}const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+tagOf(cap())+', so that is the furthest you can play together. Clear it and the next one opens.'}
+function setStage(n){n=n>RUN0&&rowOf(n|0)?n|0:Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;const old=W;layout(n);if(bg){paint();if(old!==W)resize()}}
+const fit=()=>setStage(want>RUN0&&team4().every(p=>mayRun(p===me?done:prog[p]))?want:Math.min(want,cap()));
 /* Everyone in the game when a stage is won gets it, and so does a player whose connection dropped and who comes back to this room. */
 const owedWin=new Map(),leftBy=new Set();
 /* The host tells everyone about a win once; `id` is that game's own, so a win reported again (someone returning) isn't paid twice. */
@@ -2714,11 +3092,11 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-75-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-76-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='d279',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='ceb6',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2783,6 +3161,7 @@ function fromGuest(l,m){
   if(!S)return;   // still in the lobby
   if(m.k==='place'){const was=S.lock[l.pid],r=place(l.pid,m.x,m.y,m.t);if(S.lock[l.pid]!==was)shareLobby();send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
   else if(m.k==='upAll'){const no=upgradeAll(l.pid,m.cost,m.batch);if(no)send(l,{k:'no',no});else shareTowers()}
+  else if(m.k==='boon'||m.k==='reroll'){const no=m.k==='boon'?pickBoon(l.pid,m.id):rerollBoons(l.pid);if(no)send(l,{k:'no',no});shareRun()}
   else if(m.k==='act'){const no=act(l.pid,m.id,m.do,m.to);if(no)send(l,{k:'no',no});shareTowers()}
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
@@ -2800,14 +3179,14 @@ function shareLobby(){refreshInvite();here=[me,...links.map(l=>l.pid)].sort();pr
 function startGame(){
   if(mode!=='solo'&&!canLaunch())return;
   if(mode==='host')clearVotes();
-  on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,i:S.id});if(mode==='host'){
+  on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,i:S.id,run:S.run});if(mode==='host'){
     for(const [who,pid] of seats)if(!links.some(l=>l.who===who&&l.pid===pid)){
       seats.delete(who);leftBy.delete(who);roster[pid]=null
     }
     shareLobby();keepAll()
   }close();play()}
 /* From a running or finished game back to choosing a stage, with everyone still connected */
-function toLobby(){if(mode==='solo'){stop();mode='menu';bars(false);return solo()}
+function toLobby(){if(mode==='solo'){const run=M.run;stop();mode='menu';bars(false);return run?monsoon():solo()}
   clearVotes();S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}shareLobby();lobby()}
 
 async function host(tries=0){stop();clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
@@ -2844,7 +3223,7 @@ function room(g){let wait=1000;peer.on('open',()=>{wait=1000});
     if(!slot){c.send({k:who===ME?'duplicate':'full',reserved:on&&links.length<3});return setTimeout(()=>c.close(),500)}
     const {old,pid,back}=slot;
     const got=Math.max(+(c.metadata&&c.metadata.done)|0,owedWin.get(who)?.stage|0,back?prog[pid]|0:0);
-    if(on&&opens(got)<stage){toast('Someone could not join: they have not unlocked stage '+M.tag+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
+    if(on&&(M.run?!mayRun(got):opens(got)<stage)){toast('Someone could not join: they have not unlocked '+stageName(M)+'.',4000);c.send({k:'locked',stage,to:opens(got)});return setTimeout(()=>c.close(),500)}
     if(old){
       links.splice(links.indexOf(old),1);
       try{old.conn.send({k:'duplicate'})}catch{}
@@ -2854,8 +3233,8 @@ function room(g){let wait=1000;peer.on('open',()=>{wait=1000});
     if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.metadata.team);pots[pid]=cleanPots(c.metadata&&c.metadata.pots);if(S)S.lock[pid]=false}
     const player=c.metadata?.player;
     assignPlayer(pid,back&&roster[pid]?{...player,colour:roster[pid].colour}:player,c.peer);
-    rememberSeat(who,pid);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;c.on('close',()=>drop(l));
-    send(l,{k:'hi',roster,pid,hp:me,on,stage,i:S?.id,w:S?.wave,d:S?.clearedWave||0,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});announceJoin(pid,back);if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
+    rememberSeat(who,pid);prog[pid]=got;const l=link(c,pid);l.who=who;links.push(l);if(S)S.gold[pid]??=S.earned;if(S?.run)runJoin(pid);c.on('close',()=>drop(l));
+    send(l,{k:'hi',roster,pid,hp:me,on,stage,run:S?.run,i:S?.id,w:S?.wave,d:S?.clearedWave||0,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});announceJoin(pid,back);if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
 async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
   const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m,1);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
   setTimeout(()=>fail('Could not connect. One of the networks may be blocking the game.'),20000);
@@ -2867,7 +3246,7 @@ async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.r
 function fromHost(l,m){
   if(m.k==='report'){guestReport=m;return}
   if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();on=!!m.on;if(on){
-      V.run=m.i;saveCheckpoint(m);close();play()
+      V.run=m.i;V.mon=m.run?readRun(m.run):null;boonSent=false;saveCheckpoint(m);close();play()
     }else lobby()}
   else if(m.k==='votes'){
     if(!on&&m.round===lobbyRound){readyMask=m.mask;if(m.by===me)readyPending=false;drawLobby()}
@@ -2877,10 +3256,11 @@ function fromHost(l,m){
     lobbyRound=m.round;readyMask=m.mask;readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);
     if(on)rememberPlayers();if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
     if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else{crew[me]=team;pots[me]=potsOf(team)}drawLobby();drawTeam()}
-  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();V.run=m.i;close();play()}
+  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;close();play()}
+  else if(m.k==='run'){if(on&&M.run){V.mon=readRun(m.run);runChanged()}}
   else if(m.k==='room'){lobbyRound=readyMask=0;readyPending=false;lastKf=null;on=false;sel=0;drop1();V.reset();lobby()}
   else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
-  else if(m.k==='locked')lost('That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0)+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
+  else if(m.k==='locked')lost((m.stage>RUN0?'That game is a Monsoon run, which opens after stage '+tagOf(RUN_FROM):'That game is on stage '+tagOf(m.stage|0)+', and you have unlocked up to stage '+tagOf(m.to|0))+'. Ask the host to go back to the lobby and pick a stage you both have, then join again.');
   else if(m.k==='duplicate')lost('This account is already playing in another window.');
   else if(m.k==='full')lost(m.reserved?'Disconnected players have reserved seats until the next lobby.':'That game is full.');
   else if(m.k==='towers')V.towers=unpack(m.towers);
@@ -3030,7 +3410,7 @@ function restart(){if(mode!=='solo')return;fresh=0;S=newGame();shareTowers();sha
 
 /* ---------- guest's picture of the game: snapshots played back slightly late so movement stays smooth ---------- */
 const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,
-  reset(){this.run=null;this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null;this.lock=false},
+  reset(){this.run=null;this.mon=null;boonSent=false;this.towers=[];this.snaps=[];this.off=null;this.pend.clear();this.confirm=null;this.lock=false},
   push(m){const l=links[0],r=now();l.snaps++;const d=r-m.t*1000;this.off=this.off===null?d:Math.min(this.off+.2,d);
     if(d-this.off>3000||this.off-d>3000)this.off=d;
     const a=this.snaps;if(a.length&&m.t<=a[a.length-1].t)return;m.played=false;a.push(m);while(a.length>40)a.shift()},
@@ -3101,7 +3481,7 @@ const gameNow=()=>mode==='guest'?on&&V.snaps[V.snaps.length-1]:S&&{i:S.id,w:S.wa
 function noteStats(dt){const s=gameNow(),T=save.stats;if(!s||!s.w){lastWave=0;return flush()}
   let now1=!!s.o||s.w!==lastWave;lastWave=s.w;
   if(!activeChallenge&&best(stage,Math.min(s.d|0,s.w|0)))now1=unsaved=true;
-  if(!activeChallenge&&endless(s))now1=unsaved=true;
+  if(!activeChallenge&&(M.run?noteRun(s,mode==='guest'?s.l:S.lives):endless(s)))now1=unsaved=true;
   if(!s.o){if(typeof s.i==='string'&&s.i&&(mode==='guest'||links.length)){const R=runOf(s.i);if(!R.co){R.co=true;T.co++;now1=unsaved=true}}
     if(!document.hidden&&(spare+=dt)>=1){spare--;T.time++;unsaved=true}}
   if(now1)flush()}
@@ -3130,6 +3510,7 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
   lastT=n;
   /* Alone, the countdown waits while the page is hidden. Non-stop waves count in game time, or a higher speed would make them easier. */
   if(waitFor&&(n>waitFor.until||!expected().length))settled();
+  if(S?.run&&!waitFor&&(mode==='solo'||mode==='host'))runClock(dt);
   advanceWaves(dt);
   if(S&&(mode==='solo'||mode==='host')){if(!waitFor)acc+=dt*S.speed;while(acc>=TICK){if(now()-n>40){acc%=TICK;break}   // a phone that can't keep up plays slower rather than freezing
       acc-=TICK;const beforeClear=S.clearedWave;step();if(S.clearedWave!==beforeClear)publishClear();if(S.fresh){S.fresh=0;if(links.length)shareTowers()}if(S.won&&!S.told){S.told=true;if(S.challenge)claimWeekly();else victory()}if(S.shots.length){if(!document.hidden)localShots.push(...S.shots);if(links.length)netShots.push(...S.shots);S.shots=[]}}
@@ -3722,7 +4103,7 @@ document.fonts?.load?.('20px "Lilita One"').then(()=>bg&&paint()).catch(()=>{});
 // Future approaches are already reserved for placement. Show their barriers
 // on the ground and overview, never moving towers or rerouting a live enemy.
 function routeMarks(g,wave,small){
-  if(!M.branches)return;
+  if(!M.closures)return;
   g.save();
   for(const {wave:opens,line:[[x,y],[u,v]]} of M.closures){
     if(wave>=opens)continue;
@@ -4720,12 +5101,12 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   if(mode==='menu'&&$('veil').dataset.is==='menu'&&ascMenu.draw(t))return;
   drive(t);keepPace(t,!!HOLY.duo);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;if(HOLY.ready)HOLY.pair(gods,dt,v?.speed||1);for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
-  const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.branches)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
+  const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.closures)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   fieldEffects(v,t,T);
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-51?(cry('a_fred3d',1),fray('a_fred3d',1,.1)):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){if(b===-60){pops.push({x,y:y*K,t,r:10,to:85,c:'255,150,60',fill:1,ms:320});continue}const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-51?(cry('a_fred3d',1),fray('a_fred3d',1,.1)):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
     if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*(P.trick?.webs||1)*1000/v.speed);continue}
@@ -4823,10 +5204,11 @@ function hud(v){
   }
   const unavailable=!total||v.gold<total||V.pend.size>0;
   if(bulk.disabled!==unavailable)bulk.disabled=unavailable;
-  const weather=M.world===4?(highTide(v.wave)?'High tide':'Low tide'):M.world===5&&storm(v.wave)?'Thunderstorm':'';
+  const weather=M.world===4?(highTide(v.wave)?'High tide':'Low tide'):M.world===5&&storm(v.wave)?'Thunderstorm':M.run&&v.wave>10?runSky().n:'';
+  runHud(v);
   $('weather').hidden=!weather;put('weather',weather);
-  tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
-  put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
+  tuneWave=v.wave;hurt(v.lives);speedUI(v);put('lives',v.lives);put('gold',Math.floor(v.gold));put('wave',M.run||v.wave>M.waves?v.wave:v.wave+'/'+M.waves);const can=mode!=='guest'&&canSend();$('go').hidden=mode==='guest';put('go',can||!v.busy&&!v.over?'Start '+(v.wave+1):'Wave '+v.wave);$('go').disabled=!can;
+  put('next',v.over?'':v.next?'Next in '+v.next+'s':v.busy?v.busy+' to go':gameRun()?.wait?(myOffer()?'Pick a boon':'Waiting'):mode==='guest'?'Host starts':'');$('next').classList.toggle('soon',v.next>0&&v.next<=10);
   if(v.next&&v.wave===1&&!told){told=true;if(which()!=='fight')toast(pace()+(mode==='guest'?'':' Tap Start to send one early.'),2200)}
   $('swap').hidden=v.over||fixed();
   const deployed=[...v.towers,...V.pend.values()],counter=$('merchantCount');
@@ -5025,7 +5407,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){ascMenu.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
+function play(){ascMenu.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
 function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;
@@ -5038,19 +5420,20 @@ const mapPic=q=>'<svg class="'+(q.width?'reserveMap':'')+'" viewBox="0 0 '+(q.wi
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
   b.classList.toggle('wideStage',!!M.branches);
-  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+bossNote():'')+'</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  b.innerHTML=mapPic(M)+(M.run?'<span><b>'+M.tag+'</b>'+M.n+'<br>Endless run<br>A boon every '+RUN_LEG+' waves</span>':'<span><b>Stage '+M.tag+'</b>'+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+bossNote():'')+'</span>')+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo);
-  if(FIELD[M.world])b.append(scoutButton(activeField()))}
+  if(FIELD[M.world]&&!M.run)b.append(scoutButton(activeField()))}
 function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
-  $('maps').innerHTML=STAGES.map((q,i)=>(i&&STAGES[i-1].world===q.world?'':'<h3>World '+q.world+': '+WORLDS[q.world-1].n+'</h3>')+'<button>'+mapPic(q)+'<span><b>'+q.tag+'</b>'+q.n+'<small></small></span></button>').join('');
-  $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=[...$('maps').querySelectorAll('button')].indexOf(b)+1;
+  $('maps').innerHTML=STAGES.map((q,i)=>(i&&STAGES[i-1].world===q.world?'':'<h3>World '+q.world+': '+WORLDS[q.world-1].n+'</h3>')+'<button>'+mapPic(q)+'<span><b>'+q.tag+'</b>'+q.n+'<small></small></span></button>').join('')+'<h3>Monsoon: endless runs</h3>'+RUNS.map(q=>'<button>'+mapPic(q)+'<span><strong>'+q.n+'</strong><small></small></span></button>').join('');
+  $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=[...$('maps').querySelectorAll('button')].indexOf(b)+1,n=i>STAGES.length?RUN0+i-STAGES.length:i;
+    if(n>RUN0){const low=team4().filter(p=>!mayRun(p===me?done:prog[p]));if(low.length)return put('msg','Everyone needs to clear stage '+tagOf(RUN_FROM)+' first.')}else{
     if(n>upTo(me))return put('msg','Clear stage '+tagOf(n-1)+' to unlock this one.');
-    if(n>cap())return put('msg',holdMsg());
+    if(n>cap())return put('msg',holdMsg())}
     want=n;if(mode==='host')shareLobby();else{fit();drawStages()}back()};
-  put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').querySelectorAll('button')[stage-1];on.scrollIntoView({block:'nearest'})}
+  put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').querySelectorAll('button')[stage>RUN0?STAGES.length+stage-RUN0-1:stage-1];on.scrollIntoView({block:'nearest'})}
 function drawStages(){if($('veil').dataset.is!=='stage')return;
-  [...$('maps').querySelectorAll('button')].forEach((b,i)=>{const n=i+1,mine=n<=upTo(me),ok=n<=cap(),low=team4().filter(p=>upTo(p)<n);b.setAttribute('aria-pressed',n===stage);b.setAttribute('aria-disabled',!ok);
-    const t=ok?STAGES[i].waves+' waves'+(n<=done?', cleared':''):mine?'Locked for '+whoIs(low):'Locked',s=b.querySelector('small');if(s.textContent!==t)s.textContent=t})}
+  [...$('maps').querySelectorAll('button')].forEach((b,i)=>{const n=i<STAGES.length?i+1:RUN0+i-STAGES.length+1,may=p=>mayPlay(p===me?done:prog[p],n),mine=may(me),ok=team4().every(may),low=team4().filter(p=>!may(p));b.setAttribute('aria-pressed',n===stage);b.setAttribute('aria-disabled',!ok);
+    const t=ok&&n>RUN0?'No last wave':ok?STAGES[i].waves+' waves'+(n<=done?', cleared':''):mine?'Locked for '+whoIs(low):'Locked',s=b.querySelector('small');if(s.textContent!==t)s.textContent=t})}
 
 /* ---------- choosing a team ---------- */
 const fixed=()=>mode==='guest'?V.lock||V.pend.size>0:!!S&&!!S.lock[me];
@@ -5393,8 +5776,8 @@ const ascMenu=(()=>{
 function menu(){activeChallenge=null;stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
   show('menu','<h1>Catappa</h1><div id="orbit" aria-hidden="true"></div><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button></div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');ascMenu.open();if($('mI'))$('mI').onclick=()=>pinGuide();
   if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
-function fight(){activeChallenge=null;stop();bar();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><div class="row2"><button id="weekly">Weekly</button><button id="friends">Friends</button></div><button class="small" id="mB">Back</button>');
-  $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('friends').onclick=()=>friendPanel();
+function fight(){activeChallenge=null;stop();bar();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="monsoon" id="mM"'+(mayRun(done)?'':' disabled')+'>Monsoon<small>'+(mayRun(done)?'Endless runs with boons':'Clear stage '+tagOf(RUN_FROM)+' first')+'</small></button><div class="row2"><button id="weekly">Weekly</button><button id="friends">Friends</button></div><button class="small" id="mB">Back</button>');
+  $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('mM').onclick=monsoon;$('friends').onclick=()=>friendPanel();
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
@@ -6102,7 +6485,7 @@ async function bake(name){baking=true;
   let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
   const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reels[name]=b;baking=false}
 const pulling=()=>!$('sheet').hidden&&$('sheet').classList.contains('pull');
-function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=SONGS['world'+M.world]?'world'+M.world:'world1',tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,god=godMusic(stage),want=loud()&&!god?stage?tune:'menu':'';
+function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=M.song||(SONGS['world'+M.world]?'world'+M.world:'world1'),tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,god=godMusic(stage),want=loud()&&!god?stage?tune:'menu':'';
   if(loop&&loop.name!==want){loop.fade.gain.setTargetAtTime(0,t,.12);loop.src.stop(t+.8);loop=null;rest=Math.max(rest,now()+1000)}
   if(want&&!loop&&reels[want]){const src=ears.createBufferSource(),fade=ears.createGain();src.buffer=reels[want];src.loop=true;src.connect(fade);fade.connect(amp);src.start();loop={src,fade,name:want};ears.resume().catch(()=>{})}
   if((want||god)&&!baking){const n=[want||tune,'menu',tune,base+'b'].find(n=>SONGS[n]&&!reels[n]);if(n)bake(n)}
@@ -7009,10 +7392,10 @@ function browse(){
     if(!Array.isArray(rooms)){box.textContent=rooms||'Please wait before refreshing again.';return}
       box.replaceChildren();
       for(const r of rooms){
-        const map=STAGES[r.stage-1];if(!map||r.players>=MAX||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(r.code))continue;
-        const b=document.createElement('button'),locked=r.active&&r.stage>opens(done);
+        const map=rowOf(r.stage);if(!map||r.players>=MAX||!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(r.code))continue;
+        const b=document.createElement('button'),locked=r.active&&!mayPlay(done,r.stage);
         b.className='roomEntry';b.disabled=locked;
-        b.textContent=playerName(r.name)+' · '+r.players+'/'+MAX+' · Stage '+map.tag+'\n'+(r.active?(r.wave?'Wave '+r.wave:'Preparing'):'Lobby')+' · '+(locked?'Stage locked':'Join');
+        b.textContent=playerName(r.name)+' · '+r.players+'/'+MAX+' · '+(map.run?map.tag:'Stage '+map.tag)+'\n'+(r.active?(r.wave?'Wave '+r.wave:'Preparing'):'Lobby')+' · '+(locked?'Stage locked':'Join');
         if(r.badged===true)b.insertAdjacentHTML('afterbegin',badgeHTML+' ');
         b.onclick=()=>newest(r.code,()=>join(r.code));box.append(b)
       }
@@ -7336,11 +7719,11 @@ function lobby(){bars(false);awake();const h=mode==='host';
 function refreshInvite(){
   if(!$('spots'))return;
   const free=MAX-1-links.length;
-  $('spots').textContent='Stage '+M.tag+' · '+(free?free+' open spot'+(free===1?'':'s'):'Room full');
+  $('spots').textContent=stageName(M)+' · '+(free?free+' open spot'+(free===1?'':'s'):'Room full');
   $('inviteRoom').disabled=$('copyRoom').disabled=!free
 }
 async function shareRoom(){
-  const link=url(),text='Join my Catappa game'+(on?' on Stage '+M.tag:'')+'! Code: '+code;
+  const link=url(),text='Join my Catappa game'+(on?' on '+stageName(M):'')+'! Code: '+code;
   try{
     if(tg&&supports('6.1')&&tg.openTelegramLink)return tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text));
     if(navigator.share)return await navigator.share({title:'Catappa',text,url:link});
@@ -7374,6 +7757,7 @@ function haul(v){const R=save.stats.run,s=gameNow();if(!s||R.id!==s.i)return'';c
   else if(R.t.length>1)a.push('<details class="ten"><summary>Milestones × '+R.t.length+'<b>'+seedPic+'+'+num(R.t.length*TEN)+'</b></summary><small>Waves '+R.t.join(', ')+' · '+num(TEN)+' Seeds each</small></details>');
   return'<div class="haul"><h3>Seeds earned</h3>'+a.join('')+row('Total',R.c+R.g+R.w+R.t.length*TEN,'sum')+'</div>'}
 function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hushed=now()+2600;sound(won?'won':'lost');
+  if(M.run)return runOver(v);
   if(mode==='solo'&&S?.challenge)return weeklyResult(v);
   show('over','<h1>'+(won?'Stage clear!':far?'Endless results':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p><button class="pickb" id="recap">Battle stats</button>'+(far?haul(v):'')+'</div>'+
     (mode==='host'?'<button class="main" id="mC">Return to lobby</button>':mode==='solo'?
@@ -7411,7 +7795,7 @@ if(notifyReset)pop('<h2>Back to Stage 1-1</h2><p>Co-op difficulty increased. Mai
   storeCampaign();verifySession()
 }]],"campaign");
 else verifySession();
-window.TD={VER,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={VER,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,RUNS,BOONS,get run(){return gameRun()},get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 catappaBoot.ready()
 }).catch(catappaBoot.failed);
 </script></body></html>

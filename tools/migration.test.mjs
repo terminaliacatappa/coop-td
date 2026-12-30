@@ -10,7 +10,7 @@ function part(a,b){
 }
 const noop=()=>{},same=x=>x;
 function game(){
-  const c={now:()=>500,gen:2,mode:'guest',me:1,ME:'B',on:true,stage:11,links:[],NAME:['A','B','C','D'],
+  const c={now:()=>500,gen:2,mode:'guest',me:1,ME:'B',on:true,stage:11,M:{},links:[],NAME:['A','B','C','D'],
     roster:[{colour:0},{colour:1},{colour:2}],nid:10,owedWin:new Map(),leftBy:new Set(),
     setTimeout:fn=>c.delayed.push(fn),delayed:[],V:{reset:noop},clearTimeout:noop,thaw:same,
     pack:()=>[],clean:same,cleanPots:same,setStage:noop,shut:noop,bars:noop,toast:noop,opens:n=>n+1,

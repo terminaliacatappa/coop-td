@@ -206,7 +206,7 @@ function bulkGame(gold){
     {id:3,p:1,k:0,l:2},{id:4,p:1,k:1,l:1},{id:5,p:1,k:0,l:3}]};
   const replies=[],PLANT=[{cost:100},{deck:true}];
   const ctx={S,PLANT,TOP:3,row:t=>PLANT[t.k],send:(l,m)=>replies.push(m.no),shareTowers:()=>replies.push('shared')};
-  runInNewContext(section('const upCost=', 'const sellFor=')+section('const canRaise=', 'function act(')+section('function fromGuest(', 'const pack=()=>'),ctx);
+  runInNewContext('const M={};'+section('const upCost=', 'const sellFor=')+section('const canRaise=', 'function act(')+section('function fromGuest(', 'const pack=()=>'),ctx);
   const order={k:'upAll',cost:ctx.upgradeTotal(1,S.towers),batch:runInNewContext('upgradeBatch(1,S.towers)',ctx)};
   return {S,replies,order,submit:()=>ctx.fromGuest({pid:1},order)}
 }
