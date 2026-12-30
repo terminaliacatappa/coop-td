@@ -28,20 +28,23 @@ page = page.replace("/*VOID_SHEET*/", (r / "src/void.js").read_text().replace("/
 page = page.replace("/*ATLAS*/", (r / "src/sprites.json").read_text())
 page = page.replace("/*ZOO*/", (r / "src/animals.json").read_text())
 page = page.replace("/*GROVE*/", (r / "src/grove.json").read_text())
+page = page.replace("/*LEAF*/", (r / "src/ketapang.json").read_text())
 page = page.replace("/*FOLK*/", (r / "src/humans.json").read_text())
 # Inline small previews so missing network requests cannot strand signed-in players.
 magick = shutil.which('magick') or shutil.which('convert')
 if not magick:
     raise SystemExit('Install ImageMagick with WebP support to build sprite previews.')
 previews = []
-for key, name in [('THEKET','theket'), ('GROVES','grove'), ('SPRITES','sprites'), ('ANIMALS','animals'), ('HUMANS','humans')]:
+for key, name in [('THEKET','theket'), ('KETA','ketapang'), ('GROVES','grove'), ('SPRITES','sprites'), ('ANIMALS','animals'), ('HUMANS','humans')]:
     path = f'src/{name}.webp'
     version = hashlib.sha256((r / path).read_bytes()).hexdigest()[:12]
     page = page.replace(f'/*{key}*/', f'{path}?v={version}')
     size = subprocess.check_output([magick, str(r/path), '-format', '%w %h', 'info:']).split()
-    preview = subprocess.check_output([magick, str(r/path), '-resize', '16.67%', '-quality', '66', 'webp:-'])
+    preview = subprocess.check_output([magick, str(r/path), '-resize', '16.67%', '-quality', '66', *(['-define', 'webp:lossless=false', '-define', 'webp:alpha-quality=60', '-define', 'webp:method=6'] if key == 'KETA' else []), 'webp:-'])
     previews.append([f'{path}?v={version}', *map(int, size), base64.b64encode(preview).decode()])
 page = page.replace('/*PREVIEWS*/', json.dumps(previews, separators=(',', ':')))
+# Without the comments that stand on lines of their own or after three spaces: tools/startup.test.mjs keeps the page under 1.6 MB
+page = re.sub(r"(?m)^ */\*(?:[^*]|\*(?!/))*\*/ *\n|   // [^\n]*", "", page)
 # Shown under the menu after the room number, so players can compare: the same four signs mean the same build
 page = page.replace("/*BUILD*/", hashlib.sha256(page.encode()).hexdigest()[:4])
 (r / "index.html").write_text(page)

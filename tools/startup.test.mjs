@@ -34,7 +34,7 @@ test('Telegram SDK success, failure and timeout all unblock startup',async()=>{
 test('startup page loads versioned artwork separately and retries only missing sheets',()=>{
   assert.ok(Buffer.byteLength(html)<1600000);
   const urls=[...html.matchAll(/'(src\/[a-z]+\.webp)\?v=([a-f0-9]{12})'/g)];
-  assert.equal(urls.length,5);
+  assert.equal(urls.length,6);
   const artwork=urls.map(([url,path])=>{
     assert.equal(readFileSync(new URL('../'+path,import.meta.url),'ascii').slice(0,4),'RIFF');
     return [{naturalWidth:0,complete:false},url.slice(1,-1)]
@@ -43,24 +43,24 @@ test('startup page loads versioned artwork separately and retries only missing s
   let entered=0,prepared=0,screen='',timer;
   const retry={},ctx={artwork,Image:class{constructor(){small.push(this)}},show:(_,s)=>screen=s,$:()=>retry,drawn:()=>prepared++,enterGame:()=>entered++,
     setTimeout:f=>{timer=f},clearTimeout(){}};
-  runInNewContext(html.slice(html.indexOf('const previews=new Map()'),html.indexOf('const cv=$(\'cv\')'))+html.slice(html.indexOf('let waitingForArt='),html.indexOf('/* The plant whose base')),ctx);
-  for(const [im] of artwork.slice(0,4)){im.naturalWidth=100;im.complete=true;im.onload()}
+  runInNewContext(html.slice(html.indexOf('const previews=new Map()'),html.indexOf('const cv=$(\'cv\')'))+html.slice(html.indexOf('let waitingForArt='),html.indexOf('function under(')),ctx);
+  for(const [im] of artwork.slice(0,5)){im.naturalWidth=100;im.complete=true;im.onload()}
   assert.equal(screen,'');
-  ctx.waitForArt();assert.match(screen,/4\/5/);
+  ctx.waitForArt();assert.match(screen,/5\/6/);
   timer();assert.match(screen,/Retry/);
   retry.onclick();
   assert.equal(artwork[0][0].src,artwork[0][1]);
-  const last=artwork[4][0];assert.match(last.src,/retry=/);
+  const last=artwork[5][0];assert.match(last.src,/retry=/);
   last.naturalWidth=100;last.complete=true;last.onload();last.onload();
   assert.equal(entered,1);assert.equal(prepared,1)
 });
-test('all five external requests can stall and the game still opens once, then upgrades in place',()=>{
+test('all six external requests can stall and the game still opens once, then upgrades in place',()=>{
   const small=[],artwork=[...html.matchAll(/'(src\/[a-z]+\.webp\?v=[a-f0-9]{12})'/g)].map(m=>[{complete:false,naturalWidth:0},m[1]]);
   let entered=0;
   const ctx={artwork,Image:class{constructor(){small.push(this)}},show(){},setTimeout(){},clearTimeout(){},mug:['preview'],PLANT:[],sky:artwork[4][0],HOLY:{wake(){}},$:()=>({dataset:{}}),bar(){},drawn(){},enterGame(){entered++}};
-  runInNewContext(html.slice(html.indexOf('const previews=new Map()'),html.indexOf("const cv=$('cv')"))+html.slice(html.indexOf('let waitingForArt='),html.indexOf('/* The plant whose base')),ctx);
+  runInNewContext(html.slice(html.indexOf('const previews=new Map()'),html.indexOf("const cv=$('cv')"))+html.slice(html.indexOf('let waitingForArt='),html.indexOf('function under(')),ctx);
   ctx.waitForArt();
-  assert.equal(small.length,5);
+  assert.equal(small.length,6);
   for(const image of small){
     const buf=Buffer.from(image.src.split(',')[1],'base64');
     assert.equal(buf.toString('ascii',8,12),'WEBP');

@@ -307,8 +307,11 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   if(cam.to){const k=1-Math.exp(-dt*7),q=cam.to;cam.x+=(q.x-cam.x)*k;cam.y+=(q.y-cam.y)*k;cam.z+=(q.z-cam.z)*k;if(Math.hypot(q.x-cam.x,q.y-cam.y)<2&&Math.abs(q.z-cam.z)<.01)cam.to=null}
   if(pkCarry&&pkCarry.px!==undefined){const e=28,v=300*dt/cam.z,u=pkCarry.px<e?-1:pkCarry.px>W0-e?1:0,w=pkCarry.py<e?-1:pkCarry.py>H0-e&&pkCarry.py<H0?1:0;if(u||w){cam.x+=u*v;cam.y+=w*v;pkLook();pkAim()}}
   pkLook();const s=cam.z,ox=W0/2-cam.x*s,oy=H0/2-cam.y*s,L=-ox/s,T=-oy/s,R=L+W0/s,B=T+H0/s,seen=(x,y,m)=>x>L-m&&x<R+m&&y>T-m&&y<B+m*1.6;
-  g.setTransform(1,0,0,1,0,0);g.fillStyle='#3f98bd';g.fillRect(0,0,c.width,c.height);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);g.imageSmoothingQuality='high';
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#3f98bd';g.fillRect(0,0,c.width,c.height);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
+  /* 'high' takes three times as long for a picture this big, and only shows when it's made much smaller */
+  g.imageSmoothingQuality=dpr*s<PB*.7?'medium':'low';
   g.drawImage(pkGrow(),0,0,PW,PH);
+  g.imageSmoothingQuality='medium';
   /* Moving water: foam along the coast, glints on lakes and streams */
   pkFoam||=(()=>{const p=[];let run=null;for(const q of[...ISLE,ISLE[0]]){if(freshAt(...q)>14){if(!run)p.push(run=[]);run.push(q)}else run=null}return p})();
   g.lineJoin=g.lineCap='round';for(const[o,w]of[[0,5],[Math.PI,3]]){const k=(Math.sin(t/1500+o)+1)/2;g.globalAlpha=.25+.5*k;g.strokeStyle='#f4fbff';g.lineWidth=w+3*k;for(const p of pkFoam){trace(g,p);g.stroke()}}g.globalAlpha=1;
