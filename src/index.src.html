@@ -584,7 +584,7 @@ const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
   const baseWaves=q.waves??w.all.waves;
   return {...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1,
     ...(i>=2&&j<5?{grow:[1.14,1.15,1.16,1.17,1.18][j],finalMinis:j<2?2:3}:{}),
-    ...(i>=2&&j>=(i===2?6:5)?{finalMinis:j===7?1:2,duo:1,miniHp:.5}:{}),   // 3-7, 3-8 and the last three of Worlds 4 and 5: fewer, weaker minibosses
+    ...(i>=2&&j>=5?{finalMinis:j===7?1:2,duo:1,miniHp:.5}:{}),   // the last three stages of Worlds 3 to 5: fewer, weaker minibosses
     baseWaves,waves:baseWaves+(i>=2?5:0)}
 }));
 const tagOf=n=>STAGES[n-1]?.tag||'';
@@ -2199,7 +2199,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-73-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-74-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
