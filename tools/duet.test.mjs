@@ -31,11 +31,11 @@ const setup=`
   const run=(s,f)=>{for(let i=0;i<Math.round(s*30);i++){hold();const n=S.hits.length;step();S.shots=[];f?.(S.hits.slice(0))}};
   S.wave=1;S.open=[99];S.next=null;S.lives=20;
 `;
-test('two share one clock: a minute off, 45 seconds on, taking turns',()=>simulate(setup+`
+test('two share one clock: a minute off, 45 seconds on, the same rite each time',()=>simulate(setup+`
   add(6);const a=put(0,G);run(70);assert.ok(!S.duet?.act);   // alone, nothing happens
   const b=put(1,G),t0=S.t,log=[];let was=null;
   for(let i=0;i<30*330;i++){hold();step();S.shots=[];const J=S.duet.act,k=J?J.kind:0;if(k!==was){log.push([k,Math.round((S.t-t0)*10)/10]);was=k}}
-  assert.deepEqual(JSON.parse(JSON.stringify(log.map(q=>q[0]))),[0,1,0,2,0,1,0]);
+  assert.deepEqual(JSON.parse(JSON.stringify(log.map(q=>q[0]))),[0,1,0,1,0,1,0]);
   const on=log.filter(q=>q[0]).map(q=>q[1]+3),off=log.filter((q,i)=>i&&!q[0]).map(q=>q[1]);
   on.forEach((t,i)=>{assert.ok(Math.abs(t-(60+105*i))<.3,'begins '+t);assert.ok(Math.abs(off[i]-t-45)<.3,'ends '+off[i])});
   for(const t of[a,b])assert.ok(Number.isFinite(t.px+t.py))
@@ -53,17 +53,14 @@ test('twin stars: four times the attacks, twice the damage, the pair itself hold
   assert.ok(S.hits.filter(h=>h.r===35).length>=20);   // the pillars
   run(1);assert.ok(Math.hypot(a.px-a.x,a.py-a.y)<2)
 `));
-test('twin suns: volleys speed up, crowds take several bolts, the last blast reaches everyone, then home',()=>simulate(setup+`
-  add(12);const a=put(0,G),b=put(1,G);run(1);S.duet.n=1;S.duet.ready=S.t;run(3.2);
-  assert.equal(S.duet.act.kind,2);const rate=[];
-  for(let i=0;i<4;i++){let n=0;const seen=new Set();run(10,h=>{for(const q of h)if(q.r===DUET.blast&&!seen.has(q)){seen.add(q);n++}});rate.push(n)}
-  assert.ok(rate[3]>rate[0]*2,rate+'');
-  /* twelve in one spot against twelve far apart */
-  const hurt=gap=>{for(const[i,e]of mob.entries())e.d0=300+i*gap;let sum=0;for(let i=0;i<30;i++){hold();step();S.shots=[];for(const e of S.en)sum+=e.max-Math.max(0,e.hp)}return sum};
-  const far=hurt(130),near=hurt(4);assert.ok(near>far*3,near/far+'');
-  while(S.duet.act)run(1/30);const end=S.hits.filter(h=>h.r===1e4);assert.equal(end.length,2);
-  hold();for(let i=0;i<4;i++)step();assert.ok(mob.every(e=>e.hp<e.max));
-  run(1.5);assert.ok(Math.hypot(a.px-a.x,a.py-a.y)<320);assert.ok(!a.rite||a.rite.kind!==4)
+test('each pulse takes a tenth of full health from everyone, bosses too, and ten are enough',()=>simulate(setup+`
+  const boss=KIND.findIndex(q=>q.boss===2),mini=KIND.findIndex(q=>q.boss===1);
+  add(3);mob[1].k=boss;mob[2].k=mini;put(0,G);put(1,G);run(1);S.duet.ready=S.t;run(DUET.meet-.1);
+  const D=mob.map(()=>0);let first=0;
+  const beat=s=>{for(let i=0;i<s*30;i++){for(const e of mob){e.d=e.d0;e.burnT=0}const was=mob.map(e=>e.hp);S.hits=S.hits.filter(h=>h.whole);step();S.shots=[];mob.forEach((e,j)=>D[j]+=was[j]-e.hp)}};
+  hold();beat(2);for(const d of D)assert.ok(Math.abs(d/1e9-.1)<.001,D+'');
+  beat(6);for(const d of D)assert.ok(Math.abs(d/1e9-.4)<.001,D+'');
+  beat(12.5);assert.ok(!S.en.length)
 `));
 test('selling one ends it, a copy of the game carries it on',()=>simulate(setup+`
   add(4);const a=put(0,G),b=put(1,G);run(65);assert.ok(surging());

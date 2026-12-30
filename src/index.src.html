@@ -692,7 +692,7 @@ const PLANT=[
      fall   pairs = pairs of husks each way, gap = between them, r = size of each landing, most = percent of full health one fall can take from a human */
   {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:448,might:4,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:4,stubborn:1,pet:'god',run:150,burn:[4.8,32,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
     slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[80,100,120]},
-    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 32 damage plus 4.8% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Joint rites — With two on the map, they unite for 45s after every minute of battle, taking turns between two rites.|Twin stars — They circle the centre. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then both crash home.|Twin suns — They take root in the centre and rain light on the whole map, ever faster, ending in an explosion that hits every enemy."},
+    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 32 damage plus 4.8% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Twin stars — With two on the map, they circle its centre for 45s after every minute of battle. Every 2s a pulse takes 10% of maximum HP from every enemy, bosses included. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then both crash home."},
   {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:19,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[15,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc. Hex them for 3s (+{hex}% damage taken)."},
   {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[35,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once. Apply {slow}% Slow while inside and for 0.6s afterward."},
   {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:"Pulse — Hit all enemies in range."},
@@ -1459,7 +1459,7 @@ function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)ret
   else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';if(S.report)combatRow(t).spent+=upCost(t);S.gold[p]-=upCost(t);t.l++}
   else if(what==='aim'&&ordersOf(PLANT[t.k]).includes(to)){t.o=to;t.prey=0}
   return''}
-/* pct = percent of the human's full health on top of dmg. floor = at least this much, except to tough ones. most = [who has lost how much so far, percent of full health]
+/* pct = percent of the human's full health on top of dmg. whole = tough ones lose that much too. floor = at least this much, except to tough ones. most = [who has lost how much so far, percent of full health]
    for hits that share a limit. */
 // Keep the attacker's immutable row on delayed hits. freeze() already knows these rows.
 function tagHits(start,P,t){
@@ -1473,7 +1473,7 @@ function hitBonus(P,e){
     P.skill==='control'&&(e.slowT>S.t||e.stunT>S.t||e.hexT>S.t))pc+=P.pc;
   return pc/100
 }
-function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*T.share;if(h.floor&&T.share===1)n=Math.max(n,h.floor);
+function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*(h.whole?1:T.share);if(h.floor&&T.share===1)n=Math.max(n,h.floor);
   if(h.source&&(h.source.phase||h.source.skill))n+=h.dmg*hitBonus(h.source,e);
   if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
   if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
@@ -1620,38 +1620,29 @@ function husks(P,l,d){const n=P.fall.pairs[l-1],gap=P.fall.gap[l-1],out=[],step=
     out.push({i,x:x+(vary(i*5.7)-.5)*34,y:y+(vary(i*8.3)-.5)*34,z:(j?.82:1)*(.9+.4*vary(i+4)),rise:Math.min(.3,1.8/n)*p+(s<0?.06:0)+j*.08,fall,land:fall+.26,hang:(j?250:190)+vary(i)*50,tilt:(vary(i*5)-.5)*.7,flip:vary(i*2.3)<.5?-1:1})}
   return out}
 /* ---------- two of The Ketapang together ----------
-   While two stand on the map, whoever they belong to, they leave what they are doing once a minute and act as one for 45 seconds. It takes turns:
-     1 Twin stars  they circle each other in the middle of the map, faster and faster. Everyone else attacks `haste` times as fast for `power` times
-                   the damage, and abilities recharge `rest` times as fast. Then both crash down at their homes, with pillars and beams as in a slam.
-     2 Twin suns   they take root there and send volleys of light all over the map, `every` seconds apart at first and at the end. Each bolt hurts
-                   everyone within `blast` of where it lands, so a crowd takes many at once. It ends in an explosion that reaches everybody.
+   While two stand on the map, whoever they belong to, they leave what they are doing once a minute and circle each other in the middle of the map for 45
+   seconds, faster and faster. Everyone else attacks `haste` times as fast for `power` times the damage, and abilities recharge `rest` times as fast.
+   Every `every` seconds a pulse runs outwards from them at speed `v` and takes `pct` percent of full health from each human it passes, bosses too.
+   Then both crash down at their homes, with pillars and beams as in a slam.
    The first two on the map are the pair; any others fight on. S.duet = {n: how many so far, ready: when the next begins, act: the one going on}.
    They need `meet` seconds to come together, which belong to the minute between. Everything is in game time. */
-const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:[1.3,.36],bolts:14,spare:4,blast:58,fly:.5,r:320};DUET.end=DUET.meet+DUET.on;
+const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:2,pct:10,v:1000,r:320};DUET.end=DUET.meet+DUET.on;
 const duetOf=t=>{const J=S.duet?.act;return J&&(J.a===t.id||J.b===t.id)?J:null};
 /* Is everybody else stronger right now? */
-const surging=()=>{const J=S.duet?.act,a=J?S.t-J.t0:0;return !!J&&J.kind===1&&a>=DUET.meet&&a<DUET.end};
+const surging=()=>{const J=S.duet?.act,a=J?S.t-J.t0:0;return !!J&&a>=DUET.meet&&a<DUET.end};
 /* Where number i (0 or 1) of the pair is, `age` seconds in, on its way from x0, y0. What is seen after they have met is worked out by HOLY. */
-function duetSpot(J,i,age){const s=i?-1:1,R=J.kind===1?130:78,u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=J.kind===1?duetTurn(Math.max(0,age-DUET.meet)):0,x=J.x+Math.cos(a)*R*s,y=J.y+Math.sin(a)*R*s,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
+function duetSpot(J,i,age){const s=i?-1:1,R=130,u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=duetTurn(Math.max(0,age-DUET.meet)),x=J.x+Math.cos(a)*R*s,y=J.y+Math.sin(a)*R*s,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
 /* Turns a second at the start and at the end, and the angle reached after s seconds */
 const SPIN=[.2,3],duetTurn=s=>Math.PI*2*(SPIN[0]*s+(SPIN[1]-SPIN[0])*s**3/(3*DUET.on**2));
 function pairUp(){const all=S.towers.filter(t=>PLANT[t.k].pet==='god');if(all.length<2){if(S.duet)S.duet.act=S.duet.ready=null;return}
   const D=S.duet||={n:0,ready:null,act:null},J=D.act;if(J){if(J.left&&[J.a,J.b].every(id=>all.some(t=>t.id===id)))return;D.act=null;if(J.left)D.ready=null}   // one of them was sold
   if(!S.wave)return;D.ready??=S.t+DUET.off-DUET.meet;const pair=all.slice(0,2);if(S.t<D.ready||!S.en.some(e=>e.hp>0)||pair.some(t=>t.status===2))return;
-  D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:D.n%2?1:2,a:pair[0].id,b:pair[1].id,t0:S.t,x:W/2,y:H/2+60/K,left:2,from:pair.map(t=>[t.px,t.py])};
-  for(const t of pair){t.rite=null;const g=t.god;if(g){g.slam=Math.max(g.slam,S.t)+DUET.end;g.fall+=DUET.end;g.x=g.y=0;g.vol=0}}}
-function duet(t,P,dmg,J){const i=t.id===J.b?1:0,age=S.t-J.t0,g=t.god,m=P.might||1;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=g.n;
-  if(age>=DUET.end){J.left--;
-    if(J.kind===1)return slamDown(t,P,dmg,3,along0(t.x,t.y),t.x,t.y,{r:DUET.r,pct:60,floor:dmg*12});
-    S.hits.push({t:S.t+.1,x:J.x,y:J.y,r:1e4,dmg:dmg*4,pct:25*m,burn:[3*m,6*m,8]});
-    t.rite={kind:4,n:++g.rite,t0:S.t,d:0,x:t.x,y:t.y,x0:t.px,y0:t.py,beams:[],end:1.6};return}
-  if(J.kind===1||age<DUET.meet+.5)return;
-  if(!g.vol)g.vol=S.t+i*DUET.every[0]/2;if(S.t<g.vol)return;const u=(age-DUET.meet)/DUET.on;g.vol=S.t+DUET.every[0]+(DUET.every[1]-DUET.every[0])*u;
-  const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!live.length)return;
-  const bolt=(id,x,y)=>{S.hits.push({t:S.t+DUET.fly,x,y,r:DUET.blast,dmg:dmg*.6,pct:m});S.shots.push([t.id,id,Math.round(x),Math.round(y)])};
-  /* Nobody is aimed at twice in a volley. What is left over lands somewhere on the lane. */
-  const n=Math.min(DUET.bolts,live.length);for(let j=0;j<n;j++){const e=live[(g.k=(g.k|0)+1)%live.length];bolt(e.id,...at(keepOn(e.d+speedOf(e.k,held(e))*DUET.fly,e.d)))}
-  for(let j=n;j<DUET.spare;j++){const w=ways[Math.random()*ways.length|0];bolt(0.5,...at(w[0]+Math.random()*(w[1]-w[0])))}}
+  D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:1,a:pair[0].id,b:pair[1].id,t0:S.t,x:W/2,y:H/2+60/K,left:2,pulses:0,from:pair.map(t=>[t.px,t.py])};
+  for(const t of pair){t.rite=null;const g=t.god;if(g){g.slam=Math.max(g.slam,S.t)+DUET.end;g.fall+=DUET.end;g.x=g.y=0}}}
+function duet(t,P,dmg,J){const i=t.id===J.b?1:0,age=S.t-J.t0;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=t.god.n;
+  if(age>=DUET.end){J.left--;return slamDown(t,P,dmg,3,along0(t.x,t.y),t.x,t.y,{r:DUET.r,pct:60,floor:dmg*12})}
+  /* They take turns, so both get the credit. A hair over pct, or rounding would leave someone standing after the last one. */
+  if(J.pulses%2===i&&age>=DUET.meet+J.pulses*DUET.every){J.pulses++;S.hits.push({t:S.t,dmg:0,pct:DUET.pct+1e-4,whole:1,pierce:true,P:{hit:'around',v:DUET.v},r:Math.hypot(W,H)/2+100,o:{x:J.x,y:J.y},x:J.x,y:J.y,met:new Set()})}}
 /* While everyone is stronger, whatever a unit waits for comes sooner. Its attacks are quicker by themselves. */
 function hasten(t){const s=TICK*(DUET.rest-1),soon=(o,k)=>{if(o&&o[k]>S.t&&o[k]<1e8)o[k]-=s};for(const q of[t,...(t.pals||[])]){for(const k of['nap','flipT','woof','rest'])soon(q,k);if(!PLANT[q.k].hold)soon(q,'next')}soon(t.god,'slam');soon(t.god,'fall')}
 /* A slam on x, y with its pillars around d along the lane. kind 1 is the usual one, 3 the end of a joint rite. */
@@ -2127,7 +2118,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-65-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-66-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
