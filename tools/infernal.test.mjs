@@ -60,3 +60,17 @@ test('whims: groups most, then bosses, first, last, and now and then anyone',()=
   const n={};for(let i=0;i<20000;i++){const e=whim(L,60),w=e.id===1?'first':e.id===7?'last':e.id===6?'boss':'crowd';n[w]=(n[w]||0)+1}
   assert.ok(n.crowd>n.boss&&n.boss>n.first&&n.first>n.last&&n.last>1500,JSON.stringify(n))
 `));
+
+test('the tiny meow blows humans back through a stun, bosses for less, and never holds them for good',()=>simulate(`
+  const P=PLANT[kOf('a_fred3d')],boss=KIND.findIndex(q=>q.boss===1);S=newGame();layout(1);S.t=100;
+  const e={id:1,k:0,d:500,hp:1e6,max:1e6,at:[0,0],stunT:101,calm:103},b={...e,id:2,k:boss};
+  for(const q of[e,b])struck(q,{dmg:0,mew:P.mew});
+  assert.equal(held(e),300);assert.ok(speedOf(e.k,held(e))<0);assert.ok(Math.abs(b.backT-100-1.2*TOUGH.stun)<1e-9);
+  S.t=105;struck(e,{dmg:0,mew:P.mew});assert.ok(e.backT<102,'hushed');S.t=113;struck(e,{dmg:0,mew:P.mew});assert.ok(e.backT>114);
+  /* four Freddies on one human: it still gets through */
+  S=newGame();layout(1);S.gold=S.gold.map(()=>1e6);const f=kOf('a_fred3d');crew=[[f],[f],[f],[f]];here=[0,1,2,3];S.wave=1;let n=0;
+  for(const p of here)for(const[x,y]of spots)if(!S.towers.some(t=>t.p===p))place(p,x,y,f);
+  assert.equal(S.towers.length,4);const L=ways[0];S.en=[{id:9,k:0,w:1,d:L[0]+.3*(L[1]-L[0]),hp:1e9,max:1e9}];S.lives=20;const from=S.en[0].d;
+  for(let i=0;i<60/TICK&&S.en.length;i++){step();n+=S.shots.filter(s=>s[1]===-51).length;S.shots=[]}
+  assert.ok(n>=3,'meows '+n);assert.ok(!S.en.length||S.en[0].d>from+100,'stuck at '+(S.en[0]&&S.en[0].d-from))
+`));

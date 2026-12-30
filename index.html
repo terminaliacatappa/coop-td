@@ -820,9 +820,10 @@ PLANT.push(
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
 /* Infernal, with a pull roll of its own like Candy's. A live 3D model (`live`, see src/fred3d.js), out of place on purpose. See stomp() for what he does.
-   cd = seconds between two steps, blast = how far each shockwave runs, v = how fast. */
-PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
-  d:"Roam — Walk anywhere on the map, very slowly. Rest when no enemies are left.|Shockwave — Every step hits all nearby enemies and stuns them for {stun}s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
+   cd = seconds between two steps, blast = how far each shockwave runs, v = how fast.
+   mew = [seconds between meows, seconds humans are blown back, how fast (300 = three times their walk), seconds before any meow can move the same human again]. */
+PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,mew:[8,1.2,300,12],stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
+  d:"Roam — Walk anywhere on the map, very slowly. Rest when no enemies are left.|Shockwave — Every step hits all nearby enemies and stuns them for {stun}s.|Tiny meow — Every 8s, blow all nearby enemies back for 1.2s, even if stunned. Affects each enemy at most once every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
 for(const P of PLANT)if(P.tier==='secret')P.limit=1;
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
@@ -1499,6 +1500,8 @@ function struck(e,h){const T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stu
   const log=had>0&&S.report?.[h.credit];
   if(h.stink){reek(e,h.stink);e.stinkKey=h.credit}
   if(h.gust&&!e.gusted&&S.t>=(e.calm||0)){e.gusted=true;h={...h,back:h.gust}}
+  /* Freddie's meow goes through stuns and the calm after them, or his own steps would block it. The hush is shared by every Freddie, so they can't hold anyone in place */
+  if(h.mew&&S.t>=(e.hush||0)){e.hush=S.t+h.mew[3];e.stunT=0;e.back=h.mew[2];e.backT=S.t+h.mew[1]*T.stun;e.calm=Math.max(e.calm||0,e.backT)}
   if(h.back&&S.t>=(e.calm||0)){e.back=h.back[1];e.backT=S.t+h.back[0]*T.stun;e.calm=e.backT+CALM}
   if(h.burn){const b=h.burn[0]/100*e.max*T.share+h.burn[1];if(S.t>=(e.burnT||0)||b>e.burn){e.burn=b;e.burnKey=h.credit}e.burnT=Math.max(e.burnT||0,S.t+h.burn[2])}
   if(h.slow){const s=h.slow[0]*T.slow;if(S.t>=(e.slowT||0)||s>=e.slow){if(log)log.slow++;e.slow=s;e.slowT=S.t+h.slow[1]}}
@@ -1706,6 +1709,8 @@ function whim(live,near){const tough=live.filter(e=>KIND[e.k].tough),all=WHIM.fi
 function stomp(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!live.length){t.hunt=null;t.stride=0;t.out=(t.out||0)+TICK;t.pose=t.out>1.5?POSE.rest:POSE.sit;return}t.out=0;
   let h=t.hunt,e=h&&live.find(e=>e.id===h.id);if(!e||S.t>=h.until){e=whim(live,P.blast*.6);h=t.hunt={id:e.id,until:S.t+4+Math.random()*5,a:Math.random()*7}}
   /* Towards where they'll be, a little to one side, so he keeps walking around them once he's there */
+  if(S.t>=(t.mewT||0)){const on=live.filter(e=>S.t>=(e.hush||0)&&withinRadius(e.at[0]-t.px,e.at[1]-t.py,P.blast));if(on.length>1||on.length&&(live.length<3||KIND[on[0].k].tough)){t.mewT=S.t+P.mew[0]/quick;
+    S.hits.push({t:S.t,dmg:0,mew:P.mew,P:{hit:'around',v:900},r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-51,Math.round(t.px),Math.round(t.py)])}}
   const v=P.run*quick,ahead=Math.min(4,Math.hypot(e.at[0]-t.px,e.at[1]-t.py)/v),[x,y]=at(keepOn(e.d+speedOf(e.k,held(e))*ahead,e.d)),X=Math.max(40,Math.min(W-40,x+Math.cos(h.a)*45)),Y=Math.max(70,Math.min(H-40,y+Math.sin(h.a)*45)),x0=t.px,y0=t.py;
   if(walk(t,X,Y,v))h.a+=1.5+Math.random()*3;t.pose=POSE.run;if(Math.hypot(t.px-x0,t.py-y0)<.01)return;
   t.stride=(t.stride||0)+TICK*quick;if(t.stride<P.cd)return;t.stride-=P.cd;
@@ -2630,11 +2635,11 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-67-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-68-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='abdb',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='aafb',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3344,7 +3349,7 @@ function Freddie(canvas,glb){
   const ART3=24,UNIT=44,W=92,HT=74,TILT=26,CY=.55,FOOT=Math.round(HT/2+CY*Math.cos(TILT*Math.PI/180)*ART3),CLIP=['Sit','Walk','Swat','Rest','Pounce','Walk','Sit'],seen=new Map();
   const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false;
   const wrap=a=>((a%360)+540)%360-180;
-  function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34,headLift:20,headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
+  function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34+.2*(o.mew||0),headLift:20+24*(o.mew||0),headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
   /* The frames every animal has, for cards, the shop and the Park: sit, sit, four of the walk, swat, pounce, rest. 4 px per picture pixel. */
   function stills(){const X=4,g=still.getContext('2d',{willReadFrequently:true}),L=[['Sit',0],['Sit',.45],['Walk',0],['Walk',.25],['Walk',.5],['Walk',.75],['Swat',.45],['Pounce',.55],['Rest',.4]];
     still.width=W*X*L.length;still.height=HT*X;still.complete=true;still.naturalWidth=still.width;still.naturalHeight=still.height;g.imageSmoothingEnabled=false;
@@ -3355,6 +3360,8 @@ function Freddie(canvas,glb){
     .catch(e=>{F=null;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
   /* A paw came down: unit id, at t. The walk is timed by these, so every step lands with its shockwave, on guests' screens too. */
   function beat(id,t,ms){const s=seen.get(id);if(!s)return;const d=t-s.beatAt;s.per=d>60&&d<ms*1.6?d:ms;s.beats++;s.beatAt=t}
+  /* He throws his head up and meows */
+  function mew(id,t,v){const s=seen.get(id);if(s){s.mewAt=t;s.mewMs=620/v}}
   /* t the unit, p where it is, y its foot in drawn units, m the way it faces, z its size. False if he can't be drawn in 3D. */
   function draw(t,p,y,m,z,time,speed,ms){wake();if(!F)return false;
     let s=seen.get(t.id);if(!s||time-s.at>800){const v=document.createElement('canvas');v.width=W;v.height=HT;seen.set(t.id,s={v,g:v.getContext('2d'),x:p.x,y:p.y,at:time,yaw:-52*m,to:-52*m,clip:'Sit',t:0,from:null,ft:0,mix:1,beats:0,beatAt:time,per:ms,key:''})}
@@ -3366,14 +3373,14 @@ function Freddie(canvas,glb){
     if(want!==s.clip){s.from=s.clip;s.ft=s.t;s.clip=want;s.t=0;s.mix=0}s.mix=Math.min(1,s.mix+dt/.25);
     if(want==='Walk')s.t=(s.beats+Math.min(1,(time-s.beatAt)/s.per))*.5*F.clips.Walk.dur;else s.t+=dt;
     const X=ox+p.x*sc,Y=oy+y*sc;if(X<-90*sc||X>vw+90*sc||Y<-40||Y>vh+90*sc)return true;
-    const o={clip:s.clip,time:Math.round(s.t*(want==='Walk'?16:12))/(want==='Walk'?16:12),from:s.from,fromTime:s.ft,blend:Math.round(s.mix*4)/4,yaw:Math.round(s.yaw/15)*15},key=o.clip+o.time+'/'+o.blend+'/'+o.yaw;
+    const o={clip:s.clip,time:Math.round(s.t*(want==='Walk'?16:12))/(want==='Walk'?16:12),from:s.from,fromTime:s.ft,blend:Math.round(s.mix*4)/4,yaw:Math.round(s.yaw/15)*15,mew:s.mewAt!=null&&time-s.mewAt<s.mewMs?Math.round(Math.sin(Math.PI*Math.max(0,(time-s.mewAt)/s.mewMs))*4)/4:0},key=o.clip+o.time+'/'+o.blend+'/'+o.yaw+'/'+o.mew;
     if(key!==s.key){s.key=key;paint(o);s.g.clearRect(0,0,W,HT);s.g.drawImage(c,0,0)}
     const u=UNIT/ART3*z,was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cx.drawImage(s.v,p.x-W/2*u,y-FOOT*u,W*u,HT*u);cx.imageSmoothingEnabled=was;return true}
   /* Walking up to the player, for the reveal */
   function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
   /* Until his picture is in, or 5 seconds at most */
   async function wait(){wake();for(let i=0;i<50&&!F;i++)await new Promise(r=>setTimeout(r,100))}
-  return{draw,beat,show,wake,wait,still,get ready(){return!!F}}})();
+  return{draw,beat,mew,show,wake,wait,still,get ready(){return!!F}}})();
 ART.a_fred3d=ART.a_freddie;
 
 // Bake the resident once at startup with the same paper cat renderer as the animal atlas.
@@ -4125,6 +4132,7 @@ const TRICK={
   '-24'(o,P,x,y,m,t,v){for(let i=0;i<3;i++)pops.push({x,y,t:t+i*80/v,ms:360/v,r:12,to:P.trick.scare[0],c:i%2?'255,214,90':'255,90,50'});bits.push({x:x-12,y:y-50,t,ms:800,z:1.1,say:'Hsss!'})},   // the lizard sees red
   '-25'(o,P,x,y,m,t,v){const p=spotOf(o);for(let i=0;i<4;i++)bit(i%2?'note':'note2',x+p.m*14,y-34,{t:t+i*110/v,ms:800,vx:p.m*(40+i*14),vh:24+i*8,z:1.2})},   // the junglefowl crows
   '-50'(o,P,x,y,m,t,v){FRED.beat(o.id,t,P.cd*1000/v);for(const[r,f,c,w]of[[1,1,'60,140,255',0],[.62,.8,'165,212,255',60]])pops.push({x,y,t:t+w/v,ms:P.blast*r/(P.v*f)*1000/v,r:14,to:P.blast*r,c});for(let i=0;i<3;i++)bit('puff',x+rand(-14,14),y+rand(-3,4),{ms:420,vh:12,z:.8})},   // one of Freddie's steps
+  '-51'(o,P,x,y,m,t,v){FRED.mew(o.id,t,v);for(let i=0;i<5;i++)pops.push({x,y:y-14,t:t+i*70/v,ms:P.blast/900*1000/v,r:10,to:P.blast,c:i%2?'255,255,255':'120,190,255'});bits.push({x:x-9,y:y-62,t,ms:1100,z:.8,say:'mew'})},   // his meow: tiny, except for what it does
   '-26'(o,P,x,y,m,t,v){const T=t+(WIND+.25)*1000/v,r=reach(o);wave(o,P,r,T,v,'233,220,192');shower(o,r,T,v,P,['rubberS','rubberS','rubberP'],40,1.1);bits.push({x:o.x-22,y:o.y*K-ART[P.a][0][5]/2*size(o)*.75,t:T,ms:800,z:1.4,say:'BANG!'})},   // every pod at once
   '-27'(o,P,x,y,k,t,v){const e=KIND[k]?.a,T=280/v;if(e)bits.push({x,y,t,ms:T,z:1,plunge:e});pops.push({x,y,t:t+T,ms:360/v,r:12,to:P.blast,c:'255,226,150',fill:1});bits.push({x:x-26,y:y-74,t,ms:700,z:1.1,say:'AAAH!'});
     bit('bonk',x,y-14,{t:t+T,ms:300,z:1.5,grow:1});for(let i=0;i<10;i++){const a=i*.63;bit('puff',x,y,{t:t+T,ms:460,vx:Math.cos(a)*120,vy:Math.sin(a)*120*K,vh:10,z:1.1})}for(let i=0;i<3;i++)bit('feather',x+rand(-10,10),y-60,{t,ms:1000,vh:-20,vx:rand(-20,20),spin:2})},   // the eagle lets go
@@ -4603,7 +4611,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   fieldEffects(v,t,T);
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-51?(cry('a_fred3d',1),fray('a_fred3d',1,.1)):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
     if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*(P.trick?.webs||1)*1000/v.speed);continue}
@@ -6095,8 +6103,8 @@ Object.assign(SFX,{a_candy:SFX.a_kampung,
   flipH:[['s',96,32,.7,1,0,{fall:5}],['t',196,170,.6,.22,0,{fall:5}],['n',1100,180,.55,.6,0,{fall:6}]],
   boom:[['s',74,24,.85,1,0,{fall:4}],['n',800,110,.85,.8,0,{fall:5}],['s',130,50,.3,.5,.04]]});
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
-/* Freddie: a heavy paw and the rumble of its shockwave */
-Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:meow(360,420,280,{wob:[14,.05]})});
+/* Freddie: a heavy paw and the rumble of its shockwave. His meow is the smallest of all the cats', and shorter */
+Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:[['v',1130,960,.19,.6,0,{mid:1360,m:MEW}]]});
 
 for(const [a,base] of Object.entries({
   t_nipah:'t_rambutan',

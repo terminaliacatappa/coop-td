@@ -64,7 +64,7 @@ function Freddie(canvas,glb){
   const ART3=24,UNIT=44,W=92,HT=74,TILT=26,CY=.55,FOOT=Math.round(HT/2+CY*Math.cos(TILT*Math.PI/180)*ART3),CLIP=['Sit','Walk','Swat','Rest','Pounce','Walk','Sit'],seen=new Map();
   const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false;
   const wrap=a=>((a%360)+540)%360-180;
-  function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34,headLift:20,headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
+  function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34+.2*(o.mew||0),headLift:20+24*(o.mew||0),headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
   /* The frames every animal has, for cards, the shop and the Park: sit, sit, four of the walk, swat, pounce, rest. 4 px per picture pixel. */
   function stills(){const X=4,g=still.getContext('2d',{willReadFrequently:true}),L=[['Sit',0],['Sit',.45],['Walk',0],['Walk',.25],['Walk',.5],['Walk',.75],['Swat',.45],['Pounce',.55],['Rest',.4]];
     still.width=W*X*L.length;still.height=HT*X;still.complete=true;still.naturalWidth=still.width;still.naturalHeight=still.height;g.imageSmoothingEnabled=false;
@@ -75,6 +75,8 @@ function Freddie(canvas,glb){
     .catch(e=>{F=null;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
   /* A paw came down: unit id, at t. The walk is timed by these, so every step lands with its shockwave, on guests' screens too. */
   function beat(id,t,ms){const s=seen.get(id);if(!s)return;const d=t-s.beatAt;s.per=d>60&&d<ms*1.6?d:ms;s.beats++;s.beatAt=t}
+  /* He throws his head up and meows */
+  function mew(id,t,v){const s=seen.get(id);if(s){s.mewAt=t;s.mewMs=620/v}}
   /* t the unit, p where it is, y its foot in drawn units, m the way it faces, z its size. False if he can't be drawn in 3D. */
   function draw(t,p,y,m,z,time,speed,ms){wake();if(!F)return false;
     let s=seen.get(t.id);if(!s||time-s.at>800){const v=document.createElement('canvas');v.width=W;v.height=HT;seen.set(t.id,s={v,g:v.getContext('2d'),x:p.x,y:p.y,at:time,yaw:-52*m,to:-52*m,clip:'Sit',t:0,from:null,ft:0,mix:1,beats:0,beatAt:time,per:ms,key:''})}
@@ -86,12 +88,12 @@ function Freddie(canvas,glb){
     if(want!==s.clip){s.from=s.clip;s.ft=s.t;s.clip=want;s.t=0;s.mix=0}s.mix=Math.min(1,s.mix+dt/.25);
     if(want==='Walk')s.t=(s.beats+Math.min(1,(time-s.beatAt)/s.per))*.5*F.clips.Walk.dur;else s.t+=dt;
     const X=ox+p.x*sc,Y=oy+y*sc;if(X<-90*sc||X>vw+90*sc||Y<-40||Y>vh+90*sc)return true;
-    const o={clip:s.clip,time:Math.round(s.t*(want==='Walk'?16:12))/(want==='Walk'?16:12),from:s.from,fromTime:s.ft,blend:Math.round(s.mix*4)/4,yaw:Math.round(s.yaw/15)*15},key=o.clip+o.time+'/'+o.blend+'/'+o.yaw;
+    const o={clip:s.clip,time:Math.round(s.t*(want==='Walk'?16:12))/(want==='Walk'?16:12),from:s.from,fromTime:s.ft,blend:Math.round(s.mix*4)/4,yaw:Math.round(s.yaw/15)*15,mew:s.mewAt!=null&&time-s.mewAt<s.mewMs?Math.round(Math.sin(Math.PI*Math.max(0,(time-s.mewAt)/s.mewMs))*4)/4:0},key=o.clip+o.time+'/'+o.blend+'/'+o.yaw+'/'+o.mew;
     if(key!==s.key){s.key=key;paint(o);s.g.clearRect(0,0,W,HT);s.g.drawImage(c,0,0)}
     const u=UNIT/ART3*z,was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cx.drawImage(s.v,p.x-W/2*u,y-FOOT*u,W*u,HT*u);cx.imageSmoothingEnabled=was;return true}
   /* Walking up to the player, for the reveal */
   function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
   /* Until his picture is in, or 5 seconds at most */
   async function wait(){wake();for(let i=0;i<50&&!F;i++)await new Promise(r=>setTimeout(r,100))}
-  return{draw,beat,show,wake,wait,still,get ready(){return!!F}}})();
+  return{draw,beat,mew,show,wake,wait,still,get ready(){return!!F}}})();
 ART.a_fred3d=ART.a_freddie;

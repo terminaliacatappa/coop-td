@@ -269,5 +269,5 @@ Object.assign(SFX,{a_candy:SFX.a_kampung,
   flipH:[['s',96,32,.7,1,0,{fall:5}],['t',196,170,.6,.22,0,{fall:5}],['n',1100,180,.55,.6,0,{fall:6}]],
   boom:[['s',74,24,.85,1,0,{fall:4}],['n',800,110,.85,.8,0,{fall:5}],['s',130,50,.3,.5,.04]]});
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
-/* Freddie: a heavy paw and the rumble of its shockwave */
-Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:meow(360,420,280,{wob:[14,.05]})});
+/* Freddie: a heavy paw and the rumble of its shockwave. His meow is the smallest of all the cats', and shorter */
+Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:[['v',1130,960,.19,.6,0,{mid:1360,m:MEW}]]});
