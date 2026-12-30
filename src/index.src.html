@@ -753,7 +753,7 @@ const PLANT=[
   {n:'Screwpine',a:'t_screwpine',world:3,tier:'rare',cost:240,r:18,up:330,dmg:40,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:46,split:[95,.5],c:'#f0923a',d:"Splash — Hit all enemies at impact. After 0.3s, hit a wider area for 50% damage."},
   {n:'She-oak',a:'t_sheoak',world:3,tier:'epic',cost:340,r:24,up:470,dmg:66,cd:2.6,v:620,hit:'column',aim:'Crowd',wide:86,gust:[.9,150],c:'#a9c8b4',d:"Pierce — Hit each enemy in a line. Force each to retreat for 0.9s, once per enemy."},
   {n:'Grey Mangrove',a:'t_avicennia',world:3,tier:'epic',cost:430,r:27,up:420,dmg:58,cd:2.8,v:700,hit:'burst',aim:'Crowd',many:3,blast:52,stun:.8,c:'#8fae98',d:"Volley — Target up to 3 groups. Each impact deals splash damage and stuns for {stun}s."},
-  {n:'Hermit Crab',a:'a_hermit',world:3,tier:'rare',cost:50,limit:4,r:14,up:130,dmg:20,cd:.6,hit:'one',kin:'Crabs',pet:'chase',run:120,awake:14,nap:1,rent:[[5,1],[8,2],[12,3]],c:'#8d92cf',d:"Pursuit — Pinch one enemy at a time. After 14s of pursuit, return home and rest for 1s.|Merchant — After each full wave, move into a bigger shell and sell the old one for {rent} gold. Each shell sells for {raise} gold more than the last."},
+  {n:'Hermit Crab',a:'a_hermit',world:3,tier:'rare',cost:50,limit:4,r:14,up:130,dmg:20,cd:.6,hit:'one',kin:'Crabs',pet:'chase',run:120,awake:14,nap:1,rent:[[5,1],[8,2],[12,3]],c:'#8d92cf',d:"Pursuit — Pinch one enemy at a time. After 14s of pursuit, return home and rest for 1s.|Merchant — After each full wave, moult into a bigger shell and sell the old one for {rent} gold. Each shell sells for {raise} gold more than the last."},
   {n:'Fiddler Crab',a:'a_fiddler',world:3,tier:'rare',cost:90,r:14,up:135,dmg:46,cd:1.1,hit:'one',aim:'First',bite:.35,kin:'Crabs',pet:'chase',run:190,awake:12,nap:1,c:'#fff0dc',d:"Pursuit — Pinch one enemy at a time. Each pinch stuns for 0.35s."},
   {n:'Mudskipper',a:'a_mudskipper',world:3,tier:'rare',cost:110,r:15,up:150,dmg:21,cd:1,hit:'burst',aim:'Crowd',blast:52,slow:[30,1.5],kin:'Mudskippers',pet:'flop',run:150,air:.4,arch:34,c:'#a8926a',d:"Pounce — Hit all enemies at the landing point. Slow by {slow}% for 1.5s."},
   {n:'House Crow',a:'a_crow',world:3,tier:'rare',cost:130,r:15,up:165,dmg:21,cd:.45,hit:'one',aim:'Toughest',grudge:[.25,8],kin:'Crows',pet:'chase',fly:18,run:250,awake:10,nap:1.4,c:'#8f94b8',d:"Grudge — Each previous peck by this crow against the same enemy grants +25% damage, up to +200%."},
@@ -862,6 +862,7 @@ const CLAN=['a_oyen','a_kampung','a_black','a_siamese','a_clouded','a_leopard','
    chain    goes on to the next human as long as each one it hits falls
    roast    every load it brings home lets the units in its range attack at once
    house    [share more damage for every wave, most waves that count]
+   moult    [after so many shells sold, what changes on its row, times its damage, times its cooldown] for the rest of the battle. t.n counts the shells
    snap     [after so many bites, times the damage]
    mud      [seconds, share of its damage] of the mud a `flop` leaves on the lane
    mob      [percent, seconds] that a bite hexes
@@ -922,7 +923,8 @@ const WAKE={
   a_owl:{n:'Night shift',d:"After a kill, leap to another target.",dmg:.1,chain:1},
   a_civet:{n:'Strong coffee',d:"On returning with coffee, reset attack cooldowns and end rest for allies in range.",dmg:.2,roast:1},
   t_screwpine:{n:'Washed ashore',d:"Roll back along the path for 60% damage.",dmg:.1,roll:[260,230,.6]},
-  a_hermit:{n:'Moving house',d:"Gain +9% damage per wave, up to +108%.",dmg:.1,house:[.09,12]},
+  a_hermit:{n:'Moving house',d:"Gain +9% damage per wave, up to +108%. After 5 moults, become a giant for the rest of the battle: twice the base damage, 33% faster attacks and more than twice the walking speed. Hit all nearby enemies and slow them by 25% for 1.5s.",dmg:.1,house:[.09,12],
+    moult:[5,{hit:'around',pet:'sweep',blast:64,slow:[25,1.5],run:270},2,.75]},
   a_fiddler:{n:'The big claw',d:"Every fourth pinch deals 4× damage.",dmg:.1,snap:[4,4]},
   a_mudskipper:{n:'Mudflat',d:"Leave mud for 3.5s. It deals 50% damage and applies Slow.",dmg:.1,mud:[3.5,.5]},
   a_crow:{n:'The whole murder',d:"Hex each target for 2.5s (+20% damage taken).",dmg:.15,mob:[20,2.5]},
@@ -1259,8 +1261,13 @@ function soaked(k,q){const id=WET+k*8+q;let R=ROWS.get(id);if(R)return R;
   for(const e of['stun','bite','pct','drag'])if(P[e])R[e]=n(P[e]);
   const T=P.trick;if(T&&(T.mob||T.slip)){R.trick={...T};if(T.mob)R.trick.mob=[n(T.mob[0]),T.mob[1]];if(T.slip)R.trick.slip=n(T.slip)}
   ROWS.set(id,R);return R}
+/* An awakened Hermit Crab that has moulted often enough: any of the rows above, turned into the giant's */
+const GIANT=2e5,isGiant=t=>{const m=(t.q|0)===COPIES-1&&PLANT[t.k].wake?.moult;return!!m&&(t.n|0)>=m[0]};
+function moulted(k,q,wet){const id=GIANT+(wet?WET:0)+k*8+q;let R=ROWS.get(id);if(R)return R;
+  const P=(wet?soaked:grown)(k,q),[,to,dmg,cd]=P.trick.moult;R={...P,...to,dmg:P.dmg*dmg,cd:P.cd*cd};if(wet)R.slow=[Math.min(90,to.slow[0]*SOAK),to.slow[1]];
+  ROWS.set(id,R);return R}
 const isWet=t=>!!PLANT[t.k].swims&&inWater(t.x,t.y);
-const row=t=>isWet(t)?soaked(t.k,t.q|0):grown(t.k,t.q|0);
+const row=t=>isGiant(t)?moulted(t.k,t.q|0,isWet(t)):isWet(t)?soaked(t.k,t.q|0):grown(t.k,t.q|0);
 const symWeight={rare:1,epic:2,mythic:3,secret:4,infernal:5,apo:5};
 const symAnimal=P=>!!P.pet&&P.pet!=='god';
 function symPair(a,b,ra,rb){
@@ -1402,7 +1409,10 @@ function earn(p,n,t){if(t&&S.report)combatRow(t).income+=n;
 }
 /* What a tree with `rent` pays when wave w ends. t.since is the wave it was planted in or after, which doesn't count: it has to stand through a whole one. */
 function rentOf(t,w){const[a,b]=row(t).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
-function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t,w);if(n){earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n])}}}
+function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t,w);if(n){earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);moult(t)}}}
+/* Counts an awakened Hermit Crab's moults, and lets it start over as a giant after the last one that counts */
+function moult(t){const m=row(t).trick?.moult;if(!m||(t.n|0)>=m[0])return;t.n=(t.n|0)+1;S.fresh=1;if(t.n<m[0])return;
+  Object.assign(t,{out:0,on:0,prey:0,nap:0,cd:0});S.shots.push([t.id,-52,Math.round(t.px),Math.round(t.py)])}
 /* An awakened Mangosteen gives lives back after a wave it stood through, never past what a game starts with. */
 const LIVES=20;
 function feed(w){if(S.challenge?.rule==='life')return;const t=S.towers.find(t=>w>t.since&&row(t).trick?.heal);if(!t||!S.lives||S.lives>=LIVES)return;S.lives=Math.min(LIVES,S.lives+row(t).trick.heal);S.shots.push([t.id,-4,Math.round(HOME[0]),Math.round(HOME[1])])}
@@ -1478,7 +1488,7 @@ function upgradeAll(p,quote,batch){
 function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
   if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
   else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';if(S.report)combatRow(t).spent+=upCost(t);S.gold[p]-=upCost(t);t.l++}
-  else if(what==='aim'&&ordersOf(PLANT[t.k]).includes(to)){t.o=to;t.prey=0}
+  else if(what==='aim'&&ordersOf(row(t)).includes(to)){t.o=to;t.prey=0}
   return''}
 /* pct = percent of the human's full health on top of dmg. whole = tough ones lose that much too. floor = at least this much, except to tough ones. most = [who has lost how much so far, percent of full health]
    for hits that share a limit. */
@@ -1901,7 +1911,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   if(P.pet==='sweep'){const e=near.find(e=>e.id===t.prey)||(near.length?swarm(t,near,e=>e.at,(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],P.blast),undefined,P.blast)[0]:null);t.prey=e?e.id:0;if(!e){t.quiet+=TICK;if(t.quiet<1&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
     t.quiet=0;if(away(e)>P.blast*.45)walk(t,...e.at,P.run);else t.pose=POSE.sit;if(t.cd>0||away(e)>P.blast*.8)return;t.cd=P.cd;t.prey=0;t.busy=S.t+.35;t.pose=POSE.hit;
     if(P.many){const on=S.en.filter(e=>e.hp>0&&away(e)<=P.blast).sort((a,b)=>away(a)-away(b)).slice(0,P.many);S.hits.push({t:S.t+.1,dmg,stun:P.stun,on});for(const e of on)S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1])]);return}
-    S.hits.push({t:S.t+.1,dmg,stink:T.spines&&[dmg*T.spines[0],T.spines[1],0],x:t.px,y:t.py,r:P.blast});S.shots.push([t.id,e.id,Math.round(t.px),Math.round(t.py)]);return}
+    S.hits.push({t:S.t+.1,dmg,slow:P.slow,stink:T.spines&&[dmg*T.spines[0],T.spines[1],0],x:t.px,y:t.py,r:P.blast});S.shots.push([t.id,e.id,Math.round(t.px),Math.round(t.py)]);return}
   if(P.pet==='snatch'){const c=t.dash;
     if(c){const e=c.e;if(!S.en.includes(e)||e.hp<=0){t.dash=null;t.load=0;return}
       if(c.fall){t.pose=POSE.hit;if(S.t<c.fall)return;t.dash=null;t.load=0;t.cd=P.cd;e.aloft=0;e.d=c.d;enemyGrid=null;e.at=at(c.d);S.hits.push({t:S.t,dmg,on:[e]},{t:S.t,dmg,stun:P.stun,x:e.at[0],y:e.at[1],r:P.blast});return}
@@ -2175,7 +2185,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-69-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-70-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2379,7 +2389,7 @@ function thaw(o){const en=new Map(),tw=new Map(),ids=new Map();for(const e of o.
     if('$d' in v){const x=v.v,shell=Array.isArray(x)?[]:x&&'$s' in x?new Set():x&&'$m' in x?new Map():{};ids.set(v.$d,shell);return f(x,shell)}
     if('$r' in v)return ids.get(v.$r);
     if('$e' in v)return en.get(v.$e)||{id:v.$e,hp:0,max:1,d:0,at:[0,0]};if('$t' in v)return tw.get(v.$t)||{id:v.$t,k:0,p:0,x:0,y:0,l:1};
-    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$T' in v)return TRIO[v.$T];if('$R' in v){const wet=v.$R>=WET,id=v.$R-(wet?WET:0);return(wet?soaked:grown)(Math.floor(id/8),id%8)}
+    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$T' in v)return TRIO[v.$T];if('$R' in v){const wet=v.$R%GIANT>=WET,id=v.$R%WET,k=Math.floor(id/8),q=id%8;return v.$R>=GIANT?moulted(k,q,wet):(wet?soaked:grown)(k,q)}
     if('$n' in v)return Number(v.$n);
     if('$s' in v){const s=into||new Set();for(const x of v.$s)s.add(f(x));return s}if('$m' in v){const m=into||new Map();for(const[a,b]of v.$m)m.set(f(a),f(b));return m}
     const q=into||{};for(const k in v)q[k]=f(v[k]);return q};
@@ -2829,7 +2839,7 @@ function spr(name,x,y,f=0,m=1,z=1,sway=0){const F=ART[name],q=F[f%F.length],X=ox
 /* A picture around its own middle, wherever the canvas is */
 function spr0(n){const q=ART[n][0];drawFrame(cx,sheet(n),q[0],q[1],q[2],q[3],-q[2]/4,-q[3]/4,q[2]/2,q[3]/2)}
 function oval(x,y,r,fill,line,w=2.5){cx.beginPath();cx.ellipse(x,y,r,r*K,0,0,7);if(fill){cx.fillStyle=fill;cx.fill()}if(line){cx.strokeStyle=line;cx.lineWidth=w;cx.stroke()}}
-const size=t=>1+.1*(t.l-1)+(PLANT[t.k].feast?.008*(t.n||0):0)+(PLANT[t.k].wake?.house&&cur&&row(t).trick?.03*Math.min(PLANT[t.k].wake.house[1],cur.wave||0):0);   // the python also grows with every meal
+const size=t=>1+.1*(t.l-1)+(PLANT[t.k].feast?.008*(t.n||0):0)+(PLANT[t.k].wake?.house&&cur&&row(t).trick?.03*Math.min(PLANT[t.k].wake.house[1],cur.wave||0):0)+(isGiant(t)?.6:0);   // the python also grows with every meal
 const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
 function plant(t,time){if(t.p===me&&masterRank(t.k)>=4)masterSprite(t,time);else normalPlant(t,time)}
 function normalPlant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
@@ -3114,7 +3124,8 @@ const LOOK={
     const v=cur?.speed||1,R=q.P.split[0],n=now()+130/v;for(let i=0;i<14;i++){const a=i*2.4,d=R*rand(.55,1),T=.3/v;bit('drupe',x,y,{t:n,ms:T*1000+280,h:10,vx:Math.cos(a)*d/T,vy:Math.sin(a)*d*K/T,stop:T,vh:-6/T,spin:rand(-12,12),rot:a,z:1.15})}wash(x,y,R,'240,146,58',{t:n,ms:420})}},
   t_sheoak:{z:1.5,from:.3,fly(x,y,t,k,f){const m=f.bx<f.x?-1:1;cx.save();cx.translate(x,y);cx.rotate(Math.atan2(f.by-f.y,f.bx-f.x));cx.scale(f.z,m*f.z);cx.drawImage(FX.gustL,-FX.gustL.width/FS/2,-FX.gustL.height/FS/2,FX.gustL.width/FS,FX.gustL.height/FS);cx.restore()},go(o,P,r,x,y,t,v){along(o,P,r,x,y,t,v,[-.34,.3],this);along(o,P,r,x,y,t+110/v,v,[0],this);const N={...this,fly:null,a:'needles',spin:1.4,z:1};along(o,P,r,x,y,t+50/v,v,[-.2,.12,.42],N);along(o,P,r,x,y,t+170/v,v,[-.42,.22],N)}},
   t_avicennia:{up:0,from:0,fly(x,y,t,k,f){cx.globalAlpha=.8;oval(x,y,8+Math.sin(t/30)*2,'#7a6a58');cx.globalAlpha=1},hit(x,y,q){const v=cur?.speed||1;wash(x,y,q.P.blast,'110,90,76');for(let i=0;i<9;i++){const a=i*2.4,d=q.P.blast*Math.sqrt((i+.3)/9)*.9;bit('peg',x+Math.cos(a)*d,y+Math.sin(a)*d*K,{t:now()+i*18/v,ms:760,rise:'peg',rot:Math.cos(a)*.22,z:rand(1,1.4)})}spray('dirt',7,x,y,95,{h:3})}},
-  a_hermit:{hit(x,y,q){claws(x,y-12,q,2,16,3,'#8d92cf');bit('bonk',x,y-12,{ms:160,z:.55,grow:1})}},
+  a_hermit:{hit(x,y,q){if(q.P.hit==='around'){const R=q.P.blast;wash(x,y,R,'141,146,207',{ms:360});for(let i=0;i<5;i++){const a=i*1.257+.4;claws(x+Math.cos(a)*R*.6,y+Math.sin(a)*R*.6*K-10,q,2,18,4,'#8d92cf')}return spray('puff',7,x,y,R*1.5,{vh:10,g:0,spin:0,rot:0})}
+    claws(x,y-12,q,2,16,3,'#8d92cf');bit('bonk',x,y-12,{ms:160,z:.55,grow:1})}},
   a_fiddler:{hit(x,y,q){claws(x,y-16,q,2,26,4,'#fff0dc');bit('bonk',x,y-16,{ms:220,z:.85,grow:1})}},
   a_mudskipper:{hit(x,y,q){wash(x,y,q.P.blast,'125,102,68');spray('gunk',10,x,y,110,{h:5,z:1.2})}},
   a_crow:{hit(x,y,q){claws(x+q.m*3,y-28,q,1,18,3.4,'#2a2b36');bit('bonk',x,y-28,{ms:150,z:.55,grow:1})}},
@@ -3268,6 +3279,7 @@ const TRICK={
   '-28'(o,P,x,y,m,t,v){for(let i=0;i<3;i++)pops.push({x,y,t:t+i*80/v,ms:360/v,r:12,to:P.bark[1],c:i%2?'255,246,223':'240,180,106'});bits.push({x:x-20,y:y-54,t,ms:800,z:1.15,say:'WOOF!'})},   // the dog barks
   '-29'(o,P,x,y,m,t,v){const r=reach(o),T=.35/v;for(let i=0;i<18;i++){const a=i*2.4,d=r*Math.sqrt((i+.5)/18),X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d*K,s=i%2?1:-1;bit('mynaF',X-s*110,Y,{t:t+(i%5)*20/v,ms:T*2000+260,h:120,vx:s*110/T,vh:-110/T,g:-520,z:s*1.1})}pops.push({x,y,t:t+T*1000,ms:420/v,r:14,to:r,c:'75,79,88',fill:1})},   // the whole roost
   '-30'(o,P,x,y){wash(x,y,P.trick.pass[1],'169,207,90',{ms:460});spray('neemL',7,x,y-14,95,{h:10});spray('venom',4,x,y-14,70,{h:8})},   // the bitter taste passes on
+  '-52'(o,P,x,y){wash(x,y,95,'141,146,207',{ms:700});spray('puff',12,x,y,120,{vh:16,g:0,spin:0,rot:0,z:1.3});bits.push({x:x-34,y:y-62,t:now(),ms:1600,z:1.3,say:'New shell!'})},   // the Hermit Crab becomes a giant
   '-31'(o,P,x,y){bits.push({x:x-34,y:y-spotOf(o).z-46,t:now(),ms:1100,z:1.3,say:'KOO-OOO!'})},   // as loud as it gets
   '-7'(o,P,x,y){wash(x,y,P.trick.bubble[1],'255,143,189',{ms:420});bit('gum',x,y-14,{ms:260,z:3.4,swell:1});spray('strand',9,x,y-10,130,{h:10})}};   // the bubble pops
 /* The Banded Langur throws what its tree throws, if that is something it can hold. */
@@ -3528,14 +3540,16 @@ function under(x,y,slop){let best=null,m=slop;for(const t of cur?cur.towers:[]){
 /* While a plant is selected its buttons take the place of the plant bar. They stay off the map, where they would cover other bases. */
 function growthText(t){
   if(!t.n)return '';
-  const P=row(t),bonus=P.feast||P.trick?.grow;
+  const P=row(t),bonus=P.feast||P.trick?.grow,m=P.trick?.moult;
+  if(m)return isGiant(t)?', giant':', moulted '+t.n+' of '+m[0];
   return bonus?', +'+Math.round(bonus[0]*t.n*100)+'% damage':''
 }
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
+  const L=isGiant(t)?row(t):PLANT[t.k];   // a giant shows its new attack
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', in water ×'+SOAK:'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', in water ×'+SOAK:'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
-  const can=mine?ordersOf(PLANT[t.k]):[],sym=row(t).symbiosis;
+  const can=mine?ordersOf(row(t)):[],sym=row(t).symbiosis;
   $('symRead').hidden=!sym;
   if(sym){
     const sp=formation(v.towers).get(t)||0;
@@ -3596,7 +3610,7 @@ cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;
   shift(dx,dy,a.r>20&&b.r>20?b.r/a.r:1,a.x,a.y);
   if(fingers.size>1)glide.x=glide.y=0;else{const w=Math.min(1,dt/40);glide.x+=(dx/dt-glide.x)*w;glide.y+=(dy/dt-glide.y)*w}});
 /* The orders cover the bottom of the map. A unit down there is moved up into view. */
-function clear(t){const y=toS(t.x,t.y)[1]+PLANT[t.k].r*sc-(vh-96);if(y>0&&ordersOf(PLANT[t.k]).length)trip={from:{...cam},to:{...cam,y:cam.y+y/sc},t:now()}}
+function clear(t){const y=toS(t.x,t.y)[1]+PLANT[t.k].r*sc-(vh-96);if(y>0&&ordersOf(row(t)).length)trip={from:{...cam},to:{...cam,y:cam.y+y/sc},t:now()}}
 function letGo(e,ok){if(!fingers.delete(e.pointerId))return;if(now()-lastMove>60)glide.x=glide.y=0;
   if(tap&&ok&&cur){const[x,y]=where(e,0),t=under(x,y,e.pointerType==='touch'?22/sc:6/sc);sel=t?t.id:0;if(t)clear(t)}tap=null;lastMove=now()}
 cv.addEventListener('pointerup',e=>letGo(e,true));cv.addEventListener('pointercancel',e=>letGo(e,false));

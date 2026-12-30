@@ -13,7 +13,7 @@ const src=[
   part('function freeze(G,round)','function keepAll()')
 ].join('\n');
 function simulate(body){
-  const c={Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,
+  const c={Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,potIn:q=>q|0,
     save:{},done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,
     document:{createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]||(()=>{})})})},console};
   runInNewContext(src+'\nconst ART={};\n'+read('src/reserve-art.js')+`
@@ -58,4 +58,25 @@ test('the Hermit Crab pays after full waves, three times as much on water, and s
   crew[0]=[k];S.gold[0]=500;const t=place(0,wet.x,wet.y,k).t;assert.ok(t);
   t.held=row(t);const G=thaw(JSON.parse(JSON.stringify(freeze(S))));
   assert.equal(G.towers[0].held,row(t));assert.equal(reach(G.towers[0]),390)
+`));
+
+test('an awakened Hermit Crab becomes a giant after five moults, others never do',()=>simulate(`
+  layout(21);const k=kOf('a_hermit');
+  const wait=(q,x,y)=>{S=newGame();S.gold[0]=500;crew[0]=[k];pots[0]={[k]:q};const t=place(0,x,y,k).t;assert.ok(t);S.wave=0;
+    const forms=[];for(let w=1;w<=7;w++){S.wave=w;collect(w);forms.push(isGiant(t))}return [t,forms]};
+  const [lx,ly]=lagoon();let land;for(let x=40;x<W&&!land;x+=20)for(let y=200;y<H&&!land;y+=20)if(!blocked(x,y,k,[])&&!inWater(x,y)&&laneDist(x,y)<80)land=[x,y];
+  const [t,forms]=wait(7,...land),before=grown(k,7),big=row(t);
+  assert.deepEqual(forms,[false,false,false,false,true,true,true]);assert.equal(t.n,5);
+  assert.ok(Math.abs(big.dmg/before.dmg-2)<1e-9&&big.run>2*before.run&&big.cd<before.cd);assert.deepEqual(big.slow,[25,1.5]);
+  assert.equal(big.rent,before.rent);assert.equal(ordersOf(big).length,0);assert.ok(ordersOf(PLANT[k]).length);
+  assert.ok(wait(6,...land)[1].every(f=>!f));
+  const wet=wait(7,lx,ly)[0],R=row(wet);
+  assert.ok(Math.abs(R.dmg/big.dmg-3)<1e-9);assert.equal(R.up,big.up*3);assert.equal(R.slow[0],75);
+  for(const t of [wet,wait(7,...land)[0]]){S.towers=[t];t.held=row(t);assert.equal(thaw(JSON.parse(JSON.stringify(freeze(S)))).towers[0].held,row(t))}
+  assert.ok(unpack(pack()).every(isGiant));
+  // it hits a crowd and slows it
+  const [g]=wait(7,...land);g.l=1;const d=along0(...land);
+  S.en=[0,1,2,3].map(i=>({id:nid++,k:kind.auntie,d:d-30+i*20,hp:1e6,max:1e6,w:1}));S.t=100;
+  let slowed=0;for(let i=0;i<240;i++){step();slowed=Math.max(slowed,S.en.filter(e=>S.t<(e.slowT||0)&&e.slow===25).length)}
+  assert.ok(slowed>1,'slowed '+slowed);assert.ok(S.en.filter(e=>e.hp<1e6).length>1)
 `));
