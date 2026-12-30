@@ -251,7 +251,7 @@ function toll(kind,age,lands){if(age>.6)return;const v=cur?.speed||1,at=s=>Math.
 /* Pulls. Skipping ahead silences what hasn't been heard yet. */
 const cue=(...a)=>{const s=sound(...a);if(s)cues.push([s,ears.currentTime+(a[1]||0)])};
 function uncue(){if(ears)for(const[s,t]of cues)if(t>ears.currentTime)try{s.stop()}catch{}cues=[]}
-function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic',secret:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&!['mythic','secret'].includes(top))cue('New plant fanfare',s+.7)}
+function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic',secret:'Mythic',infernal:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&!['mythic','secret','infernal'].includes(top))cue('New plant fanfare',s+.7)}
 /* Food laid out, then after the tap: the call, eyes in the bushes, the grab, the bite and what came. Timed like the drawing in lures.js. */
 const FEED={paw:'meat',hand:'fruit',web:'meat',beak:'fruit',dig:'meat',maw:'meat'};
 function foodSounds(w){cues=[];if(!calm())for(const g of w.guests)cue('lay',.32+g.wait*2,w.many?.45:1,rand(.92,1.1))}
@@ -269,3 +269,5 @@ Object.assign(SFX,{a_candy:SFX.a_kampung,
   flipH:[['s',96,32,.7,1,0,{fall:5}],['t',196,170,.6,.22,0,{fall:5}],['n',1100,180,.55,.6,0,{fall:6}]],
   boom:[['s',74,24,.85,1,0,{fall:4}],['n',800,110,.85,.8,0,{fall:5}],['s',130,50,.3,.5,.04]]});
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
+/* Freddie: a heavy paw and the rumble of its shockwave */
+Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:meow(360,420,280,{wob:[14,.05]})});

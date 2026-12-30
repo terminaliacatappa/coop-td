@@ -267,7 +267,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px}.cards.one{grid-template-columns:180px;justify-content:center}
 .gc{align-content:start;padding:6px 0;border:3px solid var(--t);border-radius:12px;background:var(--l);display:grid;justify-items:center;gap:2px;font:800 12px/1.2 Nunito,sans-serif;letter-spacing:-.2px;animation:deal .3s calc(var(--i)*.08s) backwards}
 .gc img{width:56px;height:56px;object-fit:contain}.one .gc{padding:12px 6px;font-size:17px}.one .gc img{width:120px;height:120px}.gc em.woke{padding:2px 8px;border-radius:9px;background:#ffd447}.gc em{font-style:normal;font-size:13px}
-.gc.mythic,.gc.apo{box-shadow:0 0 18px #ffd447}.gc.apo{box-shadow:0 0 26px #fff}
+.gc.mythic,.gc.apo{box-shadow:0 0 18px #ffd447}.gc.apo{box-shadow:0 0 26px #fff}.gc.infernal{box-shadow:0 0 26px #4aa0ff}
 @keyframes deal{from{opacity:0;transform:translateY(14px) scale(.9)}}
 #sheet.rise{padding:0;background:#fff;animation:dawn 5s forwards}.rise button{margin:auto;width:100%;height:100%;background:none;color:#fffdf2;display:grid;align-content:center;justify-items:center;gap:6px;border-radius:0}
 .rise canvas{position:static;width:auto;height:auto;max-width:86%;max-height:56vh;animation:climb 4s ease-out backwards;filter:drop-shadow(0 0 22px #ffe9a0)}.rise b{font:400 44px/1.1 "Lilita One",Nunito,sans-serif;animation:deal 1s 3s backwards}.rise span{font-size:20px;animation:deal 1s 3.3s backwards}
@@ -277,6 +277,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .rise.prowl canvas{width:300px;max-width:92%;animation:pounce .7s 2.75s backwards;filter:drop-shadow(0 0 20px #ff6a4a)}.rise.prowl b{animation:deal .6s 3.3s backwards}.prowl em{font:700 20px Nunito,sans-serif;color:#ff9d84;animation:deal .6s 3.5s backwards}
 @keyframes peek{0%{opacity:0;transform:scaleY(.1)}100%{opacity:1}}@keyframes gone{to{opacity:0;visibility:hidden}}@keyframes pounce{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.08)}}@keyframes lamp{0%,54%{background:#120d18}60%{background:#8a2c1e}100%{background:#4a1f1c}}
 .gc.secret{box-shadow:0 0 22px #ff6a4a}
+#sheet.prowl.infernal{animation:none;background:radial-gradient(circle at 50% 44%,#123a86,#070b1c 62%)}.rise.infernal canvas{width:min(92vw,480px);image-rendering:pixelated;filter:drop-shadow(0 0 22px #4aa0ff)}.infernal em{color:#8cc4ff}
 @media(prefers-reduced-motion:reduce){.prowl .dark{display:none}.gc,.rise *,#sheet.rise{animation:none;background-color:#3a2c1c}.gc{background:var(--l)}}
 /* Tutorials */
 #coach{position:fixed;inset:0;z-index:5;pointer-events:none}#coach.block{pointer-events:auto}
@@ -655,9 +656,10 @@ const classOf=P=>CLASS.filter(([,f])=>f(P)).map(([n])=>n);
    beans   gold for each load of coffee, by level, and 2 more for every kind of tree in its range. `gifts` loads a wave at most
    limit   how many of this unit one player can have on the map */
 /* Rarities, lowest first, with Rootbound's names and colours: c for text and frames, l a light background, glow for effects.
-   `tier` on a unit's row is one of these. Apotheotic ranks above everything else, and Secret comes next. */
+   `tier` on a unit's row is one of these. Apotheotic ranks above everything else, then Infernal, then Secret.
+   Nothing in the game may name or hint at Infernal, or at any unit with `own`, before the player has pulled one. */
 const TIERS={rare:{n:'Rare',c:'#4f9a3f',l:'#e1f1d2',glow:'#7ed957'},epic:{n:'Epic',c:'#8a4fc4',l:'#ece0f8',glow:'#b98cf0'},mythic:{n:'Mythic',c:'#d9a21f',l:'#fbefc4',glow:'#ffd447'},
-  secret:{n:'Secret',c:'#c43a2a',l:'#f8d8d0',glow:'#ff6a4a'},apo:{n:'Apotheotic',c:'#9a8438',l:'#fffdf2',glow:'#ffffff'}};
+  secret:{n:'Secret',c:'#c43a2a',l:'#f8d8d0',glow:'#ff6a4a'},infernal:{n:'Infernal',c:'#1f5fd0',l:'#dbe7ff',glow:'#4aa0ff'},apo:{n:'Apotheotic',c:'#9a8438',l:'#fffdf2',glow:'#ffffff'}};
 /* r = ground the base takes, up = range, cd = seconds between attacks, v = how fast its shot travels, in map units a second.
    Damage grows 1.6x and range 1.08x per level. What each attack looks like is in LOOK.
    Trees stand still and reach far: 260 at the very least. Animals are the small, mobile units: strong for their price, but their range is 180 at most. */
@@ -817,6 +819,10 @@ PLANT.push(
   {n:"Sambar Deer",a:"a_sambar",world:5,tier:"mythic",cost:670,r:25,up:215,dmg:145,cd:1.65,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:335,wide:90,rut:1,stun:.85,c:"#a86a44",d:"Stampede — Charge through enemies and stun them for {stun}s. On the return trip, hit them again for 50% damage without stunning."});
 /* Where the nine sit around their boxes, in map units as drawn, and which way they face. */
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
+/* Infernal, with a pull roll of its own like Candy's. A live 3D model (`live`, see src/fred3d.js), out of place on purpose. See stomp() for what he does.
+   cd = seconds between two steps, blast = how far each shockwave runs, v = how fast. */
+PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
+  d:"Roam — Walk anywhere on the map, very slowly. Rest when no enemies are left.|Shockwave — Every step hits all nearby enemies and stuns them for {stun}s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
 for(const P of PLANT)if(P.tier==='secret')P.limit=1;
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
@@ -937,7 +943,7 @@ const WAKE={
   t_saga:{n:'Lucky red seeds',d:"Gain +1% damage for each enemy defeated in range, up to +100%.",dmg:.1,grow:[.01,100]}};
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy','a_void'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy','a_void','a_fred3d'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
 /* How many different plants a player can bring into a game. */
 const TEAM=8;
 /* What every player owns from the start, by picture name. No Merchants among them. Also the team of anyone who hasn't chosen one. */
@@ -1201,7 +1207,7 @@ const LEVELS={
   high:[{up:.1},{dmg:.1},{up:.1},{fx:1.25,or:.1},{dmg:.1,cd:.85},{fx:1.5,or:.1},{dmg:.25}]};
 /* A unit that reaches the whole map anyway gets damage where others get range */
 LEVELS.far=LEVELS.high.map(L=>L.up?{dmg:L.up}:L);
-const baseLevels=P=>LEVELS[P.up>=H?'far':['mythic','secret','apo'].includes(P.tier)?'high':'low'];
+const baseLevels=P=>LEVELS[P.up>=H?'far':['mythic','secret','infernal','apo'].includes(P.tier)?'high':'low'];
 const EFFECT=['slow','stun','boost','haste','pride','hex','loot','luck','rent','beans'],hasEffect=P=>EFFECT.some(e=>P[e]);
 // An attack's bonuses apply to flat hit damage only. Never multiply max-HP damage or other bonuses.
 const paths=new WeakMap();
@@ -1213,7 +1219,7 @@ function levelsOf(P){
     const opening=P.hit!=='one'||P.pet==='gulp',pc=epic?16:20;
     path[1]={phase:opening?pc:-pc,text:opening?'Ambush · +'+pc+'% hit damage above 50% HP':'Finish · +'+pc+'% hit damage at or below 50% HP'}
   }
-  if(P.tier!=='apo'){
+  if(!['apo','infernal'].includes(P.tier)){
     path[3]={symbiosis:true,text:'Symbiosis · '+(P.pet?'+4% damage per point from trees':'+3% attack speed per point from animals')+' in mutual range. Max 8 points.'};
     if(effect)path[3].fx=1.2
   }
@@ -1247,7 +1253,7 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
   if(q===COPIES-1&&P.wake){R.trick=P.wake;R.dmg*=1+P.wake.dmg;if(P.wake.many)R.many=P.wake.many}
   ROWS.set(id,R);return R}
 const row=t=>grown(t.k,t.q|0);
-const symWeight={rare:1,epic:2,mythic:3,secret:4,apo:5};
+const symWeight={rare:1,epic:2,mythic:3,secret:4,infernal:5,apo:5};
 const symAnimal=P=>!!P.pet&&P.pet!=='god';
 function symPair(a,b,ra,rb){
   if(a.status===2||b.status===2||symAnimal(PLANT[a.k])===symAnimal(PLANT[b.k]))return false;
@@ -1317,7 +1323,7 @@ const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5,own:2e-5,secre
 /* The two sides. The Ketapang roams like an animal, but it's a tree. Units with a `world` on their row join both once the player has reached that world. */
 const SIDE={pods:{n:'Seed Pods',of:'Trees',it:'tree',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',it:'animal',ask:'Tap to call the animals',go:'Lure'}};
 const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods',reached=w=>TRY||!w||w<=STAGES[opens(Math.max(done,prior))-1].world;
-const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,secret:300,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
+const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,secret:300,infernal:400,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
 const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t&&sideOf(PLANT[k])===side&&reached(PLANT[k].world)),any=a=>a[Math.random()*a.length|0];
 /* The spotlight of each rarity: which fields of the save hold the pick and the promise. Without a pick it's the first one of the newest world reached. */
 const LIT={epic:['espot','esure'],mythic:['spot','sure']};
@@ -1589,6 +1595,7 @@ function swarm(t,near,spot,hits,skip=()=>false,radius=0){
            lies still for `digest` seconds. Each meal adds a share of damage: `feast` = [share, most meals that count]. t.n counts the meals
    deathroll  grabs a human and spins for `spin` seconds, `drag` units a second back along the lane, hitting them and everyone within `blast` all the while
    god     see ascend()
+   stomp   see stomp()
    swing   sits on a plant near the humans and throws from up there */
 const POSE={sit:0,run:1,hit:2,rest:3,air:4,carry:5,roar:6};
 function settle(t){Object.assign(t,{px:t.x,py:t.y,z:0,ox:t.x,oy:t.y,oz:0,pose:0,m:1,met:[],prey:0,nap:0,busy:0,out:0,on:0,fly:null,dash:null,perch:0,quiet:0,trip:null,d:null,full:0,next:S.t+2,wave:0,got:0,god:null})}
@@ -1689,10 +1696,25 @@ function holdPrey(t,c,e){
   if(!c.counted&&S.report){combatRow(t)[tough?'slow':'stun']++;c.counted=true}
   if(tough)struck(e,{dmg:0,slow:[80,.2]});else e.stunT=Math.max(e.stunT||0,S.t+.1)
 }
+/* ---------- Freddie ----------
+   He goes after one human at a time, slowly, over any ground, and each step sends out a shockwave. No steps, no waves. WHIM: how often he goes for what.
+   He changes his mind every few seconds, or when his mark is gone. t.hunt = {id: whom, until: when he picks again, a: which side of them he heads for}. */
+const WHIM=[['crowd',40],['boss',26],['first',17],['last',10],['any',7]];
+function whim(live,near){const tough=live.filter(e=>KIND[e.k].tough),all=WHIM.filter(([w])=>w!=='boss'||tough.length);let n=Math.random()*all.reduce((s,[,w])=>s+w,0);const w=all.find(([,w])=>(n-=w)<0)?.[0]||'any';
+  if(w==='boss')return tough.reduce((a,b)=>b.max>a.max?b:a);if(w==='any')return any(live);if(w!=='crowd')return live.reduce((a,b)=>(togo(b.d)<togo(a.d))===(w==='first')?b:a);
+  const count=e=>live.filter(o=>withinRadius(o.at[0]-e.at[0],o.at[1]-e.at[1],near)).length;let best=live[0],m=0;for(const e of live){const c=count(e);if(c>m){m=c;best=e}}return best}
+function stomp(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!live.length){t.hunt=null;t.stride=0;t.out=(t.out||0)+TICK;t.pose=t.out>1.5?POSE.rest:POSE.sit;return}t.out=0;
+  let h=t.hunt,e=h&&live.find(e=>e.id===h.id);if(!e||S.t>=h.until){e=whim(live,P.blast*.6);h=t.hunt={id:e.id,until:S.t+4+Math.random()*5,a:Math.random()*7}}
+  /* Towards where they'll be, a little to one side, so he keeps walking around them once he's there */
+  const v=P.run*quick,ahead=Math.min(4,Math.hypot(e.at[0]-t.px,e.at[1]-t.py)/v),[x,y]=at(keepOn(e.d+speedOf(e.k,held(e))*ahead,e.d)),X=Math.max(40,Math.min(W-40,x+Math.cos(h.a)*45)),Y=Math.max(70,Math.min(H-40,y+Math.sin(h.a)*45)),x0=t.px,y0=t.py;
+  if(walk(t,X,Y,v))h.a+=1.5+Math.random()*3;t.pose=POSE.run;if(Math.hypot(t.px-x0,t.py-y0)<.01)return;
+  t.stride=(t.stride||0)+TICK*quick;if(t.stride<P.cd)return;t.stride-=P.cd;
+  S.hits.push({t:S.t,dmg,stun:P.stun,P:{hit:'around',v:P.v},r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-50,Math.round(t.px),Math.round(t.py)])}
 function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
   const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=inRadius(t.x,t.y,r).filter(e=>e.hp>0).sort(by);
   if(P.pet==='god')return ascend(t,P,r,dmg,near,quick);
+  if(P.pet==='stomp')return stomp(t,P,dmg,quick);
   if(P.pet==='clowder')return clowder(t,r,dmg,near,quick);
   /* The human to go for now. An animal still on its way sticks with the one it chose (t.prey), or it would dither between two. Only a mark turns it around. */
   const best=(spot,hits,radius)=>AIM[t.o].crowd?swarm(t,near,spot,hits,undefined,radius)[0]:near[0];
@@ -2608,11 +2630,11 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-66-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-67-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='011f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='63f1',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3256,6 +3278,102 @@ const reserveSheet=(()=>{
   return sheet
 })();
 
+/* Freddie, the one unit that is a live 3D model. WebGL draws him small, the game's own canvas blows that up without smoothing, and so he is pixel art that can
+   face any way. He only gets a new picture 12 to 16 times a second, like a sprite. src/freddie.glb is fetched once somebody has him, never before, so nothing
+   gives him away. Without WebGL, or until the file is in, the flat a_freddie stands in. */
+const FRED=(()=>{
+/* Loads freddie.glb, plays its clips and draws it either smooth or as pixel art. Plain WebGL2, no libraries. */
+const PAL=['#1c120e','#33221a','#4d3524','#6e4b2f','#8f6539','#b08148','#cda468','#e8cd9c','#fbf3e2','#b5743c','#cf7a66','#dcb62c','#f3de72'];
+function parseGLB(buf){
+  const d=new DataView(buf),n=d.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,n))),o=28+n;
+  const T={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},S={SCALAR:1,VEC3:3,VEC4:4,MAT4:16};
+  j.read=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView];return new T[a.componentType](buf.slice(o+v.byteOffset,o+v.byteOffset+v.byteLength))};
+  j.size=i=>S[j.accessors[i].type];return j}
+const mul=(a,b)=>{const r=new Float32Array(16);for(let c=0;c<4;c++)for(let i=0;i<4;i++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+i]*b[c*4+k];r[c*4+i]=s}return r};
+const trs=(t,q)=>{const[x,y,z,w]=q;return new Float32Array([1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,t[0],t[1],t[2],1])};
+function Freddie(canvas,glb){
+  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,preserveDrawingBuffer:true});if(!gl)throw Error('This browser has no WebGL2');
+  const G=parseGLB(glb),nodes=G.nodes,joints=G.skins[0].joints,ibm=G.read(G.skins[0].inverseBindMatrices),par=nodes.map(()=>-1);nodes.forEach((n,i)=>(n.children||[]).forEach(c=>par[c]=i));
+  const clips={};for(const a of G.animations){const c=clips[a.name]={dur:0,ch:[]};for(const h of a.channels){const s=a.samplers[h.sampler],t=G.read(s.input);c.dur=t[t.length-1];c.ch.push({n:h.target.node,p:h.target.path,t,v:G.read(s.output)})}}
+  const HEAD=nodes.findIndex(n=>n.name==='head');
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
+  const prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));
+    ['POSITION','NORMAL','COLOR_0','JOINTS_0','WEIGHTS_0'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const c={};return{p,u:n=>c[n]??(c[n]=gl.getUniformLocation(p,n))}};
+  const body=prog(`in vec3 POSITION,NORMAL;in vec4 COLOR_0,WEIGHTS_0;in vec4 JOINTS_0;uniform mat4 J[${joints.length}],VP;out vec3 n,w;out vec4 c;out float z;
+   void main(){mat4 m=J[int(JOINTS_0.x)]*WEIGHTS_0.x+J[int(JOINTS_0.y)]*WEIGHTS_0.y+J[int(JOINTS_0.z)]*WEIGHTS_0.z+J[int(JOINTS_0.w)]*WEIGHTS_0.w;vec4 p=m*vec4(POSITION,1.);n=mat3(m)*NORMAL;c=COLOR_0;w=p.xyz;gl_Position=VP*p;z=gl_Position.z*.5+.5;}`,
+   `in vec3 n,w;in vec4 c;in float z;uniform vec3 L,E;uniform int mode;out vec4 o;
+   void main(){vec3 N=normalize(n);float d=dot(N,L)*.5+.5,r=pow(1.-abs(dot(N,E)),3.);vec3 s=mix(c.rgb*12.92,1.055*pow(max(c.rgb,1e-5),vec3(1./2.4))-.055,step(.0031308,c.rgb));
+    float k=mode==1?(d>.80?1.12:d>.42?.97:.70):mix(.58,1.13,smoothstep(.15,.95,d));vec3 q=s*k*mix(vec3(.90,.88,1.06),vec3(1.03,1.,.95),smoothstep(.3,.8,d));if(mode==0)q+=s*r*.35;
+    o=vec4(clamp(q,0.,1.),mode==1?.1+.9*clamp(z,0.,1.):1.);}`);
+  const quad='out vec2 v;void main(){v=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=vec4(v*2.-1.,0.,1.);}',Q=4;
+  const down=prog(quad,`uniform sampler2D T;uniform vec3 P[${PAL.length}];uniform float flat_;out vec4 o;
+   void main(){ivec2 b=ivec2(gl_FragCoord.xy)*${Q};vec3 s=vec3(0.);float n=0.,z=9.;for(int i=0;i<${Q*Q};i++){vec4 t=texelFetch(T,b+ivec2(i%${Q},i/${Q}),0);if(t.a>.05){s+=t.rgb;n++;z=min(z,t.a);}}
+    if(n<${Q*Q/2}.){o=vec4(0.);return;}s/=n;if(flat_>.5){float e=9.;vec3 q=s;for(int i=0;i<${PAL.length};i++){vec3 d=(P[i]-s)*vec3(.95,1.25,.8);float f=dot(d,d)*(i==9?1.8:1.);if(f<e){e=f;q=P[i];}}s=q;}o=vec4(s,z);}`);
+  const up=prog(quad,`uniform sampler2D T;uniform vec3 ink;uniform float line;uniform vec2 S;in vec2 v;out vec4 o;
+   void main(){ivec2 p=ivec2(v*S);vec4 c=texelFetch(T,p,0);float a=0.,near=9.;for(int i=0;i<4;i++){ivec2 q=p+ivec2(i==0?1:i==1?-1:0,i==2?1:i==3?-1:0);if(q.x<0||q.y<0||q.x>=int(S.x)||q.y>=int(S.y))continue;vec4 t=texelFetch(T,q,0);if(t.a>.05){a=1.;near=min(near,t.a);}}
+    if(c.a<.05){o=vec4(ink,1.)*a*line;return;}o=vec4(line>.5&&c.a-near>.075?mix(c.rgb,ink,.62):c.rgb,1.);}`);
+  const shade=prog(`uniform mat4 VP;uniform vec4 C;out vec2 v;void main(){v=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;gl_Position=VP*vec4(C.x+v.x*C.z,.001,C.y+v.y*C.w,1.);}`,`in vec2 v;out vec4 o;void main(){float a=.30*smoothstep(1.,.35,length(v));o=vec4(vec3(.08,.05,.03)*a,a);}`);
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);const A=G.meshes[0].primitives[0];['POSITION','NORMAL','COLOR_0','JOINTS_0','WEIGHTS_0'].forEach((n,i)=>{const a=G.accessors[A.attributes[n]];gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,G.read(A.attributes[n]),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,G.size(A.attributes[n]),a.componentType,!!a.normalized,0,0)});
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());const idx=G.read(A.indices),whisk=G.read(G.meshes[0].primitives[1].indices),all=new Uint32Array(idx.length+whisk.length);all.set(idx);all.set(whisk,idx.length);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,all,gl.STATIC_DRAW);const none=gl.createVertexArray();
+  const tex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return t};
+  const big={t:tex(),f:gl.createFramebuffer(),d:gl.createRenderbuffer()},low={t:tex(),f:gl.createFramebuffer()};let sized='';
+  const fit=(w,h)=>{if(sized===w+'x'+h)return;sized=w+'x'+h;gl.bindTexture(gl.TEXTURE_2D,big.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w*Q,h*Q,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,big.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w*Q,h*Q);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,big.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,big.t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,big.d);
+    gl.bindTexture(gl.TEXTURE_2D,low.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,low.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,low.t,0)};
+  const rgb=PAL.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),flat=new Float32Array(joints.length*16);
+  function sample(name,time){const c=clips[name],t=((time%c.dur)+c.dur)%c.dur,R=nodes.map(n=>[n.translation||[0,0,0],[0,0,0,1]]);
+    for(const h of c.ch){let i=0;while(i<h.t.length-2&&h.t[i+1]<=t)i++;const u=(t-h.t[i])/(h.t[i+1]-h.t[i]),k=h.p==='rotation'?4:3,o=[];let s=0;for(let a=0;a<k;a++){o[a]=h.v[i*k+a]*(1-u)+h.v[(i+1)*k+a]*u;s+=o[a]*o[a]}if(k===4){s=Math.sqrt(s);R[h.n][1]=o.map(a=>a/s)}else R[h.n][0]=o}return R}
+  const nl=(a,b,u)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1,o=a.map((v,i)=>v*(1-u)+b[i]*s*u),l=Math.hypot(...o);return o.map(v=>v/l)};
+  /* o: clip,time, from,fromTime,blend (0..1), yaw,pitch (deg), scale (canvas px per unit), cx,cy (what sits mid-canvas), pixel (canvas px per art pixel, 0 = smooth), palette, line, shadow, headTurn (deg), headScale, whiskers */
+  function draw(o){
+    let R=sample(o.clip,o.time);if(o.from&&o.blend<1){const F=sample(o.from,o.fromTime);R=R.map((r,i)=>[r[0].map((v,k)=>F[i][0][k]*(1-o.blend)+v*o.blend),nl(F[i][1],r[1],o.blend)])}
+    const W=[],hs=o.headScale||1,ht=(o.headTurn||0)*Math.PI/360,hl=-(o.headLift||0)*Math.PI/360,world=i=>W[i]||(W[i]=par[i]<0?trs(...R[i]):mul(world(par[i]),i===HEAD?mul(trs(...R[i]),trs([0,0,0],[Math.cos(ht)*Math.sin(hl),Math.sin(ht)*Math.cos(hl),-Math.sin(ht)*Math.sin(hl),Math.cos(ht)*Math.cos(hl)]).map((v,k)=>k<12?v*hs:v)):trs(...R[i])));joints.forEach((j,k)=>flat.set(mul(world(j),ibm.subarray(k*16,k*16+16)),k*16));
+    const w=canvas.width,h=canvas.height,y=o.yaw*Math.PI/180,p=o.pitch*Math.PI/180,E=[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)],X=[Math.cos(y),0,-Math.sin(y)],U=[-Math.sin(y)*Math.sin(p),Math.cos(p),-Math.cos(y)*Math.sin(p)];
+    const px=o.pixel||0,lw=px?Math.ceil(w/px):w,lh=px?Math.ceil(h/px):h,s=px?o.scale/px:o.scale,sx=2*s/lw,sy=2*s/lh,c=o.cy??.6,cz=o.cx??-.15,at=[0,c,cz],dt=a=>a[0]*at[0]+a[1]*at[1]+a[2]*at[2],zf=-1/2.4;
+    const VP=new Float32Array([X[0]*sx,U[0]*sy,E[0]*zf,0,X[1]*sx,U[1]*sy,E[1]*zf,0,X[2]*sx,U[2]*sy,E[2]*zf,0,-dt(X)*sx,-dt(U)*sy,-dt(E)*zf,1]);
+    const L=[X[0]*-.35+U[0]*.75+E[0]*.56,X[1]*-.35+U[1]*.75+E[1]*.56,X[2]*-.35+U[2]*.75+E[2]*.56];
+    if(px)fit(lw,lh);gl.bindFramebuffer(gl.FRAMEBUFFER,px?big.f:null);gl.viewport(0,0,px?lw*Q:w,px?lh*Q:h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);
+    const cat=()=>{gl.enable(gl.DEPTH_TEST);gl.useProgram(body.p);gl.uniformMatrix4fv(body.u('J'),false,flat);gl.uniformMatrix4fv(body.u('VP'),false,VP);gl.uniform3fv(body.u('L'),L);gl.uniform3fv(body.u('E'),E);gl.uniform1i(body.u('mode'),px?1:0);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,(o.whiskers??!px)?all.length:idx.length,gl.UNSIGNED_INT,0)};
+    const sh=()=>{if(!o.shadow)return;gl.disable(gl.DEPTH_TEST);gl.useProgram(shade.p);gl.uniformMatrix4fv(shade.u('VP'),false,VP);gl.uniform4f(shade.u('C'),0,-.08,o.clip==='Flop'?.75:.5,.85);gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
+    if(!px){sh();cat();return}
+    cat();gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(none);gl.bindFramebuffer(gl.FRAMEBUFFER,low.f);gl.viewport(0,0,lw,lh);gl.useProgram(down.p);gl.bindTexture(gl.TEXTURE_2D,big.t);gl.uniform3fv(down.u('P'),rgb.flat());gl.uniform1f(down.u('flat_'),o.palette===false?0:1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);sh();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.viewport(0,0,lw*px,lh*px);gl.useProgram(up.p);gl.bindTexture(gl.TEXTURE_2D,low.t);gl.uniform3fv(up.u('ink'),rgb[0]);gl.uniform1f(up.u('line'),o.line===false?0:1);gl.uniform2f(up.u('S'),lw,lh);gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  return{draw,clips,tris:all.length/3,bones:joints.length}}
+  /* ART: picture pixels per model unit. UNIT: map units per model unit. W, HT: the picture. TILT: how far the camera looks down. */
+  const ART3=24,UNIT=44,W=92,HT=74,TILT=26,CY=.55,FOOT=Math.round(HT/2+CY*Math.cos(TILT*Math.PI/180)*ART3),CLIP=['Sit','Walk','Swat','Rest','Pounce','Walk','Sit'],seen=new Map();
+  const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false;
+  const wrap=a=>((a%360)+540)%360-180;
+  function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34,headLift:20,headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
+  /* The frames every animal has, for cards, the shop and the Park: sit, sit, four of the walk, swat, pounce, rest. 4 px per picture pixel. */
+  function stills(){const X=4,g=still.getContext('2d',{willReadFrequently:true}),L=[['Sit',0],['Sit',.45],['Walk',0],['Walk',.25],['Walk',.5],['Walk',.75],['Swat',.45],['Pounce',.55],['Rest',.4]];
+    still.width=W*X*L.length;still.height=HT*X;still.complete=true;still.naturalWidth=still.width;still.naturalHeight=still.height;g.imageSmoothingEnabled=false;
+    ART.a_fred3d=L.map(([n,u],i)=>{paint({clip:n,time:u*F.clips[n].dur,yaw:-55});const x=i*W*X;g.drawImage(c,x,0,W*X,HT*X);const d=g.getImageData(x,0,W*X,HT*X).data;let x0=1e9,y0=1e9,x1=0,y1=0;
+      for(let q=0;q<HT*X;q+=X)for(let p=0;p<W*X;p+=X)if(d[(q*W*X+p)*4+3]){x0=Math.min(x0,p);x1=Math.max(x1,p+X);y0=Math.min(y0,q);y1=Math.max(y1,q+X)}
+      return[x+x0,y0,x1-x0,y1-y0,W*X/2-x0,FOOT*X-y0]})}
+  function wake(){if(asked)return;asked=true;fetch('src/freddie.glb?v=de54d1acc2a1').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{F=Freddie(c,b);stills();const k=kOf('a_fred3d');if(mug.length){mug[k]=portrait(PLANT[k]);$('pal').dataset.t='';bar()}})
+    .catch(e=>{F=null;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
+  /* A paw came down: unit id, at t. The walk is timed by these, so every step lands with its shockwave, on guests' screens too. */
+  function beat(id,t,ms){const s=seen.get(id);if(!s)return;const d=t-s.beatAt;s.per=d>60&&d<ms*1.6?d:ms;s.beats++;s.beatAt=t}
+  /* t the unit, p where it is, y its foot in drawn units, m the way it faces, z its size. False if he can't be drawn in 3D. */
+  function draw(t,p,y,m,z,time,speed,ms){wake();if(!F)return false;
+    let s=seen.get(t.id);if(!s||time-s.at>800){const v=document.createElement('canvas');v.width=W;v.height=HT;seen.set(t.id,s={v,g:v.getContext('2d'),x:p.x,y:p.y,at:time,yaw:-52*m,to:-52*m,clip:'Sit',t:0,from:null,ft:0,mix:1,beats:0,beatAt:time,per:ms,key:''})}
+    if(seen.size>12)for(const[id,o]of seen)if(time-o.at>5000)seen.delete(id);
+    const dt=Math.min(.1,(time-s.at)/1000),dx=p.x-s.x,dy=p.y-s.y,moved=Math.hypot(dx,dy),want=CLIP[p.pose]||'Sit';s.at=time;
+    /* He turns to where he walks, and sits or lies half towards the player */
+    if(want==='Walk'){if(moved>1.5){s.to=Math.atan2(-dx,dy)*180/Math.PI;s.x=p.x;s.y=p.y}}else{s.to=wrap(s.to)>0?40:-40;s.x=p.x;s.y=p.y}
+    s.yaw+=wrap(s.to-s.yaw)*(1-Math.exp(-dt*6*Math.min(3,speed)));
+    if(want!==s.clip){s.from=s.clip;s.ft=s.t;s.clip=want;s.t=0;s.mix=0}s.mix=Math.min(1,s.mix+dt/.25);
+    if(want==='Walk')s.t=(s.beats+Math.min(1,(time-s.beatAt)/s.per))*.5*F.clips.Walk.dur;else s.t+=dt;
+    const X=ox+p.x*sc,Y=oy+y*sc;if(X<-90*sc||X>vw+90*sc||Y<-40||Y>vh+90*sc)return true;
+    const o={clip:s.clip,time:Math.round(s.t*(want==='Walk'?16:12))/(want==='Walk'?16:12),from:s.from,fromTime:s.ft,blend:Math.round(s.mix*4)/4,yaw:Math.round(s.yaw/15)*15},key=o.clip+o.time+'/'+o.blend+'/'+o.yaw;
+    if(key!==s.key){s.key=key;paint(o);s.g.clearRect(0,0,W,HT);s.g.drawImage(c,0,0)}
+    const u=UNIT/ART3*z,was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cx.drawImage(s.v,p.x-W/2*u,y-FOOT*u,W*u,HT*u);cx.imageSmoothingEnabled=was;return true}
+  /* Walking up to the player, for the reveal */
+  function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
+  return{draw,beat,show,wake,still,get ready(){return!!F}}})();
+ART.a_fred3d=ART.a_freddie;
+
 // Bake the resident once at startup with the same paper cat renderer as the animal atlas.
 const deckSheet=(()=>{
   /* Draws the animals and this game's own trees for coop-td as layered paper shapes, matching the plants and humans. Facing right, feet at 0,0, 1 unit = 1 map unit.
@@ -3393,7 +3511,7 @@ function cat(g,k,f){const C=CATS[k],F=C.fat,z=C.z;g.scale(z,z);
 })();
 
 const deckArt=new Set(['a_void','d_void','d_meal','d_resident']);
-const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),originalSheet=n=>reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'src/grove.webp?v=89d013c0577d'],[folk,'src/humans.webp?v=dcfdb78ce0ae'],[im,'src/sprites.webp?v=c4789b1c48de'],[zoo,'src/animals.webp?v=a334ecd71af5'],[sky,'src/theket.webp?v=f29c32335563']];
+const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),originalSheet=n=>n==='a_fred3d'?(FRED.ready?FRED.still:zoo):reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:GROVE[n]?wood:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'src/grove.webp?v=89d013c0577d'],[folk,'src/humans.webp?v=dcfdb78ce0ae'],[im,'src/sprites.webp?v=c4789b1c48de'],[zoo,'src/animals.webp?v=a334ecd71af5'],[sky,'src/theket.webp?v=f29c32335563']];
 // Preserve full-size atlas coordinates for both versions of every frame.
 const previews=new Map(),sheet=n=>availableArt(originalSheet(n));
 function availableArt(full){return full.complete&&full.naturalWidth?full:previews.get(full)||full}
@@ -3608,7 +3726,7 @@ function animal(t,time){if(PLANT[t.k].gang&&!t.art)return;   // only its cats sh
     if(h&&(f<2||f===8)){spr('a_void',p.x,y,0,m,z);return}
     if(f<2){spr('d_resident',p.x,y,0,m,z);return}
   }
-  spr(t.art||P.a,p.x,y-p.z-up-(h&&!t.art?4:0),f,m,z);if(p.pose===POSE.carry&&P.pet!=='snatch'&&P.pet!=='gulp')spr(P.beans?'d_beans':P.gifts?'d_gift':'d_snack',p.x+m*24*z,y-9*z,0,1,z);
+  if(!(P.live&&FRED.draw(t,p,y-p.z-(h?4:0),m,z,time,cur?.speed||1,P.cd*1000/(cur?.speed||1))))spr(t.art||P.a,p.x,y-p.z-up-(h&&!t.art?4:0),f,m,z);if(p.pose===POSE.carry&&P.pet!=='snatch'&&P.pet!=='gulp')spr(P.beans?'d_beans':P.gifts?'d_gift':'d_snack',p.x+m*24*z,y-9*z,0,1,z);
   if(p.pose===POSE.rest&&groupOf(P)==='Cats'&&P.pet!=='lure'||p.pose===POSE.rest&&P.pet==='lure'&&h)for(let i=0;i<(P.gang?+/[258]$/.test(t.art):2);i++){const k=(time/1900+i/2+t.id*.3)%1;cx.globalAlpha=(1-k)*.9;cx.font='400 '+(9+k*7)+'px "Lilita One",sans-serif';cx.fillStyle='#fff6df';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.lineJoin='round';const X=p.x+m*(12+k*9),Y=y-24*z-k*20;cx.strokeText('z',X,Y);cx.fillText('z',X,Y);cx.globalAlpha=1}}
 /* The python's body lies along the way its head went, in bends that stay where they are while it slides through them. A meal shows as a bulge. */
 function slither(t){const p=spotOf(t),z=size(t);let q=trails.get(t.id);if(atHome(t,p)||!q||q.on!==stage){trails.set(t.id,q=Object.assign([[t.x,t.y,0]],{on:stage}));if(atHome(t,p))return}
@@ -3655,6 +3773,7 @@ function showHit(P,r,o,to,no){if(P.pet==='gulp'){cx.fillStyle=no?'rgba(200,40,30
   if(P.pet==='lure'){oval(o.x,o.y*K,r,no?'rgba(200,40,30,.16)':'rgba(255,246,223,.2)',no?null:'rgba(255,246,223,.6)',1.5);const[x,y,d]=laneSpot(o.x,o.y);if(!no&&d<=r)oval(x,y*K,P.blast,'rgba(255,201,60,.4)','#ffc93c');return}
   if(P.pet==='stream'&&!no){oval(o.x,o.y*K,r,'rgba(255,246,223,.2)','rgba(255,246,223,.6)',1.5);cx.fillStyle='rgba(255,201,60,.4)';for(const p of path)if(Math.hypot(p[0]-o.x,p[1]-o.y)<=r){cx.beginPath();cx.ellipse(p[0],p[1]*K,9,9*K,0,0,7);cx.fill()}return}
   if(P.pet==='gas'&&!no){oval(o.x,o.y*K,r,'rgba(255,246,223,.2)','rgba(255,246,223,.6)',1.5);const[x,y]=laneSpot(o.x,o.y),l=Math.hypot(x-o.x,y-o.y);if(l<=r){const f=Math.min(1,P.long*.55/(l||1));area(P,P.long,{x:x+(o.x-x)*f,y:y+(o.y-y)*f},x,y);cx.fillStyle='rgba(255,201,60,.4)';cx.fill();cx.strokeStyle='#ffc93c';cx.lineWidth=2.5;cx.stroke()}return}
+  if(P.pet==='stomp'){oval(o.x,o.y*K,P.blast,no?'rgba(200,40,30,.3)':'rgba(74,160,255,.28)',no?null:'#4aa0ff',2.5);return}   // he goes everywhere, so only how far one shockwave runs
   const all=P.hit==='around';oval(o.x,o.y*K,r,no?'rgba(200,40,30,.16)':all?'rgba(255,201,60,.34)':'rgba(255,246,223,.2)',no?null:all?'#ffc93c':'rgba(255,246,223,.6)',all?2.5:1.5);
   if(no||all)return;for(const[x,y]of to||likely(P,r,o)){if(Math.hypot(x-o.x,y-o.y)>r*1.15)continue;
     if(P.hit==='one'){oval(x,y*K,13,null,'#2b2233',5);oval(x,y*K,13,null,'#ffc93c',2.5);disc(x,y*K,3,'#ffc93c');continue}
@@ -3900,6 +4019,7 @@ const LOOK={
   a_trio:{},   // as do Fatty, Poppy and Fred, below
   a_tortie:{hit(x,y,q){claws(x,y-22,q,3,20,2.4,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
   a_poppy:{hit(x,y,q){claws(x,y-24,q,4,36,3.4,'#fff6df');claws(x,y-24,{...q,m:-q.m},3,30,2.8,'#e8873a');spray('fur',3,x,y-16,60,{vh:30,g:120})}},
+  a_fred3d:{},   // all in his shockwaves, TRICK -50
   a_freddie:{},   // hearts over whoever stops to stroke him, like Oyen
   a_void:{hit(x,y,q){claws(x,y-20,q,3,20,2.3,'#fff7e7')}},
   a_candy:{hit(x,y,q){claws(x,y-22,q,3,20,2.4,'#fff6df');spray('fur',2,x,y-14,45,{vh:30,g:120})}},
@@ -4002,6 +4122,7 @@ const TRICK={
   '-23'(o,P,x,y,m,t,v){pops.push({x,y,t,ms:520/v,r:14,to:reach(o),c:'201,162,122',fill:1});for(let i=0;i<3;i++)bit('smoke',x-10+i*10,y-14,{t:t+i*90/v,ms:900,vh:30,swell:1,z:1})},   // coffee for everyone
   '-24'(o,P,x,y,m,t,v){for(let i=0;i<3;i++)pops.push({x,y,t:t+i*80/v,ms:360/v,r:12,to:P.trick.scare[0],c:i%2?'255,214,90':'255,90,50'});bits.push({x:x-12,y:y-50,t,ms:800,z:1.1,say:'Hsss!'})},   // the lizard sees red
   '-25'(o,P,x,y,m,t,v){const p=spotOf(o);for(let i=0;i<4;i++)bit(i%2?'note':'note2',x+p.m*14,y-34,{t:t+i*110/v,ms:800,vx:p.m*(40+i*14),vh:24+i*8,z:1.2})},   // the junglefowl crows
+  '-50'(o,P,x,y,m,t,v){FRED.beat(o.id,t,P.cd*1000/v);for(const[r,f,c,w]of[[1,1,'60,140,255',0],[.62,.8,'165,212,255',60]])pops.push({x,y,t:t+w/v,ms:P.blast*r/(P.v*f)*1000/v,r:14,to:P.blast*r,c});for(let i=0;i<3;i++)bit('puff',x+rand(-14,14),y+rand(-3,4),{ms:420,vh:12,z:.8})},   // one of Freddie's steps
   '-26'(o,P,x,y,m,t,v){const T=t+(WIND+.25)*1000/v,r=reach(o);wave(o,P,r,T,v,'233,220,192');shower(o,r,T,v,P,['rubberS','rubberS','rubberP'],40,1.1);bits.push({x:o.x-22,y:o.y*K-ART[P.a][0][5]/2*size(o)*.75,t:T,ms:800,z:1.4,say:'BANG!'})},   // every pod at once
   '-27'(o,P,x,y,k,t,v){const e=KIND[k]?.a,T=280/v;if(e)bits.push({x,y,t,ms:T,z:1,plunge:e});pops.push({x,y,t:t+T,ms:360/v,r:12,to:P.blast,c:'255,226,150',fill:1});bits.push({x:x-26,y:y-74,t,ms:700,z:1.1,say:'AAAH!'});
     bit('bonk',x,y-14,{t:t+T,ms:300,z:1.5,grow:1});for(let i=0;i<10;i++){const a=i*.63;bit('puff',x,y,{t:t+T,ms:460,vx:Math.cos(a)*120,vy:Math.sin(a)*120*K,vh:10,z:1.1})}for(let i=0;i<3;i++)bit('feather',x+rand(-10,10),y-60,{t,ms:1000,vh:-20,vx:rand(-20,20),spin:2})},   // the eagle lets go
@@ -4480,7 +4601,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   fieldEffects(v,t,T);
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
     if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*(P.trick?.webs||1)*1000/v.speed);continue}
@@ -4617,7 +4738,7 @@ function bar(){const now=team.map(k=>k+':'+price(mine(k))).join();if(!mug.length
   $('pal').innerHTML=team.map(k=>{const P=mine(k),cost=price(P);return'<button aria-label="'+P.n+', '+spoken(P)+', '+cost+' gold">'+corner(P)+img(k)+cost+'</button>'}).join('')}
 const portrait=P=>{const c=document.createElement('canvas'),q=ART[P.a][0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
     drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()};
-const drawn=()=>{if(!HOLY.ready)HOLY.wake(availableArt(sky));mug=PLANT.map(portrait);
+const drawn=()=>{if(owned(kOf('a_fred3d')))FRED.wake();if(!HOLY.ready)HOLY.wake(availableArt(sky));mug=PLANT.map(portrait);
   bar();drawLobby();drawMine();redraw()};
 // Start independently of sign-in. Retry only missing sheets, never account actions.
 let waitingForArt=false,artTimer,artSlow=false;
@@ -5018,7 +5139,7 @@ function friendPanel(){
       add('summary',(p.favorite?'★ ':'')+label(p)+(both?p.invite?' · Invited':'':p.sent?' · Sent':' · Request'),card);
       add('small',p.id,card);
       if(both){
-        const k=kOf(p.unit);if(k>=0)add('p','Favourite · '+(PLANT[k].own&&!owned(k)?'???':PLANT[k].n),card);
+        const k=kOf(p.unit);if(k>=0&&(!PLANT[k].own||owned(k)))add('p','Favourite · '+PLANT[k].n,card);
         if(hosting)button('Invite',()=>request('invite',p.id),card);
         else if(p.invite)button('Join '+p.invite,()=>{shut();newest(p.invite,()=>join(p.invite))},card);
         button(p.favorite?'Unstar':'Star',()=>request('star',p.id),card)
@@ -5164,7 +5285,7 @@ function shelves(at){
   return[...RANK].reverse().map(t=>[TIERS[t].n,TIERS[t].c,byCost(at.filter(k=>PLANT[k].tier===t))])}
 const reserveKeys=()=>PLANT.map((_,k)=>k).filter(k=>!PLANT[k].own||owned(k));
 function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).length,opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
-  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><button class="pickb" id="fieldGuide">Enemies</button><span>'+have+' / '+visible.length+'</span></h2><div class="rctl"><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div>'+
+  show('reserve','<div class="card" id="team"><h2><span>Reserve</span><button class="pickb" id="fieldGuide">Enemies</button><span>'+have+' / '+visible.length+'</span></h2><div class="rctl"><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','infernal','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div>'+
     '<div class="picks"><label>Show <select id="rKind">'+opt('all','Everything',rShow)+GROUPS.filter(g=>PLANT.some(P=>groupOf(P)===g)).map(g=>opt(g,g,rShow)).join('')+'</select></label><label>Sort by <select id="rSort">'+Object.entries(SORTS).map(([v,[n]])=>opt(v,n,sortBy)).join('')+'</select></label></div></div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.v;reserve()}};
   $('fieldGuide').onclick=()=>fieldBook();
@@ -5222,7 +5343,7 @@ const tripText=r=>[r.seeds&&r.seeds+' Seeds',r.sap&&r.sap+' Sap'].filter(Boolean
 const tripLabel=T=>T.weekly?'Weekly':'Daily';
 function dispatchTrip(i,q,four){
   if(save.trips[i]!==q||q.end||four.length!==CREW||new Set(four).size!==CREW)return false;
-  if(four.some(k=>!PLANT[k]||!owned(k)||PLANT[k].tier==='apo'||tripOf(PLANT[k].a)))return false;
+  if(four.some(k=>!PLANT[k]||!owned(k)||['apo','infernal'].includes(PLANT[k].tier)||tripOf(PLANT[k].a)))return false;
   const sent=Date.now();
   Object.assign(q,{units:four.map(k=>PLANT[k].a),sent,end:tripReset(TRIPS[i],sent)});
   return true
@@ -5267,7 +5388,7 @@ function collectTrip(i){
 }
 /* Choosing the four. Anyone already out on another errand stays out of it. */
 function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
-  const free=byCost(PLANT.map((_,k)=>k).filter(k=>owned(k)&&!tripOf(PLANT[k].a)&&PLANT[k].tier!=='apo')),rows=a=>a.map(k=>PLANT[k]);
+  const free=byCost(PLANT.map((_,k)=>k).filter(k=>owned(k)&&!tripOf(PLANT[k].a)&&!['apo','infernal'].includes(PLANT[k].tier))),rows=a=>a.map(k=>PLANT[k]);
   show('sendout','<div class="card" id="team"><h2>'+E.n+'</h2><div id="tw"></div><div id="tiles"></div><p id="msg" role="status"></p></div><div class="row2"><button class="small" id="mA">Pick for me</button><button class="small" id="mB">Back</button></div><button class="main" id="mK"></button>');
   $('veil').firstChild.classList.add('wide','send4');$('mB').onclick=errands;
   $('tiles').innerHTML=free.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+TIERS[P.tier].n+' '+kin(P).toLowerCase()+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'</button>'}).join('');
@@ -5292,7 +5413,7 @@ function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).
    GIFT: Seeds at potential 0 for a tree's drop and for an animal's gift, by rarity. Each level of potential adds STEP of that, so an awakened Rare
    comes close to a Mythic. Trees give half as much again and give every day, which quietly favours pulling for trees.
    Only for this player's own screen: nothing about it is sent to anyone. */
-const VISIT=3,GHOST=.25,GIFT={tree:{rare:6,epic:12,mythic:24,secret:36,apo:60},animal:{rare:4,epic:8,mythic:16,secret:24,apo:40}},STEP={rare:.4,epic:.15,mythic:.1,secret:.1,apo:.1};
+const VISIT=3,GHOST=.25,GIFT={tree:{rare:6,epic:12,mythic:24,secret:36,infernal:48,apo:60},animal:{rare:4,epic:8,mythic:16,secret:24,infernal:32,apo:40}},STEP={rare:.4,epic:.15,mythic:.1,secret:.1,infernal:.1,apo:.1};
 const HAB={Pigeons:["tree"],Shorebirds:["pond","beach"],Storks:["pond"],Weavers:["tree"],Fish:["pond"],Frogs:["pond"],Bulbuls:["tree"],Drongos:["tree"],Insects:["tree"],Treeshrews:["tree"],Snails:["rocks"],Cats:['lawn'],Primates:['tree'],Dogs:['lawn'],Fowl:['lawn'],Mynas:['lawn','tree'],Crows:['lawn','beach'],
   Hornbills:['tree'],Squirrels:['tree'],Civets:['tree'],Colugos:['tree'],Owls:['tree'],Bats:['tree'],Spiders:['tree'],Sunbirds:['tree'],Koels:['tree'],
   Eagles:['tree','rocks'],Snakes:['rocks','tree'],Lizards:['rocks','pond'],Pangolins:['rocks','tree'],
@@ -5421,7 +5542,7 @@ function pods(to){side=to;const D=SIDE[side],G=save.pods,yes=n=>save.seeds>=PULL
     '<div class="lits">'+['epic','mythic'].map(t=>{const k=spotlight(side,t),T=TIERS[t];return k===undefined?'':'<button data-t="'+t+'" '+tint(PLANT[k])+'>'+img(k)+'<span><b class="tier">'+T.n+'</b>'+PLANT[k].n+spotIcons(PLANT[k])+'<small>'+(G[LIT[t][1]][side]?'Guaranteed next':'Change')+'</small></span></button>'}).join('')+'</div>'+
     '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
     pullInfo(G)+
-    '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||PLANT[kOf(a)].tier==='secret')).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
+    '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||['secret','infernal'].includes(PLANT[kOf(a)].tier))).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
   $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
   $('veil').querySelector('.lits').onclick=e=>{const b=e.target.closest('button');if(b)light(b.dataset.t)};
@@ -5462,7 +5583,7 @@ function light(t){
   grid.querySelector('[aria-pressed=true]').focus()
 }
 /* Everything is decided and saved before the pod opens or the animals come, so closing the game halfway loses nothing. */
-function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},()=>rollOne(side));keep();if(got.some(r=>r.tier==='apo'))queueAuto();if($('veil').dataset.is==='pods')pods(side);reveal(got,n,sap)}
+function pull(n,sap){const cost=n*(sap?SAP:PULL),of=sap?'sap':'seeds';if(save[of]<cost)return;save[of]-=cost;const got=Array.from({length:n},()=>rollOne(side));keep();if(got.some(r=>r.tier==='apo'||r.tier==='infernal'))queueAuto();if($('veil').dataset.is==='pods')pods(side);reveal(got,n,sap)}
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function reveal(got,n,sap){const top=got.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0],s=$('sheet');s.hidden=false;s.className='pull';
   if(side==='lures')return call(got,n,sap,TIERS[top].glow);
@@ -5478,11 +5599,12 @@ function call(all,n,sap,top){const got=all.filter(r=>PLANT[r.k].pet&&r.tier!=='a
   const draw=()=>{if(!b.isConnected)return;const t=now(),u=from&&!calm()?(t-from)/1000:-1;if(from&&(t-from)/1000>=end)return done();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,290);LURE.draw(g,w,calm()?9:(t-t0)/1000,u,top);requestAnimationFrame(draw)};draw();
   b.onclick=()=>{if(!from){from=now();lureSounds(w,got,all.map(r=>r.tier).sort((a,b)=>RANK.indexOf(b)-RANK.indexOf(a))[0]);b.classList.add('open')}else if(now()-from>300)done()};b.focus({preventScroll:true})}
 /* The rarest ones get a moment of their own before the cards */
-function unveil(got,n,sap){const then=()=>cards(got,n,sap),of=t=>got.find(r=>r.tier===t),apo=of('apo'),sec=of('secret');apo?rise(apo,then):sec?prowl(sec,then):then()}
+function unveil(got,n,sap){const then=()=>cards(got,n,sap),of=t=>got.find(r=>r.tier===t),apo=of('apo'),sec=of('infernal')||of('secret');apo?rise(apo,then):sec?prowl(sec,then):then()}
 /* Secret: nine pairs of eyes open in the dark, one after the other, then the lights go on. Tap to skip after a moment. */
-function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):(P.deck||P.a==='a_candy')?[[0,0,1]]:GANG,eyes=(P.deck||P.a==='a_candy')?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl';
+function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):(P.deck||P.a==='a_candy'||P.live)?[[0,0,1]]:GANG,eyes=P.live?['#4aa0ff']:(P.deck||P.a==='a_candy')?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl'+(P.live?' infernal':'');
   s.innerHTML='<button><span class="dark">'+G.map(([x,y],i)=>'<i style="left:'+(50+x*.75)+'%;top:'+(50+y*1.3)+'%;--c:'+eyes[i]+';--i:'+i+'"></i>').join('')+'</span><canvas></canvas><b>'+P.n+'</b><em>'+TIERS[P.tier].n+'</em></button>';
   const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
+  if(P.live){const go=()=>{if(!c.isConnected)return;FRED.show(c,calm()?0:(now()-t0)/1000);requestAnimationFrame(go)};go()}
   const b=s.firstChild,end=()=>{if(b.isConnected){uncue();then()}};b.onclick=()=>{if(now()-t0>1200)end()};setTimeout(end,calm()?2500:6500)}
 /* Apotheotic: light, then the unit itself. Tap to skip after a moment. */
 function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radiant slam',1.9);const P=PLANT[r.k],s=$('sheet'),t0=now();s.className='pull rise';s.innerHTML='<button><canvas></canvas><b>'+P.n+'</b><span>'+TIERS[P.tier].n+'</span></button>';const q=ART[P.a][0],c=s.querySelector('canvas');c.width=q[2];c.height=q[3];drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
@@ -5953,7 +6075,7 @@ function toll(kind,age,lands){if(age>.6)return;const v=cur?.speed||1,at=s=>Math.
 /* Pulls. Skipping ahead silences what hasn't been heard yet. */
 const cue=(...a)=>{const s=sound(...a);if(s)cues.push([s,ears.currentTime+(a[1]||0)])};
 function uncue(){if(ears)for(const[s,t]of cues)if(t>ears.currentTime)try{s.stop()}catch{}cues=[]}
-function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic',secret:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&!['mythic','secret'].includes(top))cue('New plant fanfare',s+.7)}
+function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic',secret:'Mythic',infernal:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&!['mythic','secret','infernal'].includes(top))cue('New plant fanfare',s+.7)}
 /* Food laid out, then after the tap: the call, eyes in the bushes, the grab, the bite and what came. Timed like the drawing in lures.js. */
 const FEED={paw:'meat',hand:'fruit',web:'meat',beak:'fruit',dig:'meat',maw:'meat'};
 function foodSounds(w){cues=[];if(!calm())for(const g of w.guests)cue('lay',.32+g.wait*2,w.many?.45:1,rand(.92,1.1))}
@@ -5971,6 +6093,8 @@ Object.assign(SFX,{a_candy:SFX.a_kampung,
   flipH:[['s',96,32,.7,1,0,{fall:5}],['t',196,170,.6,.22,0,{fall:5}],['n',1100,180,.55,.6,0,{fall:6}]],
   boom:[['s',74,24,.85,1,0,{fall:4}],['n',800,110,.85,.8,0,{fall:5}],['s',130,50,.3,.5,.04]]});
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
+/* Freddie: a heavy paw and the rumble of its shockwave */
+Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:meow(360,420,280,{wob:[14,.05]})});
 
 for(const [a,base] of Object.entries({
   t_nipah:'t_rambutan',

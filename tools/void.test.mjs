@@ -252,7 +252,7 @@ test('Symbiosis counts allied bases once with rarity weights and caps at eight',
   assert.equal(symSpeed(row(tree),8),1.24);
   list.pop();
   for(const [tier,value] of Object.entries(symWeight)){
-    if(tier==="secret")continue; // Current Secrets are animals, tested against Durian above.
+    if(tier==="secret"||tier==="infernal")continue; // All of these are animals. Secrets are tested against Durian above.
     const t=base(PLANT.find(p=>p.tier===tier&&!symAnimal(p)).a);
     list.push(t);assert.equal(points(cat),value);assert.equal(points(t),0);list.pop()
   }

@@ -6,6 +6,7 @@ r = Path(__file__).parent
 page = (r / "src/index.src.html").read_text()
 page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])
 page = page.replace("/*KETAPANG*/", (r / "src/theket.js").read_text())
+page = page.replace("/*FRED3D*/", (r / "src/fred3d.js").read_text().replace("/*FREDDIE*/", "src/freddie.glb?v=" + hashlib.sha256((r / "src/freddie.glb").read_bytes()).hexdigest()[:12]))
 page = page.replace("/*WORLDS*/", (r / "src/worlds.js").read_text())
 page = page.replace("/*EXTRAS*/", (r / "src/extras.js").read_text())
 page = page.replace("/*PLAYERS*/", (r / "src/players.js").read_text())

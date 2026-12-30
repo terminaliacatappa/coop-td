@@ -170,7 +170,7 @@ function friendPanel(){
       add('summary',(p.favorite?'★ ':'')+label(p)+(both?p.invite?' · Invited':'':p.sent?' · Sent':' · Request'),card);
       add('small',p.id,card);
       if(both){
-        const k=kOf(p.unit);if(k>=0)add('p','Favourite · '+(PLANT[k].own&&!owned(k)?'???':PLANT[k].n),card);
+        const k=kOf(p.unit);if(k>=0&&(!PLANT[k].own||owned(k)))add('p','Favourite · '+PLANT[k].n,card);
         if(hosting)button('Invite',()=>request('invite',p.id),card);
         else if(p.invite)button('Join '+p.invite,()=>{shut();newest(p.invite,()=>join(p.invite))},card);
         button(p.favorite?'Unstar':'Star',()=>request('star',p.id),card)
