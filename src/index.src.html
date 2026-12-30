@@ -478,11 +478,11 @@ const WORLDS=[
      lane:[[-40,1480],[500,1480],[500,1360],{or:[[[130,1360,160],[130,420,160]],[[500,1150],[310,1150,110],[310,650,110],[500,650]],[[870,1360,160],[870,420,160]],[[500,1150],[690,1150,110],[690,650,110],[500,650]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],off:[['sea',0,1572,1000,1680]]},
     {n:'Lagoon Village',hp:2.65,seeds:160,cast:['swimmer','uncle','tourist','picnicker','blader','camper'],   // round the lagoon, then straight across it
      lane:[[-40,290],[160,290],[160,1200,160],[840,1200,160],[840,480,160],[500,480],[500,1470],[800,1470]],home:[855,1458],site:[52,262],off:[['pond',260,610,740,1110],['sea',0,1572,1000,1680]]},
-    {n:'Bedok Jetty',hp:2.9,seeds:165,cast:['swimmer','tourist','blader','picnicker','cyclist','camper'],lay:{palm:3,parasol:3,towel:8,volley:1,castle:4},   // they land at the jetty
+    {n:'Bedok Jetty',hp:2.6,seeds:165,cast:['swimmer','tourist','blader','picnicker','cyclist','camper'],lay:{palm:3,parasol:3,towel:8,volley:1,castle:4},   // they land at the jetty
      from:'b_jetty',lane:[[1040,1480],[500,1480],[500,970],{or:[[[150,970,130],[150,600,130]],[[850,970,130],[850,600,130]]]},[500,600],[500,440],[170,440],[170,290],[500,290]],home:[555,278],site:[930,1462],off:[['pond',300,690,430,880],['pond',570,690,700,880],['sea',0,1100,1000,1680]]},
     {n:'Fort Road',hp:2.45,seeds:170,cast:['blader','swimmer','tourist','picnicker','cyclist','camper'],   // they come from both sides
      lane:[{or:[[[-40,1480],[310,1480],[310,1240],[120,1240],[120,900],[370,900],[370,650],[120,650],[120,420]],[[1040,1480],[690,1480],[690,1240],[880,1240],[880,900],[630,900],[630,650],[880,650],[880,420]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],site2:[948,1452],off:[['pond',440,800,560,1160],['sea',0,1572,1000,1680]]},
-    {n:'Sunset Beach',waves:20,hp:4.4,grow:1.15,seeds:200,boss:'tycoon',night:1,cast:['swimmer','blader','tourist','cyclist','picnicker','camper'],ground:['#d99f7e','#e3ad8c','#cf9373','#b67a5e','#f2c9a8','#955f4a'],lay:{palm:3,parasol:3,towel:7,volley:1,castle:4,glow:7},   // at dusk: from both sides, then a ring walked nearly twice
+    {n:'Sunset Beach',waves:20,hp:2.9,grow:1.15,seeds:200,boss:'tycoon',night:1,cast:['swimmer','blader','tourist','cyclist','picnicker','camper'],ground:['#d99f7e','#e3ad8c','#cf9373','#b67a5e','#f2c9a8','#955f4a'],lay:{palm:3,parasol:3,towel:7,volley:1,castle:4,glow:7},   // at dusk: from both sides, then a ring walked nearly twice
      lane:[{or:[[[-40,1450]],[[1040,1450]]]},[500,1450],[500,1240],[830,1240,190],[830,700,190],[170,700,190],[170,1240,190],[830,1240,190],[830,700,190],[500,700],[500,490],[170,490],[170,290],[480,290]],home:[535,278],site:[52,1422],site2:[948,1422],off:[['pond',330,840,670,1090],['sea',0,1572,1000,1680]]}]}];
 /* Reserve routes are authored on a 1600 × 1680 plan. Rotate selected plans
    east-west before scaling the horizontal axis. Never mutate a live lane:
@@ -572,7 +572,7 @@ function reserveWorld(forest){
       minis:forest?['crewman','foreman']:['trawler','dealer']},
     stages:names.map((n,i)=>{
       return {n,...reservePlan(forest,i),
-        hp:(forest?[2.55,2.75,3.05,2.85,2.95,4.2,4.65,5.1]:[2.55,2.55,3,3.05,3.25,4.15,4.1,5.1])[i],
+        hp:(forest?[1.8,1.85,1.95,1.95,2,2.2,2,2.8]:[1.7,1.7,1.8,1.8,1.55,2,1.9,2.6])[i],
         seeds:(forest?220:180)+5*i,
         ...(i===7?{waves:20,grow:1.15,seeds:forest?300:250,boss:forest?'baron':'poacher'}:{})}
     })};
@@ -584,7 +584,8 @@ const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
   const baseWaves=q.waves??w.all.waves;
   return {...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1,
     ...(i>=2&&j<5?{grow:[1.14,1.15,1.16,1.17,1.18][j],finalMinis:j<2?2:3}:{}),
-    ...(i>=2&&j>=5?{finalMinis:j===7?1:2,duo:1,miniHp:.5}:{}),   // the last three stages of Worlds 3 to 5: fewer, weaker minibosses
+    ...(i>=3?{miniHp:.5}:{}),
+    ...(i>=2&&j>=5?{finalMinis:j===7?1:2,duo:1,miniHp:.5,...(j<7?{grow:1.18}:{})}:{}),   // the last three stages of Worlds 3 to 5: fewer minibosses, at half health like all of Worlds 4 and 5
     baseWaves,waves:baseWaves+(i>=2?5:0)}
 }));
 const tagOf=n=>STAGES[n-1]?.tag||'';
@@ -2199,7 +2200,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-74-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-75-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
