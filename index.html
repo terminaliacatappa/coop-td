@@ -429,6 +429,7 @@ const AREA={
    early  how many waves sooner the tougher kinds of human turn up
    seeds  what clearing it pays
    cast, minis   its own humans and minibosses, instead of the area's
+   miniHp, duo, finalMinis   from World 3 on: a share of the minibosses' usual health, how many come two waves before the end, and how many on the last wave
    ground its colours: ground, light patch, dark patch, dark speck, light speck, edge of the lane
    night  dusk
    lane   runs through these corners, as x, y and how widely it bends there (52 unless given), so four wide bends make a ring. It may start at the
@@ -590,6 +591,7 @@ const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
   const baseWaves=q.waves??w.all.waves;
   return {...w.all,...q,world:i+1,tag:(i+1)+'-'+(j+1),last:j===w.stages.length-1,
     ...(i>=2&&j<5?{grow:[1.14,1.15,1.16,1.17,1.18][j],finalMinis:j<2?2:3}:{}),
+    ...(i>=2&&j>=(i===2?6:5)?{finalMinis:j===7?1:2,duo:1,miniHp:.5}:{}),   // 3-7, 3-8 and the last three of Worlds 4 and 5: fewer, weaker minibosses
     baseWaves,waves:baseWaves+(i>=2?5:0)}
 }));
 const tagOf=n=>STAGES[n-1]?.tag||'';
@@ -1464,17 +1466,17 @@ function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=mor
     turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;
     o.way=M.branches?reserveWay(n,o.k,slot++):turn[o.k]%ways.length
   }
-  for(const o of q)S.queue.push({...o,w:n,hp:(o.scale||1)*KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
+  for(const o of q)S.queue.push({...o,w:n,hp:(o.scale||1)*KIND[o.k].hp*M.hp*S.hard*(KIND[o.k].boss===1?M.miniHp||1:1)*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n. Preserve the first boss fight, then bring back
    the same boss with an escort. Both local miniboss types fight together. */
 function bosses(n){
   const A=M.minis||AREA[M.area].minis;
   if(M.world>=3){
     if(M.boss&&n===M.baseWaves)return [kind[M.boss]];
-    if(n===M.baseWaves+3)return [kind[A[0]],kind[A[1]]];
+    if(n===M.baseWaves+3)return [kind[A[0]],kind[A[1]]].slice(0,M.duo??2);
     if(n===M.waves){
       const pair=[kind[A[0]],kind[A[1]]];
-      return M.boss?[kind[M.boss],...pair,pair[0]]:[...pair,...pair].slice(0,M.finalMinis??4)
+      return M.boss?[kind[M.boss],...[...pair,pair[0]].slice(0,M.finalMinis??3)]:[...pair,...pair].slice(0,M.finalMinis??4)
     }
   }
   if(M.boss&&n>=M.waves&&(n-M.waves)%10===0)return Array(1+(n-M.waves)/10).fill(kind[M.boss]);
@@ -2687,11 +2689,11 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-72-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-73-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='516d',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='6f9e',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -5006,11 +5008,12 @@ function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pot
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
 /* ---------- choosing a stage ---------- */
+const bossNote=()=>{const n=bosses(M.waves).length-(M.boss?1:0);return (M.boss?'Boss + ':'')+n+' miniboss'+(n>1?'es':'')};
 const mapPic=q=>'<svg class="'+(q.width?'reserveMap':'')+'" viewBox="0 0 '+(q.width||MAP.w)+' 1680" aria-hidden="true"><rect width="'+(q.width||MAP.w)+'" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+banyans(q).map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/>').join('')+(q.gates||[]).map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="58" fill="'+(i===2?'#eed079':'#ff7046')+'" stroke="#2b2233" stroke-width="18"/>').join('')+'</svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
   b.classList.toggle('wideStage',!!M.branches);
-  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+(M.boss?'Boss + 3 minibosses':bosses(M.waves).length+' minibosses'):'')+'</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+bossNote():'')+'</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo);
   if(FIELD[M.world])b.append(scoutButton(activeField()))}
 function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;

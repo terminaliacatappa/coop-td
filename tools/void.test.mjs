@@ -234,8 +234,10 @@ test('Worlds 3–5 ease into the full final waves and retain both boss fights',(
     const j=Number(M.tag.split('-')[1])-1;
     assert.equal(M.grow,[1.14,1.15,1.16,1.17,1.18,1.21,1.21,1.15][j]);
     assert.equal(M.waves,j===7?25:20);
-    assert.equal(bosses(M.waves).length,[2,2,3,3,3,4,4,4][j]);
-    assert.equal(bosses(M.baseWaves+3).length,2);
+    const soft=j>=(M.world===3?6:5);   // 3-7, 3-8 and the last three of Worlds 4 and 5 have fewer minibosses, at half health
+    assert.equal(bosses(M.waves).length,soft?2:[2,2,3,3,3,4][j]);
+    assert.equal(bosses(M.baseWaves+3).length,soft?1:2);
+    assert.equal(M.miniHp,soft?.5:undefined);
     if(j===7)for(const w of [20,25])assert.equal(bosses(w)[0],kind[M.boss])
   }
 `));
