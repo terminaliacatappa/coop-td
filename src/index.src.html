@@ -161,14 +161,14 @@ button:disabled{opacity:.5;cursor:default}
 /* Monsoon */
 #boonB{position:absolute;right:8px;bottom:8px;z-index:2;background:rgba(43,34,51,.92);color:var(--paper);font-size:15px}
 #boonB.hot{background:var(--sun);color:var(--ink);font:400 18px/1 "Lilita One",Nunito,sans-serif}
-#aims:not([hidden])~#boonB{bottom:92px}
+#aims:not([hidden])~#boonB{bottom:92px}#boonB:not([hidden])~#toast{bottom:62px}#aims:not([hidden])~#boonB:not([hidden])~#toast{bottom:146px}
 .panel button.monsoon{background:#2f6f9a;color:#fff}.monsoon small{display:block;margin-top:4px;font:700 14px/1 Nunito,sans-serif}
 .boons{display:grid;gap:8px;text-align:left}
 .panel .boon{display:block;width:100%;min-height:0;padding:9px 12px;border:3px solid var(--t);border-radius:12px;background:var(--l);box-shadow:none;text-align:left;font:700 15px/1.3 Nunito,sans-serif}
 .boon b{display:block;font:400 20px/1.15 "Lilita One",Nunito,sans-serif}.boon small{font-size:15px}.boon i{font-style:normal;opacity:.75}
 .cast{display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:rgba(43,34,51,.08);text-align:left;font-size:14px;line-height:1.3}.cast b{font-size:15px}
 #sheet.draft{padding:12px;background:rgba(43,34,51,.45)}#sheet.draft .card{gap:9px;padding:13px}
-#maps strong{display:block;font:400 17px/1.1 "Lilita One",Nunito,sans-serif}
+#maps button:has(strong){gap:7px;padding:7px}@media(max-width:350px){#maps button:has(strong) svg{width:36px;height:60px}}#maps strong{display:block;font:400 min(17px,4.2vw)/1.1 "Lilita One",Nunito,sans-serif}
 #veil[data-is=monsoon] #maps{overflow:visible;height:max-content;min-height:max-content}#veil[data-is=monsoon] .trip{gap:5px;padding:9px 12px}
 .miles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}.miles li{padding:6px 9px;border-radius:10px;background:rgba(43,34,51,.08)}.miles b{display:block;font:400 19px/1.1 "Lilita One",Nunito,sans-serif}.miles .got{background:#e1f1d2}.miles .next{background:var(--sun)}
 #veil[data-is=lobby] .panel{max-height:100%;grid-template-rows:minmax(0,1fr) auto auto}
@@ -1210,7 +1210,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     seeds:(o.seeds===undefined?f.seeds:n(o.seeds))+(upgrade?1000:0),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
-    monsoon:typeof mendMonsoon==='function'?mendMonsoon(o.monsoon,n,obj):f.monsoon,
+    monsoon:typeof mendMonsoon==='function'?mendMonsoon(o.monsoon,n,obj,arr(o.codes)):f.monsoon,
     gift:text(o.gift)?o.gift:'',hi:o.hi?1:0,days:Math.max(0,Math.min(EARLY[1],Math.floor(+o.days)||0)),codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
     trips:f.trips.map((d,i)=>{
       const q=obj(arr(o.trips)[i]),go=ERRANDS.some(e=>e.id===q.go)?q.go:d.go;
@@ -1241,7 +1241,7 @@ function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch
 catappaBoot.stage('Reading local progress…');
 loadSave();
 let full1=false;   // a browser that can't store anything says so once
-function keep(){notePark();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
+function keep(){notePark();if(save.monsoon&&typeof noteMonsoon==='function')noteMonsoon();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
 /* Browsers may clear rarely used sites. Asking to be kept lowers the odds. */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
 const owned=k=>TRY||!!save.inv[PLANT[k].a];
@@ -4206,7 +4206,7 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sIn').onclick=()=>loadScreen();
   $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
-    const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
+    const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)&&!c.startsWith('mon1')),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
   $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);const update=save.errandsNotice?errandNotice:'';save.errandsNotice=false;keep();setDone(o.done,o.prior);shut();menu();pop(update+'<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */

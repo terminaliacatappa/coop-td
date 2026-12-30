@@ -43,3 +43,16 @@ test('a damaged save is mended',()=>simulate(`
   for(let w=0;w<60;w++){const ids=missionsOf(w);assert.equal(new Set(ids).size,4);assert.ok(ids.every(id=>MISSIONS[id]&&!missionText(id,w).includes('{')))}`));
 test('a run on stage rules leaves the campaign alone',()=>simulate(`
   layout(1);S=newGame();assert.equal(S.run,undefined);assert.equal(S.gold[0],START);assert.equal(rowOf(1),STAGES[0]);assert.ok(!mayRun(4)&&mayRun(5))`));
+test('the record survives a page from before Monsoon, and is not paid twice',()=>simulate(`
+  const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0,obj=o=>o&&typeof o==='object'?o:{};
+  save={codes:['abc','park1:1:0:'],monsoon:{week:2974,best:12,miles:3,prog:[4,0,12,1],got:4,top:{'Marina Barrage':31}}};const was=JSON.stringify(save.monsoon);
+  noteMonsoon();noteMonsoon();assert.equal(save.codes.length,4);assert.ok(save.codes.every(c=>/^[^<>&"]{1,80}$/.test(c)));
+  assert.equal(JSON.stringify(mendMonsoon(undefined,n,obj,save.codes)),was,'dropped');
+  assert.equal(JSON.stringify(mendMonsoon(freshMonsoon(),n,obj,save.codes)),was,'dropped, then saved empty');
+  const later={week:2975,best:2,miles:0,prog:[1,0,0,0],got:0,top:{}},m=mendMonsoon(later,n,obj,save.codes);assert.equal(m.week,2975);assert.equal(m.miles,0);assert.equal(m.top['Marina Barrage'],31);
+  assert.equal(JSON.stringify(mendMonsoon(undefined,n,obj,['mon1:x','mon1t:5:__proto__',7])),JSON.stringify(freshMonsoon()))`));
+test('nothing in a run loops without end, even at wave 500 with every boon taken',{timeout:60000},()=>simulate(`
+  for(let i=1;i<=RUNS.length;i++){layout(RUN0+i);S=newGame();for(let r=0;r<20;r++){S.run.seed=r*214748367+7;S.hard=1;
+    for(let w=1;w<=500;w+=r?37:1){S.wave=w;S.queue=[];runSend(w);assert.ok(S.queue.length<400);runSky();crowdOf(S.run.seed,w)}}
+    S.run.boons[0]=Object.fromEntries(Object.entries(BOONS).map(([id,B])=>[id,B.max]));assert.ok(drawBoons(S.run,0,500).length<3);assert.equal(drawBoons(S.run,1,500).length,3)}
+  assert.equal(bitCount(-1),32)`));

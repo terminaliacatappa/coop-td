@@ -297,11 +297,33 @@ const MISSIONS={
 const weekNo=time=>{const d=new Date(tripReset({weekly:true},time));return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/604800000)};
 const missionsOf=week=>[['waves','chiefs','boons','sky'][week%4],['rares','few','trees','pets','poor'][week%5],['rares','few','trees','pets','poor'][(week+2)%5],['maps','whole','place'][week%3]];
 const missionText=(id,week)=>MISSIONS[id].d.replace('{map}',RUNS[week%RUNS.length].n);
-const bitCount=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
+const bitCount=n=>{let c=0;for(;n;n>>>=1)c+=n&1;return c};
 const missionDone=(id,v)=>Math.min(MISSIONS[id].need,MISSIONS[id].bits?bitCount(v):v);
 /* Both run while the save is being read, before anything above exists: they may use nothing from this file but each other */
 function freshMonsoon(){return{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}}}
-function mendMonsoon(o,n,obj){
+/* Pages from before Monsoon drop save.monsoon when they save, but keep codes as they are, so the record is noted there too, like the island (see notePark).
+   Whatever is further along counts, so nothing is paid twice. A tab that was open since before the note also puts its own older Seeds back, and then the
+   week starts from there as well: nothing is lost that isn't earned again. */
+function noteMonsoon(){
+  const G=save.monsoon;save.codes=[...save.codes.filter(c=>!c.startsWith('mon1')),'mon1:'+[G.week,G.best,G.miles,G.got,...G.prog].join(':'),...Object.entries(G.top).map(([q,v])=>'mon1t:'+v+':'+q)]
+}
+function readMonsoon(codes){
+  const o={top:{}};
+  for(const c of Array.isArray(codes)?codes:[]){
+    if(typeof c!=='string')continue;
+    const a=/^mon1((?::\d{1,9}){8})$/.exec(c),t=/^mon1t:(\d{1,4}):(.{1,40})$/.exec(c);
+    if(a){const[week,best,miles,got,...prog]=a[1].slice(1).split(':').map(Number);Object.assign(o,{week,best,miles,got,prog})}
+    if(t)o.top[t[2]]=+t[1]
+  }
+  return o
+}
+function mendMonsoon(o,n,obj,codes){
+  if(codes){
+    const a=mendMonsoon(o,n,obj),b=mendMonsoon(readMonsoon(codes),n,obj),G=a.week>=b.week?a:b;
+    if(a.week===b.week)Object.assign(G,{best:Math.max(a.best,b.best),miles:a.miles|b.miles,got:a.got|b.got,prog:a.prog.map((v,i)=>Math.max(v,b.prog[i]))});
+    const top={...a.top};for(const q in b.top)top[q]=Math.max(top[q]|0,b.top[q]);
+    return{...G,top}
+  }
   o=obj(o);const f=freshMonsoon(),top=obj(o.top);
   return{week:n(o.week),best:Math.min(9999,n(o.best)),miles:n(o.miles)&255,prog:f.prog.map((_,i)=>Math.min(9999,n(Array.isArray(o.prog)?o.prog[i]:0))),got:n(o.got)&15,
     top:Object.fromEntries(Object.entries(top).slice(0,20).filter(([q])=>q.length<=40&&q!=='__proto__').map(([q,v])=>[q,Math.min(9999,n(v))]))}
