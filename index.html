@@ -112,6 +112,10 @@ button:disabled{opacity:.5;cursor:default}
 .stg{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 12px;text-align:left;font-size:14px;line-height:1.25}
 .stg b{display:block;font:400 20px/1.1 "Lilita One",Nunito,sans-serif}
 .stg svg{width:34px;height:57px;border:2px solid var(--ink);border-radius:7px}
+.stg svg.reserveMap,#maps svg.reserveMap{width:54px;height:auto;aspect-ratio:auto}
+.stg.wideStage{grid-template-columns:auto 1fr}
+.stg.wideStage .pickb{grid-column:1/-1;justify-self:stretch}
+.stg.wideStage svg.reserveMap{width:78px}
 .stg p,.stg .scouting{grid-column:1/-1}
 .stg .scouting{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:2px 8px}.scouting small{font:700 13px Nunito,sans-serif}
 .field article{display:flex;gap:10px;align-items:center;background:#fff9e9;padding:10px;border-radius:12px;line-height:1.3}
@@ -382,7 +386,7 @@ function telegramLayout(){
 /* ---------- tuning ---------- */
 /* The ground is measured flat, W by H. The camera looks at it from an angle, so depth is drawn at K of its real size. */
 const K=.6;
-/* Every map's size, in units as drawn on screen. The shape matches an iPhone in portrait, so zooming out fills the screen. */
+/* Default portrait bounds. Wider stages override width in layout(). */
 const MAP={w:1000,h:1680};
 /* The kinds of place a stage can be. `road` is how the lane is drawn, widest stripe first: width on top of the lane's own, colour, how far down.
    cast   the humans who'd be there, as KIND names. The first two come from wave 1, one more kind joins every wave after that.
@@ -465,47 +469,96 @@ const WORLDS=[
      lane:[{or:[[[-40,1480],[310,1480],[310,1240],[120,1240],[120,900],[370,900],[370,650],[120,650],[120,420]],[[1040,1480],[690,1480],[690,1240],[880,1240],[880,900],[630,900],[630,650],[880,650],[880,420]]]},[500,420],[500,285],[240,285]],home:[185,273],site:[52,1452],site2:[948,1452],off:[['pond',440,800,560,1160],['sea',0,1572,1000,1680]]},
     {n:'Sunset Beach',waves:20,hp:4.4,grow:1.15,seeds:200,boss:'tycoon',night:1,cast:['swimmer','blader','tourist','cyclist','picnicker','camper'],ground:['#d99f7e','#e3ad8c','#cf9373','#b67a5e','#f2c9a8','#955f4a'],lay:{palm:3,parasol:3,towel:7,volley:1,castle:4,glow:7},   // at dusk: from both sides, then a ring walked nearly twice
      lane:[{or:[[[-40,1450]],[[1040,1450]]]},[500,1450],[500,1240],[830,1240,190],[830,700,190],[170,700,190],[170,1240,190],[830,1240,190],[830,700,190],[500,700],[500,490],[170,490],[170,290],[480,290]],home:[535,278],site:[52,1422],site2:[948,1422],off:[['pond',330,840,670,1090],['sea',0,1572,1000,1680]]}]}];
-/* Coordinates are in screen space. Spur 1 is a mudflat crossing in the wetland.
-   In the forest both routes stay open. Each strip has two marked habitats. */
+/* Reserve routes are authored on a 1600 × 1680 plan. Rotate selected plans
+   east-west before scaling the horizontal axis. Never mutate a live lane:
+   distances in packets, pending waves, saves for handover and shots rely on it. */
+function reservePlan(forest,i){
+  // Left approach, right approach, left exit, right exit, shared crossing.
+  const plans=forest?[
+    [2,0,3,1,790],[4,1,2,4,940],[0,5,0,6,720],[3,2,7,5,850],
+    [6,3,5,2,690],[1,6,4,7,915],[5,7,6,3,780],[7,4,7,6,800]
+  ]:[
+    [0,0,0,0,800],[1,2,1,2,730],[2,3,4,0,900],[4,0,2,3,770],
+    [3,5,5,1,840],[5,1,3,6,690],[6,4,6,5,920],[7,6,7,4,800]
+  ];
+  const [a,b,c,d,hub]=plans[i],horizontal=(forest?[0,2,3,5,7]:[1,3,5,7]).includes(i);
+  const width=horizontal?2000:1600,reverse=(i+Number(forest))%4>=2;
+  const transform=([x,y])=>{
+    if(reverse)y=1680-y;
+    return horizontal?[Math.round((1680-y)*width/1680),Math.round(x*1680/1600)]:[x,y]
+  };
+  const project=points=>points.map(transform);
+  // Each approach joins at (200,950). Low-tide enemies can skip the meander.
+  const bends=[
+    [[490,1320],[490,1090]],
+    [[620,1320],[620,1090]],
+    [[420,1320],[420,1090]],
+    [[585,1320],[585,1205],[350,1205],[350,1090]],
+    [[365,1320],[365,1210],[580,1210],[580,1090]],
+    [[470,1320],[470,1460],[605,1460],[605,1090]],
+    [[610,1320],[610,1090],[470,1090],[470,1200],[340,1200],[340,1090]],
+    [[385,1320],[385,1480],[605,1480],[605,1090]]
+  ];
+  const exits=[
+    [[200,320],[560,320]],
+    [[200,495],[605,495],[605,235],[290,235]],
+    [[200,530],[435,530],[435,245],[665,245]],
+    [[200,240],[625,240],[625,470],[390,470]],
+    [[200,500],[620,500],[620,340],[335,340],[335,180]],
+    [[200,240],[420,240],[420,480],[630,480],[630,210]],
+    [[200,545],[605,545],[605,195],[370,195],[370,360],[170,360]],
+    [[200,530],[505,530],[505,355],[190,355],[190,190],[610,190]]
+  ];
+  const gates=project([[58,1440],[1542,1440],[hub,1590]]);
+  const homes=[],paths=[],branches=[],dest=[];
+  const closures=[{wave:6,line:project([[hub,1680],[hub,988]])}];
+  for(const side of [0,1]){
+    const mirror=points=>points.map(([x,y])=>[side?1600-x:x,y]);
+    const head=mirror([[-40,1460],[200,1460],[200,1320]]);
+    const lower=mirror([[200,1090],[200,950]]),upper=mirror([[200,680],...exits[side?d:c]]);
+    const end=project(upper),[x,y]=end.at(-1),[u,v]=end.at(-2);
+    homes.push([x+Math.sign(x-u)*60,y+Math.sign(y-v)*54-10]);
+    const add=points=>{dest.push(side);return paths.push(project(points))-1};
+    const approach=tidal=>[...head,...(tidal?[]:mirror(bends[side?b:a])),...lower];
+    // A single crossing, a winding channel, or two separated bridges.
+    const style=(forest?[1,0,2,1,2,0,1,2]:[0,0,1,0,2,1,2,1])[i];
+    const shift=(i%2?1:-1)*135,span=hub+(side?180:-180);
+    const crossing=style===2?[[span,950],[span,680]]:style===1?
+      [[hub,950],[hub,815],[hub+shift,815],[hub+shift,680]]:[[hub,950],[hub,680]];
+    const main=add([...approach(false),...crossing,...upper]);
+    const middle=add([[hub,1720],...(style===2?[[hub,950]]:[]),...crossing,...upper]);
+    const flank=add([...approach(false),...upper]);
+    const tide=forest?main:add([...approach(true),...crossing,...upper]);
+    branches.push({main,middle,flank,tide});
+    closures.push({wave:12,line:project(mirror([[200,914],[200,716]]))});
+  }
+  const bands=[[390,810,153],[1210,810,153],[hub-155,640,168],[hub+155,970,168]].map(([x,y,r])=>[...transform([x,y]),r]);
+  const corners=forest?[[695,350],[905,465]]:[[0,768],[1600,852]];
+  const [[x,y],[u,v]]=project(corners);
+  const off=[[forest?'pond':'river',Math.min(x,u),Math.min(y,v),Math.max(x,u),Math.max(y,v)]];
+  return {width,dest,lane:[{or:paths}],branches,closures,homes,home:homes[0],gates,site:gates[0],bands,off}
+}
+function reserveWay(n,k,slot){
+  const branch=M.branches[(slot+n)%2];
+  if(M.world===4&&n%2&&(k===kind.sheller||k===kind.angler))return branch.tide;
+  // Alternate destinations even for the third gate. Do not add extra enemies.
+  if(n>=12&&slot%5===1)return branch.flank;
+  if(n>=6&&slot%3===0)return branch.middle;
+  return branch.main
+}
 function reserveWorld(forest){
   const names=forest?
     ['Hindhede Gate','Quarry Lookout','Fern Valley','Dairy Farm Pass','Seraya Ridge','Catchment Path','The Switchbacks','Summit Road']:
     ['Visitor Jetty','Mudflat Crossing','Plover Cove','Mangrove Loop','Kingfisher Hide','Nipah Channel','Straits Lookout','Last Boardwalk'];
-  const paths=[
-    [[810,1330,810,1040,190,1040],[190,1330],[190,810,820,810,820,550,200,550,200,300,670,300]],
-    [[780,1280,780,970,230,970],[230,1280],[230,730,520,730,520,520,850,520,850,290,300,290]],
-    [[860,1310,860,790,570,790,570,1080,200,1080],[200,1310],[200,540,780,540,780,310,250,310]],
-    [[840,1250,840,960,160,960],[160,1250],[160,700,820,700,820,340,440,340,440,520,210,520]],
-    [[840,1290,840,770,200,770],[200,1290],[200,540,830,540,830,280,180,280]],
-    [[820,1290,820,1020,180,1020],[180,1290],[180,720,820,720,820,1020,180,1020,180,460,760,460,760,260,340,260]],
-    [[830,1300,830,950,200,950],[200,1300],[200,680,830,680,830,360,200,360,200,680,530,680,530,510]],
-    [[850,1290,850,960,160,960],[160,1290],[160,680,850,680,850,1290,160,1290,160,680,850,680,850,300,170,300]]
-  ];
-  const hills=[
-    [[165,1280,165,955],[840,1280,840,955],[500,955,500,720,155,720,155,470,810,470,810,255,300,255]],
-    [[175,1300,175,835,385,835,385,1070],[810,1300,810,1070],[600,1070,600,590,185,590,185,295,795,295]],
-    [[150,1300,150,1080,355,1080,355,840],[850,1300,850,1080,645,1080,645,840],[500,840,500,650,850,650,850,405,160,405,160,640,325,640]],
-    [[815,1280,815,1030,165,1030,165,780],[165,1280,165,1030,815,1030,815,780],[500,780,500,570,835,570,835,270,160,270,160,570,320,570]],
-    [[140,1280,140,800,335,800,335,1040],[860,1280,860,800,665,800,665,1040],[500,1040,500,570,155,570,155,260,850,260,850,540,680,540]],
-    [[175,1300,175,1000,785,1000,785,740],[785,1300,785,1000,175,1000,175,740],[500,740,500,525,175,525,175,270,825,270,825,740,500,740,500,525,655,525]],
-    [[160,1290,160,1030,830,1030,830,740],[830,1290,830,1030,160,1030,160,740],[500,740,500,1290,160,1290,160,740,500,740,500,490,830,490,830,260,160,260]],
-    [[150,1300,150,760,330,760,330,1010],[850,1300,850,760,670,760,670,1010],[500,1010,500,535,830,535,830,270,165,270,165,535,500,535,500,1010,150,1010,150,1300,850,1300,850,1010,500,1010,500,535,675,535,675,420]]
-  ];
   return {n:forest?'Bukit Timah Nature Reserve':'Sungei Buloh Wetland Reserve',
     all:{area:'park',waves:15,grow:1.21,early:1,lay:forest?{fern:17,glow:6}:{roots:9,glow:5},
       ground:forest?['#679758','#79a85c','#59894c','#436d42','#b7da7e','#355c40']:['#80b599','#9cc594','#70a988','#508e74','#d8e5a3','#326e63'],
       cast:forest?['trespasser','trailbike','orchid','logger','blazer','developer']:['litter','sheller','angler','drone','feeder','smuggler'],
       minis:forest?['crewman','foreman']:['trawler','dealer']},
     stages:names.map((n,i)=>{
-      const [long,short,tail]=(forest?hills:paths)[i],flip=forest!==(i%3===1);
-      const X=x=>flip?1000-x:x,points=a=>Array.from({length:a.length/2},(_,j)=>[X(a[2*j]),a[2*j+1]]);
-      const lane=[...points([-40,1510,500,1510,500,long[1]]),{or:[points(long),points(short)]},...points(tail)];
-      const [x,y]=lane.at(-1),[u,v]=lane.at(-2);
-      const bands=[[X(340+i%3*100),long[1]-90,150],[X(685-i%2*100),580+i%3*68,155],
-        [X(220),850+i%3*95,172],[X(755),380+i%2*80,150]];
-      return {n,lane,site:[X(58),1485],home:[x+Math.sign(x-u)*55,y+Math.sign(y-v)*49-10],bands,
+      return {n,...reservePlan(forest,i),
         hp:(forest?[2.55,2.75,3.05,2.85,2.95,4.2,4.65,5.1]:[2.55,2.55,3,3.05,3.25,4.15,4.1,5.1])[i],
-        seeds:(forest?220:180)+5*i,off:forest?[['pond',X(500)-90,1380,X(500)+90,1440]]:[['river',0,long[1]-220,1000,long[1]-140]],
+        seeds:(forest?220:180)+5*i,
         ...(i===7?{waves:20,grow:1.15,seeds:forest?300:250,boss:forest?'baron':'poacher'}:{})}
     })};
 }
@@ -519,7 +572,8 @@ const STAGES=WORLDS.flatMap((w,i)=>w.stages.map((q,j)=>{
     baseWaves,waves:baseWaves+(i>=2?5:0)}
 }));
 const tagOf=n=>STAGES[n-1]?.tag||'';
-const W=MAP.w,H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
+let W=MAP.w;
+const H=MAP.h/K,LANE=29,TICK=1/30,SNAP_MS=50,DELAY=100,MAX=4;
 const FAKE=+Q.get('lag')||0;            // ?lag=100 adds 100 ms to everything this device sends
 const COL=['#e8503a','#2f73de','#f5b417','#9a55d6'], NAME=['Red','Blue','Yellow','Purple'];
 /* How an attack lands. Every plant has one of these as `hit`; the sizes are in map units on flat ground.
@@ -944,7 +998,7 @@ function boostAt(x,y,list,t,what='boost'){let m=0;for(const b of list){const R=r
 const path=[],cum=[],face=[],ways=[],strips=[],GAP=1200,HOME=[0,0,42],SITE=[0,0,0];   // the two buildings: x, y, base size
 let stage=0,M=null,LEN=0;   // the stage being played, counted from 1, its row in STAGES, and its longest way's length
 const routes=q=>Array.from({length:Math.max(...q.lane.map(c=>c.or?c.or.length:1))},(_,r)=>q.lane.flatMap(c=>c.or?c.or[r%c.or.length]:[c]));
-function layout(n){stage=n;M=STAGES[n-1];path.length=cum.length=face.length=ways.length=strips.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;LEN=0;
+function layout(n){stage=n;M=STAGES[n-1];W=M.width||MAP.w;path.length=cum.length=face.length=ways.length=strips.length=0;HOME[0]=M.home[0];HOME[1]=M.home[1]/K;SITE[0]=M.site[0];SITE[1]=M.site[1]/K;LEN=0;
   for(const R of routes(M)){const P=R.map(([x,y,q])=>[x,y/K,q||52]),dir=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]},out=[P[0].slice(0,2)];let p=out[0];
     const line=(x,y)=>{const n=Math.ceil(Math.hypot(x-p[0],y-p[1])/6),o=p;for(let i=1;i<=n;i++)out.push(p=[o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n])};
     for(let i=1;i<P.length-1;i++){const[x,y,q]=P[i],a=dir(P[i-1],P[i]),b=dir(P[i],P[i+1]);if(a[0]*b[0]+a[1]*b[1]>.999)continue;line(x-a[0]*q,y-a[1]*q);
@@ -983,11 +1037,14 @@ const enough=(p,k,list)=>{
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
+const banyans=q=>q.homes||[q.home],entrances=q=>q.gates||(q.site2?[q.site,q.site2]:[q.site]);
+const nearHome=(x,y,r)=>banyans(M).some(([u,v])=>Math.hypot(x-u,y-v/K)<HOME[2]+r);
 function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
   if(laneDist(x,y)<LANE+r-2)return'Too close to the path';
   for(const o of M.off||[])if(within(o,x,y,r))return OFF[o[0]];
-  if(Math.hypot(x-HOME[0],y-HOME[1])<HOME[2]+r)return'Too close to the banyan';
+  if(nearHome(x,y,r))return'Too close to the banyan';
+  if(M.gates?.some(([u,v])=>Math.hypot(x-u,y-v/K)<r+44))return'Too close to an entrance';
   for(const t of list)if(Math.hypot(t.x-x,t.y-y)<r+PLANT[t.k].r)return'Too close to another base';
   return''}
 
@@ -1339,7 +1396,11 @@ function sendWave(){if(!canSend())return;const n=++S.wave,m=n+M.early;S.next=mor
     t+=(KIND[k].lose>1?1.2:Math.max(.35,.8-n*.02))*(1-.03*extra)
   }
   for(const k of bosses(n))q.push({t:t+=1.5,k});
-  const turn={};for(const o of q){turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;o.way=M.world===4?Number(n%2===1&&(o.k===kind.sheller||o.k===kind.angler)):turn[o.k]%ways.length}   // each kind takes turns at the forks, so every way gets its share
+  const turn={};let slot=0;
+  for(const o of q){
+    turn[o.k]=(turn[o.k]??n+Object.keys(turn).length)+1;
+    o.way=M.branches?reserveWay(n,o.k,slot++):turn[o.k]%ways.length
+  }
   for(const o of q)S.queue.push({...o,w:n,hp:(o.scale||1)*KIND[o.k].hp*M.hp*S.hard*Math.pow(M.grow||GROW,n-1)*late(n)});S.queue.sort((a,b)=>a.t-b.t)}
 /* Who leads wave n. Preserve the first boss fight, then bring back
    the same boss with an escort. Both local miniboss types fight together. */
@@ -2434,7 +2495,7 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     if(e.k===kind.dogwalker)reinforce(e,'pup',1);
     if(e.k===kind.banana)reinforce(e,'passenger',3)
   }
-  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
+  S.en=S.en.filter(e=>{if(e.hp<=0){pay(KIND[e.k].pay);for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!rescue(e)){if(M.branches)S.breach=M.dest[ways.indexOf(wayAt(e.d))];S.lives=Math.max(0,S.lives-KIND[e.k].lose);return false}return true});
   const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));   // teammates hear how far a Saga Tree has grown
   if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay(30+w*3);collect(w);feed(w);return false});
   if(was!==S.open.length)S.clearedWave=S.open.length?Math.min(...S.open)-1:S.wave;
@@ -2475,7 +2536,7 @@ const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
 const whoIs=a=>list(a.map(p=>p===me?'you':NAME[p]).sort((x,y)=>(x==='you')-(y==='you')));
 const has=a=>a.length===1&&a[0]!==me?' has':' have';
 function holdMsg(){const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+tagOf(cap())+', so that is the furthest you can play together. Clear it and the next one opens.'}
-function setStage(n){n=Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;layout(n);if(bg)paint()}
+function setStage(n){n=Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;const old=W;layout(n);if(bg){paint();if(old!==W)resize()}}
 const fit=()=>setStage(Math.min(want,cap()));
 /* Everyone in the game when a stage is won gets it, and so does a player whose connection dropped and who comes back to this room. */
 const owedWin=new Map(),leftBy=new Set();
@@ -2496,11 +2557,11 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-63-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-64-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='d349',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='2c66',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -2827,13 +2888,13 @@ const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:fals
       const[,x,y,,z]=o||[0,t.x,t.y,0,0],[,X,Y,,Z]=q||[0,t.x,t.y,0,0],w=(f<.5?o||q:q||o)[3];const jump=Math.hypot(X-x,Y-y)>120*Math.max(1,A.v||1),g=jump?+(f>.5):f;pets.set(t.id,{x:x+(X-x)*g,y:y+(Y-y)*g,z:z+(Z-z)*f,pose:w>>1,m:w&1?-1:1,fx:(f<.5?o||q:q||o)[5]})}
     const n=a[a.length-1],field=(B||A).field;
     if(FIELD[M.world])for(const t of this.towers)t.status=field?.find(q=>q[0]===t.id)?.[1]||(M.world===5&&stormPenalty(n.w,PLANT[t.k])?1:0);
-    return{field,en,pets,shots,towers:this.towers,gold:n.g,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
+    return{field,en,pets,shots,towers:this.towers,gold:n.g,breach:n.breach,lives:n.l,wave:n.w,over:!!n.o,won:n.o===2,busy:n.b,next:n.n|0,speed:n.v||1,cur:n.c,eyes:n.m}}};
 /* Enemy state: movement penalty (negative for haste), Hex, Burn, poison, bat stacks and field effects. Trailing zeros are left out, which is all of them for most. */
 function signs(e){const a=[held(e),+hexed(e),+burning(e),+smells(e),e.itch||0,fieldMark(e)];while(a.length&&!a[a.length-1])a.pop();return a}
 let localShots=[];
 const left=()=>S.next===null?0:Math.ceil(S.next);   // seconds until the next wave, 0 when nothing is counting
 function localView(){const x=S.over?0:Math.min(TICK,acc);const sh=localShots;localShots=[];
-  return{field:fieldState(),en:S.en.map(e=>({mark:fieldMark(e),id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e),burn:burning(e),stink:smells(e),itch:e.itch|0})),pets:new Map(S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m,fx:riteOf(t)||t.load}])),shots:sh,towers:S.towers,gold:S.gold[me],speed:S.speed,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
+  return{field:fieldState(),en:S.en.map(e=>({mark:fieldMark(e),id:e.id,k:e.k,d:e.d+speedOf(e.k,held(e))*x,f:Math.max(0,e.hp/e.max),held:held(e),hex:hexed(e),burn:burning(e),stink:smells(e),itch:e.itch|0})),pets:new Map(S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet).map(t=>[t.id,{x:t.px+(t.px-t.ox)*x/TICK,y:t.py+(t.py-t.oy)*x/TICK,z:Math.max(0,t.z+(t.z-t.oz)*x/TICK),pose:t.pose,m:t.m,fx:riteOf(t)||t.load}])),shots:sh,towers:S.towers,gold:S.gold[me],speed:S.speed,breach:S.breach,lives:S.lives,wave:S.wave,over:S.over,won:S.won,
     busy:S.queue.length+S.en.length,next:left(),cur:links.filter(l=>l.cur).map(l=>[l.pid,...l.cur]),eyes:links.filter(l=>l.cam).map(l=>[l.pid,...l.cam])}}
 
 /* ---------- play stats: every device writes down its own player's, in save.stats ----------
@@ -2918,7 +2979,7 @@ function pump(){const n=now(),dt=Math.min(.5,(n-lastT)/1000);
     if(mode==='host'&&links.length&&n-lastSnap>=snapshotPeriod(n,now()-n,S.en.length)-4){lastSnap=n;
       const recipients=links.filter(l=>snapshotReady(l,n));
       if(recipients.length){
-        const base={k:'s',field:fieldState(),i:S.id,d:through(),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
+        const base={k:'s',breach:S.breach,field:fieldState(),i:S.id,d:through(),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
         /* Fast channels use JSON. Encode the shared fields once on first use,
            leaving the reliable fallback and single-guest path as plain objects. */
         const camera=[me,...eye()];let prefix;
@@ -3302,7 +3363,8 @@ function shift(dx,dy,f=1,px=0,py=0){trip=null;const z=Math.max(zFit,Math.min(zMa
 const eye=()=>[-ox/sc,-oy/sc,vw/sc,vh/sc].map(Math.round);
 /* A game opens on the whole map, then moves in on the humans' end of the lane. */
 const entry=()=>{const[ex,ey]=routes(M)[0][0];return{x:ex<W/2?290:W-290,y:ey+(ey<MAP.h/2?200:-200),z:zMid}};
-function opening(){told=false;const to=entry();Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+function opening(){told=false;routeWave=-1;hadLives=0;leak=-1e9;const to=entry();Object.assign(cam,{x:W/2,y:MAP.h/2,z:zFit});glide.x=glide.y=0;look();
+  if(M.branches){trip=null;return}
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0,lastT2=0;
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
@@ -3315,11 +3377,11 @@ function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
     if(dx||dy){edge+=dt;const v=Math.min(1,Math.max(0,edge-300)/500)*.55*dt;if(v)shift(dx*v,dy*v)}else edge=0;
     point(from.e)}}
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
-/* Only the two ends of the lane. Scenery that looks like a plant gets mistaken for a tower. */
-const deco=()=>[[M.from||AREA[M.area].from,SITE[0],SITE[1]*K,1],...M.site2?[[M.from||AREA[M.area].from,...M.site2,1]]:[],['b_plant',HOME[0],HOME[1]*K,1]];
+/* Buildings at the ends of all lanes. Scenery that looks like a plant gets mistaken for a tower. */
+const deco=()=>[...entrances(M).map(([x,y])=>[M.from||AREA[M.area].from,x,y,1]),...banyans(M).map(([x,y])=>['b_plant',x,y,1])];
 function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
-  /* Zoomed out, a phone held upright is filled edge to edge; a wide screen shows the whole map. */
-  const far=cam.z<=zFit*1.01;zFit=(vh>vw?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
+  /* Fit every objective on wide maps, retaining the portrait crop on legacy stages. */
+  const far=cam.z<=zFit*1.01;zFit=(vh>vw&&!M.branches?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
 const BG=1.6;
 function lane(g,rows){g.lineJoin='round';for(const[w,c,dy,dash]of rows){g.save();g.translate(0,dy);g.scale(1,K);g.lineWidth=w;g.strokeStyle=c;if(dash)g.setLineDash(dash);g.beginPath();for(const s of strips)s.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.restore()}}
@@ -3357,12 +3419,12 @@ const FRONT={
     box(g,'#6d7085',0,h-20,W,20);for(let x=0;x<W;x+=25)box(g,'#c5c8d4',x,h-17,4,17);box(g,'#e9ebf2',0,h-20,W,4);box(g,'rgba(20,20,50,.25)',0,h,W,7)},
   malls(g,h){const T=['ORCHARD','SALE','CINEMA','FASHION','SUPPER'],C=['#ff5a8a','#ffc93c','#3ad0e8','#b48af0','#7ae08a'];box(g,'#2a2444',0,0,W,h);for(let i=0;i<5;i++){const x=i*202-4,w=194;box(g,['#4a4270','#3a4a78','#5a3f6a'][i%3],x,i%2?0:6,w,h,[i%2?0:26,i%2?0:26,0,0]);for(let y=12;y<30;y+=11)for(let q=x+16;q<x+w-14;q+=17)box(g,(q*3+y*5|0)%4?'#6a62a0':'#ffe6a0',q,y,10,6);
       box(g,'#1a1630',x+20,38,w-40,30,6);rim(g,C[i],3,x+20,38,w-40,30,6);say(g,T[i],x+w/2,60.6,22,C[i],w-52);box(g,'#ffe2a0',x+10,78,w-20,h-78);for(let q=x+10;q<x+w-12;q+=29)box(g,'#5a4a70',q,78,3,h-78);box(g,'#fff6df',x+w/2-20,82,40,h-82);box(g,C[i],x+6,74,w-12,6,2)}box(g,'rgba(255,214,130,.35)',0,h,W,10)}};
-function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle=C[0];g.fillRect(0,0,W,MAP.h);
+function paint(){if(mini.width!==W*MS)mini.width=W*MS;mini.style.width=M.branches?'88px':'';const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement('canvas');bg.width=W*BG;bg.height=MAP.h*BG;const g=bg.getContext('2d');g.scale(BG,BG);g.fillStyle=C[0];g.fillRect(0,0,W,MAP.h);
   let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
   if(A==='shop'){   // paving, lighter and darker slabs, laid flat
     const a=50,b=30;for(let j=0;j*b<MAP.h;j++)for(let i=-1;i*a<W;i++){const q=rnd();if(q<.3){g.fillStyle=q<.15?C[1]:C[2];g.fillRect(i*a+j%2*25,j*b,a,b)}}
     g.strokeStyle=C[2];g.lineWidth=1.4;g.beginPath();for(let j=0;j*b<MAP.h;j++){g.moveTo(0,j*b);g.lineTo(W,j*b);for(let i=0;i<=W/a;i++){g.moveTo(i*a+j%2*25,j*b);g.lineTo(i*a+j%2*25,j*b+b)}}g.stroke()}
-  else{if(A==='park'){g.fillStyle=C[1];g.globalAlpha=.5;for(let i=-4;i<12;i+=2){g.beginPath();g.moveTo(i*140,0);g.lineTo(i*140+140,0);g.lineTo(i*140+640,MAP.h);g.lineTo(i*140+500,MAP.h);g.fill()}g.globalAlpha=1}   // mown stripes
+  else{if(A==='park'){g.fillStyle=C[1];g.globalAlpha=.5;for(let i=-4;i<Math.max(12,W/140);i+=2){g.beginPath();g.moveTo(i*140,0);g.lineTo(i*140+140,0);g.lineTo(i*140+640,MAP.h);g.lineTo(i*140+500,MAP.h);g.fill()}g.globalAlpha=1}   // mown stripes
     for(let i=0;i<80;i++){g.fillStyle=i%2?C[1]:C[2];g.beginPath();g.ellipse(rnd()*W,rnd()*MAP.h,50+rnd()*70,(30+rnd()*30)*K,0,0,7);g.fill()}
     const grass=A==='park';for(let i=0;i<780;i++){const x=rnd()*W,y=rnd()*MAP.h;g.strokeStyle=g.fillStyle=i%2?C[3]:C[4];if(grass){g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y-5);g.lineTo(x,y);g.lineTo(x+3,y-6);g.stroke()}else{g.beginPath();g.ellipse(x,y,1.5+rnd()*2.4,1.2+rnd()*1.2,0,0,7);g.fill()}}}
   for(const[k,x0,y0,x1,y1]of M.off||[]){const w=x1-x0,h=y1-y0,mx=(x0+x1)/2,my=(y0+y1)/2;g.save();
@@ -3377,7 +3439,7 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
   const wet=g=>{g.beginPath();for(const[k,x0,y0,x1,y1]of M.off||[])if(k==='pond'){g.moveTo((x0+x1)/2+(x1-x0)/2+12,(y0+y1)/2);g.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2+12,(y1-y0)/2+10,0,0,7)}else if(k==='river'||k==='sea'&&A!=='shop')g.rect(x0-14,y0-14,x1-x0+28,y1-y0+28);g.clip()};   // where the lane needs a bridge
   /* Lying about: anywhere off the lane, clear of the buildings, water and each other */
   const put=[];for(const n in M.lay||{})for(let i=0;i<M.lay[n];i++)for(let q=0;q<60;q++){const big={court:95,volley:95,slab:80,glow:20,rose:75}[n]||45,x=60+rnd()*(W-120),y=(190+rnd()*(MAP.h-250))/K;
-    if(laneDist(x,y)<LANE+big*(n==='glow'?0:.9)||Math.hypot(x-HOME[0],y-HOME[1])<HOME[2]+big||Math.hypot(x-SITE[0],y-SITE[1])<60+big||M.site2&&Math.hypot(x-M.site2[0],y-M.site2[1]/K)<60+big||(M.off||[]).some(o=>within(o,x,y,big))||put.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+big))continue;
+    if(laneDist(x,y)<LANE+big*(n==='glow'?0:.9)||nearHome(x,y,big)||entrances(M).some(([u,v])=>Math.hypot(x-u,y-v/K)<60+big)||(M.off||[]).some(o=>within(o,x,y,big))||put.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+big))continue;
     put.push([x,y,big]);g.save();g.translate(x,y*K);LAY[n](g,rnd);g.restore();break}
   g.lineCap='round';lane(g,D.road.map(([w,c,dy])=>[LANE*2+w,c,dy]));g.lineCap='butt';
   g.save();wet(g);lane(g,[[LANE*2+20,'rgba(20,50,70,.35)',9],[LANE*2+16,'#6b4a2c',3],[LANE*2+16,'#94683f',0],[LANE*2+2,'#c9986a',0],[LANE*2+2,'rgba(90,55,30,.4)',0,[2,11]]]);g.restore();
@@ -3394,12 +3456,71 @@ function paint(){const C=M.ground,A=M.area,D=AREA[A];bg||=document.createElement
     if(Math.abs(Math.sin(a-b))>.05||spots.some(p=>Math.hypot(p[0]-x,p[1]-y)<230)||strips.some(o=>o!==s&&o.some(p=>Math.hypot(p[0]-x,p[1]-y)<60)))continue;spots.push([x,y]);
     g.save();g.scale(1,K);g.translate(x,y);g.rotate(a);if(A==='shop')box(g,D.road[3][1],-24,-6,48,12);g.lineCap=g.lineJoin='round';g.strokeStyle=A==='shop'?'#f4efe2':A==='site'?'rgba(80,48,20,.55)':'rgba(120,68,42,.55)';g.lineWidth=6;g.beginPath();for(const q of[-9,7]){g.moveTo(q-6,-13);g.lineTo(q+6,0);g.lineTo(q-6,13)}g.stroke();g.restore()}}
 document.fonts?.load?.('20px "Lilita One"').then(()=>bg&&paint()).catch(()=>{});
+// Future approaches are already reserved for placement. Show their barriers
+// on the ground and overview, never moving towers or rerouting a live enemy.
+function routeMarks(g,wave,small){
+  if(!M.branches)return;
+  g.save();
+  for(const {wave:opens,line:[[x,y],[u,v]]} of M.closures){
+    if(wave>=opens)continue;
+    const next=wave===opens-1,ink=next?'#ffbf38':'#ffedc1';
+    g.save();g.beginPath();g.moveTo(x,y);g.lineTo(u,v);
+    g.strokeStyle='#344038';g.lineWidth=small?73:x===u?61:38;g.stroke();
+    g.strokeStyle=ink;g.lineWidth=small?23:6;g.setLineDash([18,16]);g.stroke();g.setLineDash([]);
+    if(!small){
+      const z=Math.max(1,.32/sc);
+      g.translate((x+u)/2,(y+v)/2);g.scale(z,z);
+      box(g,'#302336',-53,-24,106,48,12);
+      rim(g,ink,3,-53,-24,106,48,12);
+      say(g,'W'+opens,0,11,32,ink,88)
+    }
+    g.restore()
+  }
+  g.restore()
+}
+function atRisk(v,i){
+  return v.en.some(e=>togo(e.d)<325&&M.dest[ways.indexOf(wayAt(e.d))]===i)
+}
+function reservePins(v,t){
+  const wave=v.wave;
+  if(routeWave!==wave){
+    if(wave===5||wave===11)toast(wave===5?'Wave 6 · Third entrance opens next':'Wave 12 · Side paths open next',3200);
+    else if(wave===6||wave===12)toast(wave===6?'Third entrance open':'Side paths open · Guard both banyans',2800);
+    routeWave=wave
+  }
+  const marker=(x,y,label,c)=>{
+    const z=Math.max(1,.31/sc);
+    cx.save();cx.translate(x,y);cx.scale(z,z);
+    box(cx,'#2b2233',-26,-21,52,42,13);say(cx,label,0,11,31,c,45);cx.restore()
+  };
+  M.homes.forEach(([x,y],i)=>{
+    const danger=atRisk(v,i);
+    if(danger){
+      oval(x,y,72+8*Math.sin(t/120),null,'#ff5340',9);
+      const [px,py]=toS(x,y/K);
+      if(px<0||py<0||px>vw||py>vh){
+        const X=(Math.max(22,Math.min(vw-22,px))-ox)/sc,Y=(Math.max(65,Math.min(vh-35,py))-oy)/sc;
+        cx.save();cx.translate(X,Y);cx.scale(1/sc,1/sc);
+        box(cx,'#ac201e',-17,-13,34,26,9);say(cx,i?'B!':'A!',0,6,17,'#fff6df',29);cx.restore()
+      }
+    }
+    marker(x,y+34,i?'B':'A',danger?'#ff8a70':'#c6f480')
+  });
+  M.gates.forEach(([x,y],i)=>marker(x,y+(y>1500?-78:40),i===2&&wave<6?'×':String(i+1),i===2&&wave<6?'#ffdf80':'#ff9b71'))
+}
+let routeWave=-1;
 /* Overview: lane, humans, plants, and what each player is looking at. Hidden while the whole map is in view. */
 const mini=$('mini'),mx=mini.getContext('2d'),MS=.2;mini.width=W*MS;mini.height=MAP.h*MS;let lastMini=0,leak=-1e9,hadLives=0;
 function overview(v,t){if(v.lives<hadLives){leak=t;fray('leak',1.4)}hadLives=v.lives;mini.hidden=!save.set.map||(W*sc<vw*1.05&&MAP.h*sc<vh*1.05)||$('bot').hidden;if(mini.hidden||t-lastMini<66)return;lastMini=t;
   mx.setTransform(MS,0,0,MS,0,0);mx.fillStyle=M.ground[M.night||M.area==='shop'?2:5];mx.fillRect(0,0,W,MAP.h);for(const[k,x0,y0,x1,y1]of M.off||[]){mx.fillStyle=OFFC[k];mx.beginPath();k==='pond'?mx.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7):mx.rect(x0,y0,x1-x0,y1-y0);mx.fill()}lane(mx,[[LANE*2+16,'#2b2233',0],[LANE*2,roadC(M),0]]);
   const dot=(x,y,r,c)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x,y,r,0,7);mx.fill()};
-  if(t-leak<1500&&Math.floor(t/200)%2)dot(M.home[0],M.home[1],110,'#c8281e');dot(M.home[0],M.home[1],48,'#2b2233');dot(M.home[0],M.home[1],34,'#bfe07a');
+  routeMarks(mx,v.wave,true);
+  if(M.gates)M.gates.forEach(([x,y],i)=>{dot(x,y,53,'#2b2233');dot(x,y,37,i===2&&v.wave<6?'#eed079':'#ff7046')});
+  banyans(M).forEach(([x,y],i)=>{
+    if((v.breach??0)===i&&t-leak<1500&&Math.floor(t/200)%2)dot(x,y,110,'#c8281e');
+    dot(x,y,M.branches?70:48,'#2b2233');dot(x,y,M.branches?54:34,M.branches&&atRisk(v,i)?'#ff7756':'#bfe07a');
+    if(M.branches)say(mx,i?'B':'A',x,y+27,78,'#2b2233',90)
+  });
   for(const o of v.towers)dot(o.x,o.y*K,highlight===o.p?40:22,highlight!==-1&&highlight!==o.p?'#51483c':mode==='solo'?'#24401a':COL[o.p]);
   for(const e of v.en){const r=KIND[e.k].boss?44:24;dot(e.x,e.y,r+8,'#fff6df');dot(e.x,e.y,r,'#c8281e')}
   const view=(a,c,w)=>{mx.strokeStyle=c;mx.lineWidth=w;const x=Math.max(6,a[0]),y=Math.max(6,a[1]);mx.strokeRect(x,y,Math.min(W-6,a[0]+a[2])-x,Math.min(MAP.h-6,a[1]+a[3])-y)};
@@ -4264,7 +4385,7 @@ function drawSym(list,focus,time,preview=false){
 }
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
-  const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
+  const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.branches)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
@@ -4328,7 +4449,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
     if(!no)drawSym(v.towers,proposed,t,true);
     for(const o of v.towers)if(Math.hypot(o.x-x,o.y-y)<150)oval(o.x,o.y*K,PLANT[o.k].r,null,'rgba(255,246,223,.9)');
     oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1;if(!no&&(boostAt(x,y,v.towers)||boostAt(x,y,v.towers,null,'haste')))arrow(x+P.r+3,y*K-3)}
-  drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
+  if(M.branches)reservePins(v,t);drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
 const owed=()=>[...V.pend.values()].reduce((n,p)=>n+mine(p.k).cost,0);
 const why=v=>(M.world===4&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||ruleBlock(pick,v.towers)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<price(mine(pick))?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
@@ -4574,10 +4695,11 @@ function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pot
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
 /* ---------- choosing a stage ---------- */
-const mapPic=q=>'<svg viewBox="0 0 1000 1680" aria-hidden="true"><rect width="1000" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+'<circle cx="'+q.home[0]+'" cy="'+q.home[1]+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/></svg>';
+const mapPic=q=>'<svg class="'+(q.width?'reserveMap':'')+'" viewBox="0 0 '+(q.width||MAP.w)+' 1680" aria-hidden="true"><rect width="'+(q.width||MAP.w)+'" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+banyans(q).map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/>').join('')+(q.gates||[]).map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="58" fill="'+(i===2?'#eed079':'#ff7046')+'" stroke="#2b2233" stroke-width="18"/>').join('')+'</svg>';
 /* The row in the lobby and on Solo's start screen. Guests see the host's pick. */
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
-  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+(M.boss?'Boss + 3 minibosses':'4 minibosses'):'')+'</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+  b.classList.toggle('wideStage',!!M.branches);
+  b.innerHTML=mapPic(M)+'<span><b>Stage '+M.tag+'</b>'+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+(M.boss?'Boss + 3 minibosses':bosses(M.waves).length+' minibosses'):'')+'</span>'+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
   const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo);
   if(FIELD[M.world])b.append(scoutButton(activeField()))}
 function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -6555,7 +6677,7 @@ if(notifyReset)pop('<h2>Back to Stage 1-1</h2><p>Co-op difficulty increased. Mai
   storeCampaign();verifySession()
 }]],"campaign");
 else verifySession();
-window.TD={VER,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,W,H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+window.TD={VER,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 catappaBoot.ready()
 }).catch(catappaBoot.failed);
 </script></body></html>
