@@ -107,7 +107,7 @@ function placeFor(P,at,rnd=Math.random,took){const swims=SWIM.has(famOf(P)),hs=h
   if(Array.isArray(o)){took?.(o);return h==='tree'?[o[0]+Math.round((rnd()-.5)*70),o[1]+22]:[...o]}
   const G=pools()[o-1],list=swims?h==='pond'||h==='mud'?G.water||G[h]:G.sea||G[h]:G[h];return[...list[Math.floor(rnd()*list.length)]].map(Math.round)}
 /* A new day: the trees drop again and new visitors come, picked by what the island offers now. The more places fit an animal, the likelier it comes. */
-function parkDay(){const G=save.park,d=day();if(G.day===d)return;G.day=d;G.fell=[];const at=offers(),fit=P=>habOf(P).reduce((t,h)=>t+at[h].length,0),
+function parkDay(){const G=save.park,d=day();if(!parkRead(save.codes))keep();if(G.day===d)return;G.day=d;G.fell=[];const at=offers(),fit=P=>habOf(P).reduce((t,h)=>t+at[h].length,0),
     filled=placed().length,ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&fit(PLANT[k]));
   const left=ks.filter(k=>owned(k)&&!tripOf(PLANT[k].a));let n=VISIT+(filled>=6)+(filled>=12);G.vis=[];
   while(n-->0&&left.length){const k=weigh(left,k=>fit(PLANT[k]));left.splice(left.indexOf(k),1);G.vis.push([PLANT[k].a,...placeFor(PLANT[k],at),0])}
@@ -273,8 +273,13 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
     for(const o of pkActors)if(!o.ghost&&!o.home&&G.vis[o.j]&&!G.vis[o.j][3]&&o.top!==undefined)pkPic(g,'d_gift',o.x,o.top-6+Math.sin(t/300+o.j)*3,0,1,Math.max(1.3,.75/s))}
   const shut=WORLDS.map((_,i)=>i+1).filter(w=>!reached(w)),fade=pkFade?Math.max(0,1-(t-pkFade.t)/1800):0,veil=(q,a)=>{g.globalAlpha=a;g.drawImage(q,calmP()?0:Math.sin(t/4000)*7,calmP()?0:Math.cos(t/5200)*4,PW,PH);g.globalAlpha=1};
   if(pkFade&&!fade)pkFade=null;if(shut.length)veil(pkClouds(shut),1);if(pkFade)veil(pkFade.c,fade);
-  g.textAlign='center';for(const w of shut){const[x,y]=REGIONS[w-1].at,z=Math.max(1,.62/s);g.save();g.translate(x,y);g.scale(z,z);g.fillStyle='rgba(43,34,51,.88)';g.beginPath();g.roundRect(-122,-34,244,62,14);g.fill();say(g,WORLDS[w-1].n,0,-7,20,'#fff6df',226);g.font='800 15px Nunito,sans-serif';g.fillStyle='#ffd76a';g.fillText('Clear World '+(w-1)+' to open',0,16);g.restore()}
-  if(s<.42)for(const w of parks()){const[x,y]=REGIONS[w-1].at,z=.62/s;g.save();g.translate(x,y);g.scale(z,z);g.font='400 17px "Lilita One",sans-serif';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#2b2233';g.strokeText(WORLDS[w-1].n,0,0);g.fillStyle='#fff6df';g.fillText(WORLDS[w-1].n,0,0);g.restore()}
+  /* Names. With the whole island in view they stay inside the picture, clear of the button and of each other. */
+  const far=s<.42,tags=[];g.textAlign='center';
+  for(const w of WORLDS.map((_,i)=>i+1).sort((a,b)=>REGIONS[a-1].at[1]-REGIONS[b-1].at[1])){const no=shut.includes(w);if(!no&&!far)continue;let[x,y]=REGIONS[w-1].at;const z=no?Math.max(1,.62/s):.62/s;
+    if(far){g.font='400 17px "Lilita One",sans-serif';const hw=(no?122:g.measureText(WORLDS[w-1].n).width/2+4)*z*s,up=(no?34:17)*z*s,dn=(no?28:7)*z*s,btn=$('pkZ');let X=ox+x*s,Y=oy+y*s;X=Math.max(hw+4,Math.min(W0-hw-4,X));
+      if(X+hw>W0-btn.offsetWidth-14)Y=Math.max(Y,btn.offsetHeight+18+up);for(const q of tags)if(Math.abs(q.X-X)<q.hw+hw+4&&Y-up<q.b+3)Y=q.b+3+up;tags.push({X,hw,b:Y+dn});x=(X-ox)/s;y=(Y-oy)/s}
+    g.save();g.translate(x,y);g.scale(z,z);if(no){g.fillStyle='rgba(43,34,51,.88)';g.beginPath();g.roundRect(-122,-34,244,62,14);g.fill();say(g,WORLDS[w-1].n,0,-7,20,'#fff6df',226);g.font='800 15px Nunito,sans-serif';g.fillStyle='#ffd76a';g.fillText('Clear World '+(w-1)+' to open',0,16)}
+    else{g.font='400 17px "Lilita One",sans-serif';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#2b2233';g.strokeText(WORLDS[w-1].n,0,0);g.fillStyle='#fff6df';g.fillText(WORLDS[w-1].n,0,0)}g.restore()}
   if(pkCarry&&pkCarry.x!==undefined){const{what,x,y,fit}=pkCarry,f=Object.hasOwn(FEATS,what),k=f?-1:kOf(what),q=fit||[x,y];g.lineWidth=5;g.strokeStyle=fit?'#fff6df':'#e8503a';g.fillStyle=fit?'rgba(255,246,223,.35)':'rgba(232,80,58,.3)';g.beginPath();g.ellipse(q[0],q[1],f?86:42,f?44:22,0,0,7);g.fill();g.stroke();
     g.globalAlpha=.85;if(f)pkGround(g,[[what,...q]],t);else tree([what,...q],k,.9);g.globalAlpha=1}
   pkFloats=pkFloats.filter(f=>t-f.t<1100);g.textAlign='center';g.lineJoin='round';const fz=Math.max(1,.8/s);g.font='400 '+26*fz+'px "Lilita One",Nunito,sans-serif';
@@ -352,4 +357,13 @@ function park(){parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();co
   $('pkZ').onclick=()=>{const z=Math.max(pkCam.fit,Math.sqrt(pkCam.w*pkCam.h)/800);if(pkCam.z<pkCam.fit*1.15)pkGo(...pkMid(),z);else pkGo(PW/2,PH/2,pkCam.fit)};
   /* A part that has opened since the last look: its clouds lift */
   if(n>G.open){if(G.open){const w=parks().find(w=>w>G.open)||n;pkFade={c:pkClouds(WORLDS.map((_,i)=>i+1).filter(q=>q>G.open)),t:now()+500};pkMist=null;Object.assign(pkCam,{x:REGIONS[w-1].at[0],y:REGIONS[w-1].at[1]});toast(WORLDS[w-1].n+' has joined your island!',3500)}G.open=n;keep()}
-  pkCast();pkSay();if(!pkRaf)pkLoop()}
+  pkCast();pkSay();if(!pkRaf)pkLoop();if(!G.put.length)pkSeek()}
+/* The first island pages kept nothing an older page would leave alone, so a park may have been emptied by one. If the island is empty, this looks once for a park in
+   what this device and the player's cloud saves still hold, and offers it. */
+async function pkSeek(){const KEY2='coopTdParkSeek';if(TRY)return;try{if(localStorage[KEY2])return}catch{return}
+  const find=raw=>{try{const o=raw&&openSave(raw),p=o&&mend(o.save).park.put;return p&&p.length?p:null}catch{return null}},done=()=>{try{localStorage[KEY2]='1'}catch{}};
+  let got=null;try{got=find(autoState?.pending)||find(localStorage[UNDO]);
+    if(!got&&account){const ask=async(op,p)=>{const r=await fetch(accountURL+'/'+op,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+account.token},body:JSON.stringify(p)});if(!r.ok)throw 0;return r.json()};
+      const{items,rev}=await ask('history',{});for(let slot=0;slot<items.length&&!got;slot++)got=find((await ask('download',{slot,rev})).snapshot)}}catch{return}   // try again next time
+  if(!got)return done();if(save.park.put.length||$('veil').dataset.is!=='park'||!$('sheet').hidden)return;
+  pop('<h2>Bring back your park?</h2><p>Your island is empty, but an earlier save of yours has '+got.length+' things planted. Nothing else in your save changes.</p>',[['Bring it back',()=>{done();shut();if(!save.park.put.length){save.park.put=got;keep();pkCast();pkShelf()}}],['Start fresh',()=>{done();shut()}]])}

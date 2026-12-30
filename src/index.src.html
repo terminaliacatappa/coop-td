@@ -1149,7 +1149,7 @@ const ERRANDS=[
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they left and when they return (end = 0 if idle, sent = 0 for old hourly trips)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
    park     put: what stands on the island, as [a FEATS key or a tree's picture name, x, y]. open: how many parts were open at the last look. day: the day today's
-            visitors came. fell: trees whose Seeds were collected today. vis: today's visitors as [picture name, x, y, collected 0/1]. ghost: [picture name, x, y] or []
+            visitors came. spots: a copy for older pages, see notePark(). fell: trees whose Seeds were collected today. vis: today's visitors as [picture name, x, y, collected 0/1]. ghost: [picture name, x, y] or []
    vol      how loud, 0 to 100: music. set.music is off while it's muted
    clr      names of stages that paid their first clear. won: ids of the last games paid for
    stats    what this player has done, see noteStats(). time: seconds spent in battles. co: games played with others. units: picture name -> {g: games it was
@@ -1159,6 +1159,16 @@ const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach
 const OLDPARK=[[[726,1215],[379,1270],[447,714],[689,1095],[489,1186],[230,777]],[[869,804],[1382,1085],[1023,922],[1000,781],[927,1227],[1191,1056]],[[723,1372],[895,1639],[602,1652],[655,1530],[901,1399],[436,1397]],[[660,240],[240,691],[751,371],[684,650],[224,567],[751,489]],[[874,322],[825,237],[893,681],[1066,591],[1082,156],[900,158]]],OLDLAWN=[[700,1090],[1250,960],[700,1420],[560,520],[930,440]];
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
 function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+/* Pages from before the island know neither put nor any other new field, and drop it when they save: an old tab, or another device that hasn't updated yet.
+   They do keep codes as they are, so the island is noted there too, in pieces, and spots holds up to six things per world for them to show.
+   A save that comes back without put gets it from the note. This browser also keeps a copy beside the save, for a tab that was open since before. */
+const PKNOTE='park1:';
+function parkNote(put){const m=put.map(q=>q.join()).join(';').match(/.{1,60}/g)||[''];return m.map((c,i)=>PKNOTE+m.length+':'+i+':'+c)}
+function parkRead(codes){const m=[];let n=0;for(const c of Array.isArray(codes)?codes:[]){const q=typeof c==='string'&&/^park1:(\d{1,3}):(\d{1,3}):([\w,;]*)$/.exec(c);if(q){n=+q[1];m[+q[2]]=q[3]}}
+  if(!n||m.length!==n||[...m].includes(undefined))return null;const t=m.join('');return t?t.split(';').map(q=>q.split(',')):[]}
+function notePark(){const G=save?.park;if(!G||!Array.isArray(G.put))return;const note=parkNote(G.put);save.codes=[...save.codes.filter(c=>!c.startsWith(PKNOTE)),...note];
+  G.spots=OLDPARK.map(()=>[]);for(const[a,x,y]of G.put){const L=G.spots[regionAt(x,y)-1];if(L&&L.length<6&&(!Object.hasOwn(FEATS,a)||['pond','rocks','beach'].includes(a)))L.push(a)}for(const L of G.spots)while(L.length<6)L.push('');
+  try{localStorage[KEY+'Park']=JSON.stringify(note)}catch{}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -1199,7 +1209,8 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     tut:Object.fromEntries(Object.keys(f.tut).map(k=>[k,Math.min(2,n(obj(o.tut)[k]))])),
     /* A tree stands in one place at most. Saves from before the island have spots instead of put, and visitors as [name, world, spot, collected]. */
     park:(()=>{const G=obj(o.park),seen=new Set(),old=!Array.isArray(G.put),xy=(x,y)=>[Math.min(1560,n(x)),Math.min(1900,n(y))],W0=x=>Math.max(1,Math.min(OLDPARK.length,n(x)))-1,
-        was=(w,i)=>OLDPARK[W0(w)][Math.floor(+i)]||OLDLAWN[W0(w)],raw=old?arr(G.spots).slice(0,OLDPARK.length).flatMap((a,w)=>arr(a).slice(0,6).map((x,i)=>[x,...OLDPARK[w][i]])):G.put,put=[];
+        was=(w,i)=>OLDPARK[W0(w)][Math.floor(+i)]||OLDLAWN[W0(w)],spots=arr(G.spots).slice(0,OLDPARK.length).flatMap((a,w)=>arr(a).slice(0,6).map((x,i)=>[x,...OLDPARK[w][i]])),noted=old?parkRead(o.codes):null,
+        raw=!old?G.put:noted?[...noted,...spots.filter(q=>!Object.hasOwn(FEATS,q[0]))]:spots,put=[];   // with a note, spots only adds trees planted on the older page
       for(const q of raw.slice(0,400)){if(!Array.isArray(q))continue;const feat=Object.hasOwn(FEATS,q[0]);if(!feat&&(!name(q[0])||seen.has(now(q[0]))))continue;const a=feat?q[0]:now(q[0]);if(!feat)seen.add(a);put.push([a,...xy(q[1],q[2])])}
       const beast=v=>[now(v[0]),...(old?was(v[1],v[2]):xy(v[1],v[2]))];
       return{put,open:Math.min(WORLDS.length,n(G.open)),day:text(G.day)?G.day:'',fell:[...new Set(arr(G.fell).filter(name).map(now))].slice(0,200),vis:arr(G.vis).filter(v=>Array.isArray(v)&&name(v[0])).slice(0,8).map(v=>[...beast(v),v[3]?1:0]),
@@ -1209,11 +1220,13 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
 let save;
 function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch{}
   if(!o){o={};try{const t=JSON.parse(localStorage.coopTdTeam);if(Array.isArray(t))o.loads=[TRY?t:[...new Set([...t.filter(a=>STARTERS.includes(a)),...STARTERS])]]}catch{}}   // the one team from before there were loadouts
+  /* An older page saved over the island: this browser's own copy has it */
+  if(o.park&&!Array.isArray(o.park.put)&&!parkRead(o.codes))try{const note=JSON.parse(localStorage[KEY+'Park']||'null');if(parkRead(note))o.codes=[...(Array.isArray(o.codes)?o.codes:[]),...note]}catch{}
   save=mend(o)}
 catappaBoot.stage('Reading local progress…');
 loadSave();
 let full1=false;   // a browser that can't store anything says so once
-function keep(){try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
+function keep(){notePark();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
 /* Browsers may clear rarely used sites. Asking to be kept lowers the odds. */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
 const owned=k=>TRY||!!save.inv[PLANT[k].a];
@@ -4168,7 +4181,7 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sIn').onclick=()=>loadScreen();
   $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
-    const day0=save.gift,codes=save.codes,hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
+    const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
   $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);const update=save.errandsNotice?errandNotice:'';save.errandsNotice=false;keep();setDone(o.done,o.prior);shut();menu();pop(update+'<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
