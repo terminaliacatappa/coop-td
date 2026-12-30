@@ -2639,7 +2639,7 @@ const PRE='samsara-coop-td-68-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='aafb',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='0284',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3528,7 +3528,7 @@ function drawFrame(g,image,x,y,w,h,dx,dy,dw,dh){
   const sx=image.atlasX||1,sy=image.atlasY||1;
   g.drawImage(image,x*sx,y*sy,w*sx,h*sy,dx,dy,dw,dh)
 }
-const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
+const cv=$('cv'),cx=cv.getContext('2d'),mainCx=cx;let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
 /* The view stops at the map's edges. A direction in which the whole map fits is centred. */
@@ -3545,6 +3545,12 @@ function opening(){told=false;routeWave=-1;hadLives=0;leak=-1e9;const to=entry()
   if(M.branches){trip=null;return}
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0,lastT2=0;
+/* How long a frame takes, on average: `usual` outside joint rites, `ms` right now. If a rite makes this device clearly slower than it usually is, everything is
+   drawn with fewer pixels until the rite is over. Compared with its own pace, so a screen that always runs at 30 a second is left alone. */
+const tempo={ms:16,usual:16,ease:1,last:0,bad:0};
+function keepPace(t,rite){const d=t-tempo.last;tempo.last=t;if(d>0&&d<250){tempo.ms+=(d-tempo.ms)*.05;if(!rite)tempo.usual+=(d-tempo.usual)*.01}
+  if(!rite){tempo.bad=0;if(tempo.ease<1){tempo.ease=1;resize()}}
+  else if(tempo.ease===1){if(tempo.ms>21&&tempo.ms>tempo.usual*1.3)tempo.bad||=t;else tempo.bad=0;if(tempo.bad&&t-tempo.bad>700){tempo.ease=.68;resize()}}}
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
   if(trip){const k=Math.max(0,Math.min(1,(t-trip.t)/900)),e=k*k*(3-2*k),{from:a,to:b}=trip;cam.z=a.z*Math.pow(b.z/a.z,e);
     const m=b.z===a.z?e:(1-a.z/cam.z)/(1-a.z/b.z);cam.x=a.x+(b.x-a.x)*m;cam.y=a.y+(b.y-a.y)*m;if(k===1)trip=null;look()}
@@ -3557,7 +3563,7 @@ function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Buildings at the ends of all lanes. Scenery that looks like a plant gets mistaken for a tower. */
 const deco=()=>[...entrances(M).map(([x,y])=>[M.from||AREA[M.area].from,x,y,1]),...banyans(M).map(([x,y])=>['b_plant',x,y,1])];
-function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
+function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1)*tempo.ease;
   /* Fit every objective on wide maps, retaining the portrait crop on legacy stages. */
   const far=cam.z<=zFit*1.01;zFit=(vh>vw&&!M.branches?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
@@ -3758,9 +3764,14 @@ function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';if(mode
   if(t.p===me)masterBase(t,y,r);oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].deck){if(t.n===9||!atHome(t,spotOf(t))||spotOf(t).pose===POSE.hit)spr('d_void',t.x,t.n===9?y-7:y)}
   else if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Shorebirds:'d_nest',Storks:'d_pond',Fish:'d_pond',Frogs:'d_pond',Weavers:'d_nest',Treeshrews:'d_stump',Snails:'d_rock',Pigeons:'d_nest',Insects:'d_twigs',Deer:'d_twigs',Bulbuls:'d_nest',Porcupines:'d_mound',Drongos:'d_nest',Boars:'d_mound',Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
-function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
+function star(x,y,r,cx=mainCx){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
+/* A human's shadow */
+let shadePic=null;function footShade(x,y,r){if(!shadePic){shadePic=document.createElement('canvas');shadePic.width=128;shadePic.height=Math.ceil(128*K);const g=shadePic.getContext('2d');g.fillStyle='rgba(60,40,10,.25)';g.beginPath();g.ellipse(64,64*K,63,63*K,0,0,7);g.fill()}cx.drawImage(shadePic,x-r,y-r*K,r*2,r*2*K)}
+/* The stars around a stunned human. A crowd has hundreds of them, so star() is drawn once and then copied */
+let dizzyPic=null;function dizzy(x,y){if(!dizzyPic){dizzyPic=document.createElement('canvas');dizzyPic.width=dizzyPic.height=64;const g=dizzyPic.getContext('2d');g.scale(3.2,3.2);g.translate(10,10);star(0,0,6,g)}cx.drawImage(dizzyPic,x-10,y-10,20,20)}
 /* The mark of a boosted plant: an arrow up, beside its base */
-function arrow(x,y){disc(x,y,8,'#2b2233');disc(x,y,6.4,'#c98cf0');cx.beginPath();cx.moveTo(x-3.4,y+.6);cx.lineTo(x,y-3.4);cx.lineTo(x+3.4,y+.6);cx.moveTo(x,y-3);cx.lineTo(x,y+3.8);cx.strokeStyle='#2b2233';cx.lineWidth=1.9;cx.stroke()}
+let arrowPic=null;function arrow(x,y){if(!arrowPic){arrowPic=document.createElement('canvas');arrowPic.width=arrowPic.height=80;const g=arrowPic.getContext('2d');g.scale(4,4);g.translate(10,10);arrowOn(g)}cx.drawImage(arrowPic,x-10,y-10,20,20)}
+function arrowOn(cx){const x=0,y=0,disc=(x,y,r,c)=>{cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=c;cx.fill()};disc(x,y,8,'#2b2233');disc(x,y,6.4,'#c98cf0');cx.beginPath();cx.moveTo(x-3.4,y+.6);cx.lineTo(x,y-3.4);cx.lineTo(x+3.4,y+.6);cx.moveTo(x,y-3);cx.lineTo(x,y+3.8);cx.strokeStyle='#2b2233';cx.lineWidth=1.9;cx.stroke()}
 const mark=o=>arrow(o.x+PLANT[o.k].r+3,o.y*K-3);
 /* While a boosting plant is placed or selected: a ring on every plant it reaches */
 function covers(P,r,o,list){if(P.pet==='swing')for(const q of list)if(!PLANT[q.k].pet&&Math.hypot(q.x-o.x,q.y-o.y)<=r)oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(155,208,90,.5)','#fff6df',3);
@@ -4174,7 +4185,14 @@ function flame(c,x,y,w,h,lean,col){
 /* three nested flames make one tongue */
 function tongue(c,x,y,w,h,lean){flame(c,x,y,w,h,lean,RED);flame(c,x,y,w*.72,h*.8,lean*.8,ORG);flame(c,x,y,w*.42,h*.56,lean*.6,YEL);flame(c,x,y+.5,w*.2,h*.3,lean*.4,CRM)}
 function flames(c,t,w,h,n=3){for(let i=0;i<n;i++){const x=(i/(n-1||1)-.5)*w*.8,ph=t*7+i*2.1,hh=h*(.7+.3*H(i))*(.85+.15*Math.sin(ph));tongue(c,x,-1,w*.14+4,hh,Math.sin(ph*.6+i)*3)}}
-return{flames}})();
+/* Drawing these costs eight curves a human, too many for a burning crowd. So each size is drawn once, as a loop of 48 pictures: the flicker repeats
+   exactly every 10/7 pi seconds. For the same w, h and n as flames(). */
+const LOOP=PI*10/7,SHOTS=48,PX=2,books=new Map();
+function burning(c,t,w,h,n=2){const key=w+'/'+h+'/'+n;let b=books.get(key);if(!b)books.set(key,b={W:Math.ceil((w+22)*PX),H:Math.ceil((h+14)*PX),pics:[]});
+ const i=Math.floor(((t%LOOP)+LOOP)%LOOP/LOOP*SHOTS)%SHOTS;let p=b.pics[i];
+ if(!p){p=b.pics[i]=document.createElement('canvas');p.width=b.W;p.height=b.H;const g=p.getContext('2d');g.scale(PX,PX);g.translate(b.W/PX/2,b.H/PX-8);flames(g,(i+.5)/SHOTS*LOOP,w,h,n)}
+ c.drawImage(p,-b.W/PX/2,8-b.H/PX,b.W/PX,b.H/PX)}
+return{flames,burning}})();
 const APO = (() => {
   let B = null, AL = 1; // AL: how solid the tree is
   const hs = x => { const v = Math.sin(x * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
@@ -4201,7 +4219,7 @@ const APO = (() => {
   const g = () => B.gs;
   const crown = () => ({ x: 0, y: -75 * B.gs });             // crown centre relative to the trunk base
   const star = (c, x, y, r, a, rot) => { if (a <= .01) return; c.globalAlpha = Math.min(1, a) * AL; c.save(); c.translate(x, y); c.rotate(rot || 0); c.drawImage(B.star, -r, -r, r * 2, r * 2); c.restore(); c.globalAlpha = AL; };
-  const glow = (c, x, y, r, a, gold) => { c.globalAlpha = Math.min(1, a) * AL; c.drawImage(gold ? B.haloGold : B.halo, x - r, y - r, r * 2, r * 2); c.globalAlpha = AL; };
+  const glow = (c, x, y, r, a, gold) => { if (a <= .004) return; c.globalAlpha = Math.min(1, a) * AL; c.drawImage(gold ? B.haloGold : B.halo, x - r, y - r, r * 2, r * 2); c.globalAlpha = AL; };
 
   /* where each orbiting fruit sits. i = slot 0..8, t seconds. style: ring | helix | fan. Returns x,y (relative to trunk base), front (draw after tree), s (size mult) */
   let KSLN = 9, SLOTX = null;
@@ -4443,9 +4461,19 @@ return{T,bake,huskImg,ringShadow,landFx,sprites:()=>SP}})();
 /* P7: soft rotating rays + big gold halo behind the crown */
 function rays(c,t,cy,a){c.save();c.globalCompositeOperation='lighter';c.translate(0,cy);c.rotate(t*.06);c.globalAlpha=a;const g=c.createRadialGradient(0,0,20,0,0,520);g.addColorStop(0,'rgba(255,230,140,.5)');g.addColorStop(1,'rgba(255,220,120,0)');c.fillStyle=g;
  for(let k=0;k<12;k++){c.save();c.rotate(k/12*TAU);c.beginPath();c.moveTo(0,0);c.lineTo(520,-34);c.lineTo(520,34);c.closePath();c.fill();c.restore()}c.restore()}
-function halo7(c,t,cy,sp){const p=.5+.5*Math.sin(t*1.5);APO.glow(c,0,cy+10,430+30*p,.55,1);APO.glow(c,0,cy+10,300,.5,0);
+function halo7(c,t,cy,sp){const p=.5+.5*Math.sin(t*1.5);
  c.save();c.globalCompositeOperation='lighter';c.lineWidth=9;c.strokeStyle='rgba(255,222,120,'+(.5+.15*p)+')';c.beginPath();c.arc(0,cy-8,205,0,TAU);c.stroke();c.lineWidth=3;c.strokeStyle='rgba(255,250,225,.85)';c.beginPath();c.arc(0,cy-8,205,0,TAU);c.stroke();c.lineWidth=2;c.strokeStyle='rgba(255,236,170,.6)';c.beginPath();c.arc(0,cy-8,226+4*p,0,TAU);c.stroke();
  for(let k=0;k<6;k++){const a=t*.35+k/6*TAU;APO.star(c,Math.cos(a)*205,cy-8+Math.sin(a)*205,12+5*Math.sin(t*3+k),.75,t+k)}c.restore()}
+/* The soft light behind a tree: rays, halo and aura, up to five layers as big as the screen. They are put together small, 20 times a second, and drawn as one.
+   Nothing in it is sharp, so it looks the same. G: the tree's own record, l: its level, fade: how solid it is, ju: how far a joint rite is, or -1 */
+const GLIM=160,GLIM_R=460;let rayDisc=null;
+function backlight(c,G,t,cy,l,fade,aura,ju){const b=G.light||=Object.assign(document.createElement('canvas'),{width:GLIM,height:GLIM}),n=now();
+ if(!(n-G.lit<50)){G.lit=n;const g=b.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,GLIM,GLIM);const s=GLIM/2/GLIM_R;g.setTransform(s,0,0,s,GLIM/2,GLIM/2);
+  if(l>2){if(!rayDisc){rayDisc=Object.assign(document.createElement('canvas'),{width:512,height:512});const r=rayDisc.getContext('2d');r.translate(256,256);r.scale(256/530,256/530);rays(r,0,0,1)}
+   g.save();g.rotate(t*.06);g.globalAlpha=(.16+.04*Math.sin(t*1.3))*fade;g.drawImage(rayDisc,-530,-530,1060,1060);g.restore();const p=.5+.5*Math.sin(t*1.5);APO.glow(g,0,0,430+30*p,.55,1);APO.glow(g,0,0,300,.5,0)}
+  else if(l>1)APO.glow(g,0,0,360,.45+.1*Math.sin(t*1.6),1);
+  if(ju>=0)APO.glow(g,0,-10,340+160*ju,.3+.4*ju,1);const p=.5+.5*Math.sin(t*1.7);APO.glow(g,0,0,250+30*p,(.5+.15*p)*aura,0);g.globalAlpha=1}
+ c.globalAlpha=1;c.drawImage(b,-GLIM_R,cy-GLIM_R,GLIM_R*2,GLIM_R*2)}
 /* ---------- on this player's screen ----------
    The host says where it is, how many sea almonds are ripe, and which rite it is in (see ascend()). The rest is worked out here from that. */
 const HOLY=(()=>{const Z=GOD.Z,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},hs=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
@@ -4480,13 +4508,18 @@ function where(o){const p=spotOf(o),A=all.get(o.id)?.act;if(duo?.who.has(o.id)&&
   if(A?.home&&last.has(o.id)){const a=all.get(o.id).c-A.t,e=sm(a/GOD.glow),[x,y]=last.get(o.id);if(a<GOD.impact+.5)return{...p,x:x+(o.x-x)*e,y:y+(o.y-y)*e}}return p}
 /* Is o one of those who are stronger while the pair circles? */
 const lifts=o=>!!duo&&duo.age>=DUET.meet&&!duo.who.has(o.id);
-/* On the ground: a carpet of sparkles that lights up in rings running outwards. The bright ring is the pulse that hurts, where the host has it. */
-function carpet(box){const u=duoU(),in0=cl((duo.age-DUET.meet*.6)/1.4),c=cx,cy=duo.y*K;c.save();c.globalCompositeOperation='lighter';
-  const far=Math.hypot(W,MAP.h/K)/2+100,gap=330,n=Math.min(700,Math.round(W*MAP.h/2900)),ring=duo.age<DUET.meet?-1:(duo.age-DUET.meet)%DUET.every*DUET.v;
+/* On the ground: a carpet of sparkles that lights up in rings running outwards. The bright ring is the pulse that hurts, where the host has it.
+   It is all soft light, so it is drawn on a canvas of half the size and laid over the ground in one go. A device that still can't keep up gets a third, and half the sparkles. */
+let dust=null;
+function carpet(box){const u=duoU(),in0=cl((duo.age-DUET.meet*.6)/1.4),cy=duo.y*K,slow=tempo.ease<1,part=slow?.34:.5,q=cx.getTransform();
+  dust||=document.createElement('canvas');const dw=Math.ceil(cx.canvas.width*part),dh=Math.ceil(cx.canvas.height*part);if(dust.width!==dw||dust.height!==dh){dust.width=dw;dust.height=dh}
+  let c=dust.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,dw,dh);c.setTransform(q.a*part,0,0,q.d*part,q.e*part,q.f*part);c.globalCompositeOperation='lighter';
+  const far=Math.hypot(W,MAP.h/K)/2+100,gap=330,n=Math.min(700,Math.round(W*MAP.h/2900))>>(slow?1:0),ring=duo.age<DUET.meet?-1:(duo.age-DUET.meet)%DUET.every*DUET.v;
     for(let r=duo.wave%gap;r<far;r+=gap){const a=in0*(1-r/far)*(.12+.1*u);c.globalAlpha=a;c.strokeStyle='#ffe9a6';c.lineWidth=30;c.beginPath();c.ellipse(duo.x,cy,r,r*K,0,0,TAU);c.stroke()}
     if(ring>0&&ring<far){const a=1-.55*ring/far;c.beginPath();c.ellipse(duo.x,cy,ring,ring*K,0,0,TAU);for(const[w,q,h]of[[90,.16,'#ffd98a'],[40,.3,'#ffe9a6'],[6,.95,'#fffdf0']]){c.globalAlpha=a*q;c.strokeStyle=h;c.lineWidth=w;c.stroke()}}
     for(let i=0;i<n;i++){const x=hs(i*3.17)*W,y=hs(i*7.91+2)*MAP.h,dx=x-duo.x,dy=(y-cy)/K,d=Math.hypot(dx,dy)||1,k=(((duo.wave-d)%gap)+gap)%gap/gap,hot=ring>d?Math.max(0,1-(ring-d)/420):0,a=in0*Math.min(1,.1+.55*(1-k)**2.2+hot),out=k*20,X=x+dx/d*out,Y=y+dy/d*out*K;
       if(X<box[0]||Y<box[1]||X>box[0]+box[2]||Y>box[1]+box[3])continue;const s=(6+11*hs(i*1.7))*(.7+.6*(1-k)+.7*hot)*(1+.35*u);c.globalAlpha=a*(.75+.25*Math.sin(duo.age*5+i));c.drawImage(i%3?APO.B.star:APO.B.haloGold,X-s,Y-s,s*2,s*2)}
+    c.restore();c=cx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=1;c.drawImage(dust,0,0,dw/part,dh/part);c.setTransform(q);
     c.globalCompositeOperation='source-over';c.globalAlpha=in0*(.4+.25*u);const g=170+150*u;c.drawImage(APO.B.haloGold,duo.x-g,cy-g*K,g*2,g*2*K);c.restore()}
 /* The streaks two circling stars leave behind them. front: the half nearer to us */
 function streaks(front){const u=duoU(),R=130-22*u,len=.5+2.1*u,c=cx;c.save();c.globalCompositeOperation='lighter';
@@ -4531,17 +4564,17 @@ function husk(h,a,c0,n){if(a<h.rise)return;const S=ELD.sprites(),sp=S[h.i%S.leng
     if(b<1.7)ELD.landFx(c,{x:0,sc:h.z,seed:h.i*7+3},b,c0,few)}})}
 function tree(o,p){const G=of(o),z=size(o),A=G.act,c0=G.c,J=duo?.who.has(o.id)?duo:null,ju=J?duoU():0,a=A&&A.p&&!J?c0-A.t:99,slam=a<SLAM.T.rise1+1.2,N=cropOf(o),fl=G.ripe.map((b,i)=>({kind:(G.from+i)%3,slot:(G.from+i)%N,age:c0-b}));APO.setN(N);APO.FADE(slam?1:G.a);
   on(p.x,p.y,c=>{const by=slam?-(SLAM.heightAt(a,SLAM.normalH(c0))+SLAM.R_UP):APO.baseY(c0),cr=-75*2.28;
-    if(o.l>1){c.save();c.translate(0,by);if(o.l>2){rays(c,c0,cr+10,(.16+.04*Math.sin(c0*1.3))*G.a);halo7(c,c0,cr,1)}else APO.glow(c,0,cr+10,360,.45+.1*Math.sin(c0*1.6),1);c.restore()}
+    c.save();c.translate(0,by);backlight(c,G,c0,cr+10,o.l,slam?1:G.a,!J?.8:1,!J||slam?-1:ju);if(o.l>2)halo7(c,c0,cr,1);c.restore();
     const lit=()=>{if(o.l>1){c.save();c.translate(0,by);c.globalCompositeOperation='lighter';c.globalAlpha=(o.l>2?.3:.2)*(.85+.15*Math.sin(c0*2))*G.a;whole(c,APO.B.tree);c.restore()}};
-    if(!slam){APO.setOff(cl((p.x-G.x)/-Z,-140,140),cl((p.y-G.y)*K/-Z,-60,60));c.globalAlpha=G.a;if(!J){APO.draw(c,c0,{fruits:fl,aura:.8});lit();APO.setOff(0,0);return}
+    if(!slam){APO.setOff(cl((p.x-G.x)/-Z,-140,140),cl((p.y-G.y)*K/-Z,-60,60));c.globalAlpha=G.a;if(!J){APO.draw(c,c0,{fruits:fl,aura:0});lit();APO.setOff(0,0);return}
     /* Together: lit from within, more and more */
-    const h=170,b0=14,y0=-(h+SLAM.R_UP+(Math.sin(c0*TAU/3.5)*.5+.5)*b0),g=.06+.3*ju;c.save();c.translate(0,y0);APO.glow(c,0,cr,340+160*ju,.3+.4*ju,1);c.restore();
-    APO.setOff(0,0);APO.draw(c,c0,{hover:h,bob:b0,fruits:fl,aura:1});c.save();c.translate(0,y0);c.globalCompositeOperation='lighter';c.globalAlpha=g*(calm?.6:1);whole(c,SLAM.white());c.globalAlpha=.06+.2*ju;c.drawImage(APO.B.halo,-300,cr-300,600,600);c.restore();return}
+    const h=170,b0=14,y0=-(h+SLAM.R_UP+(Math.sin(c0*TAU/3.5)*.5+.5)*b0),g=.06+.3*ju;
+    APO.setOff(0,0);APO.draw(c,c0,{hover:h,bob:b0,fruits:fl,aura:0});c.save();c.translate(0,y0);c.globalCompositeOperation='lighter';c.globalAlpha=g*(calm?.6:1);whole(c,SLAM.white());c.globalAlpha=.06+.2*ju;c.drawImage(APO.B.halo,-300,cr-300,600,600);c.restore();return}
     /* Radiant Slam: the fruit hangs back on springs while the tree dives */
     const g=a<SLAM.T.glow?sm(a/SLAM.T.glow):a<SLAM.T.impact?1:1-sm((a-SLAM.T.impact)/.9),pos=fl.map(f=>{const st=A.f[f.slot%12],s=APO.slot('ring',f.slot,c0),L=cl(Math.abs(st.a-by)/110);return{f,s,st,x:s.x*(1+.25*L)+Math.sin(c0*1.7+st.ph)*6*L,y:st.a+s.y+Math.sin(c0*2.3+st.ph)*4*L}});
     const fruit=q=>APO.fruit(c,q.f.kind,q.x,q.y,74*q.s.s*(q.s.front?1:.82),c0*1.4+q.f.slot+q.st.v*.002,c0,q.f.age);
     for(const q of pos)if(!q.s.front)fruit(q);
-    APO.draw(c,c0,{hover:-by-SLAM.R_UP,bob:0,aura:.8});lit();c.save();c.translate(0,by);c.globalAlpha=cl(g*.72);whole(c,SLAM.white());c.globalCompositeOperation='lighter';c.globalAlpha=cl(g*.55);c.drawImage(APO.B.halo,-300,cr-270,600,600);c.restore();
+    APO.draw(c,c0,{hover:-by-SLAM.R_UP,bob:0,aura:0});lit();c.save();c.translate(0,by);c.globalAlpha=cl(g*.72);whole(c,SLAM.white());c.globalCompositeOperation='lighter';c.globalAlpha=cl(g*.55);c.drawImage(APO.B.halo,-300,cr-270,600,600);c.restore();
     SLAM.motes(c,c0,a,by,g);for(const q of pos)if(q.s.front)fruit(q);
     const ia=a-SLAM.T.impact;if(ia>=0&&ia<.35){const k=ia/.35;c.globalCompositeOperation='lighter';c.globalAlpha=(1-k)*(1-k)*.8;c.drawImage(APO.B.halo,-420,-420*FLAT,840,840*FLAT)}},z);APO.FADE(1)}
 /* Above everybody, the furthest first */
@@ -4604,7 +4637,7 @@ function drawSym(list,focus,time,preview=false){
 }
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);
   if(mode==='menu'&&$('veil').dataset.is==='menu'&&ascMenu.draw(t))return;
-  drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
+  drive(t);keepPace(t,!!HOLY.duo);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;if(HOLY.ready)HOLY.pair(gods,dt,v?.speed||1);for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.branches)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
@@ -4630,9 +4663,9 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id)){toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);sound(KIND[e.k].boss>1?'boss':'mini',.2,.9)}
   for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15){fray('gone',.55);pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'})}seen=E;
   const lifted=new Set([...v.pets?.values()||[]].map(p=>p.fx).filter(Number.isFinite));   // an eagle has them
-  for(const e of v.en)if(!lifted.has(e.id))L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held>0&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
+  for(const e of v.en)if(!lifted.has(e.id))L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held>0&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else footShade(e.x,e.y,Math.min(w*.55,28+w*.2));
     if(e.mark)enemyMark(e,w,t);if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
-    spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,e.k===kind.pup?.58:1,dragged(e.held)?e.m*.3:0);if(e.k===kind.bodyguard||e.k===kind.dancer)escortBadge(e,t);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
+    spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,e.k===kind.pup?.58:1,dragged(e.held)?e.m*.3:0);if(e.k===kind.bodyguard||e.k===kind.dancer)escortBadge(e,t);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.burning(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
   /* A plant turns see-through while a human walks behind it. */
   const buffs=boosters(v.towers);
   for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
@@ -4649,7 +4682,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   /* Health bars and effects go over everything so leaves never hide them. */
   const lying=v.towers.filter(o=>PLANT[o.k].charm).map(o=>[spotOf(o),PLANT[o.k].pet?PLANT[o.k].blast+6:reach(o),PLANT[o.k].pet==='lure'?POSE.rest:PLANT[o.k].pet?POSE.hit:POSE.sit]).concat(v.towers.filter(o=>PLANT[o.k].gang).flatMap(o=>clanOf(o.k).map((C,i)=>[C,i]).filter(([C])=>C.charm).map(([C,i])=>[spotOf(strayOf(o,i+1)),C.blast+6,POSE.rest]))).filter(([p,,at])=>p.pose===at);
   for(const e of v.en)if(e.held===100&&!(e.mark&8)&&lying.some(([p,r])=>Math.hypot(p.x-e.x,p.y-e.y/K)<r)){const y=e.y-ART[KIND[e.k].a][0][5]/2-6;for(let i=0;i<2;i++){const k=(t/900+i/2+e.id*.37)%1;cx.globalAlpha=Math.min(1,(1-k)*2);heart(e.x+(i?8:-7)+Math.sin(k*6)*3,y-k*16,5);cx.globalAlpha=1}}
-  else if(e.held===100&&!(e.mark&8)){const y=e.y-ART[KIND[e.k].a][0][5]/2-1,w=KIND[e.k].w*.5;for(let i=0;i<3;i++){const a=t/260+i*2.1;star(e.x+Math.cos(a)*w,y+Math.sin(a)*w*.35,6)}}
+  else if(e.held===100&&!(e.mark&8)){const y=e.y-ART[KIND[e.k].a][0][5]/2-1,w=KIND[e.k].w*.5;for(let i=0;i<3;i++){const a=t/260+i*2.1;dizzy(e.x+Math.cos(a)*w,y+Math.sin(a)*w*.35)}}
   for(const e of v.en)if(KIND[e.k].boss){const Q=KIND[e.k],y=e.y-ART[Q.a][0][5]/2-9;if(e.f===1){cx.fillStyle='#2b2233';cx.fillRect(e.x-Q.w/2-1,y-1,Q.w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-Q.w/2,y,Q.w,4)}
     cx.font='400 '+(Q.boss>1?22:15)+'px "Lilita One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#2b2233';cx.fillStyle=Q.boss>1?'#ffc93c':'#fff6df';cx.strokeText(Q.n,e.x,y-6);cx.fillText(Q.n,e.x,y-6);cx.textAlign='start'}
   for(const e of v.en)if(e.f<1){const w=KIND[e.k].w,y=e.y-ART[KIND[e.k].a][0][5]/2-9;cx.fillStyle='#2b2233';cx.fillRect(e.x-w/2-1,y-1,w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-w/2,y,w*e.f,4)}

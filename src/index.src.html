@@ -2612,7 +2612,7 @@ function drawFrame(g,image,x,y,w,h,dx,dy,dw,dh){
   const sx=image.atlasX||1,sy=image.atlasY||1;
   g.drawImage(image,x*sx,y*sy,w*sx,h*sy,dx,dy,dw,dh)
 }
-const cv=$('cv'),cx=cv.getContext('2d');let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
+const cv=$('cv'),cx=cv.getContext('2d'),mainCx=cx;let vw=0,vh=0,dpr=1,sc=1,ox=0,oy=0,bg=null;
 /* Each player has their own camera: x, y is the middle of the view in drawn map units, z is screen pixels per unit. */
 const cam={x:W/2,y:MAP.h/2,z:1},glide={x:0,y:0};let zFit=1,zMid=1,zMax=2,trip=null;
 /* The view stops at the map's edges. A direction in which the whole map fits is centred. */
@@ -2629,6 +2629,12 @@ function opening(){told=false;routeWave=-1;hadLives=0;leak=-1e9;const to=entry()
   if(M.branches){trip=null;return}
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0,lastT2=0;
+/* How long a frame takes, on average: `usual` outside joint rites, `ms` right now. If a rite makes this device clearly slower than it usually is, everything is
+   drawn with fewer pixels until the rite is over. Compared with its own pace, so a screen that always runs at 30 a second is left alone. */
+const tempo={ms:16,usual:16,ease:1,last:0,bad:0};
+function keepPace(t,rite){const d=t-tempo.last;tempo.last=t;if(d>0&&d<250){tempo.ms+=(d-tempo.ms)*.05;if(!rite)tempo.usual+=(d-tempo.usual)*.01}
+  if(!rite){tempo.bad=0;if(tempo.ease<1){tempo.ease=1;resize()}}
+  else if(tempo.ease===1){if(tempo.ms>21&&tempo.ms>tempo.usual*1.3)tempo.bad||=t;else tempo.bad=0;if(tempo.bad&&t-tempo.bad>700){tempo.ease=.68;resize()}}}
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
   if(trip){const k=Math.max(0,Math.min(1,(t-trip.t)/900)),e=k*k*(3-2*k),{from:a,to:b}=trip;cam.z=a.z*Math.pow(b.z/a.z,e);
     const m=b.z===a.z?e:(1-a.z/cam.z)/(1-a.z/b.z);cam.x=a.x+(b.x-a.x)*m;cam.y=a.y+(b.y-a.y)*m;if(k===1)trip=null;look()}
@@ -2641,7 +2647,7 @@ function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
 const toS=(x,y)=>[ox+x*sc,oy+y*K*sc], toW=(x,y)=>[(x-ox)/sc,(y-oy)/sc/K];
 /* Buildings at the ends of all lanes. Scenery that looks like a plant gets mistaken for a tower. */
 const deco=()=>[...entrances(M).map(([x,y])=>[M.from||AREA[M.area].from,x,y,1]),...banyans(M).map(([x,y])=>['b_plant',x,y,1])];
-function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1);
+function resize(){const b=$('stage').getBoundingClientRect();vw=b.width;vh=b.height;if(!vw||!vh)return;dpr=Math.min(2,devicePixelRatio||1)*tempo.ease;
   /* Fit every objective on wide maps, retaining the portrait crop on legacy stages. */
   const far=cam.z<=zFit*1.01;zFit=(vh>vw&&!M.branches?Math.max:Math.min)(vw/W,vh/MAP.h);zMid=Math.max(zFit,Math.sqrt(vw*vh)/740);zMax=zMid*1.8;if(far)cam.z=zFit;cv.width=vw*dpr;cv.height=vh*dpr;look();if(!bg)paint()}
 /* The ground is painted once, BG pixels per unit, and the camera shows a piece of it. */
@@ -2842,9 +2848,14 @@ function base(t){const y=t.y*K,r=PLANT[t.k].r,god=PLANT[t.k].pet==='god';if(mode
   if(t.p===me)masterBase(t,y,r);oval(t.x,y,r,'rgba(40,50,15,.3)',mode==='solo'?null:COL[t.p],3.5/sc);if(god&&HOLY.ready)HOLY.home(t.x,t.y,r,now());if(PLANT[t.k].deck){if(t.n===9||!atHome(t,spotOf(t))||spotOf(t).pose===POSE.hit)spr('d_void',t.x,t.n===9?y-7:y)}
   else if(PLANT[t.k].gang)spr(isTrio(t.k)?'d_cat':'d_den',t.x,y,0,1,size(t)*(isTrio(t.k)?1.5:1));else if(PLANT[t.k].pet&&!god)spr({Shorebirds:'d_nest',Storks:'d_pond',Fish:'d_pond',Frogs:'d_pond',Weavers:'d_nest',Treeshrews:'d_stump',Snails:'d_rock',Pigeons:'d_nest',Insects:'d_twigs',Deer:'d_twigs',Bulbuls:'d_nest',Porcupines:'d_mound',Drongos:'d_nest',Boars:'d_mound',Otters:'d_holt',Hornbills:'d_hollow',Pangolins:'d_mound',Squirrels:'d_stump',Civets:'d_stump',Colugos:'d_stump',Owls:'d_stump',Snakes:'d_rock',Lizards:'d_rock',Fowl:'d_nest',Sunbirds:'d_nest',Kingfishers:'d_nest',Swans:'d_nest',Waterhens:'d_nest',Mynas:'d_nest',Koels:'d_nest',Eagles:'d_nest',Toads:'d_pond',Turtles:'d_pond',Herons:'d_pond',Snakeheads:'d_pond',Spiders:'d_twigs',Bats:'d_stump',Dogs:'d_kennel',Crows:'d_nest',Crabs:'d_tide',Mudskippers:'d_tide','Sea cucumbers':'d_tide','Horseshoe crabs':'d_tide',Porcupinefish:'d_tide',Rays:'d_tide','Sea turtles':'d_tide',Octopuses:'d_tide',Dolphins:'d_tide',Crocodiles:'d_tide'}[PLANT[t.k].kin]||(groupOf(PLANT[t.k])==='Cats'?'d_cat':'d_monkey'),t.x,y,0,1,r/16);
   for(let i=1;i<t.l;i++){const x=t.x+(i-t.l/2)*11;disc(x,y+r*K+1,4.6,'#2b2233');disc(x,y+r*K+1,3,'#ffc93c')}}
-function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
+function star(x,y,r,cx=mainCx){cx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.lineJoin='round';cx.strokeStyle='#2b2233';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffe14d';cx.fill()}
+/* A human's shadow */
+let shadePic=null;function footShade(x,y,r){if(!shadePic){shadePic=document.createElement('canvas');shadePic.width=128;shadePic.height=Math.ceil(128*K);const g=shadePic.getContext('2d');g.fillStyle='rgba(60,40,10,.25)';g.beginPath();g.ellipse(64,64*K,63,63*K,0,0,7);g.fill()}cx.drawImage(shadePic,x-r,y-r*K,r*2,r*2*K)}
+/* The stars around a stunned human. A crowd has hundreds of them, so star() is drawn once and then copied */
+let dizzyPic=null;function dizzy(x,y){if(!dizzyPic){dizzyPic=document.createElement('canvas');dizzyPic.width=dizzyPic.height=64;const g=dizzyPic.getContext('2d');g.scale(3.2,3.2);g.translate(10,10);star(0,0,6,g)}cx.drawImage(dizzyPic,x-10,y-10,20,20)}
 /* The mark of a boosted plant: an arrow up, beside its base */
-function arrow(x,y){disc(x,y,8,'#2b2233');disc(x,y,6.4,'#c98cf0');cx.beginPath();cx.moveTo(x-3.4,y+.6);cx.lineTo(x,y-3.4);cx.lineTo(x+3.4,y+.6);cx.moveTo(x,y-3);cx.lineTo(x,y+3.8);cx.strokeStyle='#2b2233';cx.lineWidth=1.9;cx.stroke()}
+let arrowPic=null;function arrow(x,y){if(!arrowPic){arrowPic=document.createElement('canvas');arrowPic.width=arrowPic.height=80;const g=arrowPic.getContext('2d');g.scale(4,4);g.translate(10,10);arrowOn(g)}cx.drawImage(arrowPic,x-10,y-10,20,20)}
+function arrowOn(cx){const x=0,y=0,disc=(x,y,r,c)=>{cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=c;cx.fill()};disc(x,y,8,'#2b2233');disc(x,y,6.4,'#c98cf0');cx.beginPath();cx.moveTo(x-3.4,y+.6);cx.lineTo(x,y-3.4);cx.lineTo(x+3.4,y+.6);cx.moveTo(x,y-3);cx.lineTo(x,y+3.8);cx.strokeStyle='#2b2233';cx.lineWidth=1.9;cx.stroke()}
 const mark=o=>arrow(o.x+PLANT[o.k].r+3,o.y*K-3);
 /* While a boosting plant is placed or selected: a ring on every plant it reaches */
 function covers(P,r,o,list){if(P.pet==='swing')for(const q of list)if(!PLANT[q.k].pet&&Math.hypot(q.x-o.x,q.y-o.y)<=r)oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(155,208,90,.5)','#fff6df',3);
@@ -3284,7 +3295,7 @@ function drawSym(list,focus,time,preview=false){
 }
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);
   if(mode==='menu'&&$('veil').dataset.is==='menu'&&ascMenu.draw(t))return;
-  drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
+  drive(t);keepPace(t,!!HOLY.duo);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;if(HOLY.ready)HOLY.pair(gods,dt,v?.speed||1);for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.branches)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
@@ -3310,9 +3321,9 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   for(const e of v.en)if(KIND[e.k].boss&&!seen.has(e.id)){toast((KIND[e.k].boss>1?'Boss: ':'Miniboss: ')+KIND[e.k].n,3500);sound(KIND[e.k].boss>1?'boss':'mini',.2,.9)}
   for(const[id,e]of seen)if(!E.has(id)&&togo(e.d)>15){fray('gone',.55);pops.push({x:e.x,y:e.y-20,t,r:14,to:34,c:'255,246,223'})}seen=E;
   const lifted=new Set([...v.pets?.values()||[]].map(p=>p.fx).filter(Number.isFinite));   // an eagle has them
-  for(const e of v.en)if(!lifted.has(e.id))L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held>0&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else oval(e.x,e.y,Math.min(w*.55,28+w*.2),'rgba(60,40,10,.25)');
+  for(const e of v.en)if(!lifted.has(e.id))L.push([e.y,()=>{const w=KIND[e.k].w;if(e.held>0&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else footShade(e.x,e.y,Math.min(w*.55,28+w*.2));
     if(e.mark)enemyMark(e,w,t);if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}   // marked
-    spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,e.k===kind.pup?.58:1,dragged(e.held)?e.m*.3:0);if(e.k===kind.bodyguard||e.k===kind.dancer)escortBadge(e,t);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.flames(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
+    spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,e.k===kind.pup?.58:1,dragged(e.held)?e.m*.3:0);if(e.k===kind.bodyguard||e.k===kind.dancer)escortBadge(e,t);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.burning(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);   // steps follow the ground covered, so slowed humans walk slower and stunned ones stop
   /* A plant turns see-through while a human walks behind it. */
   const buffs=boosters(v.towers);
   for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
@@ -3329,7 +3340,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   /* Health bars and effects go over everything so leaves never hide them. */
   const lying=v.towers.filter(o=>PLANT[o.k].charm).map(o=>[spotOf(o),PLANT[o.k].pet?PLANT[o.k].blast+6:reach(o),PLANT[o.k].pet==='lure'?POSE.rest:PLANT[o.k].pet?POSE.hit:POSE.sit]).concat(v.towers.filter(o=>PLANT[o.k].gang).flatMap(o=>clanOf(o.k).map((C,i)=>[C,i]).filter(([C])=>C.charm).map(([C,i])=>[spotOf(strayOf(o,i+1)),C.blast+6,POSE.rest]))).filter(([p,,at])=>p.pose===at);
   for(const e of v.en)if(e.held===100&&!(e.mark&8)&&lying.some(([p,r])=>Math.hypot(p.x-e.x,p.y-e.y/K)<r)){const y=e.y-ART[KIND[e.k].a][0][5]/2-6;for(let i=0;i<2;i++){const k=(t/900+i/2+e.id*.37)%1;cx.globalAlpha=Math.min(1,(1-k)*2);heart(e.x+(i?8:-7)+Math.sin(k*6)*3,y-k*16,5);cx.globalAlpha=1}}
-  else if(e.held===100&&!(e.mark&8)){const y=e.y-ART[KIND[e.k].a][0][5]/2-1,w=KIND[e.k].w*.5;for(let i=0;i<3;i++){const a=t/260+i*2.1;star(e.x+Math.cos(a)*w,y+Math.sin(a)*w*.35,6)}}
+  else if(e.held===100&&!(e.mark&8)){const y=e.y-ART[KIND[e.k].a][0][5]/2-1,w=KIND[e.k].w*.5;for(let i=0;i<3;i++){const a=t/260+i*2.1;dizzy(e.x+Math.cos(a)*w,y+Math.sin(a)*w*.35)}}
   for(const e of v.en)if(KIND[e.k].boss){const Q=KIND[e.k],y=e.y-ART[Q.a][0][5]/2-9;if(e.f===1){cx.fillStyle='#2b2233';cx.fillRect(e.x-Q.w/2-1,y-1,Q.w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-Q.w/2,y,Q.w,4)}
     cx.font='400 '+(Q.boss>1?22:15)+'px "Lilita One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#2b2233';cx.fillStyle=Q.boss>1?'#ffc93c':'#fff6df';cx.strokeText(Q.n,e.x,y-6);cx.fillText(Q.n,e.x,y-6);cx.textAlign='start'}
   for(const e of v.en)if(e.f<1){const w=KIND[e.k].w,y=e.y-ART[KIND[e.k].a][0][5]/2-9;cx.fillStyle='#2b2233';cx.fillRect(e.x-w/2-1,y-1,w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-w/2,y,w*e.f,4)}
