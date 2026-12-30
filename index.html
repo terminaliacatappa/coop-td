@@ -739,7 +739,7 @@ const PLANT=[
   {n:'Water Monitor',a:'a_monitor',world:1,tier:'epic',cost:260,r:22,up:165,dmg:58,cd:1,hit:'around',blast:74,kin:'Lizards',pet:'sweep',run:120,c:'#f0cf5a',d:"Sweep — Move into a group and hit all nearby enemies."},
   {n:'Sunda Colugo',a:'a_colugo',world:1,tier:'epic',cost:310,r:18,up:180,dmg:86,cd:1.5,hit:'column',aim:'Crowd',wide:72,stun:1,kin:'Colugos',pet:'swoop',run:210,c:'#d9a88c',d:"Swoop — Hit enemies on the outward and return flights. Stun for {stun}s."},
   {n:'Mute Swan',a:'a_swan',world:1,tier:'epic',cost:350,r:21,up:175,dmg:185,cd:1.8,hit:'column',aim:'Crowd',wide:96,long:230,stun:1.4,charm:1,brood:['d_cygnet',2],kin:'Swans',pet:'stream',run:105,c:'#ffffff',d:"Charge — Move along the path. Hit each enemy crossed and stun for {stun}s."},
-  {n:'Reticulated Python',a:'a_python',world:1,tier:'mythic',cost:650,r:27,up:100,dmg:300,cd:.45,hit:'one',aim:'Toughest',stubborn:1,gulp:.3,feast:[.03,30],digest:6,long:54,kin:'Snakes',pet:'gulp',run:150,c:'#e8bb3c',d:"Patrol — Move along the entire path and bite nearby enemies.|Devour — Swallow an enemy at 30% HP or less, then digest for 6s. Gain +3% damage per meal, up to 30 meals."},
+  {n:'Reticulated Python',a:'a_python',world:1,tier:'mythic',cost:650,r:27,up:100,dmg:300,cd:.45,hit:'one',aim:'Toughest',stubborn:1,gulp:.3,feast:[.03,30],digest:6,long:54,kin:'Snakes',pet:'gulp',run:150,c:'#e8bb3c',d:"Patrol — Move along the entire path and bite nearby enemies. At forks, follow the road with more enemies ahead.|Devour — Swallow an enemy at 30% HP or less, then digest for 6s. Gain +3% damage per meal, up to 30 meals."},
   /* World 2, Bishan Park */
   {n:'Neem',a:'t_neem',world:2,tier:'rare',cost:240,r:20,up:310,dmg:35,cd:2.1,v:520,hit:'cone',aim:'Crowd',arc:52,hex:[20,3],c:'#a9cf5a',d:"Cone — Hit each enemy in a 52° arc. Hex them for 3s (+{hex}% damage taken)."},
   {n:'Keruing',a:'t_keruing',world:2,tier:'epic',cost:330,r:25,up:430,dmg:16,cd:2.6,v:460,hit:'burst',aim:'Crowd',many:2,blast:54,whirl:[4,.28],c:'#e0b869',d:"Volley — Target up to 2 groups. Each impact hits 4 times, 0.28s apart."},
@@ -1593,7 +1593,7 @@ function swarm(t,near,spot,hits,skip=()=>false,radius=0){
    sweep   walks into the crowd and hits everyone within `blast` of itself
    snatch  lifts a human (e.aloft, out of everybody's reach), carries them back along the lane and drops them on others: twice its damage for the one who
            falls, its damage for everyone within `blast`. Tough ones it only claws
-   gulp    never waits at home: it goes up and down the whole lane (t.d, t.dir) and takes any way at a fork, see fork(). Bites whoever is within `long`, and
+   gulp    never waits at home: it goes up and down the whole lane (t.d, t.dir) and at a fork takes the way with more humans, see fork(). Bites whoever is within `long`, and
            slows down for them. Whoever it sees (`up`) with no more than `gulp` of their health left it holds and swallows whole, and then it goes home and
            lies still for `digest` seconds. Each meal adds a share of damage: `feast` = [share, most meals that count]. t.n counts the meals
    deathroll  grabs a human and spins for `spin` seconds, `drag` units a second back along the lane, hitting them and everyone within `blast` all the while
@@ -1624,9 +1624,25 @@ const GOD={Z:.6,fly:.95,glow:.8,impact:1.15,pillar:1.4,step:.25,beam:.4,burst:1.
 const vary=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
 /* How far along the lane the spot nearest to x, y is */
 function along0(x,y){let m=1e9,q=0;path.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;q=i}});return cum[q]}
-/* Where several ways share the ground at d, any one of them, so that whoever changes over all the time takes a random turn at every fork */
-function fork(d){const p=at(d),q=at(d+5),w=wayAt(d),out=[d];for(const o of ways){if(o===w)continue;let b=null,m=1e9;for(let i=o[0];i<=o[1];i+=3){const a=at(i);if(Math.hypot(a[0]-p[0],a[1]-p[1])>3)continue;const c=at(i+5),l=Math.abs(i-o[0]-d+w[0]);
-    if((c[0]-a[0])*(q[0]-p[0])+(c[1]-a[1])*(q[1]-p[1])>22&&l<m){m=l;b=i}}if(b!==null)out.push(b)}return out[Math.random()*out.length|0]}
+/* Do humans take this way by now? The later gates and flanks open with the waves, a tidal way only at low tide. */
+function openWay(i){return!M.branches||M.branches.some(b=>i===b.main||i===b.middle&&S.wave>=6||i===b.flank&&S.wave>=12||i===b.tide&&!highTide(S.wave))||S.en.some(e=>e.hp>0&&wayAt(e.d)===ways[i])}
+/* Where a patrol starts: the spot nearest to x, y on a way that is open */
+function patrol(x,y){let m=1e9,q=0;ways.forEach(([a,b],w)=>{if(openWay(w))for(let i=seg(a+.02);i<path.length&&cum[i]<=b;i++){const p=path[i],d=Math.hypot(p[0]-x,p[1]-y);if(p[0]>25&&p[0]<W-25&&d<m){m=d;q=cum[i]}}});return q}
+/* Every way as spots 3 apart, [d, x, y, d...], with the places of every sixth spot by map cell. Worked out once per map, since fork() asks for them all the time. */
+const cellOf=(x,y)=>(x/20|0)*4096+(y/20|0);
+function roads(){if(roads.m===M)return roads.w;roads.m=M;return roads.w=ways.map(([a,b])=>{const q=[],near=new Map();for(let i=a,n=0;i<=b;i+=3,n++){const[x,y]=at(i);q.push(i,x,y);if(n%6)continue;for(const u of[-14,0,14])for(const v of[-14,0,14]){const c=cellOf(x+u+200,y+v+200),l=near.get(c);if(!l)near.set(c,[i]);else if(l[l.length-1]!==i)l.push(i)}}return{q,near}})}
+/* How many humans are on the ground ahead of d, going dir, whichever way they are on themselves */
+function crowdAhead(d,dir){const w=wayAt(d),{near}=roads()[ways.indexOf(w)];let n=0;for(const e of S.en)if(e.hp>0&&!e.aloft&&e.at){const l=near.get(cellOf(e.at[0]+200,e.at[1]+200));if(l&&l.some(i=>(i-d)*dir>=0))n++}return n}
+/* Where the python goes on from d on a way, dir: of the open ways that share the ground there, the one with the most humans ahead, at random between equals.
+   With `back` it may also turn: into a road that joined just behind it, if more humans are there, and round, once nobody is left ahead but someone is behind. */
+function fork(d,dir,back){const p=at(d),q=at(d+5),w=wayAt(d),out=[],side=[],late=d-dir*80;ways.forEach((o,k)=>{if(!openWay(k))return;if(o===w)return void out.push([d,dir]);
+    const s=roads()[k].q;let b=null,m=1e9;for(let j=0;j<s.length;j+=3){const x=s[j+1]-p[0],y=s[j+2]-p[1];if(x*x+y*y>9)continue;const i=s[j],c=at(i+5),l=Math.abs(i-o[0]-d+w[0]);
+      if((c[0]-s[j+1])*(q[0]-p[0])+(c[1]-s[j+2])*(q[1]-p[1])>22&&l<m){m=l;b=i}}
+    if(b===null)return;out.push([b,dir]);
+    const v=b-dir*80;if(back&&keepOn(v,b)===v&&keepOn(late,d)===late){const f=at(v),g=at(late);if(Math.hypot(f[0]-g[0],f[1]-g[1])>40)side.push([b,-dir])}});
+  if(!out.length)out.push([d,dir]);const n=out.map(o=>out.length>1||back?crowdAhead(...o):0),top=Math.max(...n);
+  if(back){const m=side.map(o=>crowdAhead(...o)),most=Math.max(0,...m);if(most>top)return side[m.indexOf(most)];if(!top&&crowdAhead(d,-dir))return[d,-dir]}
+  const best=out.filter((_,i)=>n[i]===top);return best[Math.random()*best.length|0]}
 /* The pillars of a slam at d along the lane: when each starts, and where. At the top level a second, weaker ripple runs back. */
 function pillars(P,l,d){const n=P.slam.pairs[l-1],out=[];for(let i=1;i<=n;i++)for(const s of[-1,1]){const q=d+s*i*P.slam.gap;if(keepOn(q-20,d)!==q-20||togo(q)<0)continue;const[x,y]=at(q);out.push({t:GOD.pillar+GOD.step*(i-1),x,y,i:i+(s>0?.5:0)});
     if(l===TOP)out.push({t:GOD.pillar+GOD.step*(2*n-i),x,y,i:i+(s>0?.7:.2),weak:1})}
@@ -1908,13 +1924,13 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       extraDamage(e,e.hp,t.k*4+t.p);t.n=Math.min(P.feast[1],(t.n||0)+1);S.fresh=1;t.full=1;t.busy=S.t+.35;S.shots.push([t.id,-20,Math.round(t.px),Math.round(t.py),e.k]);return}
     if(t.full===1){if(back(P.run,POSE.carry)){t.full=2;t.pose=POSE.rest;t.busy=S.t+P.digest}return}
     if(t.full){t.full=0;t.d=null}
-    if(t.d==null){const[x,y]=laneSpot(t.x,t.y);t.d=along0(x,y);t.dir=Math.random()<.5?-1:1;t.hop=0}
+    if(t.d==null){t.d=patrol(t.x,t.y);t.dir=Math.random()<.5?-1:1;t.hop=0}
     const taken=new Set(S.towers.map(o=>o!==t&&PLANT[o.k].pet==='gulp'&&o.on)),see=S.en.filter(e=>e.hp>0&&!e.aloft&&!taken.has(e.id)&&away(e)<=r),meal=see.filter(fits).sort((a,b)=>b.max-a.max||away(a)-away(b))[0];
     t.on=meal?meal.id:0;if(meal){if(reachFor(meal)){t.m=meal.at[0]<t.px?-1:1;t.dash={e:meal,until:S.t+.45};S.shots.push([t.id,-21,Math.round(meal.at[0]),Math.round(meal.at[1])])}return}
     const by=see.filter(e=>away(e)<=P.long).sort((a,b)=>called(t,b)-called(t,a)||away(a)-away(b));if(by.length&&t.cd<=0){t.cd=P.cd;claw(by[0]);return}
     if(!walk(t,...at(t.d),P.run))return;const v=P.run*TICK*(by.length?.3:1),n=t.d+t.dir*v,[x,y]=at(n);t.pose=POSE.run;
     if(t.dir>0?togo(n)<30:keepOn(n,t.d)!==n||x<12||x>W-12||y<30||y>H-12){t.dir*=-1;return}
-    t.d=n;if(Math.abs(x-t.px)>.3)t.m=Math.sign(x-t.px);t.px=x;t.py=y;if((t.hop+=v)>24){t.hop=0;t.d=fork(t.d)}return}
+    t.d=n;if(Math.abs(x-t.px)>.3)t.m=Math.sign(x-t.px);t.px=x;t.py=y;if((t.hop+=v)>24){t.hop=0;t.veer=(t.veer||0)-1;const was=t.dir;[t.d,t.dir]=fork(t.d,was,t.veer<0);if(t.dir!==was)t.veer=8}return}
   if(P.pet==='stalk'){if(!near.length){t.quiet+=TICK;if(t.quiet<1.5&&!home)return void(t.pose=POSE.sit);if(back(P.run))idle();return}
     t.quiet=0;if(P.every&&S.t>=t.next&&near.some(e=>away(e)<=P.blast*.8&&S.t>=(e.calm||0))){t.next=S.t+P.every;t.busy=S.t+.6;t.pose=POSE.roar;S.hits.push({t:S.t+.15,dmg:0,stun:P.stun,x:t.px,y:t.py,r:P.blast});S.shots.push([t.id,-8,Math.round(t.px),Math.round(t.py)]);return}
     if(t.cd>0)return void(t.pose=POSE.sit);const e=near[0],[x,y]=at(e.d+speedOf(e.k,held(e))*P.air);
@@ -2639,7 +2655,7 @@ const PRE='samsara-coop-td-68-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='0284',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='0654',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
