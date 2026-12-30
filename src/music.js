@@ -109,13 +109,13 @@ async function bake(name){baking=true;
   let r,t=now();while(!(r=g.next()).done)if(now()-t>5){await new Promise(f=>setTimeout(f,8));t=now()}
   const b=ears.createBuffer(1,r.value.length,TUNE_RATE);b.getChannelData(0).set(r.value);reels[name]=b;baking=false}
 const pulling=()=>!$('sheet').hidden&&$('sheet').classList.contains('pull');
-function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=SONGS['world'+M.world]?'world'+M.world:'world1',tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,want=loud()?stage?tune:'menu':'';
+function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v=loud()*(now()<hushed?.25:pulling()?.4:1),base=SONGS['world'+M.world]?'world'+M.world:'world1',tune=tuneWave>=10&&SONGS[base+'b']?base+'b':base,god=godMusic(stage),want=loud()&&!god?stage?tune:'menu':'';
   if(loop&&loop.name!==want){loop.fade.gain.setTargetAtTime(0,t,.12);loop.src.stop(t+.8);loop=null;rest=Math.max(rest,now()+1000)}
   if(want&&!loop&&reels[want]){const src=ears.createBufferSource(),fade=ears.createGain();src.buffer=reels[want];src.loop=true;src.connect(fade);fade.connect(amp);src.start();loop={src,fade,name:want};ears.resume().catch(()=>{})}
-  if(want&&!baking){const n=[want,'menu',tune,base+'b'].find(n=>SONGS[n]&&!reels[n]);if(n)bake(n)}
+  if((want||god)&&!baking){const n=[want||tune,'menu',tune,base+'b'].find(n=>SONGS[n]&&!reels[n]);if(n)bake(n)}
   if(loop&&loop.intense!==bossBeat){loop.intense=bossBeat;loop.src.playbackRate.setTargetAtTime(bossBeat?1.075:1,t,.3)}
   if(v!==amp.v){amp.gain.cancelScheduledValues(t);amp.gain.setTargetAtTime(v,t,.06);amp.v=v}
-  if(loop||stage&&level())rest=0;else if(!rest)rest=now()+1500;else if(now()>rest&&ears.state==='running')ears.suspend().catch(()=>{});
+  if(loop||god||stage&&level())rest=0;else if(!rest)rest=now()+1500;else if(now()>rest&&ears.state==='running')ears.suspend().catch(()=>{});
   rehearse()}
 document.addEventListener('visibilitychange',()=>{if(ears)(document.hidden?ears.suspend():ears.resume()).catch(()=>{})});
 /* The note beside Menu silences everything in the middle of a fight, the effects too */

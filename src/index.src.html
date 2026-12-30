@@ -692,7 +692,7 @@ const PLANT=[
      fall   pairs = pairs of husks each way, gap = between them, r = size of each landing, most = percent of full health one fall can take from a human */
   {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:448,might:4,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:4,stubborn:1,pet:'god',run:150,burn:[4.8,32,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
     slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[80,100,120]},
-    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 32 damage plus 4.8% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s."},
+    c:'#fff3c0',d:"Volley — Fire burning almonds. Burn deals 32 damage plus 4.8% of maximum HP each second.|Slam — Strike a group, stunning enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Joint rites — With two on the map, they unite for 45s after every minute of battle, taking turns between two rites.|Twin stars — They circle the centre. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then both crash home.|Twin suns — They take root in the centre and rain light on the whole map, ever faster, ending in an explosion that hits every enemy."},
   {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:19,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[15,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc. Hex them for 3s (+{hex}% damage taken)."},
   {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[35,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once. Apply {slow}% Slow while inside and for 0.6s afterward."},
   {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:"Pulse — Hit all enemies in range."},
@@ -1619,20 +1619,59 @@ function husks(P,l,d){const n=P.fall.pairs[l-1],gap=P.fall.gap[l-1],out=[],step=
   for(let p=0;p<n;p++)for(const s of[1,-1])for(let j=0;j<2;j++){const i=(p*2+(s<0?1:0))*2+j,q=d+s*(70+p*gap+j*28+(vary(i*3.1)-.5)*12);if(keepOn(q-20,d)!==q-20||togo(q)<0)continue;const[x,y]=at(q),fall=2.5+step*p+j*.1+vary(i)*.04;
     out.push({i,x:x+(vary(i*5.7)-.5)*34,y:y+(vary(i*8.3)-.5)*34,z:(j?.82:1)*(.9+.4*vary(i+4)),rise:Math.min(.3,1.8/n)*p+(s<0?.06:0)+j*.08,fall,land:fall+.26,hang:(j?250:190)+vary(i)*50,tilt:(vary(i*5)-.5)*.7,flip:vary(i*2.3)<.5?-1:1})}
   return out}
+/* ---------- two of The Ketapang together ----------
+   While two stand on the map, whoever they belong to, they leave what they are doing once a minute and act as one for 45 seconds. It takes turns:
+     1 Twin stars  they circle each other in the middle of the map, faster and faster. Everyone else attacks `haste` times as fast for `power` times
+                   the damage, and abilities recharge `rest` times as fast. Then both crash down at their homes, with pillars and beams as in a slam.
+     2 Twin suns   they take root there and send volleys of light all over the map, `every` seconds apart at first and at the end. Each bolt hurts
+                   everyone within `blast` of where it lands, so a crowd takes many at once. It ends in an explosion that reaches everybody.
+   The first two on the map are the pair; any others fight on. S.duet = {n: how many so far, ready: when the next begins, act: the one going on}.
+   They need `meet` seconds to come together, which belong to the minute between. Everything is in game time. */
+const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:[1.3,.36],bolts:14,spare:4,blast:58,fly:.5,r:320};DUET.end=DUET.meet+DUET.on;
+const duetOf=t=>{const J=S.duet?.act;return J&&(J.a===t.id||J.b===t.id)?J:null};
+/* Is everybody else stronger right now? */
+const surging=()=>{const J=S.duet?.act,a=J?S.t-J.t0:0;return !!J&&J.kind===1&&a>=DUET.meet&&a<DUET.end};
+/* Where number i (0 or 1) of the pair is, `age` seconds in, on its way from x0, y0. What is seen after they have met is worked out by HOLY. */
+function duetSpot(J,i,age){const s=i?-1:1,R=J.kind===1?130:78,u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=J.kind===1?duetTurn(Math.max(0,age-DUET.meet)):0,x=J.x+Math.cos(a)*R*s,y=J.y+Math.sin(a)*R*s,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
+/* Turns a second at the start and at the end, and the angle reached after s seconds */
+const SPIN=[.2,3],duetTurn=s=>Math.PI*2*(SPIN[0]*s+(SPIN[1]-SPIN[0])*s**3/(3*DUET.on**2));
+function pairUp(){const all=S.towers.filter(t=>PLANT[t.k].pet==='god');if(all.length<2){if(S.duet)S.duet.act=S.duet.ready=null;return}
+  const D=S.duet||={n:0,ready:null,act:null},J=D.act;if(J){if(J.left&&[J.a,J.b].every(id=>all.some(t=>t.id===id)))return;D.act=null;if(J.left)D.ready=null}   // one of them was sold
+  if(!S.wave)return;D.ready??=S.t+DUET.off-DUET.meet;const pair=all.slice(0,2);if(S.t<D.ready||!S.en.some(e=>e.hp>0)||pair.some(t=>t.status===2))return;
+  D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:D.n%2?1:2,a:pair[0].id,b:pair[1].id,t0:S.t,x:W/2,y:H/2+60/K,left:2,from:pair.map(t=>[t.px,t.py])};
+  for(const t of pair){t.rite=null;const g=t.god;if(g){g.slam=Math.max(g.slam,S.t)+DUET.end;g.fall+=DUET.end;g.x=g.y=0;g.vol=0}}}
+function duet(t,P,dmg,J){const i=t.id===J.b?1:0,age=S.t-J.t0,g=t.god,m=P.might||1;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=g.n;
+  if(age>=DUET.end){J.left--;
+    if(J.kind===1)return slamDown(t,P,dmg,3,along0(t.x,t.y),t.x,t.y,{r:DUET.r,pct:60,floor:dmg*12});
+    S.hits.push({t:S.t+.1,x:J.x,y:J.y,r:1e4,dmg:dmg*4,pct:25*m,burn:[3*m,6*m,8]});
+    t.rite={kind:4,n:++g.rite,t0:S.t,d:0,x:t.x,y:t.y,x0:t.px,y0:t.py,beams:[],end:1.6};return}
+  if(J.kind===1||age<DUET.meet+.5)return;
+  if(!g.vol)g.vol=S.t+i*DUET.every[0]/2;if(S.t<g.vol)return;const u=(age-DUET.meet)/DUET.on;g.vol=S.t+DUET.every[0]+(DUET.every[1]-DUET.every[0])*u;
+  const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!live.length)return;
+  const bolt=(id,x,y)=>{S.hits.push({t:S.t+DUET.fly,x,y,r:DUET.blast,dmg:dmg*.6,pct:m});S.shots.push([t.id,id,Math.round(x),Math.round(y)])};
+  /* Nobody is aimed at twice in a volley. What is left over lands somewhere on the lane. */
+  const n=Math.min(DUET.bolts,live.length);for(let j=0;j<n;j++){const e=live[(g.k=(g.k|0)+1)%live.length];bolt(e.id,...at(keepOn(e.d+speedOf(e.k,held(e))*DUET.fly,e.d)))}
+  for(let j=n;j<DUET.spare;j++){const w=ways[Math.random()*ways.length|0];bolt(0.5,...at(w[0]+Math.random()*(w[1]-w[0])))}}
+/* While everyone is stronger, whatever a unit waits for comes sooner. Its attacks are quicker by themselves. */
+function hasten(t){const s=TICK*(DUET.rest-1),soon=(o,k)=>{if(o&&o[k]>S.t&&o[k]<1e8)o[k]-=s};for(const q of[t,...(t.pals||[])]){for(const k of['nap','flipT','woof','rest'])soon(q,k);if(!PLANT[q.k].hold)soon(q,'next')}soon(t.god,'slam');soon(t.god,'fall')}
+/* A slam on x, y with its pillars around d along the lane. kind 1 is the usual one, 3 the end of a joint rite. */
+function slamDown(t,P,dmg,kind,d,x,y,big){const L=P.slam,l=t.l-1,g=t.god,m=P.might||1,hit=(after,x,y,q)=>S.hits.push({t:S.t+after,x,y,burn:[3*m,6*m,8],...q,...(q.pct?{pct:q.pct*m}:{})}),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
+  let at0=last;const beams=Array.from({length:L.beams[l]},()=>{const b=at0;at0+=.15+Math.random()*.65;return b});
+  t.rite={kind,n:++g.rite,t0:S.t,d,x,y,x0:t.px,y0:t.py,beams,end:at0+GOD.burst};g.x=g.y=0;
+  hit(GOD.impact,x,y,{r:big.r,dmg:0,pct:big.pct,floor:big.floor});hit(GOD.impact,x,y,{r:big.r*.46,dmg:0,stun:P.stun});
+  for(const q of pl)hit(q.t+.15,q.x,q.y,{r:35,dmg:dmg*(q.weak?1.2:2),pct:q.weak?7.2:12})}
 function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,shots:0,at:0,rite:0,slam:S.t+L.first[l],fall:1e9,x:0,y:0},go=(x,y,v)=>{const dx=x-t.px,dy=y-t.py,q=Math.hypot(dx,dy),s=Math.min(v,q*1.5);g.x+=((q?dx/q*s:0)-g.x)*TICK*2.5;g.y+=((q?dy/q*s:0)-g.y)*TICK*2.5;t.px+=g.x*TICK;t.py+=g.y*TICK};
   /* might: how many times over its hits land, the part based on max HP and the burn included (dmg already carries it) */
+  const J=duetOf(t);if(J)return duet(t,P,dmg,J);
   const m=P.might||1,hit=(after,x,y,q)=>S.hits.push({t:S.t+after,x,y,burn:[3*m,6*m,8],...q,...(q.pct?{pct:q.pct*m}:{})}),a=t.rite;
   if(a&&S.t-a.t0>=a.end){t.rite=null;if(a.kind===1)g.fall=Math.max(S.t+.5,a.t0+L.every[l]/2)}
   if(!t.rite&&near.length&&S.t>=g.slam){
     /* The human with the most others around it, where it will be when the tree comes down */
-    const later=e=>e.d+speedOf(e.k,held(e))*GOD.impact,e=swarm(t,[...near],e=>at(later(e)),(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],L.r),undefined,L.r)[0],d=keepOn(later(e),e.d),[x,y]=at(d),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
-    let at0=last;const beams=Array.from({length:L.beams[l]},()=>{const b=at0;at0+=.15+Math.random()*.65;return b});
-    t.rite={kind:1,n:++g.rite,t0:S.t,d,x,y,x0:t.px,y0:t.py,beams,end:at0+GOD.burst};g.slam=S.t+L.every[l];g.fall=1e9;g.x=g.y=0;
-    hit(GOD.impact,x,y,{r:L.r,dmg:0,pct:40,floor:dmg*8});hit(GOD.impact,x,y,{r:L.r*.46,dmg:0,stun:P.stun});
-    for(const q of pl)hit(q.t+.15,q.x,q.y,{r:35,dmg:dmg*(q.weak?1.2:2),pct:q.weak?7.2:12})}
+    const later=e=>e.d+speedOf(e.k,held(e))*GOD.impact,e=swarm(t,[...near],e=>at(later(e)),(q,p)=>withinRadius(q[0]-p[0],q[1]-p[1],L.r),undefined,L.r)[0],d=keepOn(later(e),e.d),[x,y]=at(d);
+    slamDown(t,P,dmg,1,d,x,y,{r:L.r,pct:40,floor:dmg*8});g.slam=S.t+L.every[l];g.fall=1e9}
   else if(!t.rite&&near.length&&S.t>=g.fall){const d=along0(t.px,t.py),had=new Map();t.rite={kind:2,n:++g.rite,t0:S.t,d,end:GOD.fall};g.fall=1e9;
     for(const h of husks(P,t.l,d))hit(h.land,h.x,h.y,{r:P.fall.r,dmg:dmg*3,pct:20,most:[had,P.fall.most[l]],stun:.6*m})}
-  const b=t.rite,age=b?S.t-b.t0:0,busy=b&&b.kind===1;
+  const b=t.rite,age=b?S.t-b.t0:0,busy=b&&b.kind!==2;
   if(busy){const u=Math.min(1,age/GOD.glow),e=u*u*(3-2*u);t.px=b.x0+(b.x-b.x0)*e;t.py=b.y0+(b.y-b.y0)*e;
     while(b.beams.length&&age>=b.beams[0]){b.beams.shift();const live=S.en.filter(e=>e.hp>0);let[x,y]=at(keepOn(b.d+(Math.random()*2-1)*350,b.d));
       if(b.beams.length%2===0&&live.length){const e=live[Math.floor(Math.random()*live.length)];[x,y]=at(e.d+speedOf(e.k,held(e))*GOD.beam)}
@@ -1645,8 +1684,8 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
   else{g.w+=TICK;while(g.shots&&g.w>=.06){g.w-=.06;g.shots--;g.n--;const e=near[g.k++%near.length],[x,y]=at(e.d+speedOf(e.k,held(e))*GOD.fly);
       S.hits.push({t:S.t+GOD.fly,x,y,r:P.blast,dmg,burn:P.burn});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}if(!g.shots)g.w=-.6}
   t.pose=g.n}
-/* What the others need to know of a rite: its number, kind, age and place along the lane */
-const riteOf=t=>t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
+/* What the others need to know of a rite: its number, kind, age and place along the lane. In a joint rite: number, 10 + its kind, age, and which of the two this is */
+const riteOf=t=>PLANT[t.k].pet==='god'&&duetOf(t)?[1000+S.duet.act.n,10+S.duet.act.kind,Math.round((S.t-S.duet.act.t0)*100)/100,t.id===S.duet.act.b?1:0]:t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
 function holdPrey(t,c,e){
   const tough=KIND[e.k].tough;
   if(!c.counted&&S.report){combatRow(t)[tough?'slow':'stun']++;c.counted=true}
@@ -1928,7 +1967,7 @@ function deckTick(boxes,crossings,points){
       if(e.hp<=0)continue;
       const t=guards[S.deckUsed%guards.length],P=row(t);
       e.guarded=true;S.deckUsed++;S.fresh=1;
-      struck(e,{credit:t.k*4+t.p,by:t.id,dmg:4*P.dmg*symDamage(P,points.get(t)||0),source:P,stun:3,hard:true});
+      struck(e,{credit:t.k*4+t.p,by:t.id,dmg:4*P.dmg*symDamage(P,points.get(t)||0)*(surging()?DUET.power:1),source:P,stun:3,hard:true});
       S.shots.push([t.id,-48,Math.round(e.at[0]),Math.round(e.at[1])])
     }
   }
@@ -1958,13 +1997,13 @@ function deckAttack(t,P,r,dmg,quick,sp){
   const cat=t.pals?.[0];if(!cat)return;
   const C=PLANT[cat.k],start=S.hits.length;
   cat.credit=t.k*4+t.p;cat.cd-=TICK*quick;
-  roam(cat,C,C.up,C.dmg*symDamage(P,sp),quick);tagHits(start,C,t)
+  roam(cat,C,C.up,C.dmg*symDamage(P,sp)*(surging()?DUET.power:1),quick);tagHits(start,C,t)
 }
 /* Nine lives: a human at the banyan's door is dragged back to where they came in, as long as a Clowder has cats left for it. True if so. */
 function rescue(e){for(const t of S.towers){const P=PLANT[t.k];if(!P.nine)continue;const used=S.nine[t.p]|0,n=KIND[e.k].tough?P.tough:1;if(used+n>P.nine)continue;
     S.nine[t.p]=used+n;for(const other of S.towers)if(other.p===t.p&&PLANT[other.k].nine)other.n=used+n;S.fresh=1;e.d=wayAt(e.d)[1];e.drag=true;S.shots.push([t.id,-10,Math.round(e.at[0]),Math.round(e.at[1]),P.nine-used-n]);return true}return false}
 /* Animals as [id, x, y, pose and side, height]. One sitting at home is left out, which covers most of them between waves. */
-const packPets=()=>S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet&&(t.pose||t.z||t.px!==t.x||t.py!==t.y)).map(t=>[t.id,Math.round(t.px),Math.round(t.py),t.pose*2+(t.m<0?1:0),Math.round(t.z),...(t.rite?[riteOf(t)]:t.load?[t.load]:[])]);
+const packPets=()=>S.towers.flatMap(t=>[t,...(t.pals||[]).map((q,i)=>({...q,id:strayId(t,i+1)}))]).filter(t=>PLANT[t.k].pet&&(t.pose||t.z||t.px!==t.x||t.py!==t.y)).map(t=>[t.id,Math.round(t.px),Math.round(t.py),t.pose*2+(t.m<0?1:0),Math.round(t.z),...(riteOf(t)?[riteOf(t)]:t.load?[t.load]:[])]);
 /* An awakened Junglefowl crows when a wave starts, and hits harder for a while */
 function dawn(t,T){if(!T.dawn)return 1;if(t.day!==S.wave){t.day=S.wave;t.up=S.t;if(S.wave)S.shots.push([t.id,-25,Math.round(t.px),Math.round(t.py)])}return S.wave&&S.t-t.up<T.dawn[0]?T.dawn[1]:1}
 /*WORLDS*/
@@ -1985,8 +2024,9 @@ function step(){S.t+=TICK;if(S.over)return;yard=S.towers;
     const a=combatRow(t);a.time++;if(points.get(t)>0)a.active++
   }
   if(boxes.length)deckTick(boxes,crossings,points);
+  pairUp();const surge=surging();if(surge)for(const t of S.towers)if(!duetOf(t))hasten(t);
   const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers));
-  for(const t of S.towers){if(t.status===2){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1);
+  for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(lift?DUET.haste:1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1);
     if(P.deck){deckAttack(t,P,r,dmg,quick,sp);continue}
     const startHit=S.hits.length;
     if(P.pet){roam(t,P,r,dmg,quick);if(P.trick?.pals)strays(t,P,r,dmg,quick);tagHits(startHit,P,t);continue}
@@ -2087,7 +2127,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-64-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-65-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -3222,7 +3262,7 @@ function drawSym(list,focus,time,preview=false){
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);
   if(mode==='menu'&&$('veil').dataset.is==='menu'&&ascMenu.draw(t))return;
   drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
-  const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
+  const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;if(HOLY.ready)HOLY.pair(gods,dt,v?.speed||1);for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.branches)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
@@ -3253,7 +3293,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   /* A plant turns see-through while a human walks behind it. */
   const buffs=boosters(v.towers);
   for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
-    base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,buffs,o)||boostAt(o.x,o.y,buffs,o,'haste')||isCat(o)&&prideOf(o.p,v.towers))mark(o);const pet=PLANT[o.k].pet;if(pet==='gulp')L.push([-1e6,()=>slither(o)]);if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
+    base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,buffs,o)||boostAt(o.x,o.y,buffs,o,'haste')||isCat(o)&&prideOf(o.p,v.towers)||HOLY.lifts(o))mark(o);const pet=PLANT[o.k].pet;if(pet==='gulp')L.push([-1e6,()=>slither(o)]);if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
     if(pet)for(const i of numbers(palsOf(o))){const q=strayOf(o,i);L.push([spotOf(q).y*K+.4,()=>animal(q,t)])}}
   /* Placed here, not yet confirmed by the host: faded with a ring. */
   for(const p of V.pend.values())L.push([p.y*K,()=>{oval(p.x,p.y*K,PLANT[p.k].r,null,'#fff6df',3);cx.globalAlpha=.55;spr(PLANT[p.k].a,p.x,p.y*K);cx.globalAlpha=1}]);

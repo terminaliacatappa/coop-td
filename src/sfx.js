@@ -246,7 +246,7 @@ function listen(v,t){if(!v){heardWave=-1;return}
 function rehearse(){if(!ears||!level())return;for(const k of PULLS)if(!takes.has(k))return capture(k);if(baking)return;for(const k of UI)if(!takes.has(k))return capture(k);for(const k of wanted)return capture(k)}
 /* The Ketapang's rites, as in Rootbound. age is how far along the rite is when this screen hears of it. */
 function toll(kind,age,lands){if(age>.6)return;const v=cur?.speed||1,at=s=>Math.max(0,s-age)/v;
-  if(kind===1){sound('Ketapang gathers light',at(0),.5,1,true);sound('Ketapang radiant slam',at(GOD.impact),.7,1,true)}
+  if(kind!==2){if(kind===1)sound('Ketapang gathers light',at(0),.5,1,true);sound('Ketapang radiant slam',at(GOD.impact),kind===3?1:.7,1,true)}
   else{let last=-9;for(const s of lands.sort((a,b)=>a-b))if(at(s)-last>.45){last=at(s);sound('Ketapang elder lands',last,.4,rand(.94,1.06),true)}}}
 /* Pulls. Skipping ahead silences what hasn't been heard yet. */
 const cue=(...a)=>{const s=sound(...a);if(s)cues.push([s,ears.currentTime+(a[1]||0)])};
