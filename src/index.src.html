@@ -304,6 +304,26 @@ button.owner{border-left:12px solid var(--owner)}
 #boot{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;background:#2b2233;color:#fff6df;text-align:center;padding:24px;font-family:system-ui,sans-serif}
 #boot strong{font-size:32px;color:#ffc93c}
 #boot button{padding:12px 24px;background:#ffc93c;color:#2b2233}
+/* Reserve room for the Ascension tree above the controls or beside them. */
+#veil[data-is=menu]{padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+#veil[data-is=menu] .panel{display:flex;flex-direction:column;min-height:100%;gap:9px;align-items:stretch}
+#veil[data-is=menu] h1{margin:0}
+#orbit{flex:1 0 152px;touch-action:pan-y;cursor:grab}
+#veil[data-is=menu] button{min-height:44px;font-size:19px;padding:6px;line-height:1.05}
+#veil[data-is=menu] .main{min-height:50px;font-size:25px}
+#veil[data-is=menu] .errand{gap:5px;flex-wrap:wrap}
+#veil[data-is=menu] .ready{padding:4px 6px}
+#veil[data-is=menu] .ver,#veil[data-is=menu] .purse{align-self:center;padding:3px 10px;background:#191a2cbd}
+#veil[data-is=menu] .ver{font-size:13px}
+@media(min-aspect-ratio:6/5) and (min-width:610px), (min-width:900px){
+ #veil[data-is=menu] .panel{margin:auto 3% auto auto;min-height:0;width:min(340px,44%)}
+ #orbit{position:fixed;inset:5% 51% 5% 2%}
+}
+@media(max-height:500px) and (min-width:610px){
+ #veil[data-is=menu] .panel{gap:6px}
+ #veil[data-is=menu] button,#veil[data-is=menu] .main{font-size:16px;min-height:33px;padding:3px}
+ #veil[data-is=menu] h1{font-size:34px}
+}
 </style></head><body>
 <div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 63…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
 <script>
@@ -3199,7 +3219,9 @@ function drawSym(list,focus,time,preview=false){
   }
   cx.restore()
 }
-function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
+function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);
+  if(mode==='menu'&&$('veil').dataset.is==='menu'&&ascMenu.draw(t))return;
+  drive(t);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.branches)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
   if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
@@ -3503,7 +3525,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
+function play(){ascMenu.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
 function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;
@@ -3573,8 +3595,109 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&(!$('she
 
 /* ---------- the menu ---------- */
 /*EXTRAS*/
+/* Rootbound's Ascension painters run only for the first menu. The map
+   remains available if the optional scene or sprite worker cannot load. */
+const ascMenu=(()=>{
+  const scripts=new Map(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let state=null,failed=false;
+  function load(name){
+    if(!scripts.has(name))scripts.set(name,new Promise((ok,no)=>{
+      const script=document.createElement('script');
+      script.src='menu-ascension/'+name+'.js?v='+BUILD;
+      script.onload=ok;script.onerror=no;document.head.appendChild(script)
+    }));
+    return scripts.get(name)
+  }
+  function release(){
+    const old=state;state=null;if(!old)return;
+    old.worker?.terminate();clearTimeout(old.timer);
+    for(const out of old.sprites)for(const v of Object.values(out))v?.close?.()
+  }
+  function fail(r){if(state===r){failed=true;release()}}
+  function accept(r,job,out){
+    r.scene.accept(job,out);r.sprites.push(out);r.dirty=true
+  }
+  async function still(r){
+    r.worker?.terminate();r.worker=null;clearTimeout(r.timer);
+    if(r.sprites.length)return;
+    try{
+      for(const name of ['ketapang_real','xform','sprites'])await load(name);
+      if(state!==r)return;
+      const job=r.scene.jobs(0,true)[0];
+      accept(r,job,window.SPR.makeLiving({S:1.5,variant:0,yaw:0,glow:true},r.scene.S.make))
+    }catch{fail(r)}
+  }
+  function paintSprites(r){
+    if(!window.Worker||!window.OffscreenCanvas||!OffscreenCanvas.prototype.transferToImageBitmap)return still(r);
+    try{
+      const w=r.worker=new Worker('menu-ascension/worker.js?v='+BUILD);
+      const jobs=r.scene.jobs(0),sizes=r.scene.sizes();
+      let job;
+      function pump(){
+        if(state!==r||r.worker!==w)return;
+        clearTimeout(r.timer);
+        job=jobs.shift();
+        if(!job){w.terminate();r.worker=null;return}
+        r.timer=setTimeout(()=>still(r),12000);
+        w.postMessage({id:1,job,S:job.kind==='living'?Math.min(3.5,sizes.livingS):Math.min(1.8,sizes.huskS)})
+      }
+      w.onmessage=e=>{
+        if(state!==r||r.worker!==w)return;
+        if(e.data.error)return still(r);
+        accept(r,job,e.data.out);pump()
+      };
+      w.onerror=()=>{if(state===r&&r.worker===w)still(r)};
+      pump()
+    }catch{still(r)}
+  }
+  function open(){
+    const target=$('orbit');
+    let start=null;
+    target.onpointerdown=e=>{start=e.clientX;target.setPointerCapture(e.pointerId)};
+    target.onpointermove=e=>{
+      if(start===null||!state?.scene)return;
+      const s=state.scene.S;s.dragging=true;
+      s.dragX=Math.max(-1,Math.min(1,s.dragX-(e.clientX-start)*1.6/target.clientWidth));start=e.clientX
+    };
+    target.onlostpointercapture=()=>{start=null;if(state?.scene)state.scene.S.dragging=false};
+    if(failed)return;
+    if(state){state.last=0;state.dirty=true;return}
+    const r=state={sprites:[],last:0,dirty:true};
+    load('scene').then(()=>{
+      if(state!==r)return;
+      const scene=r.scene=window.Ascension();
+      scene.S.make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+      scene.S.shimmer=document.createElement('canvas')
+    }).catch(()=>fail(r))
+  }
+  function draw(t){
+    const r=state;if(!r?.scene||document.hidden)return false;
+    try{
+      const a=r.scene,s=a.S,gap=$('orbit');
+      if(!gap)return false;
+      if(!r.dirty&&t-r.last<33)return true;
+      const b=gap.getBoundingClientRect(),c=cv.getBoundingClientRect();
+      const x=(b.left+b.width/2-c.left)*dpr,y=(b.top+b.height/2-c.top)*dpr;
+      const size=Math.min(b.height*.96,b.width*.93)*dpr;
+      if(s.W!==cv.width||s.H!==cv.height||s.anchorX!==x||s.anchorY!==y||s.treePx!==size){
+        const first=!s.W;
+        s.anchorX=x;s.anchorY=y;s.menuSize=size;
+        a.resize(cv.width,cv.height,dpr);
+        if(first)paintSprites(r);
+        r.dirty=true
+      }
+      if(motion.matches&&!r.dirty)return true;
+      s.reduce=motion.matches;
+      a.step(r.last&&!s.reduce?(t-r.last)/1000:0);
+      r.last=t;r.dirty=false;
+      cx.save();try{a.draw(cx)}finally{cx.restore()}
+      return true
+    }catch{fail(r);return false}
+  }
+  return {open,draw,release}
+})();
 function menu(){activeChallenge=null;stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');if($('mI'))$('mI').onclick=()=>pinGuide();
+  show('menu','<h1>Catappa</h1><div id="orbit" aria-hidden="true"></div><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button></div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');ascMenu.open();if($('mI'))$('mI').onclick=()=>pinGuide();
   if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){activeChallenge=null;stop();bar();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><div class="row2"><button id="weekly">Weekly</button><button id="friends">Friends</button></div><button class="small" id="mB">Back</button>');
   $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('friends').onclick=()=>friendPanel();

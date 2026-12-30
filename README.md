@@ -2,8 +2,9 @@
 
 A co-op tower defense for the browser.
 
-Serve `index.html` alongside the five WebP sheets in `src/`. Edit `src/index.src.html`, then run `python3 build.py` with ImageMagick and WebP support installed.
+Serve `index.html` alongside the five WebP sheets in `src/` and the `menu-ascension/` scripts. Edit `src/index.src.html`, then run `python3 build.py` with ImageMagick and WebP support installed.
 
+- The main menu uses Rootbound’s Ascension scene with responsive placement. The scene and sprite painters in `menu-ascension/` are served directly. Keep them together so the worker can load its imports. The menu can also draw a single tree without worker support. Battle entry releases the menu sprites.
 - Plants, humans and buildings are baked from [Rootbound](https://github.com/terminaliacatappa/rootbound)'s own battle drawing code into `src/sprites.webp`, with `src/sprites.json` listing each frame as x, y, width, height, anchor x, anchor y at 2 px per map unit.
 - The map is measured as flat ground and drawn squashed by `K` to look angled. Only plant bases collide.
 - `WORLDS` holds the worlds in the order they unlock. A world is one place, and its eight stages take different routes through it. `all` is what they share, and `stages` has a row for each: its name, area, how many waves clear it, how tough its humans are, its colours, the lane's corners, where the humans' building and the banyan stand, ground nothing can be placed on (`off`: ponds, sea, pits, rows of buildings) and what lies about (`lay`, drawn by `LAY`, only for show and always flat, so nothing looks like a unit). Everything else, the overview included, follows from it. Worlds 1–3 use the portrait bounds in `MAP`. In Worlds 4–5, `reservePlan` sets a width of 1600 or 2000 and the camera opens with the full map in view.
