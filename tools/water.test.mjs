@@ -44,11 +44,18 @@ test('only aquatic units stand on water, and they are stronger there',()=>simula
 test('pits and buildings stay closed to aquatic units, and high tide does not stop them',()=>simulate(`
   layout(21);const k=kOf('a_puffer'),off=M.off;
   const L=lagoon();M.off=[['pit',...off[0].slice(1)]];assert.equal(blocked(...L,k,[]),'That is a deep pit');M.off=off;
-  layout(25);S=newGame();crew[0]=[k,kOf('a_pigeon')];S.gold[0]=2000;S.wave=2;
+  layout(25);S=newGame();crew[0]=[k,kOf('a_pigeon'),kOf('a_hermit')];S.gold[0]=2000;S.wave=2;
   let x,y;for(const [a,b,r] of M.bands)for(let i=-r;i<r&&!x;i+=10)for(let j=-r;j<r&&!x;j+=10)   // a flooded plot that is land at low tide
-    if(terrain(a+i,b/K+j)&&!blocked(a+i,b/K+j,kOf('a_pigeon'),[]))[x,y]=[a+i,b/K+j];
+    if(terrain(a+i,b/K+j)&&!inWater(a+i,b/K+j,1)&&!blocked(a+i,b/K+j,kOf('a_pigeon'),[]))[x,y]=[a+i,b/K+j];
   assert.equal(place(0,x,y,kOf('a_pigeon')).no,'High tide');
-  const t=place(0,x,y,k).t;assert.ok(t);assert.equal(row(t),grown(k,0))
+  const t=place(0,x,y,k).t;assert.ok(t);
+  // the full bonus while flooded, in place of the usual 20%, and land again at low tide
+  assert.equal(row(t),soaked(k,0));assert.equal(habitatPower(t,row(t)),1);assert.equal(reach(t),480);
+  const tree={k:kOf('t_nipah'),id:99,p:0,q:4,l:1,x:x+200,y};t.q=4;S.towers=[t,tree];const far=formation(S.towers);
+  S.wave=3;assert.equal(row(t),grown(k,4));assert.equal(habitatPower(t,row(t)),1);assert.notEqual(formation(S.towers),far);
+  assert.equal(habitatPower({...tree,x,y},PLANT[tree.k]),1);S.wave=4;assert.equal(habitatPower({...tree,x,y},PLANT[tree.k]),1.2);
+  // a Merchant is paid by the tide of the wave that just ended, even once the next one has begun
+  const h={k:kOf('a_hermit'),q:0,l:1,since:0,x,y};S.wave=3;assert.equal(rentOf(h,2),18);S.wave=2;assert.equal(rentOf(h,1),5)
 `));
 test('the Hermit Crab pays after full waves, three times as much on water, and survives a host change',()=>simulate(`
   layout(21);S=newGame();const k=kOf('a_hermit'),P=PLANT[k];
@@ -80,4 +87,18 @@ test('an awakened Hermit Crab becomes a giant after five moults, others never do
   S.en=[0,1,2,3].map(i=>({id:nid++,k:kind.auntie,d:d-30+i*20,hp:1e6,max:1e6,w:1}));S.t=100;
   let slowed=0;for(let i=0;i<240;i++){step();slowed=Math.max(slowed,S.en.filter(e=>S.t<(e.slowT||0)&&e.slow===25).length)}
   assert.ok(slowed>1,'slowed '+slowed);assert.ok(S.en.filter(e=>e.hp<1e6).length>1)
+`));
+
+test('every pond, river and sea in every world takes aquatic units and strengthens them',()=>simulate(`
+  const small=kOf('a_hermit'),big=kOf('a_croc');let n=0;
+  for(let i=1;i<=STAGES.length;i++){
+    layout(i);S=newGame();
+    for(const o of M.off||[])for(const k of [small,big]){
+      assert.ok(WATER.includes(o[0]));let found=0;n++;
+      for(let x=o[1]+15;x<o[3]&&found<3;x+=40)for(let y=o[2]/K+15;y<o[4]/K&&found<3;y+=30)
+        if(wetSpot(o,x,y)&&!blocked(x,y,k,[])){found++;assert.equal(row({k,q:0,x,y}),soaked(k,0))}
+      assert.equal(found,3,M.tag+' '+o[0])
+    }
+  }
+  assert.ok(n>70,'checked '+n)
 `));

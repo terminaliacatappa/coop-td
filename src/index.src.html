@@ -1062,7 +1062,18 @@ const enough=(p,k,list)=>{
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
-const WATER=['pond','river','sea'],inWater=(x,y)=>!!M&&(M.off||[]).some(o=>WATER.includes(o[0])&&within(o,x,y,0));   // the middle of the base decides
+const WATER=['pond','river','sea'];
+/* Is x, y on this piece of water? With the wavy edges that paint() draws, so what looks wet is wet. */
+function wetSpot([k,x0,y0,x1,y1],x,y){
+  if(k==='pond')return within([k,x0,y0,x1,y1],x,y,0);
+  y*=K;if(k==='sea')return x>=x0&&x<=x1&&y<=y1&&y>=y0+Math.sin(x/47)*7;
+  const up=y1-y0>x1-x0,d=up?y-y0:x-x0,e=up?x-x0:y-y0;
+  return k==='river'&&d>=0&&d<=(up?y1-y0:x1-x0)&&e>=Math.sin(d/90)*9+4&&e<=(up?x1-x0:y1-y0)+Math.sin(d/90+.8)*9+(up?-4:3)
+}
+/* The wave that decides the tide on this device */
+const tideWave=()=>(mode==='guest'?cur?.wave:S?.wave)|0;
+/* Water of any kind, also a World 4 plot while high tide floods it. The middle of the base decides. */
+const inWater=(x,y,wave=tideWave())=>!!M&&((M.off||[]).some(o=>wetSpot(o,x,y))||M.world===4&&!!flooded(wave,x,y));
 const banyans=q=>q.homes||[q.home],entrances=q=>q.gates||(q.site2?[q.site,q.site2]:[q.site]);
 const nearHome=(x,y,r)=>banyans(M).some(([u,v])=>Math.hypot(x-u,y-v/K)<HOME[2]+r);
 function blocked(x,y,k,list){const r=PLANT[k].r;
@@ -1266,8 +1277,9 @@ const GIANT=2e5,isGiant=t=>{const m=(t.q|0)===COPIES-1&&PLANT[t.k].wake?.moult;r
 function moulted(k,q,wet){const id=GIANT+(wet?WET:0)+k*8+q;let R=ROWS.get(id);if(R)return R;
   const P=(wet?soaked:grown)(k,q),[,to,dmg,cd]=P.trick.moult;R={...P,...to,dmg:P.dmg*dmg,cd:P.cd*cd};if(wet)R.slow=[Math.min(90,to.slow[0]*SOAK),to.slow[1]];
   ROWS.set(id,R);return R}
-const isWet=t=>!!PLANT[t.k].swims&&inWater(t.x,t.y);
-const row=t=>isGiant(t)?moulted(t.k,t.q|0,isWet(t)):isWet(t)?soaked(t.k,t.q|0):grown(t.k,t.q|0);
+const isWet=(t,wave)=>!!PLANT[t.k].swims&&inWater(t.x,t.y,wave);
+const rowOn=(t,wave)=>{const wet=isWet(t,wave);return isGiant(t)?moulted(t.k,t.q|0,wet):wet?soaked(t.k,t.q|0):grown(t.k,t.q|0)};   // its row in another wave, when the tide may differ
+const row=t=>rowOn(t);
 const symWeight={rare:1,epic:2,mythic:3,secret:4,infernal:5,apo:5};
 const symAnimal=P=>!!P.pet&&P.pet!=='god';
 function symPair(a,b,ra,rb){
@@ -1280,10 +1292,10 @@ function formation(list){
   const prev=symCache.get(list);
   if(prev&&prev.map===M&&prev.state.length===list.length&&list.every((t,i)=>{
     const b=prev.state[i];
-    return b.t===t&&b.l===t.l&&b.status===t.status&&b.q===t.q&&b.k===t.k&&b.x===t.x&&b.y===t.y
+    return b.t===t&&b.l===t.l&&b.status===t.status&&b.q===t.q&&b.k===t.k&&b.x===t.x&&b.y===t.y&&b.wet===isWet(t)
   }))return prev.points;
   yard=list;
-  const points=new Map(),state=list.map(t=>({t,l:t.l,status:t.status,k:t.k,q:t.q,x:t.x,y:t.y}));
+  const points=new Map(),state=list.map(t=>({t,l:t.l,status:t.status,k:t.k,q:t.q,x:t.x,y:t.y,wet:isWet(t)}));
   if(list.some(t=>row(t).symbiosis)){
     const ranges=list.map(reach);
     for(let i=0;i<list.length;i++){
@@ -1408,7 +1420,7 @@ function earn(p,n,t){if(t&&S.report)combatRow(t).income+=n;
   for(const q of players)if(q!==p&&S.gold[q]!=null)S.gold[q]=Math.round((S.gold[q]+share)*24)/24
 }
 /* What a tree with `rent` pays when wave w ends. t.since is the wave it was planted in or after, which doesn't count: it has to stand through a whole one. */
-function rentOf(t,w){const[a,b]=row(t).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
+function rentOf(t,w){const[a,b]=rowOn(t,w).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
 function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t,w);if(n){earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);moult(t)}}}
 /* Counts an awakened Hermit Crab's moults, and lets it start over as a giant after the last one that counts */
 function moult(t){const m=row(t).trick?.moult;if(!m||(t.n|0)>=m[0])return;t.n=(t.n|0)+1;S.fresh=1;if(t.n<m[0])return;
@@ -2185,7 +2197,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-71-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-72-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */

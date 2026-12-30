@@ -41,7 +41,7 @@ FIELD[5]={
   baron:[8,'Land Baron','Construction','Clears canopy and blocks deployment in a marked zone for 6s.']
 };
 const terrainGuide={
-  4:'Odd waves open the shortcut. Even waves flood blue plots. Units already there stay and deal 20% more damage.',
+  4:'Odd waves open the shortcut. Even waves flood blue plots. Units already there stay and deal 20% more damage. Aquatic units can still be placed there and get their full water bonus instead.',
   5:'Gold ridges give trees +18% range. Green canopy gives animals +20% damage and enemies Shelter. Every third wave, storms reduce tree range by 20%.',
 };
 const highTide=w=>w>0&&w%2===0,storm=w=>w>0&&w%3===0;
@@ -58,7 +58,7 @@ function terrain(x,y){
 const flooded=(wave,x,y)=>highTide(wave)&&terrain(x,y)?'High tide':'';
 function plotCleared(x,y){return S.zones.some(z=>z.type===1&&(z.x-x)**2+(z.y-y)**2<z.r*z.r)}
 function habitatPower(t,P){
-  if(M.world===4)return highTide(S.wave)&&terrain(t.x,t.y)?1.2:1;
+  if(M.world===4)return !P.swims&&highTide(S.wave)&&terrain(t.x,t.y)?1.2:1;   // aquatic units get more from isWet()
   return P.pet&&terrain(t.x,t.y)===2&&!plotCleared(t.x,t.y)?1.2:1
 }
 function reserveEnemy(e,k,x,y,ready,time){
