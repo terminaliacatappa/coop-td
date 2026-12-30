@@ -53,7 +53,7 @@ button:disabled{opacity:.5;cursor:default}
 #pal button{position:relative}
 .tl,.tr{position:absolute;top:-3px;z-index:1;pointer-events:none}
 .tl{left:-1px}.tr{right:-1px}
-.tr .tg+.tg{margin-top:1px}
+.tl .tg+.tg,.tr .tg+.tg{margin-top:1px}
 #pal,#sel{height:56px}
 #sel{flex:1;display:flex;gap:4px;align-items:stretch}
 #sName{flex:1;align-self:center;font-size:13px;line-height:1.2}
@@ -629,7 +629,7 @@ const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
 const CALM=2.5,TOUGH={stun:.4,slow:.5,share:.125};
 /* Classes: what a unit brings besides damage, shown as badges. One that only does damage has none, so the others stand out. */
 const MERCHANT_CAP=4,isMerchant=P=>P.loot||P.gifts||P.rent;
-const CLASS=[['Merchant',isMerchant],['Charmer',P=>P.charm],['Stunner',P=>P.stun&&!P.charm],['Slower',P=>P.slow],['Booster',P=>P.boost||P.haste||P.pride],['Hexer',P=>P.hex],['Hunter',P=>P.aim==='Toughest']];
+const CLASS=[['Merchant',isMerchant],['Charmer',P=>P.charm],['Stunner',P=>P.stun&&!P.charm],['Slower',P=>P.slow],['Booster',P=>P.boost||P.haste||P.pride],['Hexer',P=>P.hex],['Hunter',P=>P.aim==='Toughest'],['Aquatic',P=>P.swims]];
 /* Whom a unit goes for. `aim` on its row is its instinct, First if it has none. Its owner can order another by tapping the unit.
    by sorts the humans in range. Ties, and Crowd before swarm() has counted, go to the one furthest along. */
 const life=e=>e.hp-(e.due||0);   // what is left of a human once the shots already flying at it land
@@ -753,7 +753,7 @@ const PLANT=[
   {n:'Screwpine',a:'t_screwpine',world:3,tier:'rare',cost:240,r:18,up:330,dmg:40,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:46,split:[95,.5],c:'#f0923a',d:"Splash — Hit all enemies at impact. After 0.3s, hit a wider area for 50% damage."},
   {n:'She-oak',a:'t_sheoak',world:3,tier:'epic',cost:340,r:24,up:470,dmg:66,cd:2.6,v:620,hit:'column',aim:'Crowd',wide:86,gust:[.9,150],c:'#a9c8b4',d:"Pierce — Hit each enemy in a line. Force each to retreat for 0.9s, once per enemy."},
   {n:'Grey Mangrove',a:'t_avicennia',world:3,tier:'epic',cost:430,r:27,up:420,dmg:58,cd:2.8,v:700,hit:'burst',aim:'Crowd',many:3,blast:52,stun:.8,c:'#8fae98',d:"Volley — Target up to 3 groups. Each impact deals splash damage and stuns for {stun}s."},
-  {n:'Hermit Crab',a:'a_hermit',world:3,tier:'rare',cost:50,r:14,up:130,dmg:20,cd:.6,hit:'one',kin:'Crabs',pet:'chase',run:120,awake:14,nap:1,c:'#8d92cf',d:"Pursuit — Pinch one enemy at a time. After 14s of pursuit, return home and rest for 1s."},
+  {n:'Hermit Crab',a:'a_hermit',world:3,tier:'rare',cost:50,limit:4,r:14,up:130,dmg:20,cd:.6,hit:'one',kin:'Crabs',pet:'chase',run:120,awake:14,nap:1,rent:[[5,1],[8,2],[12,3]],c:'#8d92cf',d:"Pursuit — Pinch one enemy at a time. After 14s of pursuit, return home and rest for 1s.|Merchant — After each full wave, move into a bigger shell and sell the old one for {rent} gold. Each shell sells for {raise} gold more than the last."},
   {n:'Fiddler Crab',a:'a_fiddler',world:3,tier:'rare',cost:90,r:14,up:135,dmg:46,cd:1.1,hit:'one',aim:'First',bite:.35,kin:'Crabs',pet:'chase',run:190,awake:12,nap:1,c:'#fff0dc',d:"Pursuit — Pinch one enemy at a time. Each pinch stuns for 0.35s."},
   {n:'Mudskipper',a:'a_mudskipper',world:3,tier:'rare',cost:110,r:15,up:150,dmg:21,cd:1,hit:'burst',aim:'Crowd',blast:52,slow:[30,1.5],kin:'Mudskippers',pet:'flop',run:150,air:.4,arch:34,c:'#a8926a',d:"Pounce — Hit all enemies at the landing point. Slow by {slow}% for 1.5s."},
   {n:'House Crow',a:'a_crow',world:3,tier:'rare',cost:130,r:15,up:165,dmg:21,cd:.45,hit:'one',aim:'Toughest',grudge:[.25,8],kin:'Crows',pet:'chase',fly:18,run:250,awake:10,nap:1.4,c:'#8f94b8',d:"Grudge — Each previous peck by this crow against the same enemy grants +25% damage, up to +200%."},
@@ -818,6 +818,9 @@ const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],
 PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,mew:[8,1.2,300,12],stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
   d:"Roam — Walk anywhere on the map, very slowly. Rest when no enemies are left.|Shockwave — Every step hits all nearby enemies and stuns them for {stun}s.|Tiny meow — Every 8s, blow all nearby enemies back for 1.2s, even if stunned. Affects each enemy at most once every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
 for(const P of PLANT)if(P.tier==='secret')P.limit=1;
+/* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range, damage and effects: see soaked(). */
+const SOAK=3;
+for(const P of PLANT)if(['Otters','Swans','Turtles','Sea turtles','Snakeheads','Crabs','Mudskippers','Sea cucumbers','Horseshoe crabs','Porcupinefish','Rays','Octopuses','Dolphins','Crocodiles','Fish'].includes(P.kin))P.swims=1;
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
 /* Fatty, Poppy and Fred, the three of the unit 'Fatty, Poppy, Fred': their own rows, in the order they sit. Fred lies on the path like Oyen; poop =
@@ -1057,12 +1060,13 @@ const enough=(p,k,list)=>{
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
+const WATER=['pond','river','sea'],inWater=(x,y)=>!!M&&(M.off||[]).some(o=>WATER.includes(o[0])&&within(o,x,y,0));   // the middle of the base decides
 const banyans=q=>q.homes||[q.home],entrances=q=>q.gates||(q.site2?[q.site,q.site2]:[q.site]);
 const nearHome=(x,y,r)=>banyans(M).some(([u,v])=>Math.hypot(x-u,y-v/K)<HOME[2]+r);
 function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
   if(laneDist(x,y)<LANE+r-2)return'Too close to the path';
-  for(const o of M.off||[])if(within(o,x,y,r))return OFF[o[0]];
+  for(const o of M.off||[])if(!(PLANT[k].swims&&WATER.includes(o[0]))&&within(o,x,y,r))return OFF[o[0]];
   if(nearHome(x,y,r))return'Too close to the banyan';
   if(M.gates?.some(([u,v])=>Math.hypot(x-u,y-v/K)<r+44))return'Too close to an entrance';
   for(const t of list)if(Math.hypot(t.x-x,t.y-y)<r+PLANT[t.k].r)return'Too close to another base';
@@ -1246,7 +1250,17 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
   }
   if(q===COPIES-1&&P.wake){R.trick=P.wake;R.dmg*=1+P.wake.dmg;if(P.wake.many)R.many=P.wake.many}
   ROWS.set(id,R);return R}
-const row=t=>grown(t.k,t.q|0);
+/* The same row for a unit that stands in water. Every effect grows once: those that are a share of the damage already grow with it.
+   How long a slow or hex lasts stays the same, and so does the size of a blast. A slow stops short of standing still. */
+const WET=1e5;   // apart from the ids of dry rows, see freeze()
+function soaked(k,q){const id=WET+k*8+q;let R=ROWS.get(id);if(R)return R;
+  const P=grown(k,q),n=x=>Math.round(x*SOAK*100)/100;R={...P,dmg:P.dmg*SOAK,up:P.up*SOAK};
+  if(P.slow)R.slow=[Math.min(90,n(P.slow[0])),P.slow[1]];if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];if(P.rent)R.rent=P.rent.map(a=>a.map(n));
+  for(const e of['stun','bite','pct','drag'])if(P[e])R[e]=n(P[e]);
+  const T=P.trick;if(T&&(T.mob||T.slip)){R.trick={...T};if(T.mob)R.trick.mob=[n(T.mob[0]),T.mob[1]];if(T.slip)R.trick.slip=n(T.slip)}
+  ROWS.set(id,R);return R}
+const isWet=t=>!!PLANT[t.k].swims&&inWater(t.x,t.y);
+const row=t=>isWet(t)?soaked(t.k,t.q|0):grown(t.k,t.q|0);
 const symWeight={rare:1,epic:2,mythic:3,secret:4,infernal:5,apo:5};
 const symAnimal=P=>!!P.pet&&P.pet!=='god';
 function symPair(a,b,ra,rb){
@@ -1439,7 +1453,7 @@ function bosses(n){
   return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])
 }
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
-  const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers)||(M.world===4&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P)?'Not enough gold':'');if(no)return{no};
+  const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers)||(M.world===4&&!PLANT[k].swims&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P)?'Not enough gold':'');if(no)return{no};
   const paid=price(P);S.gold[p]-=paid;S.placements++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 /* You manage your own plants. The host also looks after those of players who left. */
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
@@ -2161,7 +2175,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-68-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-69-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2365,7 +2379,7 @@ function thaw(o){const en=new Map(),tw=new Map(),ids=new Map();for(const e of o.
     if('$d' in v){const x=v.v,shell=Array.isArray(x)?[]:x&&'$s' in x?new Set():x&&'$m' in x?new Map():{};ids.set(v.$d,shell);return f(x,shell)}
     if('$r' in v)return ids.get(v.$r);
     if('$e' in v)return en.get(v.$e)||{id:v.$e,hp:0,max:1,d:0,at:[0,0]};if('$t' in v)return tw.get(v.$t)||{id:v.$t,k:0,p:0,x:0,y:0,l:1};
-    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$T' in v)return TRIO[v.$T];if('$R' in v)return grown(Math.floor(v.$R/8),v.$R%8);
+    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$T' in v)return TRIO[v.$T];if('$R' in v){const wet=v.$R>=WET,id=v.$R-(wet?WET:0);return(wet?soaked:grown)(Math.floor(id/8),id%8)}
     if('$n' in v)return Number(v.$n);
     if('$s' in v){const s=into||new Set();for(const x of v.$s)s.add(f(x));return s}if('$m' in v){const m=into||new Map();for(const[a,b]of v.$m)m.set(f(a),f(b));return m}
     const q=into||{};for(const k in v)q[k]=f(v[k]);return q};
@@ -3367,8 +3381,8 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p);let m=marks.get(p);if(!m)marks.set(p,m={x,y});m.x+=(x-m.x)*.35;m.y+=(y-m.y)*.35;cx.setLineDash([7,5]);oval(m.x,m.y*K,22,null,COL[p&3],3);cx.setLineDash([]);disc(m.x,m.y*K,4,COL[p&3])}
   for(const p of marks.keys())if(!live.has(p))marks.delete(p);
   drawSym(v.towers,ghost?null:me1,t);
-  if(ghost&&!v.over){const no=why(v),{x,y}=ghost,P=mine(pick);
-    const proposed={x,y,l:1,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,P)?1:0};
+  if(ghost&&!v.over){const no=why(v),{x,y}=ghost;
+    const proposed={x,y,l:1,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,PLANT[pick])?1:0},P=row(proposed);
     const preview=reach(proposed);
     showHit(P,preview,ghost,null,no);
     /* Boosting plants close enough to matter show their range, so a new plant can be put inside it. */
@@ -3379,7 +3393,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
     oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1;if(!no&&(boostAt(x,y,v.towers)||boostAt(x,y,v.towers,null,'haste')))arrow(x+P.r+3,y*K-3)}
   if(M.branches)reservePins(v,t);drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
 const owed=()=>[...V.pend.values()].reduce((n,p)=>n+mine(p.k).cost,0);
-const why=v=>(M.world===4&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||ruleBlock(pick,v.towers)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<price(mine(pick))?'Not enough gold':'');
+const why=v=>(M.world===4&&!PLANT[pick].swims&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||ruleBlock(pick,v.towers)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<price(mine(pick))?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 /* Only the host (or a solo player) can change speed. Guests see it when it is not normal. */
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
@@ -3441,13 +3455,14 @@ const BADGE={Merchant:['#ffc93c','<circle cx="10" cy="10" r="4.6" fill="none" st
   Slower:['#7cc4f2','<path d="M5.6 5.4L10 9.4l4.4-4M5.6 10.6l4.4 4 4.4-4" fill="none" stroke="#2b2233" stroke-width="2.4"/>'],
   Booster:['#c98cf0','<path d="M10 4.4l5 5.6h-3.2v5.4H8.2V10H5z"/>'],
   Hexer:['#fffaf0','<path d="M10 3.8l5.2 1.8v4.6c0 3-2.4 5-5.2 6.2-2.8-1.2-5.2-3.2-5.2-6.2V5.6z"/><path d="M11 4.4L8.6 9l3 1.6-2 5" fill="none" stroke="#fffaf0" stroke-width="1.7"/>'],
-  Hunter:['#ff7a5c','<circle cx="10" cy="10" r="4.4" fill="none" stroke="#2b2233" stroke-width="2"/><path d="M10 2.8v4M10 13.2v4M2.8 10h4M13.2 10h4" stroke="#2b2233" stroke-width="2"/>']};
+  Hunter:['#ff7a5c','<circle cx="10" cy="10" r="4.4" fill="none" stroke="#2b2233" stroke-width="2"/><path d="M10 2.8v4M10 13.2v4M2.8 10h4M13.2 10h4" stroke="#2b2233" stroke-width="2"/>'],
+  Aquatic:['#4fd0c0','<path d="M3.6 8.2q1.6-2.6 3.2 0t3.2 0 3.2 0 3.2 0M3.6 13q1.6-2.6 3.2 0t3.2 0 3.2 0 3.2 0" fill="none" stroke="#2b2233" stroke-width="2.1" stroke-linecap="round"/>']};
 const svg=(n,b)=>'<svg xmlns="http://www.w3.org/2000/svg" class="tg" viewBox="0 0 20 20" aria-hidden="true">'+b+'</svg>';
 const shape=P=>svg('','<rect width="20" height="20" rx="5" fill="#2b2233"/><g fill="#fff6df">'+GLYPH[typeOf(P)]+'</g>');
 const crest=n=>svg('','<circle cx="10" cy="10" r="9" fill="'+BADGE[n][0]+'" stroke="#2b2233" stroke-width="2"/><g fill="#2b2233">'+BADGE[n][1]+'</g>');
 /* A badge as an image, for the map */
 const badges={},badge=n=>badges[n]||=Object.assign(new Image(),{src:'data:image/svg+xml,'+encodeURIComponent(crest(n).replace('<svg ','<svg width="60" height="60" '))});
-const corner=P=>'<span class="tl">'+shape(P)+'</span><span class="tr">'+classOf(P).map(crest).join('')+'</span>';
+const corner=P=>'<span class="tl">'+shape(P)+(P.swims?crest('Aquatic'):'')+'</span><span class="tr">'+classOf(P).filter(n=>n!=='Aquatic').map(crest).join('')+'</span>';   // Aquatic on the left, so the right never holds more than two
 const spoken=P=>[typeOf(P),...classOf(P)].join(', ');
 let mug=[];   // each plant's picture for buttons and lists
 const img=k=>mug[k]?'<img src="'+mug[k]+'" alt="">':'';
@@ -3518,7 +3533,7 @@ function growthText(t){
 }
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(PLANT[t.k])+typeOf(PLANT[t.k])+classOf(PLANT[t.k]).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', in water ×'+SOAK:'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
   const can=mine?ordersOf(PLANT[t.k]):[],sym=row(t).symbiosis;
   $('symRead').hidden=!sym;
@@ -3829,7 +3844,7 @@ function ruleText(R){
     if(key==='web')return R.omen*(R.trick?.webs||1);
     return Array.isArray(R[key])?R[key].join('/'):R[key]
   };
-  const rules=(R.d+(locals[R.a]?'|'+locals[R.a]:'')).replace(/\{(\w+)\}/g,(_,key)=>value(key));
+  const rules=(R.d+(locals[R.a]?'|'+locals[R.a]:'')+(R.swims?'|Aquatic — Can be placed on water. Range, damage and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong there.':'')).replace(/\{(\w+)\}/g,(_,key)=>value(key));
   return rules.split('|').map(line=>{const [keyword,text]=line.split(' — ');return '<p><b>'+keyword+'</b> — '+text+'</p>'}).join('')
 }
 function reminders(P,R,as){

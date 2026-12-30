@@ -7,7 +7,7 @@ function part(a,b){
  return src.slice(start,end)
 }
 const code=part('/* ---------- tuning','/* ---------- what this player owns')+
-part('const row=t=>grown','/* ---------- Seeds:')+
+part('const row=t=>','/* ---------- Seeds:')+
 part('/* ---------- simulation','/* ---------- progress:').replace('/*WORLDS*/',fs.readFileSync('src/worlds.js','utf8').split('function fieldState()')[0])+
 part('function freeze(G,round)','function keepAll()')
 const ROWS=new Map(),Q=new URLSearchParams(),hostP=0,me=0,links=[],listing=false,waitFor=false,mode='solo',save={load:0}
