@@ -1175,7 +1175,7 @@ const ERRANDS=[
    clr      names of stages that paid their first clear. won: ids of the last games paid for
    stats    what this player has done, see noteStats(). time: seconds spent in battles. co: games played with others. units: picture name -> {g: games it was
             placed in, n: times placed}. best: stage name -> highest wave cleared. run: the game last counted, so coming back to it doesn't count twice */
-const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach:'Beach',mud:'Mudflat'},PKMAX={tree:8,feat:6,folk:6};   // the park: what can be placed besides trees, and for each open part how many trees and habitats fit and how many animals live there
+const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach:'Beach',mud:'Mudflat'},PKMAX={tree:8,feat:6};   // the park: what can be placed besides trees, and for each open part how many trees give Seeds and how many habitats fit
 /* Before the parks became one island, every world had a park of its own with six spots. Where each of them is now, and where animals on the lawn go. */
 const OLDPARK=[[[726,1215],[379,1270],[447,714],[689,1095],[489,1186],[230,777]],[[869,804],[1382,1085],[1023,922],[1000,781],[927,1227],[1191,1056]],[[723,1372],[895,1639],[602,1652],[655,1530],[901,1399],[436,1397]],[[660,240],[240,691],[751,371],[684,650],[224,567],[751,489]],[[874,322],[825,237],[893,681],[1066,591],[1082,156],[900,158]]],OLDLAWN=[[700,1090],[1250,960],[700,1420],[560,520],[930,440]];
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
@@ -2185,7 +2185,7 @@ function terrain(x,y){
 const flooded=(wave,x,y)=>highTide(wave)&&terrain(x,y)?'High tide':'';
 function plotCleared(x,y){return S.zones.some(z=>z.type===1&&(z.x-x)**2+(z.y-y)**2<z.r*z.r)}
 function habitatPower(t,P){
-  if(M.world===4)return !P.swims&&highTide(S.wave)&&terrain(t.x,t.y)?1.2:1;   // aquatic units get more from isWet()
+  if(M.world===4)return !P.swims&&highTide(S.wave)&&terrain(t.x,t.y)?1.2:1;
   return P.pet&&terrain(t.x,t.y)===2&&!plotCleared(t.x,t.y)?1.2:1
 }
 function reserveEnemy(e,k,x,y,ready,time){
@@ -2374,7 +2374,6 @@ function fieldState(){
   return effects.length?effects:undefined
 }
 const closedPlot=(effects,x,y)=>effects?.some(([id,type,a,b])=>!id&&type===1&&Math.hypot(a-x,b-y)<105)?'Construction zone':'';
-
 // Flat scenery is baked into the map. Small moving details use local time only.
 function petal(g,x,y,w,h,col,angle=0){
   g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,angle,0,7);g.fill()
@@ -2595,7 +2594,6 @@ function fieldEffects(v,t,towers){
   }
   fieldCues=next;cx.restore()
 }
-
 // Render text after the actors, so large bosses and canopies cannot cover warnings.
 function fieldLabels(v){
   if(!v.field)return;
@@ -3115,7 +3113,7 @@ const PRE='samsara-coop-td-76-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='3855',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='958b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -4651,23 +4649,16 @@ function rolling(L,t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.roll||k<0|
 function sprouts(L,t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.rise||k<0||k>1)continue;L.push([b.y,()=>{const q=Math.min(1,Math.sin(k*Math.PI)*1.5),c=FX[b.rise]||FX.root,w=c.width/FS*b.z,h=c.height/FS*b.z*q;oval(b.x,b.y,7*b.z,'#6b4a2c');
   cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);cx.drawImage(c,0,0,c.width,c.height*.94,-w/2,-h,w,h);cx.restore()}])}}
 
-/* How The Ketapang looks. This is Rootbound's own drawing code for it (src/js/57, 58 and 59 there), cut down to what is used here: the tree, its sea almonds
-   and comet volley (APO), Radiant Slam (SLAM), the dead husks of Elders' Fall (ELD) and flames (FIRE). Rootbound shows the ground from the side; here
-   circles on it are FLAT times as deep as they are wide. Everything is in Rootbound's units: GOD.Z of them make a map unit. */
 const FLAT=K,TAU=Math.PI*2;
 const FIRE=(()=>{
 const PI=Math.PI,TAU=PI*2;
 const H=x=>{const v=Math.sin(x*12.9898+2.7)*43758.5453;return v-Math.floor(v)};
 const RED='#e0401c',ORG='#f08a24',YEL='#ffd23a',CRM='#fff3b0';
-/* one paper flame: base centre at x,y, width w, height h, leaning by lean */
 function flame(c,x,y,w,h,lean,col){
  c.beginPath();c.moveTo(x-w/2,y);c.bezierCurveTo(x-w*.62,y-h*.4,x-w*.1+lean*.4,y-h*.62,x+lean,y-h);
  c.bezierCurveTo(x+w*.12+lean*.5,y-h*.55,x+w*.62,y-h*.4,x+w/2,y);c.quadraticCurveTo(x,y+w*.28,x-w/2,y);c.closePath();c.fillStyle=col;c.fill()}
-/* three nested flames make one tongue */
 function tongue(c,x,y,w,h,lean){flame(c,x,y,w,h,lean,RED);flame(c,x,y,w*.72,h*.8,lean*.8,ORG);flame(c,x,y,w*.42,h*.56,lean*.6,YEL);flame(c,x,y+.5,w*.2,h*.3,lean*.4,CRM)}
 function flames(c,t,w,h,n=3){for(let i=0;i<n;i++){const x=(i/(n-1||1)-.5)*w*.8,ph=t*7+i*2.1,hh=h*(.7+.3*H(i))*(.85+.15*Math.sin(ph));tongue(c,x,-1,w*.14+4,hh,Math.sin(ph*.6+i)*3)}}
-/* Drawing these costs eight curves a human, too many for a burning crowd. So each size is drawn once, as a loop of 48 pictures: the flicker repeats
-   exactly every 10/7 pi seconds. For the same w, h and n as flames(). */
 const LOOP=PI*10/7,SHOTS=48,PX=2,books=new Map();
 function burning(c,t,w,h,n=2){const key=w+'/'+h+'/'+n;let b=books.get(key);if(!b)books.set(key,b={W:Math.ceil((w+22)*PX),H:Math.ceil((h+14)*PX),pics:[]});
  const i=Math.floor(((t%LOOP)+LOOP)%LOOP/LOOP*SHOTS)%SHOTS;let p=b.pics[i];
@@ -4678,12 +4669,10 @@ const APO = (() => {
   let B = null, AL = 1; // AL: how solid the tree is
   const hs = x => { const v = Math.sin(x * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
   const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
-  const FR = [[.47, .63, .20], [.80, .68, .16], [.72, .16, .12]];          // green, yellow, red sea almonds
+  const FR = [[.47, .63, .20], [.80, .68, .16], [.72, .16, .12]];       
   const GLOW = ['rgba(190,240,120,', 'rgba(255,230,120,', 'rgba(255,140,110,'];
-  const R_UP = 96;                                                          // roots reach this far below the trunk base (game px at gs 2.28)
-
+  const R_UP = 96;                                                       
   function stamp(size, fn) { const cv = mk(size, size), c = cv.getContext('2d'); c.translate(size / 2, size / 2); fn(c, size / 2); return cv; }
-
   function bake(o) { // the tree and its fruit come ready-made from the sheet
     B = Object.assign({ gs: 2.28, dpr: 1 }, o);
     B.star = stamp(64, (c, R) => { // four-point sparkle
@@ -4698,11 +4687,9 @@ const APO = (() => {
     return B;
   }
   const g = () => B.gs;
-  const crown = () => ({ x: 0, y: -75 * B.gs });             // crown centre relative to the trunk base
+  const crown = () => ({ x: 0, y: -75 * B.gs });          
   const star = (c, x, y, r, a, rot) => { if (a <= .01) return; c.globalAlpha = Math.min(1, a) * AL; c.save(); c.translate(x, y); c.rotate(rot || 0); c.drawImage(B.star, -r, -r, r * 2, r * 2); c.restore(); c.globalAlpha = AL; };
   const glow = (c, x, y, r, a, gold) => { if (a <= .004) return; c.globalAlpha = Math.min(1, a) * AL; c.drawImage(gold ? B.haloGold : B.halo, x - r, y - r, r * 2, r * 2); c.globalAlpha = AL; };
-
-  /* where each orbiting fruit sits. i = slot 0..8, t seconds. style: ring | helix | fan. Returns x,y (relative to trunk base), front (draw after tree), s (size mult) */
   let KSLN = 9, SLOTX = null;
   const KOFF = { x: 0, y: 0 }; /* trailing offset: the fruits float behind the tree when it moves */
   function slot(style, i, t, n) { const q = slot0(style, i, t, n == null ? KSLN : n); return { x: q.x + KOFF.x, y: q.y + KOFF.y, front: q.front, s: q.s, a: q.a }; }
@@ -4719,7 +4706,6 @@ const APO = (() => {
     if (SLOTX) return SLOTX(rg, i % n, t);
     return { x: Math.cos(a) * 190, y: cr.y + 70 + Math.sin(a) * 38 - Math.sin(t * 1.3 + i) * 3, front: Math.sin(a) > 0, s: .92 + .14 * Math.sin(a) };
   }
-  /* one orbiting fruit; age = seconds since it spawned (0..); fade-in over .45 s with a bloom of light */
   function fruit(c, kind, x, y, size, rot, t, age = 9) {
     const f = Math.min(1, age / .45), e = 1 - Math.pow(1 - f, 3), fc = B.fruit[kind];
     glow(c, x, y, size * (1.1 + (1 - e) * 1.6), .35 + .25 * (1 - e), 0);
@@ -4729,25 +4715,23 @@ const APO = (() => {
     if (f < 1) { star(c, x, y, size * (.5 + 1.2 * (1 - e)), 1 - e, t * 4); }
     else star(c, x + size * .22, y - size * .3, size * .32, .5 + .5 * Math.sin(t * 5 + x), t);
   }
-
-  /* the whole figure: opts {hover, bob, shield (0..30), hitAge, hitAng, breakAge, monsoon (0..1), fruits:[{kind,age,slot}], orbit, shieldStyle, aura} */
   function draw(c, t, o) {
     o = o || {}; const G = B.gs, hover = o.hover == null ? 170 : o.hover, bob = o.bob == null ? 14 : o.bob;
     const by = -(hover + R_UP * G / 2.28 + (Math.sin(t * Math.PI * 2 / 3.5) * .5 + .5) * bob), m = o.monsoon || 0, cr = crown();
-    const hiH = -by;                                                                  // trunk-base height above ground
+    const hiH = -by;                                                               
     c.save(); c.translate(0, by);
-    // aura behind
+ 
     const pulse = .5 + .5 * Math.sin(t * 1.7), aur = o.aura == null ? 1 : o.aura;
     glow(c, 0, cr.y + 10, 250 + 30 * pulse + 90 * m, (.5 + .15 * pulse) * aur, 0);
     if (m > 0) glow(c, 0, cr.y + 10, 300 + 60 * Math.sin(t * 3), .75 * m, 1);
-    // fruits behind the tree
+ 
     const fl = o.fruits || [], style = o.orbit || 'ring';
     const fr = fl.map(f => { const s = slot(style, f.slot, t); return { f, s }; });
     for (const { f, s } of fr) if (!s.front) fruit(c, f.kind, s.x, s.y, 74 * s.s * .82, t * 1.4 + f.slot, t, f.age);
-    // the tree
+ 
     c.drawImage(B.tree, -B.ox / B.dpr, -B.oy / B.dpr, B.tree.width / B.dpr, B.tree.height / B.dpr);
     if (m > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .22 * m * (.8 + .2 * Math.sin(t * 3)); c.drawImage(B.tree, -B.ox / B.dpr, -B.oy / B.dpr, B.tree.width / B.dpr, B.tree.height / B.dpr); c.restore(); }
-    // shimmer: a slow white sheen across the crown, and sparkles
+ 
     sparkles(c, t, m, cr);
     for (const { f, s } of fr) if (s.front) fruit(c, f.kind, s.x, s.y, 74 * s.s, t * 1.4 + f.slot, t, f.age);
     c.restore();
@@ -4760,7 +4744,6 @@ const APO = (() => {
       star(c, x, y, 5 + 7 * hs(i * 2.2) + 3 * m, Math.sin(ph * Math.PI) * (.6 + .4 * m), t * 1.5 + i);
     }
   }
-  /* flying fruit, with a white trail. trail = [{x,y}, ...] newest first */
   function shot(c, kind, x, y, ang, t, trail, style) {
     c.save(); c.globalCompositeOperation = 'lighter';
     if (trail && trail.length > 1) {
@@ -4780,7 +4763,6 @@ const APO = (() => {
     if (age > .25) return; const k = age / .25; glow(c, x, y, 20 + 34 * k, (1 - k) * .8, 0);
     c.strokeStyle = GLOW[kind] + (1 - k) + ')'; c.lineWidth = 2.5 * (1 - k) + .5; c.beginPath(); c.arc(x, y, 8 + 26 * k, 0, TAU); c.stroke();
   }
-  /* impact: flash, ring, flesh flecks in the fruit's own colour, sparkles */
   function impact(c, kind, x, y, age) {
     const D = .55; if (age > D) return; const k = age / D;
     glow(c, x, y, 60 * (.5 + k), (1 - k) * .9, 0);
@@ -4794,32 +4776,26 @@ const APO = (() => {
     for (let i = 0; i < 5; i++) { const a = hs(i * 2.7) * TAU, d = 30 + 40 * k; star(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, 9 + 6 * hs(i), (1 - k), k * 5 + i); }
   }
 
-
-  /* ---- area hit that sets the ground and the humans alight. x,y = impact point (the target's torso);
-     gy = ground y at that lane; R = blast radius in game units (draw it the same size as the real AoE);
-     age 0..0.9 s. Leads into the game's burn: from age .25 s the ground ring hands over to FIRE.flames on every human hit
-     (call burnOn for each one) so the fire seems to spread out of the blast. ---- */
   function blast(c, kind, x, y, gy, R, age) {
     const D = .9; if (age > D) return; const k = age / D, e = 1 - Math.pow(1 - Math.min(1, age / .35), 3);
     impact(c, kind, x, y, age);
     c.save(); c.globalCompositeOperation = 'lighter';
-    // expanding ground shockwave, white edge then fruit colour then orange fire rim
+ 
     const rr = R * e, a = Math.max(0, 1 - k * 1.05);
     c.lineWidth = 7 * (1 - k) + 1; c.strokeStyle = 'rgba(255,255,255,' + a + ')'; c.beginPath(); c.ellipse(x, gy, rr, rr * FLAT, 0, 0, TAU); c.stroke();
     c.lineWidth = 12 * (1 - k) + 1; c.strokeStyle = 'rgba(255,150,40,' + .6 * a + ')'; c.beginPath(); c.ellipse(x, gy, rr * .94, rr * .94 * FLAT, 0, 0, TAU); c.stroke();
     const g = c.createRadialGradient(x, gy, 0, x, gy, rr); g.addColorStop(0, 'rgba(255,200,110,' + .5 * a + ')'); g.addColorStop(.7, 'rgba(255,120,30,' + .22 * a + ')'); g.addColorStop(1, 'rgba(255,80,20,0)');
     c.save(); c.translate(0, gy); c.scale(1, FLAT); c.translate(0, -gy); c.fillStyle = g; c.beginPath(); c.arc(x, gy, rr, 0, TAU); c.fill(); c.restore();
-    // sparks thrown outward and up
+ 
     for (let i = 0; i < 12; i++) { const an = hs(i * 5.3) * TAU, d = R * (.3 + .75 * hs(i * 2.9)) * Math.sqrt(e), up = 60 * k * (1 - k) * 2 * (.5 + hs(i));
       c.fillStyle = 'rgba(255,' + (170 + 60 * hs(i)) + ',70,' + (1 - k) + ')'; c.beginPath(); c.arc(x + Math.cos(an) * d, gy + Math.sin(an) * d * FLAT - up, 2.6 * (1 - k) + .6, 0, TAU); c.fill(); }
     c.restore();
-    // lingering scorch on the ground
+ 
     if (age > .15) { c.save(); c.globalAlpha = .28 * (1 - k); c.fillStyle = '#1a0f08'; c.beginPath(); c.ellipse(x, gy, R * .55, R * .55 * FLAT, 0, 0, TAU); c.fill(); c.restore(); }
   }
   function baseY(t, o) { o = o || {}; const hover = o.hover == null ? 170 : o.hover, bob = o.bob == null ? 14 : o.bob; return -(hover + R_UP * B.gs / 2.28 + (Math.sin(t * Math.PI * 2 / 3.5) * .5 + .5) * bob); }
   return { FADE(a) { AL = a; }, setN(v) { KSLN = v; }, setOff(x, y) { KOFF.x = x; KOFF.y = y; }, blast, bake, draw, baseY, slot, fruit, shot, muzzle, star, glow, get B() { return B; } };
 })();
-
 const SLAM=(()=>{const PI=Math.PI,TAU=PI*2;
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const hs=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
@@ -4828,15 +4804,12 @@ const R_UP=96,LIFT=14,NORMAL=170;
 let P=null,WH=null;
 function bakeAll(){const B=APO.B;if(!B)throw new Error('APO.bake first');if(P&&WH&&WH.src===B.tree)return;
  const mk=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv};
- /* pillar of light: 64 x 440, soft edges, white core, warm sides, fades at the top */
  const pc=mk(64,440),g=pc.getContext('2d');let lg=g.createLinearGradient(0,440,0,0);lg.addColorStop(0,'rgba(255,252,235,1)');lg.addColorStop(.4,'rgba(255,246,208,.85)');lg.addColorStop(.8,'rgba(255,232,170,.35)');lg.addColorStop(1,'rgba(255,225,150,0)');g.fillStyle=lg;g.fillRect(0,0,64,440);
  g.globalCompositeOperation='destination-in';const hg=g.createLinearGradient(0,0,64,0);hg.addColorStop(0,'rgba(0,0,0,0)');hg.addColorStop(.28,'rgba(0,0,0,.85)');hg.addColorStop(.5,'rgba(0,0,0,1)');hg.addColorStop(.72,'rgba(0,0,0,.85)');hg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hg;g.fillRect(0,0,64,440);
  const core=mk(24,440),k=core.getContext('2d');lg=k.createLinearGradient(0,440,0,0);lg.addColorStop(0,'rgba(255,255,255,1)');lg.addColorStop(.6,'rgba(255,255,255,.9)');lg.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=lg;k.fillRect(0,0,24,440);k.globalCompositeOperation='destination-in';const cg=k.createLinearGradient(0,0,24,0);cg.addColorStop(0,'rgba(0,0,0,0)');cg.addColorStop(.5,'rgba(0,0,0,1)');cg.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=cg;k.fillRect(0,0,24,440);
  const tint=(src,r,g2,b)=>{const t2=mk(src.width,src.height),q=t2.getContext('2d');q.drawImage(src,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='rgba('+r+','+g2+','+b+',.62)';q.fillRect(0,0,t2.width,t2.height);return t2};
  P={col:pc,core,colC:tint(pc,175,215,255),coreC:tint(core,225,240,255)};
- /* white silhouette of the tree for the bright-white glow */
  const t=B.tree,w=mk(t.width,t.height),wc=w.getContext('2d');wc.drawImage(t,0,0);wc.globalCompositeOperation='source-in';wc.fillStyle='#fffdf4';wc.fillRect(0,0,w.width,w.height);WH={cv:w,src:t}}
-/* tree height above ground (trunk base clearance, without roots) at slam time tt; tn = the normal hover height at game time t */
 function heightAt(tt,tn){
  if(tt<T.glow){const u=sm(tt/T.glow);return tn*(1-u)+(NORMAL+7+LIFT)*u}
  if(tt<T.impact){const d=cl((tt-T.dive)/(T.impact-T.dive));return(NORMAL+7+LIFT)*(1-d*d)+(-12)*d*d}
@@ -4844,13 +4817,10 @@ function heightAt(tt,tn){
  if(tt<T.rise1){const u=sm((tt-T.impact-T.rebound)/(T.rise1-T.impact-T.rebound));return tn*u}
  return tn}
 const normalH=t=>NORMAL+(Math.sin(t*TAU/3.5)*.5+.5)*14;
-/* ground cracks: jagged glowing lines from the impact point, laid on the lane ellipse; age since impact */
 function cracks(c,age,R){const a=cl(age/2.4);if(a>=1)return;const grow=sm(age/.25),fade=a<.35?1:1-(a-.35)/.65;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';c.lineJoin='round';
  for(let pass=0;pass<2;pass++){c.lineWidth=pass?1.6:6;c.strokeStyle=pass?'rgba(255,255,235,'+fade+')':'rgba(255,150,50,'+.5*fade+')';
   for(let i=0;i<10;i++){const an=i/10*TAU+hs(i)*.3,L=R*(.5+.45*hs(i+4))*grow;c.beginPath();c.moveTo(0,-2);let x=0,y=0,d=an;for(let s=1;s<=7;s++){d+=(hs(i*7+s)-.5)*.9;x+=Math.cos(d)*L/7;y+=Math.sin(d)*L/7*FLAT;c.lineTo(x,y-2)}c.stroke()}}
  c.restore()}
-/* one pillar: age 0..0.55 (rise .15, hold .2, fade .2); x = ground position, i for variation */
-/* sky beam (Designer 9.6): faint ground glow column 0.25 s as warning, then full beam as wide as a pillar: fall .15, hold .2, fade .2, slanted 20-30 deg from the upper left. Hit at age .4. */
 let BM=null;function beamSprite(){if(BM)return BM;const W=96,Hh=256,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const g=cv.getContext('2d');
  let h=g.createLinearGradient(0,0,W,0);h.addColorStop(0,'rgba(255,236,170,0)');h.addColorStop(.22,'rgba(255,240,185,.55)');h.addColorStop(.5,'rgba(255,252,235,1)');h.addColorStop(.78,'rgba(255,240,185,.55)');h.addColorStop(1,'rgba(255,236,170,0)');g.fillStyle=h;g.fillRect(0,0,W,Hh);
  g.globalCompositeOperation='destination-in';let v=g.createLinearGradient(0,0,0,Hh);v.addColorStop(0,'rgba(0,0,0,1)');v.addColorStop(.75,'rgba(0,0,0,.8)');v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(0,0,W,Hh);return BM=cv}
@@ -4867,7 +4837,6 @@ function strike(c,x,age,seed,ang){if(!(age>=0&&age<SK.bL))return;bakeAll();const
  c.restore()}
 let BL=null;function blobs(){if(BL)return BL;const mk=(st)=>{const cv=document.createElement('canvas');cv.width=cv.height=96;const g=cv.getContext('2d'),r=g.createRadialGradient(48,48,0,48,48,48);for(const [p,col] of st)r.addColorStop(p,col);g.fillStyle=r;g.fillRect(0,0,96,96);return cv};
  return BL={w:mk([[0,'rgba(255,255,248,1)'],[.35,'rgba(255,238,170,.85)'],[.7,'rgba(255,205,110,.35)'],[1,'rgba(255,190,90,0)']]),o:mk([[0,'rgba(255,196,96,.95)'],[.4,'rgba(255,140,50,.6)'],[.75,'rgba(230,90,30,.22)'],[1,'rgba(200,70,20,0)']])}}
-/* where a sky beam landed: white-hot spot charges for SK.delay, then bursts (age = s since the beam hit). Explosion time = at+hit+delay (S.bt = times that shake, one per .25 s, amplitude .3). */
 function mark(c,x,age,seed,Rb,burn){const D=SK.delay,R=Rb||SK.R;c.save();c.translate(x,0);c.globalCompositeOperation='lighter';
  if(age<D){const u=age/D,pu=.5+.5*Math.sin(age*(14+30*u*u)),r=12+26*u*u+4*pu,al=Math.min(1,age*8)*(.6+.4*pu);
   c.globalAlpha=al*.55;c.drawImage(APO.B.halo,-r*2.2,-r*.55-3,r*4.4,r*1.1);
@@ -4876,39 +4845,30 @@ function mark(c,x,age,seed,Rb,burn){const D=SK.delay,R=Rb||SK.R;c.save();c.trans
   c.beginPath();c.ellipse(0,-2,R*(1-u)+4,(R*(1-u)+4)*FLAT,0,0,TAU);c.globalAlpha=.25+.4*u;c.strokeStyle='rgba(255,240,190,1)';c.lineWidth=2;c.setLineDash([6,6]);c.stroke();c.setLineDash([])}
  else{const a=age-D,B=SK.burst;if(burn>0&&a>.12&&typeof FIRE!=='undefined'){const bt=burn,ba=cl((a-.12)/.3)*(a<bt?1:cl(1-(a-bt)/.6));if(ba>0){c.globalCompositeOperation='source-over';c.globalAlpha=ba;for(let i=0;i<5;i++){const an=i/5*TAU+hs(seed+i)*.7,d=R*(.2+.65*hs(i*2+seed));c.save();c.translate(Math.cos(an)*d,Math.sin(an)*d*FLAT);FIRE.flames(c,a*1.1+i,26,30+12*hs(i+seed),2);c.restore()}c.globalCompositeOperation='lighter';c.globalAlpha=ba*.35;c.drawImage(APO.B.halo,-R*1.05,-R*.28,R*2.1,R*.5);c.globalCompositeOperation='source-over'}}
   if(a<B){const u=a/B,fa=Math.max(0,1-a/.5),e=1-Math.pow(1-Math.min(1,a/.1),3),sw=e*(1+.18*Math.min(1,a/.5)),cool=Math.min(1,a/.45),al=1-u;const Bs=blobs();
-  /* fireball: dome of billows, white-gold core cooling to orange */
   const Rx=R*.78,Hp=105*sw;
   for(let k=0;k<10;k++){const th=(.08+.84*hs(seed+k*1.3))*PI,rho=.3+.7*hs(k*2.9+seed),wob=1+.12*Math.sin(a*14+k*2),sz=(30+16*hs(k+5+seed))*(.5+.5*e)*wob*(1+.25*cool),bx=Math.cos(th)*rho*Rx*e,by=-Math.sin(th)*rho*Hp-sz*.15;
    c.globalAlpha=fa*.9*(1-cool*.55);c.drawImage(Bs.w,bx-sz,by-sz,sz*2,sz*2);c.globalAlpha=fa*(.15+.85*cool)*.9;c.drawImage(Bs.o,bx-sz,by-sz,sz*2,sz*2)}
   {const sz=48*(.4+.6*e);c.globalAlpha=Math.max(0,1-a/.25);c.drawImage(Bs.w,-sz*1.4,-sz*1.1-Hp*.25,sz*2.8,sz*2.2)}
   c.globalAlpha=Math.max(0,1-a/.14);c.drawImage(APO.B.halo,-R*1.5,-R*.6,R*3,R*.95);
-  /* ring */
   const re=1-Math.pow(1-Math.min(1,a/.3),3);c.globalAlpha=al*.9;c.beginPath();c.ellipse(0,-2,R*re+8,(R*re+8)*FLAT,0,0,TAU);c.strokeStyle='rgba(255,248,215,1)';c.lineWidth=5*(1-u)+1;c.stroke();
-  /* flung light */
   c.globalAlpha=al;for(let k=0;k<6;k++){const an=(hs(seed+k*2.3)-.5)*2.2,v=260+200*hs(k*3+seed),px=Math.sin(an)*v*a*.9,py=-Math.cos(an)*v*a+300*a*a;APO.star(c,px,py-4,9+7*hs(k+9),al,a*8+k)}
-  /* soil chunks and embers in arcs */
   for(let k=0;k<12;k++){const an=(hs(seed*2+k*1.7)-.5)*2.4,v=240+280*hs(k*5+seed),px=Math.sin(an)*v*a*.85,py=-Math.cos(an)*v*a+640*a*a,soil=k<6,z=soil?7+5*hs(k+seed):4;c.globalAlpha=soil?Math.min(1,al*1.6):al;c.globalCompositeOperation=soil?'source-over':'lighter';c.fillStyle=soil?'rgb('+(70+hs(k)*30|0)+',48,30)':'rgb(255,'+(150+hs(k)*80|0)+',60)';c.fillRect(px-z/2,py-z/2,z,z*.8)}
-  /* glowing dust puffs left behind */
   c.globalCompositeOperation='lighter';const dp=Math.max(0,Math.min(1,(a-.12)/.2))*(1-Math.max(0,(a-.3)/(B-.3)));for(let k=0;k<3;k++){const dx=(k-1)*R*.5+(hs(seed+k)-.5)*30,r=22+10*hs(k+seed);c.globalAlpha=dp*.5;c.drawImage(Bs.o,dx-r,-r*1.2-8-a*18,r*2,r*1.6)}
  }}
  c.restore()}
 function pillar(c,x,age,i,t,cool){bakeAll();const L=T.pilRise+T.pilHold+T.pilFade;if(age<0||age>=L)return;const up=age<T.pilRise?1-Math.pow(1-age/T.pilRise,3):1,al=age<T.pilRise+T.pilHold?1:1-(age-T.pilRise-T.pilHold)/T.pilFade,w=(44+8*Math.sin(age*40+i))*(age<T.pilRise?.6+.4*up:1)*(1+.15*(1-al)),h=380*up,fl=.9+.1*Math.sin(age*60+i*3);
  c.save();c.translate(x,0);c.globalCompositeOperation='lighter';
- /* base flare and ring */
  c.globalAlpha=al*.8;c.drawImage(APO.B.halo,-70,-16,140,34);
  c.globalAlpha=al;c.beginPath();c.ellipse(0,-2,16+54*Math.min(1,age/.25),(16+54*Math.min(1,age/.25))*FLAT,0,0,TAU);c.strokeStyle='rgba(255,250,225,'+(.9*al)+')';c.lineWidth=3;c.stroke();
  const pc=cool?P.colC:P.col,pk=cool?P.coreC:P.core,ca=cool?.85:1;c.globalAlpha=al*fl*ca;c.drawImage(pc,-w*.75,-h,w*1.5,h);c.globalAlpha=al*fl*.95*ca;c.drawImage(pk,-w*.18,-h,w*.36,h);
- /* sparks climbing the beam */
  c.globalAlpha=al;for(let k=0;k<5;k++){const ph=(age*2.2+hs(i*5+k))%1;APO.star(c,(hs(k+i)-.5)*w*.7,-ph*h*.9,4+3*hs(k),(1-ph)*.9*al,age*6+k)}
  c.restore()}
-/* sparkles lifting off the glowing tree while it charges */
 function motes(c,t,tt,by,g){if(g<=.02)return;const cr=by-75*APO.B.gs;for(let i=0;i<14;i++){const ph=(tt*.9+hs(i*3.1))%1,an=hs(i*7.7)*TAU,r=60+hs(i*5.3)*110;APO.star(c,Math.cos(an)*r,cr+30+Math.sin(an)*r*.7-ph*70,6+7*hs(i),Math.sin(ph*PI)*g,t*2+i)}}
 return{T,cracks,pillar,strike,mark,motes,SK,R_UP,heightAt,normalH,white:()=>{bakeAll();return WH.cv}}})();
 const ELD=(()=>{const PI=Math.PI,TAU=PI*2,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)};
 const hs=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
 let SP=[],LOD=1;const T={dimEnd:1.8,hangEnd:2.5,fall:.26,crumble:.7,end:5.6,pairStep:.4,hover:2.5};
 function bake(sprites){SP=sprites.filter(Boolean)}
-/* a husk sprite at (x,y) (base of the trunk): dark smoky grey-violet, wide flat crown (x stretched 1.25), rim light from The Ketapang's side, dim ghost light in the cracks (no stars) */
 function huskImg(c,sp,x,y,hgt,flip,rot,sy,glow,keep,t,lite,buryClip){const s=hgt/sp.h;c.save();c.translate(x,y);if(buryClip){c.beginPath();c.rect(-3000,-3000,6000,3000+buryClip);c.clip()}c.rotate(rot);c.scale(flip*s*1.22,s*sy);
  if(keep<1){c.beginPath();c.rect(-sp.w,-sp.oy-4+sp.h*(1-keep),sp.w*2,sp.h*keep+sp.h);c.clip()}
  c.drawImage(sp.dark,-sp.ox,-sp.oy);const li=Math.max(0,Math.min(1,lite==null?.25:lite));if(li>(LOD<1?.2:.01)){c.globalAlpha=li;c.drawImage(sp.lit,-sp.ox,-sp.oy)}
@@ -4920,33 +4880,25 @@ function ringShadow(c,x,a,R){if(a<=.01)return;c.save();c.globalAlpha=a*.6;c.begi
 let DU=null;const dustSp=()=>{if(DU)return DU;const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(170,170,182,.55)');r.addColorStop(.6,'rgba(150,150,165,.28)');r.addColorStop(1,'rgba(140,140,155,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return DU=cv};
 let FL=null;const flashSp=()=>{if(FL)return FL;const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(225,215,255,.8)');r.addColorStop(.6,'rgba(170,150,255,.3)');r.addColorStop(1,'rgba(150,130,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return FL=cv};
 function landFx(c,h,a,t,lod){lod=lod||1;const R=150*h.sc,k0=Math.min(1,a/.12);c.save();c.translate(h.x,0);
- /* 1. hard flash at the roots, very short, plus a burst of rays going up */
  if(a<.16){const f=1-a/.16;c.globalCompositeOperation='lighter';c.globalAlpha=f;const fr=170*h.sc*(.6+.5*(1-f));c.drawImage(flashSp(),-fr,-fr*.55,fr*2,fr*1.1);c.globalAlpha=f*.8;c.fillStyle='rgba(240,235,255,1)';for(let k=0;k<9;k++){const an=-PI/2+(k-4)*.2+(hs(k+h.seed)-.5)*.1,l=(150+120*hs(k*3+h.seed))*h.sc;c.beginPath();c.moveTo(Math.cos(an)*6-3,0);c.lineTo(Math.cos(an)*l,Math.sin(an)*l);c.lineTo(Math.cos(an)*6+3,0);c.fill()}}
- /* 2. thick cracks with violet light running outward */
  c.globalCompositeOperation='source-over';c.lineCap='round';c.lineJoin='round';const fa=Math.max(0,1-a/2.0);
  const cr=(fn)=>{c.beginPath();for(let k=0,NC=Math.round(11*lod);k<NC;k++){const an=(k/NC+.05*hs(h.seed+k))*TAU,l=(120+190*hs(k+h.seed))*k0*(.5+.5*Math.min(1,a/.3));let x=0,y=0;c.moveTo(0,0);for(let s2=1;s2<=6;s2++){const aa=an+(hs(k*5+s2)-.5)*.8;x+=Math.cos(aa)*l/6;y+=Math.sin(aa)*l/6*FLAT;c.lineTo(x,y)}}fn()};
  c.globalAlpha=fa;c.strokeStyle='rgba(8,6,12,.95)';c.lineWidth=9;cr(()=>c.stroke());
  c.globalCompositeOperation='lighter';c.globalAlpha=fa*.25;c.strokeStyle='rgba(150,120,255,1)';c.lineWidth=16;cr(()=>c.stroke());c.globalAlpha=fa*.9;c.strokeStyle='rgba(205,190,255,1)';c.lineWidth=3.2;cr(()=>c.stroke());
- /* 3. shockwave: thick bright ring, then a second faint one, and a low air-push band */
  const e=1-Math.pow(1-Math.min(1,a/.3),3),e2=1-Math.pow(1-Math.min(1,Math.max(0,a-.06)/.4),3);
  c.globalAlpha=Math.max(0,1-a/.45);c.lineWidth=14*(1-a/.45)+2;c.strokeStyle='rgb(235,228,255)';c.beginPath();c.ellipse(0,-2,R*1.5*e+6,(R*1.5*e+6)*FLAT,0,0,TAU);c.stroke();
  c.globalAlpha=Math.max(0,.6*(1-a/.6));c.lineWidth=5;c.strokeStyle='rgb(170,150,255)';c.beginPath();c.ellipse(0,-2,R*1.8*e2+6,(R*1.8*e2+6)*FLAT,0,0,TAU);c.stroke();
- /* 4. dust wall */
  c.globalCompositeOperation='source-over';
  for(let k=0,ND=Math.round(8*lod);k<ND;k++){const side=k%2?1:-1,d=(.25+.75*hs(k+h.seed)),x=side*R*1.3*e*d,rr=(38+24*hs(k*2+h.seed))*(.6+a*.9),y=-rr*.5-a*80*(.4+hs(k));c.globalAlpha=Math.max(0,1-a/1.3);c.drawImage(dustSp(),x-rr*2,y-rr*1.4,rr*4,rr*2.8)}
- /* 5. soil and rock erupting both sides, up to 2-3 humans high */
  for(let k=0,NK=Math.round(20*lod);k<NK;k++){const side=k%2?1:-1,an=side*(.12+.7*hs(h.seed+k*2.1)),v=430+360*hs(k*3+h.seed),px=Math.sin(an)*v*a*1.15,py=-Math.cos(an)*v*a+1500*a*a*.5;if(py>8)continue;const z=9+12*hs(k+h.seed),rock=k%3===0;c.save();c.translate(px,py);c.rotate(a*8*(hs(k)-.5)*3);c.globalAlpha=Math.max(0,1-a/1.2);c.fillStyle=rock?'rgb(112,108,124)':'rgb('+(70+hs(k)*28|0)+',50,38)';c.beginPath();if(rock){c.moveTo(-z*.5,z*.3);c.lineTo(-z*.2,-z*.5);c.lineTo(z*.45,-z*.35);c.lineTo(z*.5,z*.3);c.closePath()}else c.rect(-z/2,-z*.35,z,z*.7);c.fill();c.restore()}
  c.strokeStyle='rgb(96,80,66)';c.lineWidth=3;for(let k=0,NS=Math.round(10*lod);k<NS;k++){const an=(hs(h.seed+k*4.4)-.5)*2.4,v=400+360*hs(k*7+h.seed),px=Math.sin(an)*v*a,py=-Math.cos(an)*v*a+750*a*a;if(py>8)continue;const r=a*9*(hs(k+2)-.5)*4;c.globalAlpha=Math.max(0,1-a/1.0);c.beginPath();c.moveTo(px-Math.cos(r)*18,py-Math.sin(r)*18);c.lineTo(px+Math.cos(r)*18,py+Math.sin(r)*18);c.stroke()}
  c.restore()}
 return{T,bake,huskImg,ringShadow,landFx,sprites:()=>SP}})();
-/* P7: soft rotating rays + big gold halo behind the crown */
 function rays(c,t,cy,a){c.save();c.globalCompositeOperation='lighter';c.translate(0,cy);c.rotate(t*.06);c.globalAlpha=a;const g=c.createRadialGradient(0,0,20,0,0,520);g.addColorStop(0,'rgba(255,230,140,.5)');g.addColorStop(1,'rgba(255,220,120,0)');c.fillStyle=g;
  for(let k=0;k<12;k++){c.save();c.rotate(k/12*TAU);c.beginPath();c.moveTo(0,0);c.lineTo(520,-34);c.lineTo(520,34);c.closePath();c.fill();c.restore()}c.restore()}
 function halo7(c,t,cy,sp){const p=.5+.5*Math.sin(t*1.5);
  c.save();c.globalCompositeOperation='lighter';c.lineWidth=9;c.strokeStyle='rgba(255,222,120,'+(.5+.15*p)+')';c.beginPath();c.arc(0,cy-8,205,0,TAU);c.stroke();c.lineWidth=3;c.strokeStyle='rgba(255,250,225,.85)';c.beginPath();c.arc(0,cy-8,205,0,TAU);c.stroke();c.lineWidth=2;c.strokeStyle='rgba(255,236,170,.6)';c.beginPath();c.arc(0,cy-8,226+4*p,0,TAU);c.stroke();
  for(let k=0;k<6;k++){const a=t*.35+k/6*TAU;APO.star(c,Math.cos(a)*205,cy-8+Math.sin(a)*205,12+5*Math.sin(t*3+k),.75,t+k)}c.restore()}
-/* The soft light behind a tree: rays, halo and aura, up to five layers as big as the screen. They are put together small, 20 times a second, and drawn as one.
-   Nothing in it is sharp, so it looks the same. G: the tree's own record, l: its level, fade: how solid it is, ju: how far a joint rite is, or -1 */
 const GLIM=160,GLIM_R=460;let rayDisc=null;
 function backlight(c,G,t,cy,l,fade,aura,ju){const b=G.light||=Object.assign(document.createElement('canvas'),{width:GLIM,height:GLIM}),n=now();
  if(!(n-G.lit<50)){G.lit=n;const g=b.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,GLIM,GLIM);const s=GLIM/2/GLIM_R;g.setTransform(s,0,0,s,GLIM/2,GLIM/2);
@@ -4955,25 +4907,17 @@ function backlight(c,G,t,cy,l,fade,aura,ju){const b=G.light||=Object.assign(docu
   else if(l>1)APO.glow(g,0,0,360,.45+.1*Math.sin(t*1.6),1);
   if(ju>=0)APO.glow(g,0,-10,340+160*ju,.3+.4*ju,1);const p=.5+.5*Math.sin(t*1.7);APO.glow(g,0,0,250+30*p,(.5+.15*p)*aura,0);g.globalAlpha=1}
  c.globalAlpha=1;c.drawImage(b,-GLIM_R,cy-GLIM_R,GLIM_R*2,GLIM_R*2)}
-/* ---------- on this player's screen ----------
-   The host says where it is, how many sea almonds are ripe, and which rite it is in (see ascend()). The rest is worked out here from that. */
 const HOLY=(()=>{const Z=GOD.Z,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},hs=x=>{const v=Math.sin(x*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,all=new Map();let ready=false;
 const piece=(img,q,w=q[2],h=q[3],x=0,y=0)=>{const c=document.createElement('canvas');c.width=w;c.height=h;drawFrame(c.getContext('2d'),img,q[0],q[1],q[2],q[3],x,y,q[2],q[3]);return c};
-/* Once the sheet has loaded */
 function wake(img){const T=ART.a_theket[0];APO.bake({tree:piece(img,T),ox:T[4],oy:T[5]-266*2*Z,dpr:2*Z,fruit:ART.k_fruit.map(q=>piece(img,q,77,124,38.5-q[4],62-q[5]))});
   ELD.bake(ART.k_husk.map(q=>{const dark=piece(img,q),lit=piece(img,q),g=lit.getContext('2d');g.globalCompositeOperation='source-atop';g.fillStyle='rgba(226,230,255,.5)';g.fillRect(0,0,q[2],q[3]);return{dark,lit,w:q[2],h:q[3],ox:q[4],oy:q[5]}}));ready=true}
-/* Runs f with the origin on the ground at map spot x, y, in Rootbound's units */
 const on=(x,y,f,z=1)=>{cx.save();cx.translate(x,y*K);cx.scale(Z*z,Z*z);f(cx);cx.restore()};
 const of=o=>{let G=all.get(o.id);if(!G)all.set(o.id,G={c:rand(0,9),ripe:[],from:0,next:0,shots:[],imps:[],mus:[],beams:[],act:null,n:-1,x:null,vx:0,vy:0,a:1});return G};
 const cropOf=o=>row(o).crop[o.l-1];
-/* A sea almond leaves for map spot x, y */
 function launch(o,x,y){if(!ready)return;const G=of(o),p=spotOf(o),z=size(o),k=G.next++%cropOf(o);APO.setN(cropOf(o));const s=APO.slot('ring',k,G.c),x0=p.x/Z+s.x*z,y0=p.y*K/Z+(APO.baseY(G.c)+s.y)*z,X=x/Z,Y=y*K/Z;
   G.mus.push({kind:k%3,x:x0,y:y0,age:0});G.shots.push({kind:k%3,age:0,x:x0,y:y0,x0,y0,cx:x0+(X-x0)*.3,cy:Math.min(y0,Y)-240,tx:X,ty:Y-26,gy:Y,ang:0,trail:[],R:row(o).blast/Z})}
 function beam(o,x,y,ang){fray('Ketapang sky blast');of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
-/* ---------- two together (see duet()) ----------
-   Which joint rite is on and how old it is comes with the pair. Their circling is worked out here, because places sent a few times a second can't show it:
-   it never gets faster on screen than SPIN's end, also when the game runs at a higher speed. */
 let duo=null,rang=0;const last=new Map();
 const duoU=()=>duo?cl((duo.age-DUET.meet)/DUET.on):0;
 function pair(list,dt,v){const who=new Map();let q=null;for(const o of list){const f=spotOf(o).fx;if(f&&f[1]>10){who.set(o.id,f[3]);q=f}}
@@ -4983,14 +4927,10 @@ function pair(list,dt,v){const who=new Map();let q=null;for(const o of list){con
   duo.who=who;const u=duoU(),real=dt/v,beat=Math.floor((duo.age-DUET.meet)/DUET.every);if(beat>=0&&beat!==duo.beat){duo.beat=beat;if(now()-rang>1200){rang=now();sound('Ketapang sky blast',0,.22+.2*u,1,true)}}
   if(duo.age>=DUET.meet)duo.turn+=TAU*real*(calm?.12:Math.min(SPIN[1],v*(SPIN[0]+(SPIN[1]-SPIN[0])*u*u)));duo.wave+=real*(calm?120:240+620*u);
   for(const id of who.keys())last.set(id,seat(id))}
-/* Where one of the pair is once they have met */
 function seat(id){const s=duo.who.get(id)?-1:1,a=duo.turn,R=130-22*duoU();return[duo.x+Math.cos(a)*R*s,duo.y+Math.sin(a)*R*s]}
 function where(o){const p=spotOf(o),A=all.get(o.id)?.act;if(duo?.who.has(o.id)&&duo.age>=DUET.meet){const[x,y]=seat(o.id);return{...p,x,y}}
   if(A?.home&&last.has(o.id)){const a=all.get(o.id).c-A.t,e=sm(a/GOD.glow),[x,y]=last.get(o.id);if(a<GOD.impact+.5)return{...p,x:x+(o.x-x)*e,y:y+(o.y-y)*e}}return p}
-/* Is o one of those who are stronger while the pair circles? */
 const lifts=o=>!!duo&&duo.age>=DUET.meet&&!duo.who.has(o.id);
-/* On the ground: a carpet of sparkles that lights up in rings running outwards. The bright ring is the pulse that hurts, where the host has it.
-   It is all soft light, so it is drawn on a canvas of half the size and laid over the ground in one go. A device that still can't keep up gets a third, and half the sparkles. */
 let dust=null;
 function carpet(box){const u=duoU(),in0=cl((duo.age-DUET.meet*.6)/1.4),cy=duo.y*K,slow=tempo.ease<1,part=slow?.34:.5,q=cx.getTransform();
   dust||=document.createElement('canvas');const dw=Math.ceil(cx.canvas.width*part),dh=Math.ceil(cx.canvas.height*part);if(dust.width!==dw||dust.height!==dh){dust.width=dw;dust.height=dh}
@@ -5002,16 +4942,12 @@ function carpet(box){const u=duoU(),in0=cl((duo.age-DUET.meet*.6)/1.4),cy=duo.y*
       if(X<box[0]||Y<box[1]||X>box[0]+box[2]||Y>box[1]+box[3])continue;const s=(6+11*hs(i*1.7))*(.7+.6*(1-k)+.7*hot)*(1+.35*u);c.globalAlpha=a*(.75+.25*Math.sin(duo.age*5+i));c.drawImage(i%3?APO.B.star:APO.B.haloGold,X-s,Y-s,s*2,s*2)}
     c.restore();c=cx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=1;c.drawImage(dust,0,0,dw/part,dh/part);c.setTransform(q);
     c.globalCompositeOperation='source-over';c.globalAlpha=in0*(.4+.25*u);const g=170+150*u;c.drawImage(APO.B.haloGold,duo.x-g,cy-g*K,g*2,g*2*K);c.restore()}
-/* The streaks two circling stars leave behind them. front: the half nearer to us */
 function streaks(front){const u=duoU(),R=130-22*u,len=.5+2.1*u,c=cx;c.save();c.globalCompositeOperation='lighter';
   for(const s of[0,Math.PI])for(const[h,w]of[[205,30],[130,16],[70,8]])for(let i=0;i<14;i++){const a=duo.turn+s-len*i/14,b=a-len/14;if(Math.sin(a)>0!==front)continue;c.globalAlpha=(1-i/14)**1.5*(.12+.26*u);c.strokeStyle=h===130?'#fffbe6':'#ffdf85';c.lineWidth=w*(1-i/16)*(.6+.6*u);
       c.beginPath();c.moveTo(duo.x+Math.cos(a)*R,(duo.y+Math.sin(a)*R)*K-h);c.lineTo(duo.x+Math.cos(b)*R,(duo.y+Math.sin(b)*R)*K-h);c.stroke()}c.restore()}
-/* Over everybody: light that grows */
 function blaze(){if(!duo||duo.age<DUET.meet)return;const u=duoU(),r=220+200*u,y=duo.y*K-150;cx.globalAlpha=(.06+.2*u)*(calm?.5:1);cx.drawImage(APO.B.haloGold,duo.x-r,y-r,r*2,r*2);cx.globalAlpha=1}
-/* Moves everything on by dt seconds of game time */
 function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
   while(G.ripe.length<n){if(G.next){G.next=0;G.from=0}G.ripe.push(c)}while(G.ripe.length>n){G.ripe.shift();G.from++}if(!n&&!G.next)G.from=0;
-  /* The fruit trails behind the tree when it moves */
   if(G.x===null||Math.abs(p.x-G.x)>300){G.x=p.x;G.y=p.y}G.vx+=((p.x-G.x)*14-G.vx*5.5)*dt;G.x+=G.vx*dt;G.vy+=((p.y-G.y)*14-G.vy*5.5)*dt;G.y+=G.vy*dt;
   for(const m of G.mus)m.age+=dt;G.mus=G.mus.filter(m=>m.age<.25);for(const i of G.imps)i.age+=dt;G.imps=G.imps.filter(i=>i.age<.9);
   for(const s of G.shots){s.age+=dt;const f=Math.min(1,s.age/GOD.fly),u=1-f;s.x=u*u*s.x0+2*u*f*s.cx+f*f*s.tx;s.y=u*u*s.y0+2*u*f*s.cy+f*f*s.ty;s.ang=Math.atan2(2*u*(s.cy-s.y0)+2*f*(s.ty-s.cy),2*u*(s.cx-s.x0)+2*f*(s.tx-s.cx));
@@ -5025,18 +4961,15 @@ function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
     else if(A.f){const by=-(SLAM.heightAt(a,SLAM.normalH(c))+SLAM.R_UP),m=Math.ceil(dt/.008)||1,h=dt/m;for(const f of A.f)for(let i=0;i<m;i++){f.v+=(f.om*f.om*(by-f.a)-2*f.ze*f.om*f.v)*h;f.a+=f.v*h}}}}
 const whole=(c,i)=>{const B=APO.B;c.drawImage(i,-B.ox/B.dpr,-B.oy/B.dpr,i.width/B.dpr,i.height/B.dpr)};
 const dimAt=a=>a<1.8?sm(a/1.8):a<4.5?1:1-sm((a-4.5)/1.1);
-/* On the ground, under everybody */
 function ground(list,box){if(duo)carpet(box);let dim=0;for(const o of list){const A=of(o).act;if(A&&A.h)dim=Math.max(dim,dimAt(of(o).c-A.t))}
   if(dim>.01){cx.fillStyle='rgba(10,12,30,'+.5*dim+')';cx.fillRect(...box)}
   for(const o of list){const G=of(o),p=where(o),A=G.act,a=A?G.c-A.t:0;on(p.x,p.y,c=>{c.globalAlpha=.75;c.scale(1,FLAT*2);c.drawImage(APO.B.shadow,-120,-60,240,120)},size(o));
     if(A&&A.p){const ia=a-SLAM.T.impact,R=A.R/Z;on(A.x,A.y,c=>{
       if(ia<0){const u=sm(a/SLAM.T.glow);c.globalAlpha=.25+.55*u;c.beginPath();c.ellipse(0,0,R*(.35+.65*u),R*(.35+.65*u)*FLAT,0,0,TAU);c.strokeStyle='rgb(255,252,225)';c.lineWidth=3+3*u;c.setLineDash([14,10]);c.lineDashOffset=-G.c*30;c.stroke();c.setLineDash([]);
         c.beginPath();c.ellipse(0,0,R*u*.97,R*u*.97*FLAT,0,0,TAU);c.fillStyle='rgba(255,240,190,'+(.1+.12*u)+')';c.fill()}
-      else if(!A.home)SLAM.cracks(c,ia,R)})}   // no cracks where the pair comes home
-
+      else if(!A.home)SLAM.cracks(c,ia,R)})}
     if(A&&A.h)for(const h of A.h){const ring=a<2?0:cl((a-2-h.i*.04)/.4)*(a<h.land?.9:0);if(ring)on(h.x,h.y,c=>ELD.ringShadow(c,0,ring*(A.h.length>20?.55:.8),row(o).fall.r/Z));
       if(a>=h.rise&&a<h.land+.4)on(h.x,h.y,c=>{c.globalCompositeOperation='lighter';c.globalAlpha=.5*cl((a-h.rise)/.3)*(a<h.land?1:1-cl((a-h.land)/.4));c.strokeStyle='rgba(190,180,255,.8)';c.lineWidth=3;c.beginPath();for(let k=0;k<5;k++){const an=(k/5+.1*hs(h.i*7+k))*TAU,l=40+50*hs(k+h.i*7);c.moveTo(Math.cos(an)*8,Math.sin(an)*5);c.lineTo(Math.cos(an)*l,Math.sin(an)*l*FLAT)}c.stroke()})}}}
-/* One husk: it climbs out of the ground, hangs there, falls root first and crumbles */
 function husk(h,a,c0,n){if(a<h.rise)return;const S=ELD.sprites(),sp=S[h.i%S.length],hg=350*h.z,flip=h.flip,few=n>24?.6:1;on(h.x,h.y,c=>{
   if(a<h.fall){const up=sm((a-h.rise)/.7),lift=sm((a-(h.fall-.55))/.55)*130,y=-h.hang*up-lift+8*Math.sin(c0*1.1+h.i);if(up<1){c.beginPath();c.rect(-3000,-3000,6000,3000);c.clip()}
     ELD.huskImg(c,sp,0,y,hg,flip,h.tilt*sm((a-1.2)/.8)+.07*Math.sin(c0*1.3+h.i*1.7),1,0,1,c0,.35)}
@@ -5048,17 +4981,14 @@ function tree(o,p){const G=of(o),z=size(o),A=G.act,c0=G.c,J=duo?.who.has(o.id)?d
     c.save();c.translate(0,by);backlight(c,G,c0,cr+10,o.l,slam?1:G.a,!J?.8:1,!J||slam?-1:ju);if(o.l>2)halo7(c,c0,cr,1);c.restore();
     const lit=()=>{if(o.l>1){c.save();c.translate(0,by);c.globalCompositeOperation='lighter';c.globalAlpha=(o.l>2?.3:.2)*(.85+.15*Math.sin(c0*2))*G.a;whole(c,APO.B.tree);c.restore()}};
     if(!slam){APO.setOff(cl((p.x-G.x)/-Z,-140,140),cl((p.y-G.y)*K/-Z,-60,60));c.globalAlpha=G.a;if(!J){APO.draw(c,c0,{fruits:fl,aura:0});lit();APO.setOff(0,0);return}
-    /* Together: lit from within, more and more */
     const h=170,b0=14,y0=-(h+SLAM.R_UP+(Math.sin(c0*TAU/3.5)*.5+.5)*b0),g=.06+.3*ju;
     APO.setOff(0,0);APO.draw(c,c0,{hover:h,bob:b0,fruits:fl,aura:0});c.save();c.translate(0,y0);c.globalCompositeOperation='lighter';c.globalAlpha=g*(calm?.6:1);whole(c,SLAM.white());c.globalAlpha=.06+.2*ju;c.drawImage(APO.B.halo,-300,cr-300,600,600);c.restore();return}
-    /* Radiant Slam: the fruit hangs back on springs while the tree dives */
     const g=a<SLAM.T.glow?sm(a/SLAM.T.glow):a<SLAM.T.impact?1:1-sm((a-SLAM.T.impact)/.9),pos=fl.map(f=>{const st=A.f[f.slot%12],s=APO.slot('ring',f.slot,c0),L=cl(Math.abs(st.a-by)/110);return{f,s,st,x:s.x*(1+.25*L)+Math.sin(c0*1.7+st.ph)*6*L,y:st.a+s.y+Math.sin(c0*2.3+st.ph)*4*L}});
     const fruit=q=>APO.fruit(c,q.f.kind,q.x,q.y,74*q.s.s*(q.s.front?1:.82),c0*1.4+q.f.slot+q.st.v*.002,c0,q.f.age);
     for(const q of pos)if(!q.s.front)fruit(q);
     APO.draw(c,c0,{hover:-by-SLAM.R_UP,bob:0,aura:0});lit();c.save();c.translate(0,by);c.globalAlpha=cl(g*.72);whole(c,SLAM.white());c.globalCompositeOperation='lighter';c.globalAlpha=cl(g*.55);c.drawImage(APO.B.halo,-300,cr-270,600,600);c.restore();
     SLAM.motes(c,c0,a,by,g);for(const q of pos)if(q.s.front)fruit(q);
     const ia=a-SLAM.T.impact;if(ia>=0&&ia<.35){const k=ia/.35;c.globalCompositeOperation='lighter';c.globalAlpha=(1-k)*(1-k)*.8;c.drawImage(APO.B.halo,-420,-420*FLAT,840,840*FLAT)}},z);APO.FADE(1)}
-/* Above everybody, the furthest first */
 function over(list,v){const L=[];for(const o of list){const G=of(o),p=where(o),A=G.act,c0=G.c,a=A?c0-A.t:0;
     const top=p.y*K-300*size(o),hid=!duo?.who.has(o.id)&&v.en.some(e=>Math.abs(e.x-p.x)<95*size(o)&&e.y>top&&e.y<p.y*K-60);G.a+=((hid?.55:1)-G.a)*.1;
     L.push([p.y+.5,()=>tree(o,p)]);
@@ -5070,10 +5000,8 @@ function over(list,v){const L=[];for(const o of list){const G=of(o),p=where(o),A
   if(duo&&duo.age>=DUET.meet){L.push([duo.y-140,()=>streaks(false)],[duo.y+140,()=>streaks(true)])}
   L.sort((a,b)=>a[0]-b[0]);for(const l of L)l[1]();blaze();
   for(const o of list){const G=of(o);on(0,0,c=>{for(const m of G.mus)APO.muzzle(c,m.kind,m.x,m.y,m.age);for(const i of G.imps)APO.blast(c,i.kind,i.x,i.y,i.gy,i.R,i.age);for(const s of G.shots)APO.shot(c,s.kind,s.x,s.y,s.ang,G.c,s.trail,'comet')})}}
-/* How far the picture jumps right now, in map units: on the slam, on each beam's burst and on each husk */
 function shake(list){if(calm)return 0;let m=0;for(const o of list){const G=of(o),A=G.act,a=A?G.c-A.t:0,hit=(at,len,k)=>{const u=a-at;if(u>=0&&u<len)m=Math.max(m,k*(1-u/len))};if(A&&A.p)hit(SLAM.T.impact,A.home?.45:.25,A.home?11:7);if(A&&A.h)for(const h of A.h)hit(h.land,.15,2.5);
     for(const b of G.beams){const u=G.c-b.t-SLAM.SK.hit-SLAM.SK.delay;if(u>=0&&u<.1)m=Math.max(m,2*(1-u/.1))}}return m*(Math.floor(now()/33)%2?1:-1)}
-/* Its home: a ring of light in the ground with three sea almonds taking root */
 function home(x,y,r,t){on(x,y,c=>{c.globalCompositeOperation='lighter';c.globalAlpha=.6+.15*Math.sin(t/700);c.save();c.scale(1,FLAT);c.drawImage(APO.B.haloGold,-r*3,-r*3,r*6,r*6);c.restore();c.lineWidth=3;c.strokeStyle='rgba(255,246,210,.9)';c.beginPath();c.ellipse(0,0,r*1.5,r*1.5*FLAT,0,0,TAU);c.stroke();
     c.globalCompositeOperation='source-over';c.globalAlpha=1;for(let i=0;i<3;i++){const a=t/4000+i*TAU/3,f=APO.B.fruit[i];c.drawImage(f,Math.cos(a)*r*1.5-15,Math.sin(a)*r*1.5*FLAT-28,30,48)}})}
 return{wake,tick,pair,lifts,ground,over,shake,home,launch,beam,clean(T){for(const id of all.keys())if(!T.has(id)){all.delete(id);last.delete(id)}},get duo(){return duo},get ready(){return ready}}})();
@@ -5560,7 +5488,6 @@ function battleReport(v){
   }
   pop('<h2>Battle stats</h2><div class="scroll">'+(html||'No units deployed.')+'<small>Includes upgrades. Excludes overkill and shared gold. Repeated hits can refresh effects.</small></div>',[['Close']],'tall')
 }
-
 const challenges=[
   ['rare','Rares only','Deploy Rare units only.'],
   ['trade','No Merchants','Merchants cannot deploy.'],
@@ -5608,7 +5535,6 @@ function weeklyResult(v){
   $('recap').onclick=()=>battleReport(v);$('retryWeekly').onclick=restart;
   $('backWeekly').onclick=()=>{fight();weekly()}
 }
-
 // Only friend codes and display names are kept on this device. No background polling.
 function recentPlayers(){
   try{return JSON.parse(localStorage['recent:'+account.player.id]||'[]').filter(p=>/^FC-[A-F0-9]{12}$/.test(p.id)).slice(0,12)}catch{return []}
@@ -5935,17 +5861,6 @@ function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
 setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='menu'&&$('mE')){tripBadge();parkDay();pkBadge()}},15000);
 function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).length;$('mE').innerHTML='Errands'+(n?'<small class="ready">'+n+' back</small>':out?'<small>'+out+' out</small>':'')}
 
-/* ---------- the park ----------
-   One island for the whole park. Every world reached opens its part of it (REGIONS, regionAt()); parts still closed lie under clouds. Rivers, lakes, paths
-   and scenery belong to the island (ISLE, FRESH, PATHS, SIGHTS). On it the player puts trees and habitats wherever there is room: save.park.put holds them
-   as [picture name or FEATS key, x, y]. pkFit() moves a drop to the nearest free ground, so placing is never fussy. Ponds, beaches and so on that touch
-   run together, as pkGround() draws each kind in layers.
-   Every planted tree drops Seeds once a day. Each day up to VISIT owned animals bring a gift, one more at 6 and at 12 things placed, picked by what the
-   island offers them (HAB): its own water, mud, sea and woods, and what the player added. They leave at midnight. Now and then (GHOST) an animal the
-   player doesn't have yet passes through as a shadow. More of the player's animals live there without gifts (pkFolk()), each where its kind belongs.
-   GIFT: Seeds at potential 0 for a tree's drop and for an animal's gift, by rarity. Each level of potential adds STEP of that, so an awakened Rare
-   comes close to a Mythic. Trees give half as much again and give every day, which quietly favours pulling for trees.
-   Only for this player's own screen: nothing about it is sent to anyone. The scene is PW x PH units, drawn as it is (no squashing). */
 const VISIT=3,GHOST=.25,GIFT={tree:{rare:6,epic:12,mythic:24,secret:36,infernal:48,apo:60},animal:{rare:4,epic:8,mythic:16,secret:24,infernal:32,apo:40}},STEP={rare:.4,epic:.15,mythic:.1,secret:.1,infernal:.1,apo:.1};
 const HAB={Pigeons:['tree','lawn'],Shorebirds:['mud','beach','pond'],Storks:['mud','pond'],Weavers:['tree'],Fish:['pond','sea'],Frogs:['mud','pond'],Bulbuls:['tree','thicket'],Drongos:['tree','thicket'],Insects:['thicket','flowers','tree'],Treeshrews:['tree','thicket'],Snails:['thicket','rocks'],
   Cats:['lawn'],Primates:['tree','thicket'],Dogs:['lawn'],Fowl:['lawn','thicket'],Mynas:['lawn','tree'],Crows:['lawn','beach'],Deer:['thicket','lawn'],Boars:['thicket'],Porcupines:['thicket'],
@@ -5953,17 +5868,14 @@ const HAB={Pigeons:['tree','lawn'],Shorebirds:['mud','beach','pond'],Storks:['mu
   Eagles:['tree','rocks'],Snakes:['rocks','thicket','tree'],Lizards:['rocks','pond'],Pangolins:['thicket','rocks','tree'],
   Otters:['pond','beach'],Herons:['pond','mud','beach'],Kingfishers:['pond','tree'],Swans:['pond'],Waterhens:['pond'],Toads:['pond','lawn'],Turtles:['pond'],Snakeheads:['pond'],Crocodiles:['mud','pond','beach'],
   Crabs:['beach','mud'],Mudskippers:['mud','beach'],'Sea cucumbers':['beach'],'Horseshoe crabs':['mud','beach'],Porcupinefish:['sea','beach'],Rays:['sea','beach'],'Sea turtles':['sea','beach'],Octopuses:['sea','beach'],Dolphins:['sea','beach']};
-const HABU={a_archer:['pond','mud'],a_skipjack:['sea','beach'],a_tiger:['thicket','lawn'],a_clouded:['thicket','tree'],a_leopard:['thicket','lawn'],a_fishing:['pond','mud']};   // single units that differ from their family
-const SWIM=new Set(['Fish','Swans','Snakeheads','Rays','Dolphins','Porcupinefish','Octopuses','Sea turtles']);   // these stay in the water
+const HABU={a_archer:['pond','mud'],a_skipjack:['sea','beach'],a_tiger:['thicket','lawn'],a_clouded:['thicket','tree'],a_leopard:['thicket','lawn'],a_fishing:['pond','mud']};
+const SWIM=new Set(['Fish','Swans','Snakeheads','Rays','Dolphins','Porcupinefish','Octopuses','Sea turtles']);
 const LIKES={tree:'your trees',lawn:'open lawn',pond:'fresh water',sea:'the sea',beach:'the beach',mud:'mudflats',rocks:'rocks',flowers:'flowers',thicket:'the forest floor'};
 const habOf=P=>HABU[P.a]||HAB[P.kin||groupOf(P)]||['lawn'],famOf=P=>P.kin||groupOf(P);
-
-/* The island */
 const PW=1560,PH=1900,PC=12,PKX=PW/PC,PKY=Math.ceil(PH/PC);
-const REGIONS=[{at:[420,900]},{at:[1130,930]},{at:[700,1540]},{at:[400,480]},{at:[1130,310]}];   // the middle of each world's part
+const REGIONS=[{at:[420,900]},{at:[1130,930]},{at:[700,1540]},{at:[400,480]},{at:[1130,310]}];
 const SOFT=(p,shut,n=2)=>{for(;n--;){const q=shut?[]:[p[0]];for(let i=0;i<p.length-(shut?0:1);i++){const[a,b]=p[i],[c,d]=p[(i+1)%p.length];q.push([a*.75+c*.25,b*.75+d*.25],[a*.25+c*.75,b*.25+d*.75])}if(!shut)q.push(p[p.length-1]);p=q}return p};
 const ISLE=SOFT([[150,330],[250,200],[430,130],[620,175],[780,120],[990,100],[1240,125],[1420,270],[1465,520],[1400,760],[1480,1010],[1455,1300],[1350,1560],[1130,1690],[880,1730],[600,1745],[370,1690],[170,1540],[95,1330],[150,1110],[85,860],[140,600]],true);
-/* Fresh water: lakes (shut) and streams `r` wide to either side */
 const FRESH=[{shut:1,p:SOFT([[250,960],[330,870],[470,880],[560,930],[590,1010],[500,1070],[380,1050],[290,1075]],true)},
   {shut:1,p:SOFT([[1070,330],[1140,275],[1260,285],[1325,340],[1270,400],[1130,405]],true)},
   {r:27,p:SOFT([[1190,390],[1130,500],[1210,610],[1100,740],[1190,880],[1070,1010],[1100,1170],[1000,1300],[1050,1450],[1000,1600],[1030,1745]])},
@@ -5971,99 +5883,110 @@ const FRESH=[{shut:1,p:SOFT([[250,960],[330,870],[470,880],[560,930],[590,1010],
   {r:25,p:SOFT([[440,95],[400,240],[490,340],[390,440],[470,560],[380,650]])},
   {r:20,p:SOFT([[430,420],[290,400],[240,500],[110,520]])},
   {r:13,p:SOFT([[380,650],[330,740],[410,800],[400,900]])}];
-/* board: planks all the way. A path gets a bridge by itself where it crosses water. */
-const PATHS=[{p:SOFT([[150,1190],[260,1140],[420,1130],[590,1100],[660,990],[620,880],[520,810],[330,800],[210,860],[190,990],[260,1140]])},
+const PATHS=[{p:SOFT([[260,1140],[420,1130],[590,1100],[660,990],[620,880],[520,810],[330,800],[210,860],[190,990],[260,1140]])},
   {p:SOFT([[620,880],[760,850],[900,900],[1010,860],[1150,820],[1290,880],[1330,1010],[1260,1140],[1100,1100],[950,1140],[870,1050],[900,900]])},
   {p:SOFT([[590,1100],[640,1230],[560,1340],[600,1450],[770,1500],[940,1480],[1120,1500],[1280,1420],[1320,1290],[1260,1140]])},
   {p:SOFT([[600,1450],[430,1480],[290,1400],[250,1290],[260,1140]])},
   {p:SOFT([[770,1500],[740,1620],[760,1740],[760,1840]]),board:1},
   {p:SOFT([[520,810],[560,690],[620,600],[590,480],[600,360],[500,250],[320,290],[270,400],[300,560],[430,640],[620,600]]),board:1},
-  {p:SOFT([[1150,820],[1010,700],[960,570],[1030,450],[960,330],[1040,210],[1210,200],[1370,300],[1360,460],[1270,540],[1300,680],[1290,880]])},
+  {p:SOFT([[1010,860],[985,770],[930,680],[960,570],[1030,450],[960,330],[1040,210],[1210,200],[1385,300],[1375,460],[1270,540],[1300,680],[1290,880]])},
   {p:SOFT([[620,600],[760,560],[860,600],[960,570]])}];
-/* Things that stand there: a picture from the game, or a drawing in PKB. r: how much room they take. */
-const SIGHTS=[[1,'b_park',215,1245,60],[1,'band',690,775,58],[2,'shelter',1310,770,52],[2,'d_kennel',870,1185,30],[3,'b_beach',455,1590,62],[3,'b_jetty',760,1835,1],[4,'tower',680,420,50],[4,'d_nest',210,620,20],[5,'summit',1160,215,60],[5,'d_mound',880,460,24],[5,'d_stump',1330,600,24]];
+const SIGHTS=[[1,'b_park',330,1245],[1,'band',690,775],[2,'shelter',1232,970],[2,'d_kennel',870,1185],[3,'b_beach',455,1590],[3,'b_jetty',760,1835],[4,'tower',680,420],[4,'d_nest',210,620],[5,'summit',1049,158],[5,'d_mound',880,460],[5,'d_stump',1335,600]];
+const PROPS=[['court',1368,1148],['volley',560,1660],['parasol',335,1590],['towel',385,1635],['parasol',900,1660],['towel',927,1610],['castle',665,1690],['parasol',1200,1583],['towel',1148,1631],['mat',480,1190],['mat',985,986],['mat',440,1330],['bench',330,1175],['bench',700,925],['bench',1210,1160],['bench',840,1535],['palm',261,1527],['palm',1297,1496],['palm',620,1590],['palm',1092,1584]];
+const FOOT={court:[68,38,38],volley:[74,38,38],parasol:[46,28,20],towel:[26,14,14],castle:[20,14,10],mat:[36,18,18],bench:[24,12,8],palm:[40,24,24],band:[64,26,28],shelter:[60,16,18],tower:[42,16,14],summit:[66,34,28],b_park:[50,36,6],b_beach:[48,34,6],d_kennel:[24,14,10],d_nest:[24,14,10],d_mound:[24,14,10],d_stump:[24,14,10],
+  bush:[27,14,10],bloom:[27,14,10],bed:[31,14,14],tuft:[12,10,3],reed:[12,10,4],stones:[24,12,10],fern:[22,14,6],leaf:[24,14,6],shroom:[12,10,3],puddle:[26,10,10],shell:[5,5,2],vine:[28,9,9],roots:[24,14,8],cliff:[136,113,8]};
 const inRing=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if(b>y!==v>y&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
 const away=(p,x,y,shut)=>{let m=1e9;for(let i=shut?0:1;i<p.length;i++){const[a,b]=p[i],[u,v]=p[(i||p.length)-1],X=u-a,Y=v-b,k=Math.max(0,Math.min(1,((x-a)*X+(y-b)*Y)/(X*X+Y*Y||1))),q=(a+X*k-x)**2+(b+Y*k-y)**2;if(q<m)m=q}return Math.sqrt(m)};
-/* Which world's part of the island a place belongs to. The borders wander. */
 function regionAt(x,y){const u=x+26*Math.sin(y/83)+14*Math.sin(y/31+x/70),v=y+24*Math.sin(x/97+1)+13*Math.sin(x/37);return v>1250?3:v>690?u<800?1:2:u<790?4:5}
-/* How far a place is from the coast (below 0: in the sea), from fresh water (below 0: in it) and from a path */
 const coastAt=(x,y)=>away(ISLE,x,y,1)*(inRing(ISLE,x,y)?1:-1);
 const freshAt=(x,y)=>Math.min(...FRESH.map(f=>f.shut?away(f.p,x,y,1)*(inRing(f.p,x,y)?-1:1):away(f.p,x,y)-f.r));
 const pathAt=(x,y)=>Math.min(...PATHS.map(f=>away(f.p,x,y)));
-/* The same, worked out once for cells of PC units: r region, c coast, f fresh water, p path */
 let pkGrid=null;
 function grid(){if(pkGrid)return pkGrid;const n=PKX*PKY,G={r:new Uint8Array(n),c:new Float32Array(n).fill(220),f:new Float32Array(n).fill(99),p:new Float32Array(n).fill(99)};
-  /* Each stretch of a line only looks at the cells within `far` of it */
   const line=(A,L,shut,w,far)=>{for(let i=shut?0:1;i<L.length;i++){const s=[L[(i||L.length)-1],L[i]],[[a,b],[u,v]]=s;
     for(let y=Math.max(0,Math.floor((Math.min(b,v)-far)/PC));y<=Math.min(PKY-1,Math.floor((Math.max(b,v)+far)/PC));y++)for(let x=Math.max(0,Math.floor((Math.min(a,u)-far)/PC));x<=Math.min(PKX-1,Math.floor((Math.max(a,u)+far)/PC));x++){const d=away(s,(x+.5)*PC,(y+.5)*PC)-w,q=y*PKX+x;if(d<A[q])A[q]=d}}};
   line(G.c,ISLE,1,0,220);for(const f of FRESH)if(!f.shut)line(G.f,f.p,0,f.r,99+f.r);for(const p of PATHS)line(G.p,p.p,0,0,99);
   const lakes=FRESH.filter(f=>f.shut).map(f=>{const A=new Float32Array(n).fill(99);line(A,f.p,1,0,99);return[f.p,A]});
   for(let j=0,i=0;j<PKY;j++)for(let k=0;k<PKX;k++,i++){const x=(k+.5)*PC,y=(j+.5)*PC;G.r[i]=regionAt(x,y);if(!inRing(ISLE,x,y))G.c[i]*=-1;for(const[p,A]of lakes)G.f[i]=Math.min(G.f[i],inRing(p,x,y)?-A[i]:A[i])}
   return pkGrid=G}
+const meets=(a,x,y,b,u,v,gap=0)=>{const A=FOOT[a]||a,B=FOOT[b]||b;return Math.abs(x-u)<A[0]+B[0]+gap&&y-A[1]<v+B[2]+gap&&y+A[2]>v-B[1]-gap};
+const clearOf=(n,x,y,path=18,wet=5,sea=10)=>{const[a,b,c]=FOOT[n],G=grid();for(const i of[-1,-.5,0,.5,1])for(const j of[-b,(c-b)/2,c]){const q=cell(x+a*i,y+j);if(G.p[q]<path||G.f[q]<wet||G.c[q]<sea)return false}return true};
+const CLIFF=['cliff',1197,338],FIXED=[...SIGHTS.filter(q=>q[1]!=='b_jetty').map(q=>q.slice(1)),...PROPS,CLIFF],LOW=new Set(['court','volley','towel','castle','mat']);
 const cell=(x,y)=>Math.max(0,Math.min(PKY-1,Math.floor(y/PC)))*PKX+Math.max(0,Math.min(PKX-1,Math.floor(x/PC)));
 const wetAt=(x,y)=>{const G=grid(),i=cell(x,y);return G.c[i]<0||G.f[i]<0};
 const parks=()=>WORLDS.map((_,i)=>i+1).filter(w=>reached(w));
 const openAt=(x,y)=>reached(regionAt(x,y));
-
-/* The tree called s as a PLANT number, if it's a tree the player still owns */
-const treeAt=s=>{const k=s&&!Object.hasOwn(FEATS,s)?kOf(s):-1;return k>=0&&sideOf(PLANT[k])==='pods'&&owned(k)?k:-1};
+const plants=P=>sideOf(P)==='pods'&&P.pet!=='god';
+const treeAt=s=>{const k=s&&!Object.hasOwn(FEATS,s)?kOf(s):-1;return k>=0&&plants(PLANT[k])&&owned(k)?k:-1};
 const habAt=s=>Object.hasOwn(FEATS,s)?s:treeAt(s)>=0?'tree':'';
-/* What stands on the open parts of the island */
 const placed=()=>save.park.put.filter(q=>habAt(q[0])&&openAt(q[1],q[2]));
-const most=f=>parks().length*(f?PKMAX.feat:PKMAX.tree),used=f=>placed().filter(q=>Object.hasOwn(FEATS,q[0])===f).length;
-/* What a tree drops a day, or what an animal brings, at its potential now */
+const most=()=>parks().length*PKMAX.feat,used=f=>placed().filter(q=>Object.hasOwn(FEATS,q[0])===f).length;
+const payers=()=>parks().length*PKMAX.tree;
+const paying=()=>{const G=save.park;return placed().filter(q=>treeAt(q[0])>=0&&!G.fell.includes(q[0])).sort((a,b)=>giftOf(treeAt(b[0]))-giftOf(treeAt(a[0]))).slice(0,Math.max(0,payers()-G.fell.length))};
 const giftOf=k=>{const P=PLANT[k];return Math.max(1,Math.round(GIFT[sideOf(P)==='pods'?'tree':'animal'][P.tier]*(1+potOf(k)*STEP[P.tier])))};
-
-/* Whether `what` can stand at x, y. skip: the thing being moved. */
+const boxOf=s=>Object.hasOwn(FEATS,s)?[78,38,40]:[22,30,12];
 const wide=s=>Object.hasOwn(FEATS,s)?72:34;
 function pkFree(what,x,y,skip){const f=Object.hasOwn(FEATS,what),r=wide(what);if(!openAt(x,y))return false;
   for(const[a,b]of f?[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7],[.5,0],[-.5,0],[0,.5],[0,-.5],[.35,.35],[.35,-.35],[-.35,.35],[-.35,-.35]]:[[0,0]]){const u=x+a*70,v=y+b*34,i=cell(u,v),G=grid();if(u<0||v<0||u>PW||v>PH||G.c[i]<(f?8:20)||G.f[i]<(f?8:14)||G.p[i]<(f?19:23))return false}
-  for(const[w,,u,v,q]of SIGHTS)if(reached(w)&&Math.hypot(u-x,(v-y)/.6)<q+r*.8)return false;
+  if(FIXED.some(q=>meets(boxOf(what),x,y,...q)))return false;
+  if(!f&&FIXED.some(([n,u,v])=>n.startsWith('b_')&&Math.abs(x-u)<56&&y>v&&y-v<95))return false;
   return save.park.put.every(q=>q===skip||!habAt(q[0])||Math.hypot(q[1]-x,(q[2]-y)/.6)>=(q[0]===what&&f?70:(wide(q[0])+r)*.9))}
-/* The nearest free place within `reach`, or null */
 function pkFit(what,x,y,skip,reach=170){if(pkFree(what,x,y,skip))return[Math.round(x),Math.round(y)];
   for(let r=10;r<=reach;r+=10)for(let i=0,n=Math.ceil(r/5)+6;i<n;i++){const a=i/n*6.283+r,u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;if(pkFree(what,u,v,skip))return[Math.round(u),Math.round(v)]}
   return null}
-/* Ground of the island's own that suits an animal, as cells per region: pool[w][habitat], and shore for land animals that like water */
+const solid=(x,y)=>FIXED.some(q=>!LOW.has(q[0])&&meets([24,6,6],x,y,...q));
 let pkPools=null;
 function pools(){if(pkPools)return pkPools;const G=grid(),P=pkPools=WORLDS.map(()=>({}));
   for(let j=2;j<PKY-2;j+=2)for(let k=2;k<PKX-2;k+=2){const i=j*PKX+k,w=G.r[i],c=G.c[i],f=G.f[i],x=(k+.5)*PC,y=(j+.5)*PC,add=h=>P[w-1]&&(P[w-1][h]||=[]).push([x,y]);
-    if(c<-22&&c>-75&&w>2)add('sea');else if(c>30&&f<-9)add('water');else if(c>14&&f>8&&G.p[i]>16){
+    if(c<-22&&c>-75&&Math.hypot(x-760,y-1800)>60&&(y>150||Math.abs(x-1049)>170))add('sea');else if(c>30&&f<-9)add('water');else if(c>14&&f>8&&G.p[i]>16&&!solid(x,y)){
       if(f<40&&w!==3)add('pond');if(w<3||w===3&&c>170)add('lawn');if(w===3&&c<150)add('beach');if(w===4&&(f<70||c<80))add('mud');
       if(w===5){if(Math.hypot(x-1200,(y-340)*1.4)<210)add('rocks');else add('thicket')}if(w===1&&Math.hypot(x-690,y-790)<190)add('flowers')}}
   return P}
 const NATURE=['lawn','pond','beach','sea','mud','rocks','thicket','flowers'];
-/* Every place that offers each habitat: [x, y] for something placed, a world's number for that part's own ground */
 function offers(){const at={tree:[],lawn:[],pond:[],rocks:[],beach:[],sea:[],mud:[],flowers:[],thicket:[]},P=pools();
   for(const w of parks())for(const h of NATURE)if(P[w-1][h])at[h].push(w);
   for(const q of placed())at[habAt(q[0])].push([q[1],q[2]]);return at}
 const weigh=(a,f,rnd=Math.random)=>{let s=a.reduce((t,x)=>t+f(x),0)*rnd();for(const x of a){s-=f(x);if(s<0)return x}return a[a.length-1]};
-/* A place for animal P to be: [x, y]. took(o) hears which thing the player placed it goes to. */
 function placeFor(P,at,rnd=Math.random,took){const swims=SWIM.has(famOf(P)),hs=habOf(P).filter(h=>at[h].length);if(!hs.length)return null;
   const h=weigh(hs,h=>at[h].length,rnd),o=at[h][Math.floor(rnd()*at[h].length)];
-  if(Array.isArray(o)){took?.(o);return h==='tree'?[o[0]+Math.round((rnd()-.5)*70),o[1]+22]:[...o]}
+  if(Array.isArray(o)){took?.(o);if(h!=='tree')return[...o];for(let i=0;i<6;i++){const q=[o[0]+Math.round((rnd()-.5)*70),o[1]+22];if(openAt(...q)&&!solid(...q)&&!wetAt(...q))return q}return[...o]}
   const G=pools()[o-1],list=swims?h==='pond'||h==='mud'?G.water||G[h]:G.sea||G[h]:G[h];return[...list[Math.floor(rnd()*list.length)]].map(Math.round)}
-/* A new day: the trees drop again and new visitors come, picked by what the island offers now. The more places fit an animal, the likelier it comes. */
 function parkDay(){const G=save.park,d=day();if(!parkRead(save.codes))keep();if(G.day===d)return;G.day=d;G.fell=[];const at=offers(),fit=P=>habOf(P).reduce((t,h)=>t+at[h].length,0),
     filled=placed().length,ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&fit(PLANT[k]));
   const left=ks.filter(k=>owned(k)&&!tripOf(PLANT[k].a));let n=VISIT+(filled>=6)+(filled>=12);G.vis=[];
   while(n-->0&&left.length){const k=weigh(left,k=>fit(PLANT[k]));left.splice(left.indexOf(k),1);G.vis.push([PLANT[k].a,...placeFor(PLANT[k],at),0])}
   const wild=ks.filter(k=>!owned(k)&&['rare','epic','mythic'].includes(PLANT[k].tier)&&reached(PLANT[k].world)),k=wild.length&&Math.random()<GHOST?any(wild):-1;
   G.ghost=k>=0?[PLANT[k].a,...placeFor(PLANT[k],at)]:[];keep()}
-/* Gifts still waiting */
-function pkWaiting(){const G=save.park;return G.vis.filter(v=>!v[3]&&kOf(v[0])>=0).length+placed().filter(q=>treeAt(q[0])>=0&&!G.fell.includes(q[0])).length}
+function pkWaiting(){const G=save.park;return G.vis.filter(v=>!v[3]&&kOf(v[0])>=0).length+paying().length+(godDue()?1:0)}
 function pkBadge(){const b=$('mPk');if(!b)return;const n=pkWaiting();b.innerHTML='Park'+(n?'<small class="ready">'+n+(n>1?' gifts':' gift')+'</small>':'')}
-/* The player's other animals that are about today: the same ones all day, each where its kind belongs */
 function pkFolk(){const G=save.park,at=offers();let s=[...G.day].reduce((h,c)=>(h*31+c.charCodeAt(0))%2147483647,7);const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5;i++)rnd();
-  const ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&owned(k)&&!tripOf(PLANT[k].a)&&!G.vis.some(v=>v[0]===PLANT[k].a)&&habOf(PLANT[k]).some(h=>at[h].length));
+  const ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&owned(k)&&!tripOf(PLANT[k].a)&&!G.vis.some(v=>v[0]===PLANT[k].a));
   for(let i=ks.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}
-  /* No more than two about the same tree or pond, so that a young island isn't one big huddle */
-  const full=new Map(),out=[];for(const k of ks){if(out.length>=parks().length*PKMAX.folk)break;const q=placeFor(PLANT[k],at,rnd,o=>{const n=(full.get(o)||0)+1;full.set(o,n);if(n>1)for(const h in at)at[h]=at[h].filter(p=>p!==o)});if(q)out.push([PLANT[k].a,...q])}
+  const full=new Map(),out=[],all=G.vis.map(v=>[v[1],v[2]]),wild=h=>parks().flatMap(w=>pools()[w-1][h]||[]);
+  for(const k of ks){const P=PLANT[k];let best=null,top=-1,by=null;const see=(q,on)=>{const d=Math.min(400,...all.map(p=>Math.hypot(p[0]-q[0],(p[1]-q[1])*1.4)));if(d>top){top=d;best=q;by=on}};
+    for(let i=0;i<9;i++){let on=null;const q=placeFor(P,at,rnd,o=>on=o);if(q)see(q,on)}
+    if(top<55){const L=wild(SWIM.has(famOf(P))?'sea':'lawn'),M=L.length?L:wild(SWIM.has(famOf(P))?'sea':'thicket');for(let i=0;i<9&&M.length;i++)see([...M[Math.floor(rnd()*M.length)]].map(Math.round),null)}
+    if(!best)continue;if(by){const n=(full.get(by)||0)+1;full.set(by,n);if(n>1)for(const h in at)at[h]=at[h].filter(p=>p!==by)}
+    all.push(best);out.push([P.a,...best])}
   return out}
-
-/* Drawing. Pictures are the battle's own, at 2 px per unit. */
+const GODGIFT=10,GODNOTE='ketapang:';
+const godK=()=>PLANT.findIndex((P,k)=>P.pet==='god'&&owned(k));
+const godWeek=()=>Math.max(0,...save.codes.filter(c=>c.startsWith(GODNOTE)).map(c=>Math.floor(+c.slice(GODNOTE.length))||0));
+const godDue=()=>godK()>=0&&weekNo(Date.now())>godWeek();
+function godTake(){if(!godDue())return 0;save.codes=[...save.codes.filter(c=>!c.startsWith(GODNOTE)),GODNOTE+weekNo(Date.now())];return GODGIFT*PULL}
+let pkGod=null;
+const godMay=(x,y)=>x>60&&x<PW-60&&y>170&&y<PH-60&&coastAt(x,y)>-50&&openAt(x-45,y)&&openAt(x+45,y);
+function godMove(dt){const k=godK();if(k<0){pkGod=null;return}
+  if(!pkGod||!godMay(pkGod.x,pkGod.y)){const[x,y]=REGIONS[any(parks())-1].at;pkGod={x,y,tx:x,ty:y,wait:1.5,v:0}}
+  const o=pkGod;o.k=k;if(o.wait>0){o.wait-=dt;o.v*=.9;return}const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);
+  o.v=Math.min(o.v+30*dt,58,12+d*.7);if(d<=o.v*dt+1){o.wait=1.5+Math.random()*3;let far=0;
+    for(let i=0;i<24;i++){const x=Math.random()*PW,y=Math.random()*PH,l=Math.hypot(x-o.x,y-o.y);if(l<=far||l>900)continue;let ok=true;for(let q=1;q<=12&&ok;q++)ok=godMay(o.x+(x-o.x)*q/12,o.y+(y-o.y)*q/12);if(ok){far=l*(.4+Math.random()*.6);o.tx=x;o.ty=y}}return}
+  o.x+=dx/d*o.v*dt;o.y+=dy/d*o.v*dt}
+function godDraw(g,t){const o=pkGod,a=PLANT[o.k].a,z=GOD.Z,tilt=(o.wait>0?0:Math.max(-1,Math.min(1,(o.tx-o.x)/60)))*o.v/58;o.lean=(o.lean||0)+(tilt-(o.lean||0))*.05;
+  if(typeof HOLY!=='undefined'&&HOLY.ready){const c=t/1000;g.save();g.translate(o.x,o.y);g.scale(z,z);g.save();g.globalAlpha=.75;g.scale(1,.9);g.drawImage(APO.B.shadow,-120,-60,240,120);g.restore();
+    APO.setN(12);APO.FADE(1);APO.setOff(-o.lean*70,0);APO.draw(g,c,{fruits:Array.from({length:12},(_,i)=>({kind:i%3,slot:i,age:9})),aura:0,hover:50,bob:14});APO.setOff(0,0);g.restore();o.top=o.y-265}
+  else{const b=Math.sin(t/900)*5-14;pkOval(g,'rgba(40,40,10,.25)',o.x,o.y,34,14);pkPic(g,a,o.x,o.y+b,0,1,pkTreeZ(a));o.top=o.y-150}}
 function pkPic(g,n,x,y,f=0,m=1,z=1,sway=0,cut=0){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length],h=q[3]*(1-cut);g.save();g.translate(x,y+(cut?q[3]*cut*z/2:0));if(sway)g.transform(1,0,sway,1,0,0);g.scale(m*z/2,z/2);drawFrame(g,im,q[0],q[1],q[2],h,-q[4],-q[5],q[2],h);g.restore()}
-/* A picture as a dark shadow, for the animal passing through */
 const pkShades=new Map();
 function pkDark(g,n,x,y,f,m,z){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length],key=n+'/'+(f%F.length);let c=pkShades.get(key);
   if(!c){c=document.createElement('canvas');c.width=q[2];c.height=q[3];const d=c.getContext('2d');drawFrame(d,im,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);d.globalCompositeOperation='source-in';d.fillStyle='#2b2233';d.fillRect(0,0,q[2],q[3]);pkShades.set(key,c)}
@@ -6073,7 +5996,6 @@ function pkSeed(g,x,y,s){g.save();g.translate(x-10*s,y-19*s);g.scale(s,s);g.fill
 const pkOval=(g,c,x,y,rx,ry,a=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,7);g.fill()};
 const trace=(g,p,shut)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));if(shut)g.closePath()};
 const dice=s=>()=>(s=s*16807%2147483647)/2147483647;
-/* Low plants and stones for the ground, each standing on 0,0. None is taller than a cat, so nothing looks like a tree the player planted. */
 const PKB={
   bush(g,r,c=['#4d7f35','#669b43','#86b957']){pkOval(g,'rgba(40,50,20,.22)',2,2,25,9);const n=3+(r()*3|0),q=Array.from({length:n},(_,i)=>[(i-(n-1)/2)*13+r()*5,-6-r()*7,10+r()*5]);for(const[i,o]of[[0,0],[1,-2],[2,-5]])for(const[x,y,z]of q)pkOval(g,c[i],x-i*1.2,y+o,z*(1-i*.24),z*(.86-i*.22))},
   bloom(g,r,c){PKB.bush(g,r);const f=c||['#f58fb0','#fff3d6','#ffc93c','#d987e0'][r()*4|0];for(let i=0;i<9;i++)pkOval(g,f,(r()-.5)*40,-4-r()*16,2.7,2.4)},
@@ -6087,69 +6009,56 @@ const PKB={
   puddle(g,r){pkOval(g,'#77754f',0,0,26,10);pkOval(g,'#6fa9a6',0,-1,21,7);pkOval(g,'rgba(255,255,255,.4)',-6,-3,7,1.6)},
   shell(g,r){const c=['#f6c9b2','#fff3e0','#f2a48c'][r()*3|0];g.fillStyle=c;g.beginPath();g.arc(0,0,5,Math.PI,0);g.fill();g.strokeStyle='rgba(120,70,50,.45)';g.lineWidth=1;g.beginPath();for(const a of[-3,0,3]){g.moveTo(0,0);g.lineTo(a,-4)}g.stroke()},
   vine(g,r){pkOval(g,'rgba(90,70,20,.18)',0,2,27,9);for(let i=0;i<12;i++)pkOval(g,i%2?'#5f9a4a':'#7ab35a',(r()-.5)*46,(r()-.5)*13,6,4);for(let i=0;i<3;i++)pkOval(g,'#e08ad0',(r()-.5)*36,(r()-.5)*9,3.6,3)},
-  /* What stands upright on its own */
   band(g){pkOval(g,'rgba(40,40,20,.25)',4,6,66,24);pkOval(g,'#b9b2a2',0,0,60,22);pkOval(g,'#e6dfcd',0,-6,60,22);for(const x of[-46,-17,17,46])box(g,'#fffaf0',x-3,-74,6,70-Math.abs(x)*.12,2);box(g,'#d9d2c0',-46,-22,29,3);box(g,'#d9d2c0',17,-22,29,3);g.fillStyle='#b9564a';g.beginPath();g.moveTo(-62,-68);g.quadraticCurveTo(-30,-84,-9,-108);g.lineTo(9,-108);g.quadraticCurveTo(30,-84,62,-68);g.quadraticCurveTo(0,-54,-62,-68);g.fill();g.fillStyle='#d3786a';g.beginPath();g.moveTo(-24,-62);g.quadraticCurveTo(-12,-84,-4,-108);g.lineTo(4,-108);g.quadraticCurveTo(12,-84,24,-62);g.fill();pkOval(g,'#ffc93c',0,-112,5,5)},
   shelter(g){pkOval(g,'rgba(40,40,20,.25)',4,4,58,18);box(g,'#c9b998',-50,-9,100,14,4);for(const x of[-40,40])box(g,'#7a5a3c',x-3,-56,6,52);box(g,'#a8744a',-27,-19,54,5,2);box(g,'#80552f',-22,-15,5,9);box(g,'#80552f',17,-15,5,9);g.fillStyle='#3f7a5c';g.beginPath();g.moveTo(-60,-52);g.lineTo(-38,-80);g.lineTo(38,-80);g.lineTo(60,-52);g.closePath();g.fill();g.fillStyle='#5a9a78';g.beginPath();g.moveTo(-60,-52);g.lineTo(-38,-80);g.lineTo(-6,-80);g.lineTo(-14,-52);g.closePath();g.fill()},
   tower(g){pkOval(g,'rgba(40,40,20,.25)',4,4,42,14);g.strokeStyle='#76512f';g.lineWidth=6;g.lineCap='round';g.beginPath();for(const[a,b,c,d]of[[-30,0,-22,-104],[30,0,22,-104],[-28,-24,25,-62],[28,-24,-25,-62]]){g.moveTo(a,b);g.lineTo(c,d)}g.stroke();box(g,'#a8744a',-33,-78,66,8,2);box(g,'#8a5c36',-33,-94,66,4,2);for(let x=-30;x<33;x+=12)box(g,'#8a5c36',x,-94,3,17);g.fillStyle='#4d7f5a';g.beginPath();g.moveTo(-42,-102);g.lineTo(0,-132);g.lineTo(42,-102);g.closePath();g.fill();g.fillStyle='#6a9f74';g.beginPath();g.moveTo(-42,-102);g.lineTo(0,-132);g.lineTo(2,-102);g.closePath();g.fill()},
   summit(g){pkOval(g,'rgba(30,40,20,.28)',4,6,66,22);for(const[x,y,a,b]of[[-34,-10,30,24],[32,-8,32,22],[0,-24,38,36],[14,2,26,13],[-18,4,22,11]]){pkOval(g,'#625e68',x,y,a,b);pkOval(g,'#8d8993',x-3,y-4,a*.86,b*.8);pkOval(g,'#b7b3bd',x-a*.3,y-b*.45,a*.34,b*.22)}box(g,'#76512f',-3,-84,6,32,2);box(g,'#f6e6bd',-34,-92,68,22,4);rim(g,'#76512f',2.5,-34,-92,68,22,4);say(g,'SUMMIT',0,-75.5,14,'#4a3420',60)}};
-/* What grows by itself in each part */
 const PKWILD=[['bush','bed','tuft','bloom','tuft','bed','bush','tuft'],['tuft','bush','reed','tuft','bloom','stones','tuft'],['shell','tuft','vine','shell','stones','shell'],['fern','puddle','roots','tuft','reed','roots','leaf'],['fern','leaf','fern','bush','shroom','stones','leaf','fern']];
 const DARK=[,,,['#3d6d57','#548a68','#76a97d'],['#2f5f38','#437a43','#5e9a51']];
 const mixC=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),hexC=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 let pkIsle=null;const PB=1.3;
-/* The island without what the player placed, painted once */
 function pkPaint(){if(pkIsle)return pkIsle;const c=pkIsle=document.createElement('canvas'),G=grid(),r=dice(4711);c.width=PW*PB;c.height=PH*PB;const g=c.getContext('2d');g.scale(PB,PB);g.lineJoin=g.lineCap='round';
   g.fillStyle='#3f98bd';g.fillRect(0,0,PW,PH);for(let i=0;i<110;i++)pkOval(g,i%2?'rgba(110,195,220,.16)':'rgba(30,110,160,.14)',r()*PW,r()*PH,50+r()*80,12+r()*18);
   trace(g,ISLE,1);for(const[w,k]of[[130,'rgba(95,178,207,.45)'],[84,'rgba(110,196,214,.6)'],[44,'#8ad3da']]){g.lineWidth=w;g.strokeStyle=k;g.stroke()}
-  /* The ground's colours, blended where parts meet */
   const base=document.createElement('canvas');base.width=PKX;base.height=PKY;const b=base.getContext('2d'),im=b.createImageData(PKX,PKY),C=WORLDS.map(w=>w.all.ground.map(hexC)),sand=hexC('#ecd9a2'),mud=hexC('#9b9163'),stone=hexC('#98978c'),grass=hexC('#a6bf62');
   const tone=i=>{const w=G.r[i],k=C[w-1]||C[0],d=G.c[i],f=G.f[i];let q=k[0];
     if(w===3)q=mixC(sand,grass,Math.max(0,Math.min(1,(d-120)/60)));else{if(w===4)q=mixC(mud,q,Math.max(0,Math.min(1,(Math.min(f,d-10)-28)/50)));if(w===5&&d<70)q=mixC(stone,q,Math.max(0,(d-20)/50));if(d<30&&w!==4)q=mixC(w===5?stone:sand,q,Math.max(0,(d-12)/18))}
     return q};
-  /* Each cell takes the average of what lies round it, so parts and shores fade into each other */
   const raw=Array.from({length:PKX*PKY},(_,i)=>tone(i));for(let y=0;y<PKY;y++)for(let x=0;x<PKX;x++){const q=[0,0,0];for(let j=-2;j<3;j++)for(let k=-2;k<3;k++){const c=raw[Math.max(0,Math.min(PKY-1,y+j))*PKX+Math.max(0,Math.min(PKX-1,x+k))];for(let i=0;i<3;i++)q[i]+=c[i]/25}im.data.set([...q,255],(y*PKX+x)*4)}
   b.putImageData(im,0,0);g.save();trace(g,ISLE,1);g.clip();g.imageSmoothingQuality='high';g.drawImage(base,0,0,PKX*PC,PKY*PC);
   for(let i=0;i<260;i++){const x=r()*PW,y=r()*PH,w=regionAt(x,y),k=WORLDS[w-1].all.ground;if(w===3&&coastAt(x,y)>150)continue;g.globalAlpha=.4;pkOval(g,k[1+(i%2)],x,y,34+r()*52,14+r()*20)}g.globalAlpha=1;
-  /* The hill of the forest, in steps */
   for(const[rx,ry,k]of[[330,215,'rgba(255,255,220,.09)'],[245,160,'rgba(255,255,220,.1)'],[165,100,'rgba(255,255,220,.12)']]){pkOval(g,'rgba(20,50,20,.13)',1120,262+ry*.12,rx+6,ry+7);pkOval(g,k,1120,250,rx,ry)}
   g.restore();trace(g,ISLE,1);g.lineWidth=5;g.strokeStyle='rgba(120,95,55,.35)';g.stroke();
-  /* Water: all banks first and then all water, so lakes and streams join up */
   const flow=(d,k)=>{for(const f of FRESH){trace(g,f.p,f.shut);g.strokeStyle=g.fillStyle=k;if(f.shut){g.fill();if(d>0){g.lineWidth=d*2;g.stroke()}}else{g.lineWidth=Math.max(2,(f.r+d)*2);g.stroke()}}};
   g.save();trace(g,ISLE,1);g.clip();flow(9,'rgba(80,65,35,.22)');flow(6,'#b9ad8c');flow(1,'#3f8fb0');flow(-2,'#5fb2cf');g.restore();
-  /* A rock face behind the quarry lake */
-  for(let i=0;i<13;i++){const a=Math.PI*(1.03+i*.078),x=1197+Math.cos(a)*128,y=338+Math.sin(a)*62;box(g,'#6b6872',x-17,y-40-r()*14,36,48,8);box(g,'#96929d',x-14,y-38-r()*12,24,36,7);box(g,'rgba(255,255,255,.22)',x-11,y-34,7,20,4)}
-  /* Paths, with a bridge wherever there is water below */
+  for(let i=0;i<12;i++){const a=Math.PI*(1.03+i*.078),x=1197+Math.cos(a)*128,y=338+Math.sin(a)*62;box(g,'#6b6872',x-17,y-40-r()*14,36,48,8);box(g,'#96929d',x-14,y-38-r()*12,24,36,7);box(g,'rgba(255,255,255,.22)',x-11,y-34,7,20,4)}
   for(const[w,k]of[[33,'#a89564'],[30,'#c0a672'],[24,'#dcc596']]){g.lineWidth=w;g.strokeStyle=k;for(const p of PATHS)if(!p.board){trace(g,p.p);g.stroke()}}
-  for(const p of PATHS){let run=0,n=0;for(let i=1;i<p.p.length;i++){const[x,y]=p.p[i-1],[u,v]=p.p[i],l=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x);for(;run<l;run+=8,n++){const k=run/l,X=x+(u-x)*k,Y=y+(v-y)*k;if(!p.board&&freshAt(X,Y)>7&&coastAt(X,Y)>-2)continue;
+  for(const p of PATHS){let run=0,n=0;for(let i=1;i<p.p.length;i++){const[x,y]=p.p[i-1],[u,v]=p.p[i],l=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x);for(;run<l;run+=8,n++){const k=run/l,X=x+(u-x)*k,Y=y+(v-y)*k;if(!p.board&&freshAt(X,Y)>7&&coastAt(X,Y)>-2||p.board&&PATHS.some(o=>!o.board&&away(o.p,X,Y)<15&&freshAt(X,Y)>7))continue;
         g.save();g.translate(X,Y);g.rotate(a);box(g,'rgba(40,30,10,.25)',-4,-15,9,34);box(g,n%2?'#b07f4f':'#a27244',-4,-16,7.4,32,1);box(g,'#7a5230',-4,-17,8.6,3.4);box(g,'#7a5230',-4,14,8.6,3.4);g.restore()}run-=l}}
-  /* What grows and lies about, back to front */
-  const bits=[],room=(x,y,d)=>bits.every(q=>Math.hypot(q[0]-x,(q[1]-y)*1.5)>d),clear=(x,y,d)=>SIGHTS.every(([,,u,v,q])=>Math.hypot(u-x,(v-y)*1.5)>q+d);
-  const put=(n,x,y,d)=>{if(room(x,y,d)&&clear(x,y,8)){bits.push([x,y,n]);return 1}};
-  for(const[n,x,y]of[['court',1350,1130],['volley',560,1660],['parasol',330,1590],['towel',385,1625],['parasol',900,1660],['towel',955,1690],['castle',660,1690],['parasol',1210,1600],['towel',1160,1640],['mat',480,1190],['mat',980,1000],['mat',440,1330],['bench',330,1165],['bench',700,925],['bench',1210,1160],['bench',840,1535],['palm',250,1560],['palm',1300,1500],['palm',620,1590],['palm',1060,1640]])bits.push([x,y,n]);
-  for(let i=0;i<5200&&bits.length<620;i++){const x=r()*PW,y=r()*PH,w=regionAt(x,y),d=coastAt(x,y);if(d<16)continue;const f=freshAt(x,y),p=pathAt(x,y);if(p<26)continue;
-    if(f<8)continue;if(f<26&&w!==3&&r()<.6){put(r()<.7?'reed':w===5?'fern':'tuft',x,y,17);continue}
-    const L=w===3&&d>150?['bush','tuft','vine','bloom','tuft']:PKWILD[w-1];put(L[r()*L.length|0],x,y,w===5?31:w===3&&d<150?52:37)}
-  /* Beds of flowers round the bandstand, water lilies on the lakes */
-  for(let i=0;i<16;i++){const a=i/16*6.283,x=690+Math.cos(a)*92,y=775+Math.sin(a)*50;if(pathAt(x,y)>30)bits.push([x,y,'bed'])}
   for(const[x,y]of[[330,955],[362,972],[305,1000],[500,985],[525,1005],[430,1030],[1110,345],[1290,350]]){pkOval(g,'#3f7f3a',x,y+1.5,11,6);pkOval(g,'#69ab4a',x,y,11,5.6);pkOval(g,'#ffd9ea',x+4,y-3,4,3)}
-  bits.sort((a,b)=>a[1]-b[1]);for(const[x,y,n]of bits){g.save();g.translate(x,y);const w=regionAt(x,y);if(PKB[n])PKB[n](g,r,n==='bush'?DARK[w-1]:undefined);else LAY[n](g,r);g.restore()}
   return c}
-
-/* The clouds over the parts still closed, painted again whenever one opens */
+let pkBits=null,pkWild=null;
+function pkScene(){if(pkBits)return pkBits;const r=dice(4711),L=pkBits=PROPS.map(([n,x,y])=>[x,y,n]),near=[];
+  const put=(n,x,y,d)=>{if(near.some(q=>Math.hypot(q[0]-x,(q[1]-y)*1.5)<d)||!clearOf(n,x,y)||FIXED.some(q=>meets(n,x,y,...q,4)))return;near.push([x,y]);L.push([x,y,n])};
+  for(let i=0;i<16;i++){const a=i/16*6.283;put('bed',690+Math.cos(a)*98,775+Math.sin(a)*52,20)}
+  for(let i=0;i<9000&&L.length<640;i++){const x=r()*PW,y=r()*PH,w=regionAt(x,y),q=cell(x,y),d=grid().c[q],f=grid().f[q];if(d<16||f<8)continue;
+    if(f<26&&w!==3&&r()<.6){put(r()<.7?'reed':w===5?'fern':'tuft',x,y,17);continue}
+    const K=w===3&&d>150?['bush','tuft','vine','bloom','tuft']:PKWILD[w-1];put(K[r()*K.length|0],x,y,w===5?31:w===3&&d<150?52:37)}
+  return L.sort((a,b)=>a[1]-b[1])}
+function pkGrow(){const mine=placed(),key=mine.join();if(pkWild&&pkWild.key===key)return pkWild;const c=pkWild||document.createElement('canvas');c.key=key;c.width=PW*PB;c.height=PH*PB;const g=c.getContext('2d');g.drawImage(pkPaint(),0,0);g.scale(PB,PB);g.lineJoin=g.lineCap='round';pkWild=c;
+  const box=mine.map(q=>[Object.hasOwn(FEATS,q[0])?[84,42,42]:[15,9,8],q[1],q[2]]);
+  for(const[x,y,n]of pkScene()){if(box.some(b=>meets(n,x,y,...b)))continue;const w=regionAt(x,y);g.save();g.translate(x,y);const r=dice(1+(x*37+y*101|0));r();r();if(PKB[n])PKB[n](g,r,n==='bush'?DARK[w-1]:undefined);else LAY[n](g,r);g.restore()}
+  return c}
 let pkMist=null;
 function pkClouds(shut){const key=shut.join();if(pkMist&&pkMist.key===key)return pkMist;const c=document.createElement('canvas'),S=.5,r=dice(99),G=grid();c.width=PW*S;c.height=PH*S;c.key=key;const g=c.getContext('2d');g.scale(S,S);const puffs=[];
   const far=(x,y)=>{for(let a=0;a<6.28;a+=.785)if(!shut.includes(regionAt(x+Math.cos(a)*48,y+Math.sin(a)*48)))return false;return true};
   for(let y=20;y<PH;y+=34)for(let x=20;x<PW;x+=40){const u=x+(r()-.5)*24,v=y+(r()-.5)*20,i=cell(u,v);if(G.c[i]>-70&&shut.includes(regionAt(u,v))&&far(u,v))puffs.push([u,v,38+r()*18])}
   for(const[k,dy,z]of[['rgba(40,60,90,.2)',16,1.08],['#b9c7da',7,1.04],['#dfe8f1',0,1],['#f5f8fb',-9,.72]])for(const[x,y,q]of puffs)pkOval(g,k,x,y+dy,q*z,q*z*.72);
-  /* Soft folds, so that a screen full of cloud isn't blank */
   for(const[x,y,q]of puffs)if(r()<.3){pkOval(g,'#cfdbe8',x,y+6,q*.95,q*.6);pkOval(g,'#e6edf4',x,y+1,q*.95,q*.58);pkOval(g,'#fbfdfe',x-3,y-6,q*.8,q*.44)}
   return pkMist=c}
-
-/* What the player placed that lies on the ground. Each kind in layers, so neighbours run together. */
 const wavy=(g,x,y,rx,ry,s)=>{g.beginPath();for(let i=0;i<=24;i++){const a=i/24*6.2832,k=1+.09*Math.sin(a*3+s)+.05*Math.sin(a*5+s*2);g.lineTo(x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k)}g.closePath()};
 const LAND={pond:[[84,41,'rgba(80,65,35,.2)',3],[80,38,'#b9ad8c',0],[73,33,'#3f8fb0',0],[70,30,'#5fb2cf',-2]],beach:[[86,42,'#c9ac6c',4],[82,39,'#efdca6',0],[64,24,'#d9c68c',-5],[60,21,'#5fb8d2',-6]],mud:[[82,40,'rgba(70,60,35,.3)',3],[78,37,'#8f8660',0],[70,31,'#a39a6e',-2]],rocks:[[76,34,'rgba(60,45,20,.2)',5]],flowers:[[80,39,'#5c8a3a',0],[74,34,'#76a84a',-1]],thicket:[[82,40,'#355f35',0],[76,35,'#47773d',-2]]};
 const pkTops=new Map();
-/* The things on one habitat, as a picture of its own: three versions of each */
 function pkTop(f,v){const key=f+v;let c=pkTops.get(key);if(c)return c;c=document.createElement('canvas');c.width=400;c.height=260;const g=c.getContext('2d'),r=dice(v*7919+f.length*313+17);g.scale(2,2);g.translate(100,80);
   const some=(n,L,rx=62,ry=26)=>{const q=[];for(let i=0;i<90&&q.length<n;i++){const a=r()*6.283,k=Math.sqrt(r()),x=Math.cos(a)*rx*k,y=Math.sin(a)*ry*k;if(q.every(o=>Math.hypot(o[0]-x,(o[1]-y)*2)>19))q.push([x,y,L[q.length%L.length]])}q.sort((a,b)=>a[1]-b[1]);for(const[x,y,n]of q){g.save();g.translate(x,y);if(PKB[n])PKB[n](g,r,n==='bush'?DARK[4]:undefined);else LAY[n](g,r);g.restore()}};
   if(f==='flowers'){some(14,['bed','bloom','bed'])}else if(f==='thicket')some(17,['fern','leaf','bush','fern','shroom','leaf']);else if(f==='mud')some(10,['roots','puddle','shell','roots','puddle']);
@@ -6162,21 +6071,17 @@ function pkGround(g,list,t){for(const f in LAND){const at=list.filter(q=>q[0]===
     for(const[,x,y]of at)g.drawImage(pkTop(f,(x*7+y)%3),x-100,y-80,200,130);
     if(f==='pond'||f==='beach')for(const[,x,y]of at)pkGlint(g,x,y-4,t)}}
 function pkGlint(g,x,y,t){g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2.2;g.lineCap='round';g.beginPath();for(const[a,b,l]of[[-26,-7,10],[18,4,13]]){const o=Math.sin(t/900+a+x)*3;g.moveTo(x+a-l+o,y+b);g.quadraticCurveTo(x+a+o,y+b-3.5,x+a+l+o,y+b)}g.stroke()}
-/* How big a picture is drawn: trees fit 190 units high, animals stay readable but within 80 wide */
 const pkTreeZ=a=>{const q=ART[a][0];return Math.min(1,380/q[3],320/q[2])},pkZ=a=>{const q=ART[a][0];return Math.min(1,160/q[2],140/q[3])};
 const dropAt=(x,y,k)=>[x+PLANT[k].r*1.3+14,y+9];
-
-/* The animals on screen, each wandering about its place */
 let pkActors=[],pkFloats=[],pkT=0,pkRaf=0,pkGlints=null,pkFoam=null;
-const pkCam={x:REGIONS[0].at[0]+40,y:REGIONS[0].at[1]+40,z:0,fit:.2,w:0,h:0,s:1,to:null},pkV=new Map();   // pkV: the fingers on the map
+const pkCam={x:REGIONS[0].at[0]+40,y:REGIONS[0].at[1]+40,z:0,fit:.2,w:0,h:0,s:1,to:null},pkV=new Map();
 let pkBuild=false,pkSel=null,pkCarry=null,pkTab='tree',pkBack=null,pkFade=null;
 function pkCast(){const G=save.park,was=new Map(pkActors.map(o=>[o.a+!!o.ghost,o])),o=[...G.vis.map((v,j)=>({a:v[0],hx:v[1],hy:v[2],j})),...(G.ghost.length?[{a:G.ghost[0],hx:G.ghost[1],hy:G.ghost[2],j:9,ghost:1}]:[]),...pkFolk().map((v,i)=>({a:v[0],hx:v[1],hy:v[2],j:20+i,home:1}))];
   pkActors=o.filter(o=>kOf(o.a)>=0&&openAt(o.hx,o.hy)).map(o=>{const k=kOf(o.a),swim=SWIM.has(famOf(PLANT[k])),old=was.get(o.a+!!o.ghost);if(old&&old.hx===o.hx&&old.hy===o.hy)return Object.assign(old,o);
-    /* Someone who swims, on ground: at home in a pond or a beach the player made, so it keeps to that */
     return{...o,k,swim,small:swim&&!wetAt(o.hx,o.hy),x:o.hx,y:o.hy,tx:o.hx,ty:o.hy,wait:Math.random()*2,m:Math.random()<.5?-1:1}})}
 function pkMove(o,dt){if(o.wait>0){o.wait-=dt;return}const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy),sp=(o.ghost?26:o.swim?24:38)*dt;
   if(d<=sp){o.x=o.tx;o.y=o.ty;o.wait=1.5+Math.random()*4;const[rx,ry]=o.small?[38,10]:[95,55],fly=PLANT[o.k].fly;
-    for(let i=0;i<8;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random()),x=o.hx+Math.cos(a)*rx*r,y=o.hy+Math.sin(a)*ry*r;let ok=o.small||openAt(x,y);if(ok&&!o.small&&!fly)for(let q=1;q<=6&&ok;q++)if(wetAt(o.x+(x-o.x)*q/6,o.y+(y-o.y)*q/6)!==o.swim)ok=false;if(ok){o.tx=x;o.ty=y;break}}return}
+    for(let i=0;i<8;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random()),x=o.hx+Math.cos(a)*rx*r,y=o.hy+Math.sin(a)*ry*r;let ok=o.small||openAt(x,y);if(ok&&!o.small&&!fly)for(let q=1;q<=6&&ok;q++){const u=o.x+(x-o.x)*q/6,v=o.y+(y-o.y)*q/6;if(wetAt(u,v)!==o.swim||solid(u,v)&&!solid(o.x,o.y))ok=false}if(ok){o.tx=x;o.ty=y;break}}return}
   o.x+=dx/d*sp;o.y+=dy/d*sp;if(Math.abs(dx)>.5)o.m=dx<0?-1:1}
 const calmP=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pkLook(){const c=pkCam;c.fit=Math.min(c.w/PW,c.h/PH);const max=Math.max(1.35,c.fit*2);if(!c.z)c.z=Math.max(c.fit,Math.sqrt(c.w*c.h)/800);c.z=Math.max(c.fit,Math.min(max,c.z));
@@ -6191,12 +6096,12 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   if(pkCarry&&pkCarry.px!==undefined){const e=28,v=300*dt/cam.z,u=pkCarry.px<e?-1:pkCarry.px>W0-e?1:0,w=pkCarry.py<e?-1:pkCarry.py>H0-e&&pkCarry.py<H0?1:0;if(u||w){cam.x+=u*v;cam.y+=w*v;pkLook();pkAim()}}
   pkLook();const s=cam.z,ox=W0/2-cam.x*s,oy=H0/2-cam.y*s,L=-ox/s,T=-oy/s,R=L+W0/s,B=T+H0/s,seen=(x,y,m)=>x>L-m&&x<R+m&&y>T-m&&y<B+m*1.6;
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#3f98bd';g.fillRect(0,0,c.width,c.height);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);g.imageSmoothingQuality='high';
-  g.drawImage(pkPaint(),0,0,PW,PH);
-  /* Moving water: foam along the coast, glints on lakes and streams */
+  g.drawImage(pkGrow(),0,0,PW,PH);
   pkFoam||=(()=>{const p=[];let run=null;for(const q of[...ISLE,ISLE[0]]){if(freshAt(...q)>14){if(!run)p.push(run=[]);run.push(q)}else run=null}return p})();
   g.lineJoin=g.lineCap='round';for(const[o,w]of[[0,5],[Math.PI,3]]){const k=(Math.sin(t/1500+o)+1)/2;g.globalAlpha=.25+.5*k;g.strokeStyle='#f4fbff';g.lineWidth=w+3*k;for(const p of pkFoam){trace(g,p);g.stroke()}}g.globalAlpha=1;
   pkGlints||=pools().flatMap(p=>(p.water||[]).filter((_,i)=>i%4===1));for(const[x,y]of pkGlints)if(seen(x,y,30))pkGlint(g,x,y,t);
   const mine=placed().filter(q=>!pkCarry||q!==pkCarry.old);pkGround(g,mine.filter(q=>Object.hasOwn(FEATS,q[0])),t);
+  const due=pkBuild?[]:paying();godMove(dt);
   if(pkSel&&mine.includes(pkSel)){const f=Object.hasOwn(FEATS,pkSel[0]);g.setLineDash([9,7]);g.lineDashOffset=-t/40;g.lineWidth=4;g.strokeStyle='#ffc93c';g.beginPath();g.ellipse(pkSel[1],pkSel[2],f?90:44,f?46:23,0,0,7);g.stroke();g.setLineDash([])}
   const items=[],tree=(q,k,a=1)=>{const[n,x,y]=q;g.globalAlpha=a;pkOval(g,'rgba(40,40,10,.25)',x,y,PLANT[k].r*1.5,PLANT[k].r*.7);pkPic(g,n,x,y,0,1,pkTreeZ(n),calmP()?0:Math.sin(t/620+x)*.016);g.globalAlpha=1};
   for(const q of mine){const k=treeAt(q[0]);if(k>=0&&seen(q[1],q[2],130))items.push([q[2],()=>tree(q,k)])}
@@ -6204,13 +6109,13 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   for(const o of pkActors){pkMove(o,dt);if(!seen(o.x,o.y,70)){o.top=undefined;continue}items.push([o.y,()=>{const P=PLANT[o.k],walk=o.wait<=0,up=P.fly&&walk?P.fly*.9+Math.sin(t/160+o.j)*2:0,z=pkZ(o.a),f=walk?(P.fly?7:2+Math.floor(t/85+o.j*3)%4):Math.sin(t/700+o.j*2)>.55?1:0,bob=o.swim?Math.sin(t/500+o.j)*1.2:0;
     if(o.swim){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(o.x,o.y+1,(20+Math.sin(t/400+o.j)*3)*z,7*z,0,0,7);g.stroke()}else pkOval(g,'rgba(40,40,10,'+(o.ghost?.12:.25)+')',o.x,o.y,13*z,6*z);
     if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up+bob,f,o.m,z,0,o.swim?.14:0);o.top=o.y-up-ART[o.a][0][5]/2*z}])}
+  if(pkGod)items.push([pkGod.y,()=>godDraw(g,t)]);
   items.sort((a,b)=>a[0]-b[0]);for(const[,f]of items)f();
-  /* On top of everything, so nothing hides them: what can be collected */
-  if(!pkBuild){for(const q of mine){const k=treeAt(q[0]);if(k>=0&&!G.fell.includes(q[0])){const[x,y]=dropAt(q[1],q[2],k);pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}}
+  if(!pkBuild){for(const q of due){const[x,y]=dropAt(q[1],q[2],treeAt(q[0]));pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}
+    if(pkGod&&godDue())pkPic(g,'d_gift',pkGod.x,pkGod.top-4+Math.sin(t/300)*4,0,1,Math.max(2.2,1.1/s));
     for(const o of pkActors)if(!o.ghost&&!o.home&&G.vis[o.j]&&!G.vis[o.j][3]&&o.top!==undefined)pkPic(g,'d_gift',o.x,o.top-6+Math.sin(t/300+o.j)*3,0,1,Math.max(1.3,.75/s))}
   const shut=WORLDS.map((_,i)=>i+1).filter(w=>!reached(w)),fade=pkFade?Math.max(0,1-(t-pkFade.t)/1800):0,veil=(q,a)=>{g.globalAlpha=a;g.drawImage(q,calmP()?0:Math.sin(t/4000)*7,calmP()?0:Math.cos(t/5200)*4,PW,PH);g.globalAlpha=1};
   if(pkFade&&!fade)pkFade=null;if(shut.length)veil(pkClouds(shut),1);if(pkFade)veil(pkFade.c,fade);
-  /* Names. With the whole island in view they stay inside the picture, clear of the button and of each other. */
   const far=s<.42,tags=[];g.textAlign='center';
   for(const w of WORLDS.map((_,i)=>i+1).sort((a,b)=>REGIONS[a-1].at[1]-REGIONS[b-1].at[1])){const no=shut.includes(w);if(!no&&!far)continue;let[x,y]=REGIONS[w-1].at;const z=no?Math.max(1,.62/s):.62/s;
     if(far){g.font='400 17px "Lilita One",sans-serif';const hw=(no?122:g.measureText(WORLDS[w-1].n).width/2+4)*z*s,up=(no?34:17)*z*s,dn=(no?28:7)*z*s,btn=$('pkZ');let X=ox+x*s,Y=oy+y*s;X=Math.max(hw+4,Math.min(W0-hw-4,X));
@@ -6219,12 +6124,11 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
     else{g.font='400 17px "Lilita One",sans-serif';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#2b2233';g.strokeText(WORLDS[w-1].n,0,0);g.fillStyle='#fff6df';g.fillText(WORLDS[w-1].n,0,0)}g.restore()}
   if(pkCarry&&pkCarry.x!==undefined){const{what,x,y,fit}=pkCarry,f=Object.hasOwn(FEATS,what),k=f?-1:kOf(what),q=fit||[x,y];g.lineWidth=5;g.strokeStyle=fit?'#fff6df':'#e8503a';g.fillStyle=fit?'rgba(255,246,223,.35)':'rgba(232,80,58,.3)';g.beginPath();g.ellipse(q[0],q[1],f?86:42,f?44:22,0,0,7);g.fill();g.stroke();
     g.globalAlpha=.85;if(f)pkGround(g,[[what,...q]],t);else tree([what,...q],k,.9);g.globalAlpha=1}
+  if(pkMark){const{o,n,t:t0}=pkMark,u=Math.max(1,.8/s);if(t-t0>3500||!pkActors.includes(o)&&o!==pkGod)pkMark=null;else{g.save();g.translate(o.x,(o.top??o.y-40)-10);g.scale(u,u);g.textAlign='center';g.lineJoin='round';g.font='400 19px "Lilita One",sans-serif';g.lineWidth=5;g.strokeStyle='#2b2233';g.strokeText(n,0,0);g.fillStyle='#ffc93c';g.fillText(n,0,0);g.restore()}}
   pkFloats=pkFloats.filter(f=>t-f.t<1100);g.textAlign='center';g.lineJoin='round';const fz=Math.max(1,.8/s);g.font='400 '+26*fz+'px "Lilita One",Nunito,sans-serif';
   for(const f of pkFloats){const a=(t-f.t)/1100,y=f.y-a*50;g.globalAlpha=1-a*a;g.lineWidth=6*fz;g.strokeStyle='#2b2233';g.strokeText('+'+f.n,f.x,y);g.fillStyle='#fff6df';g.fillText('+'+f.n,f.x,y);g.globalAlpha=1}}
 function pkLoop(){const v=$('veil');if(v.hidden||v.dataset.is!=='park'||!$('pk')){pkRaf=0;pkT=0;return}pkRaf=requestAnimationFrame(pkLoop);pkDraw()}
 function pkPay(n,x,y){save.seeds+=n;keep();pkFloats.push({x,y,n,t:now()});sound('gift',0,.8);const p=$('veil').querySelector('.purse');if(p)p.outerHTML=purse();pkSay()}
-
-/* Fingers on the map: drag to look around, pinch to zoom, tap to collect or choose. While building, what is chosen can be dragged. */
 const pkXY=e=>{const r=$('pk').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 const pkHit=(x,y)=>placed().filter(q=>Object.hasOwn(FEATS,q[0])?Math.hypot(x-q[1],(y-q[2])*2)<78:Math.abs(x-q[1])<(y>q[2]-60?30:48)&&y>q[2]-150&&y<q[2]+22).sort((a,b)=>Object.hasOwn(FEATS,a[0])-Object.hasOwn(FEATS,b[0])||Math.hypot(a[1]-x,a[2]-y)-Math.hypot(b[1]-x,b[2]-y))[0];
 function pkAim(){const c=pkCarry,[x,y]=pkAt(c.px,c.py-c.lift);c.x=x;c.y=y;c.fit=pkFit(c.what,x,y,c.old)}
@@ -6233,7 +6137,7 @@ function pkLand(){const c=pkCarry;pkCarry=null;if(!c||c.x===undefined)return;con
   if(!over||!c.fit){if(over)toast(openAt(c.x,c.y)?'No room there. Try a clearer spot.':'That part of the island is still closed.');return}
   if(c.old){c.old[1]=c.fit[0];c.old[2]=c.fit[1];pkSel=c.old}else pkSel=pkPut(c.what,...c.fit);pkBack=null;sound('plant',0,.7);keep();pkCast();pkShelf()}
 function pkPut(what,x,y){const G=save.park;if(!Object.hasOwn(FEATS,what))G.put=G.put.filter(q=>q[0]!==what);const q=[what,x,y];G.put.push(q);return q}
-const pkFull=what=>{const f=Object.hasOwn(FEATS,what);return used(f)<most(f)?'':f?'You have placed all '+most(f)+' habitats this island has room for.':'The island has room for '+most(f)+' trees for now.'};
+const pkFull=what=>!Object.hasOwn(FEATS,what)||used(true)<most()?'':'You have placed all '+most()+' habitats this island has room for.';
 function pkDown(e){$('pk').setPointerCapture?.(e.pointerId);const[x,y]=pkXY(e);pkCam.to=null;pkV.set(e.pointerId,{x,y,x0:x,y0:y,t:now()});if(pkV.size>1){pkCarry=null;for(const f of pkV.values())f.moved=true}}
 function pkDrag(e){const f=pkV.get(e.pointerId);if(!f)return;const[x,y]=pkXY(e),c=pkCam,others=[...pkV.values()].filter(o=>o!==f);
   if(!f.moved&&Math.hypot(x-f.x0,y-f.y0)>8){f.moved=true;if(pkBuild&&pkSel&&pkHit(...pkAt(f.x0,f.y0))===pkSel)pkLift(pkSel[0],pkSel,e)}
@@ -6241,67 +6145,67 @@ function pkDrag(e){const f=pkV.get(e.pointerId);if(!f)return;const[x,y]=pkXY(e),
     else{c.x-=(x-f.x)/c.z;c.y-=(y-f.y)/c.z}pkLook()}f.x=x;f.y=y}
 function pkUp(e){const f=pkV.get(e.pointerId);if(!f)return;pkV.delete(e.pointerId);if(pkCarry){if(e.type==='pointerup')pkLand();else pkCarry=null;return}if(!f.moved&&e.type==='pointerup')pkTap(...pkAt(...pkXY(e)))}
 function pkWheel(e){e.preventDefault();const[x,y]=pkXY(e),p=pkAt(x,y);pkCam.to=null;pkCam.z*=Math.exp(-e.deltaY*.0016);pkLook();const q=pkAt(x,y);pkCam.x+=p[0]-q[0];pkCam.y+=p[1]-q[1];pkLook()}
-/* Taps: a visitor's gift, the shadow, a tree's seed, then what stands there */
 function pkTap(x,y){const G=save.park,near=(a,b,d)=>Math.hypot(a-x,b-y)<d*Math.max(1,.62/pkCam.z);
   if(!pkBuild){
-    for(const q of placed()){const k=treeAt(q[0]);if(k>=0&&!G.fell.includes(q[0])){const[a,b]=dropAt(q[1],q[2],k);if(near(a,b-14,24)){G.fell.push(q[0]);return pkPay(giftOf(k),a,b-30)}}}
+    for(const q of paying()){const k=treeAt(q[0]),[a,b]=dropAt(q[1],q[2],k);if(near(a,b-14,24)){G.fell.push(q[0]);return pkPay(giftOf(k),a,b-30)}}
+    if(pkGod&&(Math.abs(x-pkGod.x)<48&&y>pkGod.top&&y<pkGod.y+10||godDue()&&near(pkGod.x,pkGod.top-24,40))){const n=godTake();if(n){pkPay(n,pkGod.x,pkGod.top);queueAuto()}
+      toast(n?PLANT[pkGod.k].n+' brings you '+GODGIFT+' pulls!':PLANT[pkGod.k].n+' brings the next '+GODGIFT+' pulls on Monday.',3200);return}
     for(const o of[...pkActors].sort((a,b)=>!!a.home-!!b.home))if(o.top!==undefined&&(near(o.x,(o.y+o.top)/2,30)||!o.home&&!o.ghost&&near(o.x,o.top-16,26))){const P=PLANT[o.k],v=G.vis[o.j];
       if(o.ghost)return pop('<h2>A shadow passed by</h2><p>An animal you don\'t have yet came through: a '+TIERS[P.tier].n+' from the '+famOf(P)+' family. Lures could bring one.</p>',[['Nice']]);
       if(!o.home&&v&&!v[3]){v[3]=1;pkPay(giftOf(o.k),o.x,o.top-20)}else toast(P.n+' likes '+habOf(P).map(h=>LIKES[h]).join(' and ')+'.',2600);return}}
   const q=pkHit(x,y);if(!q){if(pkSel){pkSel=null;pkShelf()}else if(!openAt(x,y)&&coastAt(x,y)>0)toast('Clear World '+(regionAt(x,y)-1)+' to open '+WORLDS[regionAt(x,y)-1].n+'.');return}
   pkSel=q;pkBuild=true;pkShelf()}
 function pkAll(){const G=save.park;let n=0;for(const v of G.vis){const k=kOf(v[0]);if(!v[3]&&k>=0){v[3]=1;n+=giftOf(k)}}
-  for(const q of placed()){const k=treeAt(q[0]);if(k>=0&&!G.fell.includes(q[0])){G.fell.push(q[0]);n+=giftOf(k)}}if(n)pkPay(n,pkCam.x,pkCam.y);else keep()}
-/* Plants every tree still waiting, best first, where there is most room: at home in its own world's part if that is open. Then one of each habitat still missing. */
+  for(const q of paying()){G.fell.push(q[0]);n+=giftOf(treeAt(q[0]))}
+  const god=godTake();n+=god;if(god){toast(PLANT[godK()].n+' brought '+GODGIFT+' pulls!',3200);queueAuto()}if(n)pkPay(n,pkCam.x,pkCam.y);else keep()}
 function pkFill(){const G=save.park,was=G.put.map(q=>[...q]),open=parks(),cells=open.map(w=>{const o=[],q=grid();for(let i=0;i<PKX*PKY;i++)if(q.r[i]===w&&q.c[i]>20)o.push([(i%PKX+.5)*PC,(Math.floor(i/PKX)+.5)*PC]);return o});
-  const near=grid(),suits={beach:i=>near.c[i]<110,mud:i=>near.f[i]<90||near.c[i]<90};   // where these look at home
-  const drop=(what,w)=>{const L=cells[open.indexOf(w)],now=placed();let best=null,top=0;for(let i=0,n=0;i<400&&n<26;i++){const[x,y]=any(L);if(!pkFree(what,x,y)||suits[what]&&!suits[what](cell(x,y)))continue;n++;const d=Math.min(230,...now.map(q=>Math.hypot(q[1]-x,(q[2]-y)*1.4)))+Math.random()*25;if(d>top){top=d;best=[Math.round(x),Math.round(y)]}}if(best)pkPut(what,...best);return!!best};
-  let i=0,n=0;const waiting=PLANT.map((_,k)=>k).filter(k=>owned(k)&&sideOf(PLANT[k])==='pods'&&!placed().some(q=>q[0]===PLANT[k].a)).sort((a,b)=>giftOf(b)-giftOf(a));
-  for(const k of waiting){if(pkFull(PLANT[k].a))break;const P=PLANT[k],w=P.world&&open.includes(P.world)?P.world:open[i++%open.length];if(drop(P.a,w)||open.some(w=>drop(P.a,w)))n++}
+  const near=grid(),suits={beach:i=>near.c[i]<110,mud:i=>near.f[i]<90||near.c[i]<90};
+  const drop=(what,w)=>{const L=cells[open.indexOf(w)],now=placed();let best=null,top=0;for(let i=0,n=0;i<400&&n<26;i++){const[x,y]=any(L);if(!pkFree(what,x,y)||suits[what]&&!suits[what](cell(x,y)))continue;n++;const d=Math.min(230,...now.map(q=>Math.hypot(q[1]-x,(q[2]-y)*1.4)))+Math.random()*25;if(d>top){top=d;best=[Math.round(x),Math.round(y)]}}
+    if(!best&&!suits[what])for(const[x,y]of L)if(pkFree(what,Math.round(x),Math.round(y))){best=[Math.round(x),Math.round(y)];break}if(best)pkPut(what,...best);return!!best};
+  let i=0,n=0;const waiting=PLANT.map((_,k)=>k).filter(k=>owned(k)&&plants(PLANT[k])&&!placed().some(q=>q[0]===PLANT[k].a)).sort((a,b)=>giftOf(b)-giftOf(a));
+  for(const k of waiting){const P=PLANT[k],w=P.world&&open.includes(P.world)?P.world:open[i++%open.length];if(drop(P.a,w)||open.some(w=>drop(P.a,w)))n++}
   const home={pond:1,flowers:1,rocks:5,thicket:5,beach:3,mud:4};for(const f in FEATS)if(!pkFull(f)&&!placed().some(q=>q[0]===f)){const w=open.includes(home[f])?home[f]:any(open);if(drop(f,w)||open.some(w=>drop(f,w)))n++}
-  if(!n)return toast('Everything you have is already planted.');pkBack=was;pkSel=null;sound('plant',0,.8);keep();pkCast();pkShelf();pkGo(...pkMid(),pkCam.fit);toast(n+' planted. Undo puts it back as it was.',3000)}
-/* The middle of what is open */
+  if(!n)return toast(waiting.length?'No room is left for more.':'Everything you have is already planted.');pkBack=was;pkSel=null;sound('plant',0,.8);keep();pkCast();pkShelf();pkGo(...pkMid(),pkCam.fit);toast(n+' placed. Undo puts it back as it was.',3000)}
 const pkMid=()=>{const a=parks().map(w=>REGIONS[w-1].at);return[0,1].map(i=>a.reduce((t,q)=>t+q[i],0)/a.length)};
-
 function pkSay(){const m=$('pkMsg');if(!m)return;const G=save.park,left=pkWaiting(),vis=G.vis.length;
-  m.textContent=pkBuild?pkSel?'Drag it to move it.':'Drag onto the map, or tap to place. Tap something planted to move it.':!used(false)?'Tap Build to plant trees. They give Seeds every day.':(vis?vis+(vis>1?' visitors':' visitor')+' with gifts today. ':'')+(left?left+' to collect.':'All collected.');$('pkAll').disabled=!left}
-/* The row under the map: what can be placed, or what is chosen */
+  m.textContent=pkBuild?pkSel?'Drag it to move it.':pkTab==='zoo'?'Everyone who lives here. Tap one to find it.':'Drag onto the map, or tap to place. Tap something planted to move it.':!used(false)?'Tap Build to plant trees. They give Seeds every day.':(godDue()?'The Ketapang has '+GODGIFT+' pulls for you. ':'')+(vis?vis+(vis>1?' visitors':' visitor')+' with gifts today. ':'')+(left?left+' to collect.':'All collected.');$('pkAll').disabled=!left}
 function pkShelf(){const el=$('pkShelf');if(!el)return;el.hidden=!pkBuild;$('pkB').textContent=pkBuild?'Done building':'Build';$('pkB').setAttribute('aria-pressed',pkBuild);$('pkAll').hidden=pkBuild;$('pkFill').hidden=!pkBuild;$('mK').hidden=pkBuild;$('pkFill').textContent=pkBack?'Undo':'Plant for me';pkSay();if(!pkBuild){pkSel=null;return}
-  const f=pkTab==='feat',there=new Set(placed().map(q=>q[0])),who=h=>Object.keys(HAB).filter(n=>HAB[n].includes(h)).sort((a,b)=>HAB[a].indexOf(h)-HAB[b].indexOf(h)).map(n=>n.toLowerCase());
-  const trees=PLANT.map((_,k)=>k).filter(k=>owned(k)&&sideOf(PLANT[k])==='pods').sort((a,b)=>there.has(PLANT[a].a)-there.has(PLANT[b].a)||giftOf(b)-giftOf(a)),was=$('pkRow')?.dataset.tab===pkTab?$('pkRow').scrollLeft:0;
+  const f=pkTab==='feat',zoo=pkTab==='zoo',pay=new Set(placed().filter(q=>treeAt(q[0])>=0).sort((a,b)=>giftOf(treeAt(b[0]))-giftOf(treeAt(a[0]))).slice(0,payers()).map(q=>q[0])),beasts=PLANT.map((_,k)=>k).filter(k=>owned(k)&&(sideOf(PLANT[k])==='lures'||PLANT[k].pet==='god')).sort((a,b)=>(PLANT[b].pet==='god')-(PLANT[a].pet==='god')),there=new Set(placed().map(q=>q[0])),who=h=>Object.keys(HAB).filter(n=>HAB[n].includes(h)).sort((a,b)=>HAB[a].indexOf(h)-HAB[b].indexOf(h)).map(n=>n.toLowerCase());
+  const trees=PLANT.map((_,k)=>k).filter(k=>owned(k)&&plants(PLANT[k])).sort((a,b)=>there.has(PLANT[a].a)-there.has(PLANT[b].a)||giftOf(b)-giftOf(a)),was=$('pkRow')?.dataset.tab===pkTab?$('pkRow').scrollLeft:0;
   const k=pkSel?treeAt(pkSel[0]):-1;
-  el.innerHTML=(pkSel?'<div class="pkOne"><b>'+(k>=0?PLANT[k].n:FEATS[pkSel[0]])+'</b><small>'+(k>=0?'+'+giftOf(k)+' Seeds a day':'For '+who(pkSel[0]).slice(0,4).join(', '))+'</small><button class="pickb" id="pkOff">Put away</button></div>':
-    '<div class="chips" role="group"><button data-t="tree" aria-pressed="'+!f+'">Trees '+used(false)+'/'+most(false)+'</button><button data-t="feat" aria-pressed="'+f+'">Habitats '+used(true)+'/'+most(true)+'</button></div>')+
+  el.innerHTML=(pkSel?'<div class="pkOne"><b>'+(k>=0?PLANT[k].n:FEATS[pkSel[0]])+'</b><small>'+(k>=0?pay.has(pkSel[0])?'+'+giftOf(k)+' Seeds a day':'On show. Your best '+payers()+' trees give Seeds':'For '+who(pkSel[0]).slice(0,4).join(', '))+'</small><button class="pickb" id="pkOff">Put away</button></div>':
+    '<div class="chips" role="group"><button data-t="tree" aria-pressed="'+!(f||zoo)+'">Trees '+used(false)+'/'+trees.length+'</button><button data-t="feat" aria-pressed="'+f+'">Habitats '+used(true)+'/'+most()+'</button><button data-t="zoo" aria-pressed="'+zoo+'">Animals '+beasts.length+'</button></div>')+
     '<div id="pkRow" data-tab="'+pkTab+'">'+(f?Object.entries(FEATS).map(([h,n])=>'<button data-a="'+h+'"><span class="feat '+h+'"></span>'+n+'<small>'+who(h).slice(0,2).join(', ')+'</small></button>').join(''):
-      trees.map(k=>{const P=PLANT[k];return'<button data-a="'+P.a+'" class="'+(there.has(P.a)?'set':'')+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+(there.has(P.a)?'Planted':'+'+giftOf(k)+' a day')+'</small></button>'}).join(''))+'</div>';
+      zoo?beasts.map(k=>{const P=PLANT[k];return'<button data-a="'+P.a+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+(P.pet!=='god'&&tripOf(P.a)?'On an errand':'Find it')+'</small></button>'}).join(''):
+      trees.map(k=>{const P=PLANT[k];return'<button data-a="'+P.a+'" class="'+(there.has(P.a)?'set':'')+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+(there.has(P.a)?pay.has(P.a)?'Planted':'On show':'+'+giftOf(k)+' a day')+'</small></button>'}).join(''))+'</div>';
   $('pkRow').scrollLeft=was;if($('pkOff'))$('pkOff').onclick=()=>{save.park.put=save.park.put.filter(q=>q!==pkSel);pkSel=null;pkBack=null;keep();pkCast();pkShelf()};
   const ch=el.querySelector('.chips');if(ch)ch.onclick=e=>{const b=e.target.closest('button');if(b){pkTab=b.dataset.t;pkShelf()}};
-  /* Sideways scrolls the row, upwards takes something out of it. A tap puts it down in the middle of the view. */
-  $('pkRow').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;const a=b.dataset.a,x=e.clientX,y=e.clientY,id=e.pointerId;let on=false,off=false;
+  $('pkRow').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;if(pkTab==='zoo')return;const a=b.dataset.a,x=e.clientX,y=e.clientY,id=e.pointerId;let on=false,off=false;
     const move=e=>{if(e.pointerId!==id)return;const dx=e.clientX-x,dy=e.clientY-y;if(!on&&!off&&Math.hypot(dx,dy)>8){if(e.pointerType==='mouse'||-dy>Math.abs(dx)*.7){const no=!there.has(a)&&pkFull(a);if(no){toast(no,2600);off=true}else{on=true;pkSel=null;pkLift(a,save.park.put.find(q=>q[0]===a&&!Object.hasOwn(FEATS,a)&&there.has(a)),e)}}else off=true}
       if(on&&pkCarry){[pkCarry.px,pkCarry.py]=pkXY(e);pkAim()}};
     const end=e=>{if(e.pointerId!==id)return;removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(on){pkEat=now();if(e.type==='pointerup')pkLand();else pkCarry=null}else if(off)pkEat=now()};
     addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end)};
-  $('pkRow').onclick=e=>{const b=e.target.closest('button');if(!b||now()-pkEat<250)return;const a=b.dataset.a;if(there.has(a)&&!Object.hasOwn(FEATS,a)){pkSel=placed().find(q=>q[0]===a);pkGo(pkSel[1],pkSel[2]-40);return pkShelf()}
+  $('pkRow').onclick=e=>{const b=e.target.closest('button');if(!b||now()-pkEat<250)return;const a=b.dataset.a;if(zoo)return pkFind(a);if(there.has(a)&&!Object.hasOwn(FEATS,a)){pkSel=placed().find(q=>q[0]===a);pkGo(pkSel[1],pkSel[2]-40);return pkShelf()}
     const no=pkFull(a);if(no)return toast(no,2600);const c=pkCam,q=pkFit(a,c.x,c.y+30,null,Math.max(300,Math.max(c.w,c.h)/c.z))||pkFit(a,...REGIONS[parks()[0]-1].at,null,900);if(!q)return toast('No room left near here.');
     pkSel=pkPut(a,...q);pkBack=null;sound('plant',0,.7);keep();pkCast();if(Math.abs(q[0]-c.x)>c.w/2/c.z-50||Math.abs(q[1]-c.y)>c.h/2/c.z-90)pkGo(...q);pkShelf()}}
-let pkEat=0;   // when a drag out of the row ended, so that the click it leaves behind does nothing
-function park(){parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
+function pkFind(a){const k=kOf(a),o=PLANT[k].pet==='god'?pkGod:pkActors.find(o=>o.a===a&&!o.ghost);if(!o)return toast(PLANT[k].n+(tripOf(a)?' is out on an errand.':' is not about right now.'),2600);
+  pkGo(o.x,o.y-(PLANT[k].pet?90:20),Math.max(pkCam.z,.9));pkMark={o,n:PLANT[k].n,t:now()}}
+let pkMark=null;
+let pkEat=0;
+function pkTidy(){let n=0;for(const q of placed())if(!pkFree(q[0],q[1],q[2],q)){const to=pkFit(q[0],q[1],q[2],q,260);if(to){q[1]=to[0];q[2]=to[1];n++}}if(n)keep()}
+function park(){pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
   show('park','<div class="card parkc" id="team"><h2><span>Park</span></h2>'+purse()+'<div id="pkBox"><canvas id="pk" aria-label="The park: an island with your trees and animals"></canvas><button id="pkZ">Whole island</button></div><p id="pkMsg" role="status"></p><div id="pkShelf" hidden></div></div><div class="row3"><button class="small" id="pkAll">Collect all</button><button class="small" id="pkFill" hidden></button><button class="small" id="pkB">Build</button><button class="small" id="mK">Done</button></div>');
   $('veil').firstChild.classList.add('wide','parkp');const c=$('pk');c.onpointerdown=pkDown;c.onpointermove=pkDrag;c.onpointerup=c.onpointercancel=pkUp;c.onwheel=pkWheel;
   $('mK').onclick=menu;$('pkAll').onclick=pkAll;$('pkB').onclick=()=>{pkBuild=!pkBuild;pkBack=null;pkShelf()};
   $('pkFill').onclick=()=>{if(!pkBack)return pkFill();G.put=pkBack;pkBack=null;pkSel=null;keep();pkCast();pkShelf()};
   $('pkZ').onclick=()=>{const z=Math.max(pkCam.fit,Math.sqrt(pkCam.w*pkCam.h)/800);if(pkCam.z<pkCam.fit*1.15)pkGo(...pkMid(),z);else pkGo(PW/2,PH/2,pkCam.fit)};
-  /* A part that has opened since the last look: its clouds lift */
   if(n>G.open){if(G.open){const w=parks().find(w=>w>G.open)||n;pkFade={c:pkClouds(WORLDS.map((_,i)=>i+1).filter(q=>q>G.open)),t:now()+500};pkMist=null;Object.assign(pkCam,{x:REGIONS[w-1].at[0],y:REGIONS[w-1].at[1]});toast(WORLDS[w-1].n+' has joined your island!',3500)}G.open=n;keep()}
   pkCast();pkSay();if(!pkRaf)pkLoop();if(!G.put.length)pkSeek()}
-/* The first island pages kept nothing an older page would leave alone, so a park may have been emptied by one. If the island is empty, this looks once for a park in
-   what this device and the player's cloud saves still hold, and offers it. */
 async function pkSeek(){const KEY2='coopTdParkSeek';if(TRY)return;try{if(localStorage[KEY2])return}catch{return}
   const find=raw=>{try{const o=raw&&openSave(raw),p=o&&mend(o.save).park.put;return p&&p.length?p:null}catch{return null}},done=()=>{try{localStorage[KEY2]='1'}catch{}};
   let got=null;try{got=find(autoState?.pending)||find(localStorage[UNDO]);
     if(!got&&account){const ask=async(op,p)=>{const r=await fetch(accountURL+'/'+op,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+account.token},body:JSON.stringify(p)});if(!r.ok)throw 0;return r.json()};
-      const{items,rev}=await ask('history',{});for(let slot=0;slot<items.length&&!got;slot++)got=find((await ask('download',{slot,rev})).snapshot)}}catch{return}   // try again next time
+      const{items,rev}=await ask('history',{});for(let slot=0;slot<items.length&&!got;slot++)got=find((await ask('download',{slot,rev})).snapshot)}}catch{return}
   if(!got)return done();if(save.park.put.length||$('veil').dataset.is!=='park'||!$('sheet').hidden)return;
   pop('<h2>Bring back your park?</h2><p>Your island is empty, but an earlier save of yours has '+got.length+' things planted. Nothing else in your save changes.</p>',[['Bring it back',()=>{done();shut();if(!save.park.put.length){save.park.put=got;keep();pkCast();pkShelf()}}],['Start fresh',()=>{done();shut()}]])}
 
@@ -6393,15 +6297,6 @@ function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap
   s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
     '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
   $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
-/* The music: 8-bit tunes written out as notes and turned into sound on the player's own device, so they add nothing to load.
-   They have the voices of an old game console (two pulse waves, a triangle for the bass, noise for the drums) plus a duck.
-   SONGS   one per world, and the one for the menus. bpm is its speed; kick, snare and bass are one bar of 16 steps. In bass, 1 is the chord's root, 8 the root an octave up, 5 its fifth.
-   parts   [bars of melody, bars of chords, what's special about it], played in turn and then around again without a gap
-   melody  note.length for 16 steps: C5.2 is a C in octave 5 for two steps, - is a rest, q is a quack
-   chords  one per bar, or two that share it
-   duck    the duck sings the melody and the pulse wave does the answers
-   swing   how late every other step comes. bell: the melody is struck on toy bells. hat: one bar of cymbal
-   thick   a second voice below the melody. arp: a fast ripple of the chord. key: so many semitones higher. fill: ends on a drum roll */
 const SONGS={
 world1:(()=>{
   const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.2 q.2 q.2 -.2','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.2 q.2 q.2 -.2',
@@ -6411,8 +6306,7 @@ world1:(()=>{
     'E5.3 E5.3 E5.2 A5.1 G5.1 E5.2 D5.2 E5.2','G5.3 G5.3 G5.2 B5.1 A5.1 G5.2 E5.2 G5.2','A5.1 C6.1 A5.1 C6.1 A5.1 C6.1 A5.1 C6.1 D6.2 C6.2 A5.2 F5.2','G5.1 B5.1 G5.1 B5.1 A5.1 C6.1 A5.1 C6.1 B5.1 D6.1 B5.1 D6.1 G6.2 -.2'],
   b=['Am','Em','F','C','Am','Em','F','G'];
   return{bpm:150,kick:'x.....x.x.......',snare:'....x.......x...',bass:'1.8.5.8.1.8.5.8.',
-    parts:[[A,a,{arp:1}],[B,b,{fill:1}],[A,a,{duck:1}],[B,b,{arp:1,thick:1,fill:1}],[A,[...a.slice(0,7),'C F'],{arp:1,thick:1,key:2,fill:1}]]}})(),   // the last bar's F, two semitones up, is the G that leads back to the start in C
-/* Worlds 2 and 3 play their first tune until wave 10 starts, then their `b` tune (see jam()) */
+    parts:[[A,a,{arp:1}],[B,b,{fill:1}],[A,a,{duck:1}],[B,b,{arp:1,thick:1,fill:1}],[A,[...a.slice(0,7),'C F'],{arp:1,thick:1,key:2,fill:1}]]}})(),
 // Bishan Park 1: River Walk
 world2:{"bpm":118,"swing":0.22,"kick":"x.......x.......","snare":"....x.......x...","bass":"1...5...8...5...","parts":[[["F4.2 A4.2 C5.4 A4.2 G4.2 F4.4","G4.2 A4.2 A#4.2 A4.2 G4.4 -.4","A4.2 C5.2 D5.4 C5.2 A4.2 F4.4","G4.4 E4.2 C4.2 -.4 q.2 q.2","F4.2 A4.2 C5.4 A4.2 G4.2 F4.4","D5.2 C5.2 A4.2 F4.2 G4.4 -.4","A4.2 A#4.2 C5.4 D5.2 C5.2 A4.4","F4.6 -.2 q.2 q.2 -.4"],["F","C","Dm","C","F","A#","F C","F"],{"arp":1}],[["D5.4 C5.2 A4.2 C5.4 A4.4","A#4.4 A4.2 G4.2 A4.8","D5.4 C5.2 A4.2 F4.4 A4.4","G4.6 A4.2 G4.4 -.4","D5.4 C5.2 A4.2 C5.4 A4.4","A#4.4 A4.2 G4.2 F4.4 D4.4","E4.2 F4.2 G4.2 A4.2 A#4.2 C5.2 D5.2 E5.2","F5.8 -.8"],["Dm","A#","Dm","C","Dm","A#","C","F"],{"thick":1,"fill":1}]]},
 // Bishan Park 2: Otter Romp
@@ -6446,22 +6340,17 @@ for(const key of ['world4','world5']){
 }
 const chordOf=c=>{const m=c.at(-1)==='m',r=midi((m?c.slice(0,-1):c)+'0')%12;return[r,r+(m?3:4),r+7]};
 const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0),hertz=m=>440*2**((m-69)/12);
-/* Works through a song a few notes at a time and hands back control in between, so the game can do it in small bites. Its last value is the finished
-   loop. Sounds that ring past the end carry on at the beginning, which is what makes the loop seamless. */
 function*compose(song,rate){
   const step=15/song.bpm,bars=song.parts.reduce((n,p)=>n+p[0].length,0),N=Math.round(bars*16*step*rate),out=new Float32Array(N);
   const put=(at,sec,f)=>{const i0=Math.round((at+(at%2>=1?song.swing||0:0))*step*rate),n=Math.round(sec*rate);for(let i=0;i<n;i++)out[(i0+i)%N]+=f(i/rate,i/n)};
-  const soft=(k,t)=>Math.min(1,t/.002)*Math.min(1,(1-k)*12);   // no clicks at either end
-  /* A pulse wave with its corners rounded off just enough not to whistle */
+  const soft=(k,t)=>Math.min(1,t/.002)*Math.min(1,(1-k)*12);
   const blep=(p,d)=>p<d?(p/=d,p+p-p*p-1):p>1-d?(p=(p-1)/d,p*p+p+p+1):0;
   const pulse=(at,len,m,duty,vol,fall=5,shake=0)=>{let p=0;const f=hertz(m);put(at,len*step*.92,(t,k)=>{const d=f*(1+(shake&&t>.12?.007*Math.sin(t*38):0))/rate;p=(p+d)%1;
     return vol*soft(k,t)*(.35+.65*Math.exp(-t*fall))*((p<duty?1:-1)+blep(p,d)-blep((p+1-duty)%1,d)+1-2*duty)})};
   const bass=(at,len,m)=>{let p=0;const d=hertz(m)/rate;put(at,len*step*.85,(t,k)=>{p=(p+d)%1;return soft(k,t)*(.34*(4*Math.abs(p-.5)-1)+.05*Math.sign(p-.5))})};
-  /* The duck: a thin buzz that jumps up and sags, sent through two resonances shaped like an open beak */
   const quack=(at,len,m,vol=1,sing)=>{let p=0;const f=hertz(m),z=[[0,0],[0,0]];put(at,Math.max(.11,len*step*.9),(t,k)=>{const d=f*(sing?1+.05*Math.exp(-t*60)-.1*Math.max(0,k-.75):.86+.3*Math.sin(Math.min(1,k*1.5)*Math.PI*.8))/rate;p=(p+d)%1;const x=(p<.12?1:-.136);let y=0;
     [[1050+500*Math.sin(k*Math.PI),.16],[2500,.12]].forEach(([c,q],i)=>{const g=2*Math.sin(Math.PI*c/rate),s=z[i];s[0]+=g*s[1];s[1]+=g*(x-s[0]-2*q*s[1]);y+=s[1]*(i?.6:1)});
     return vol*soft(k,t)*(.6*y+.12*x)*(1-.3*k)})};
-  /* A struck bar, like a toy gamelan */
   const bell=(at,m,vol)=>put(at,.45,(t,k)=>{const w=2*Math.PI*hertz(m)*t;return vol*soft(k,t)*(Math.sin(w)*Math.exp(-t*8)+.45*Math.sin(w*2)*Math.exp(-t*11)+.3*Math.sin(w*4.1)*Math.exp(-t*30))});
   let seed=1;const noise=()=>(seed=seed*16807%2147483647)/1073741823-1;
   const hiss=(at,sec,vol,every,fall)=>{let v=0,c=0,last=0;put(at,sec,(t,k)=>{if(c--<=0){last=v;v=noise();c=every-1}return vol*soft(k,t)*Math.exp(-t*fall)*(every>1?v:v-last)})};
@@ -6472,7 +6361,7 @@ function*compose(song,rate){
       if(n==='q'){const m=60+c[0]%12;o.duck?pulse(at+s,len*.7,m+12,.5,.12,9):quack(at+s,len,m+(s%4?0:2),.8)}
       else if(n!=='-'){const m=midi(n)+key;
         if(o.duck)quack(at+s,len,m-12,.85,1);
-        else{if(song.bell){bell(at+s,m,.42);pulse(at+s,len,m,.125,.05,9)}else pulse(at+s,len,m,.25,.19,4,len>2);pulse(at+s+3,len,m,.125,.045);   // and its echo
+        else{if(song.bell){bell(at+s,m,.42);pulse(at+s,len,m,.125,.05,9)}else pulse(at+s,len,m,.25,.19,4,len>2);pulse(at+s+3,len,m,.125,.045);
           if(o.thick){let h=m-3;while(!c.some(x=>(x-h)%12===0))h--;pulse(at+s,len,h,.5,.07,5)}}}
       s+=len;yield bar/bars}
     for(let s=0;s<16;s++){const c=chord(s),w=song.bass[s];
@@ -6482,20 +6371,14 @@ function*compose(song,rate){
       if(roll&&s>=8)snare(at+s,.4+.6*(s-8)/7);else if(song.snare[s]==='x')snare(at+s);
       if(song.hat){if(song.hat[s]==='x')hat(at+s,s%4===2?.7:.35)}else if(s%4===2)hat(at+s);else if(!o.duck&&s%2)hat(at+s,.35);
       if(s%4===3)yield bar/bars}}
-  /* Evened out, then as loud as it goes */
   let top=0;for(let i=0;i<N;i++){out[i]=Math.tanh(out[i]*1.15);top=Math.max(top,Math.abs(out[i]));if(i%5e4===0)yield 1}
   for(let i=0;i<N;i++){out[i]*=.89/top;if(i%1e5===0)yield 1}
   return out}
-
-/* ---------- playing it ---------- */
-/* Browsers only allow sound after a tap, and iPhones may take it away again (a call, another app), so every tap asks for it back if it's gone.
-   jam() runs every frame and compares what should be heard with what is: one tune in the menus, another from the start of a stage until it's left.
-   Tunes fade out under each other, and step back while something is won, lost or pulled. */
 const TUNE_RATE=32000,reels={};
-var tuneWave=0;   // the wave on this screen, set by hud(), so every player's tune changes at wave 10
-let ears=null,amp=null,loop=null,baking=false,rest=0;   // reels: the finished tunes. loop: the one playing. rest: when to stop the audio altogether
+var tuneWave=0;
+let ears=null,amp=null,loop=null,baking=false,rest=0;
 const loud=()=>save.set.sound&&save.set.music?(save.vol.music/100)**2*.8:0;
-function wakeSound(){if(!loud()&&!level())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';   // ambient: the player's own music keeps playing, and the silent switch works
+function wakeSound(){if(!loud()&&!level())return;if(!ears)try{ears=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='ambient';
     amp=ears.createGain();amp.gain.value=0;amp.connect(ears.destination)}catch{ears=null;return}
   if(ears.state!=='running')ears.resume().catch(()=>{});rest=Math.max(rest,now()+3000)}
 for(const e of['touchend','click','keydown'])addEventListener(e,wakeSound,true);
@@ -6513,38 +6396,26 @@ function jam(){if(!ears)return;const t=ears.currentTime,stage=!$('bot').hidden,v
   if(loop||god||stage&&level())rest=0;else if(!rest)rest=now()+1500;else if(now()>rest&&ears.state==='running')ears.suspend().catch(()=>{});
   rehearse()}
 document.addEventListener('visibilitychange',()=>{if(ears)(document.hidden?ears.suspend():ears.resume()).catch(()=>{})});
-/* The note beside Menu silences everything in the middle of a fight, the effects too */
 function hush(){const on=!!(loud()||level()),b=$('hush');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on)}
 $('hush').onclick=()=>{if(loud()||level())save.set.sound=0;else{save.set.sound=1;if(!loud()&&!level()){save.set.music=1;save.vol.music=save.vol.fx=70}}keep();hush();wakeSound()};
-/* A volume slider in Settings moved. While all is silent both stand at 0, so moving one leaves the other there. */
 function volume(k,v){if(!save.set.sound){save.set.sound=1;if(k==='music')save.vol.fx=0;else save.set.music=0}if(k==='music'){save.set.music=v?1:0;if(v)save.vol.music=v}else save.vol.fx=v;keep();hush();wakeSound()}
-/* The Ketapang's own music: four recordings in music/, one piece in all, 60 beats a minute with a big gong every 16 s.
-   neutral   plays, quietly, for as long as one stands on the map, in place of the world's tune
-   rising    a joint rite. It is entered wherever it has to be for its 64th second, where peak takes over, to fall on the end of the rite, at any game speed
-   peak      from there for one gong cycle, then settling, which leads back to neutral
-   Nothing is loaded before someone brings The Ketapang into a stage, and the last three only once two are there. A phone that can't read .ogg gets the .mp3,
-   which has PAD seconds of the loop's other end on both sides, so that the gap an .mp3 begins with doesn't matter. */
 const GODTREE={gain:.62,pad:.5,neutral:{f:'neutral',len:64,loop:1},rising:{f:'rising',len:64},peak:{f:'peak-loop',len:64,loop:1},settling:{f:'settling',len:32}};
-const godReels={};let godNow=null,godNext=null,godAmp=null,godMoved=0;   // godNow, godNext: {name, src, fade, at: when its second 0 is or would have been}
+const godReels={};let godNow=null,godNext=null,godAmp=null,godMoved=0;
 async function godLoad(name){const G=GODTREE[name];if(G.asked)return;G.asked=1;
   for(const kind of['ogg','mp3'])try{const r=await fetch('music/godtree-'+G.f+'.'+kind);if(!r.ok)continue;const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>ears.decodeAudioData(raw,ok,no)?.catch?.(no));
     if(G.asked)godReels[name]={b,pad:kind==='mp3'?GODTREE.pad:0};return}catch{}
-  setTimeout(()=>G.asked=0,20000)}   // perhaps the connection is back by then
-/* Starts a piece `off` seconds in, at time `at`, fading in over s seconds */
+  setTimeout(()=>G.asked=0,20000)}
 function godPlay(name,at,off,s){const R=godReels[name],G=GODTREE[name],src=ears.createBufferSource(),fade=ears.createGain();src.buffer=R.b;
   if(G.loop){src.loop=true;src.loopStart=R.pad;src.loopEnd=R.pad+G.len}
   fade.gain.setValueAtTime(0,at);fade.gain.linearRampToValueAtTime(1,at+s);src.connect(fade);fade.connect(godAmp);src.start(at,R.pad+off);return{name,src,fade,at:at-off}}
 function godStop(p,at,s){if(!p)return;const g=p.fade.gain;g.cancelScheduledValues(at);g.setValueAtTime(1,at);g.linearRampToValueAtTime(0,at+s);try{p.src.stop(at+s+.05)}catch{}}
-/* From godNow to another piece right away */
 function godTurn(name,off,s=.6){const t=ears.currentTime+.03;if(godNext){try{godNext.src.stop()}catch{}godNext=null;if(godNow){godNow.fade.gain.cancelScheduledValues(t)}}const p=godPlay(name,t,off,s);godStop(godNow,t,s);godNow=p}
-/* The next piece at an exact time, so the beat goes on. Scheduled a moment ahead. */
 function godAfter(name,at,s=.05){if(godNext||!godReels[name]||at-ears.currentTime>1)return;at=Math.max(at,ears.currentTime+.02);godNext=godPlay(name,at,0,s);godStop(godNow,at,s)}
-/* Every frame, from jam(). True while this music is the one to hear. */
 function godMusic(stage){const v=stage&&loud()?cur:null,gods=v&&!v.over?v.towers.filter(o=>PLANT[o.k].pet==='god'):[];
   if(stage&&loud()&&crew.some(c=>c?.some(k=>PLANT[k]?.pet==='god'))||gods.length)godLoad('neutral');
   if(gods.length>1)for(const n of['rising','peak','settling'])godLoad(n);
   if(!gods.length||!godReels.neutral){if(godNow){godNext?.src.stop();godStop(godNow,ears.currentTime,.8);godNow=godNext=null;rest=Math.max(rest,now()+1200)}
-    if(!stage)for(const n in godReels){delete godReels[n];GODTREE[n].asked=0}   // they take a lot of memory
+    if(!stage)for(const n in godReels){delete godReels[n];GODTREE[n].asked=0}
     return false}
   if(!godAmp){godAmp=ears.createGain();godAmp.gain.value=GODTREE.gain;godAmp.connect(amp)}
   if(!godNow){godNow=godPlay('neutral',ears.currentTime+.03,0,1.5);ears.resume().catch(()=>{})}
@@ -6552,42 +6423,32 @@ function godMusic(stage){const v=stage&&loud()?cur:null,gods=v&&!v.over?v.towers
   if(godNext&&t>=godNext.at){godNow=godNext;godNext=null}
   const n=godNow.name,since=t-godNow.at;
   if(joint&&left>.8&&godReels.rising&&!(godNext&&godNext.name==='peak')){
-    /* On its way already? Then only a change of speed, or a phone that lags behind, moves it. */
     if(n!=='rising'||Math.abs(64-since-left)>1.2&&t-godMoved>4){godMoved=t;godTurn('rising',Math.max(0,64-left))}
     else godAfter('peak',godNow.at+64)}
-  else if(n==='rising'){if(since>62.5&&(godReels.peak||godNext))godAfter('peak',godNow.at+64);else if(!joint||since>66)godTurn('neutral',0,1.2)}   // cut short: one of the two was sold
+  else if(n==='rising'){if(since>62.5&&(godReels.peak||godNext))godAfter('peak',godNow.at+64);else if(!joint||since>66)godTurn('neutral',0,1.2)}
   else if(n==='peak'){const gong=16*Math.max(1,Math.ceil((since-.1)/16));godAfter('settling',godNow.at+gong)}
   else if(n==='settling')godAfter('neutral',godNow.at+32);
   return true}
 
-/* Rootbound's own sounds for its Seed Pods and The Ketapang. The notes are its code as it is there.
-   POD(audio, where to, name, when) */
 const POD=(()=>{let AC,sbus,nbW=null,nbM=null;let waves={};const hz=m=>440*Math.pow(2,(m-69)/12);
 function ensure(){if(!nbW){const mk=(len,hold,metal)=>{const b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);let seq=null;if(metal){seq=[];for(let k=0;k<93;k++)seq.push(Math.random()<.5?1:-1)}let v=1;for(let n=0;n<len;n++){if(n%hold===0)v=metal?seq[Math.floor(n/hold)%93]:(Math.random()<.5?1:-1);d[n]=v}return b};const h=Math.max(1,Math.round(AC.sampleRate/12000));nbW=mk(AC.sampleRate*2,h,false);nbM=mk(AC.sampleRate*2,h,true)}}
 function pw(d){if(waves[d])return waves[d];const N=48,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++){const k=2/(n*Math.PI);re[n]=k*Math.sin(n*Math.PI*d)*Math.cos(n*Math.PI*d);im[n]=k*Math.sin(n*Math.PI*d)**2}return waves[d]=AC.createPeriodicWave(re,im)}
 const q16=x=>Math.round(x*15)/15;
-/* chip voice: duty (.125/.25/.5 or 'tri'), start freq, time, duration, volume, end freq. Pitch and volume change in 1/60 s steps like old consoles. dec=false holds volume. */
 function P(d,f,t,dur,v=.12,f2=null,dec=true){const o=AC.createOscillator(),g=AC.createGain();if(d==='tri')o.type='triangle';else o.setPeriodicWave(pw(d));const n=Math.max(1,Math.round(dur*60));
  for(let i=0;i<n;i++){const k=i/n,tt=t+i/60;if(f2)o.frequency.setValueAtTime(f*Math.pow(f2/f,k),tt);else if(i===0)o.frequency.setValueAtTime(f,tt);g.gain.setValueAtTime(d==='tri'?v:Math.max(.0001,q16(v*(dec?Math.pow(1-k,1.4):1))),tt)}
  g.gain.setValueAtTime(0,t+dur);o.connect(g);g.connect(sbus);o.start(t);o.stop(t+dur+.02)}
-/* chip noise: rate = playback speed (higher is hissier), r2 slides it, metal = short repeating pattern */
 function N(t,dur,v=.1,r=1,r2=null,metal=false,lp=0){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=metal?nbM:nbW;s.loop=true;const n=Math.max(1,Math.round(dur*60));
  for(let i=0;i<n;i++){const k=i/n,tt=t+i/60;s.playbackRate.setValueAtTime(r2?r*Math.pow(r2/r,k):r,tt);g.gain.setValueAtTime(Math.max(.0001,q16(v*Math.pow(1-k,1.6))),tt)}g.gain.setValueAtTime(0,t+dur);if(lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);f.connect(g)}else s.connect(g);g.connect(sbus);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
 const arp=(notes,t,step,d,len,v)=>notes.forEach((m,i)=>P(d,hz(m),t+i*step,len,v));
-/* soft god voices (Ketapang, Regent): smooth envelopes, low pitches, low-passed noise. Nothing above about 900 Hz. */
 function V(type,f,f2,t,at,dur,v,lp,ph){if(type==='sine'&&f<110&&!ph){V('tri',f*2,f2?f2*2:0,t,at,dur,v*.5,lp,1);V('sine',f*3,f2?f2*3:0,t,at,dur,v*.28,lp,1)}const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  if(lp){const b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=lp;o.connect(b);b.connect(g)}else o.connect(g);g.connect(sbus);o.start(t);o.stop(t+dur+.03)}
 function Z(t,at,dur,v,lp,lp2){const s=AC.createBufferSource(),g=AC.createGain(),b=AC.createBiquadFilter();s.buffer=nbW;s.loop=true;b.type='lowpass';b.frequency.setValueAtTime(lp,t);if(lp2)b.frequency.exponentialRampToValueAtTime(lp2,t+dur);
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b);b.connect(g);g.connect(sbus);s.start(t,Math.random()*.5);s.stop(t+dur+.03)}
-/* the soft low "fwump": a sine drops, a puff of low noise */
 function fwump(t,v,f=96,len=.32){V('sine',f*1.3,f*.38,t,.006,len,v,420);Z(t,.004,len*.45,v*1.1,260,140)}
-/* gong: slow low partials with a little beating */
 function gong(t,f,dur,v){for(const [m,a,d] of [[1,1,1],[2.01,.35,.7],[2.97,.16,.45]])V('sine',f*m,0,t,.03,dur*d,v*a,700);V('sine',f*1.011,0,t,.04,dur*.9,v*.5,500)}
-/* soft low metal-bar note */
 function bell(m,t,v,dur=1.3){const f=hz(m);V('sine',f,0,t,.005,dur,v,1400);V('sine',f*2.76,0,t,.004,dur*.35,v*.16,1500)}
 const KPEN=[50,53,55,57,60];
-/* Ketapang: gamelan gongs. slow bloom, beating pairs, soft echoes, rounded (not punchy) low thumps */
 function soft(t,v,f=90,len=.5){V('sine',f*1.1,f*.55,t,.045,len,v,360)}
 function gam(t,f,dur,v,at=.06){for(const [m,a,d] of [[1,1,1],[1.007,.7,.95],[2,.3,.6],[2.68,.18,.45],[3.97,.06,.3]])V('sine',f*m,0,t,at,dur*d,v*a,900)}
 function gamE(t,f,dur,v,at){gam(t,f,dur,v,at);gam(t+.42,f,dur*.8,v*.3,.08);gam(t+.9,f,dur*.6,v*.12,.1)}
@@ -6602,13 +6463,6 @@ const LIB={'Pod shake':t=>{for(let i=0;i<6;i++){N(t+i*.07,.05,.1,2+(i%2)*2,null,
 'Ketapang fruit lands':t=>{const m=[50,53,55,57][Math.floor(Math.random()*4)];gam(t,hz(m),.7,.1,.03)},
 'Ketapang elder lands':t=>{soft(t,.35,66,.6);gamE(t,hz(36),3,.36,.04)}},GAIN={"Pod shake": 0.51, "Rare reveal": 0.6, "Epic reveal": 0.7, "Mythic reveal": 0.51, "New plant fanfare": 0.52, "Ketapang gathers light": 1, "Ketapang radiant slam": 1, "Ketapang sky blast": 1, "Ketapang fruit lands": 1, "Ketapang elder lands": 1};
 return(ctx,out,n,at)=>{if(AC!==ctx)waves={};AC=ctx;ensure();sbus=AC.createGain();sbus.gain.value=GAIN[n]*.56;sbus.connect(out);LIB[n](at)}})();
-/* Sound effects, each a few layers that are worked out on the player's own device, so they add nothing to load.
-   A layer: [voice, start Hz, end Hz, seconds, loudness, delay, extras]
-   voices  s sine, t triangle, q square, p thin pulse, z buzz, n noise (Hz is how coarse it is), v a throat: a buzz through a mouth that changes shape
-   extras  fall: how fast it dies away. in: seconds to swell up. wob: [Hz, share] vibrato. trem: Hz, on and off. mid: a pitch passed halfway.
-           m: the mouth for v, [[first resonance, from and to], [second]]
-   SFX     what a unit's attack sounds like, by picture name, then the game itself, then Lures
-   CALLS   what an animal says now and then while it's on the map. Its attack has to sound like something else, so attacks have no voices */
 const OW=[[500,900],[1500,1100]],MEW=[[700,1100],[2100,1300]],OOK=[[380,480],[900,800]],ROAR=[[420,650],[1100,900]],HONK=[[650,520],[1400,1200]];
 const rep=(n,gap,f)=>Array.from({length:n},(_,i)=>f(i,i*gap)).flat();
 const SFX={
@@ -6722,7 +6576,7 @@ const SFX={
   no:[['q',165,150,.09,.35,0],['q',131,120,.14,.35,.1]],
   wave:[['p',392,0,.11,.35,0],['p',392,0,.06,.35,.14],['p',523,0,.3,.38,.22,{fall:5,wob:[6,.01]}],['t',262,0,.3,.4,.22,{fall:5}]],
   coin:[['p',988,0,.05,.28,0],['p',1319,0,.16,.28,.05,{fall:14}]],
-  gift:[['s',196,104,.16,.9,0,{fall:12}],['n',1800,700,.08,.3,0,{fall:22}],['t',262,0,.22,.28,.08,{fall:9}]],   // collecting in the park: soft and low
+  gift:[['s',196,104,.16,.9,0,{fall:12}],['n',1800,700,.08,.3,0,{fall:22}],['t',262,0,.22,.28,.08,{fall:9}]],
   gone:[['s',520,190,.09,.5,0,{fall:18}],['n',7000,3000,.05,.25,0]],
   leak:[['q',330,220,.14,.45,0],['q',247,150,.26,.45,.13],['s',95,50,.3,.8,.13]],
   mini:[['z',98,0,.3,.55,0],['z',98,0,.12,.55,.34],['z',117,110,.55,.6,.48],['s',60,45,.7,.7,.4]],
@@ -6741,7 +6595,6 @@ const SFX={
   lurerare:[...rep(4,.075,(i,a)=>[['t',[523,659,784,1047][i],0,.28,.4,a,{fall:13}],['s',[1046,1318,1568,2094][i],0,.1,.15,a,{fall:30}]]),...rep(4,.075,(i,a)=>[['n',13000,11000,.03,.25,a]])],
   lureepic:[...rep(8,.065,(i,a)=>[['t',[392,523,659,784,880,1047,1319,1568][i],0,.34,.4,a,{fall:10}],['s',[784,1046,1318,1568,1760,2094,2638,3136][i],0,.12,.15,a,{fall:26}],['n',13000,11000,.03,.22,a]]),...rep(3,.13,(i,a)=>[['s',190+i*30,80,.14,.6,a,{fall:14}]]),['t',1047,0,.6,.3,.52,{fall:5,wob:[7,.01]}],['s',150,50,.35,.8,.52,{fall:9}]],
   luremythic:[...rep(10,.055,(i,a)=>[['s',120+i*9,65,.1,.25+i*.06,a*(1.25-i*.025),{fall:16}]]),['n',3000,12000,.55,.3,0,{in:.5}],['s',140,40,.7,1,.6,{fall:5}],['v',120,70,.8,.55,.62,{mid:140,wob:[30,.13],in:.05,m:ROAR}],...rep(10,.06,(i,a)=>[['t',[523,659,784,1047,1319,1568,1760,2093,2637,3136][i],0,.8,.3,.6+a,{fall:5}]]),['v',523,1047,.4,.3,.95,{m:[[500,1150],[1100,2200]]}],['t',262,0,1.2,.45,.6,{fall:2.4}]]};
-/* A cat's call lasts as long as every other cat's. What differs is how high it is, which follows the cat's size, and the shape. */
 const meow=(from,mid,to,o={})=>[['v',from,to,.36,.7,0,{mid,m:MEW,...o}]];
 const CALLS={
   a_singapura:meow(780,960,720),a_calico:meow(680,850,620,{wob:[24,.045]}),a_kampung:meow(630,760,520),a_void:meow(545,810,470),
@@ -6812,68 +6665,51 @@ function effect(layers,rate){
       out[i0+i]+=x*vol*e}}
   let top=0;for(const x of out)top=Math.max(top,Math.abs(x));if(top>.95)for(let i=0;i<N;i++)out[i]*=.95/top;
   return out}
-
-/* ---------- when they are heard ----------
-   Each sound is worked out once and evened out to the same loudness. The waiting ones are made a few at a time while nothing else is going on. */
-const LONG={'Pod shake':.6,'Rare reveal':.9,'Epic reveal':1.1,'Mythic reveal':2,'New plant fanfare':1.5,'Ketapang gathers light':2.5,'Ketapang radiant slam':4.6,'Ketapang sky blast':2.8,'Ketapang fruit lands':.8,'Ketapang elder lands':4};   // Rootbound's, in seconds
-const UI=['tap','no','plant','pet','up','sell','coin','gift','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);   // made first, before anything needs them
+const LONG={'Pod shake':.6,'Rare reveal':.9,'Epic reveal':1.1,'Mythic reveal':2,'New plant fanfare':1.5,'Ketapang gathers light':2.5,'Ketapang radiant slam':4.6,'Ketapang sky blast':2.8,'Ketapang fruit lands':.8,'Ketapang elder lands':4};
+const UI=['tap','no','plant','pet','up','sell','coin','gift','wave','gone','leak','mini','boss','won','lost'],PULLS=Object.keys(LONG).slice(0,5);
 const takes=new Map(),wanted=new Set();let effects=null,crowded=null,recent=[],started={},cues=[],heardWave=-1,nextCall=0,lastCall='',hushed=0;
 const level=()=>save.set.sound?(save.vol.fx/100)**2*.9:0;
-/* k is a name in SFX, 'call ' and an animal's, or one of Rootbound's */
 function capture(k){if(takes.has(k)||!ears)return;wanted.delete(k);
   if(LONG[k]){takes.set(k,null);try{const c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,LONG[k]*TUNE_RATE,TUNE_RATE);c.oncomplete=e=>takes.set(k,e.renderedBuffer);POD(c,c.destination,k,.01);c.startRendering()?.catch?.(()=>{})}catch{}return}
   const L=k.startsWith('call ')?CALLS[k.slice(5)]:SFX[k];if(!L)return takes.set(k,null);
   const x=effect(L,TUNE_RATE),w=TUNE_RATE/10|0;let m=1e-6,top=1e-6;
   for(let i=0;i<x.length;i+=w>>1){let s=0;for(let j=i;j<Math.min(i+w,x.length);j++)s+=x[j]*x[j];m=Math.max(m,Math.sqrt(s/w))}for(const q of x)top=Math.max(top,Math.abs(q));
   const g=Math.min(.24/m,.95/top),b=ears.createBuffer(1,x.length,TUNE_RATE);b.getChannelData(0).set(x.map(q=>q*g));takes.set(k,b)}
-/* Plays k in so many seconds. fight: through the part that keeps many sounds at once from getting loud */
 function sound(k,after=0,g=1,rate=1,fight=false){if(!ears||!level())return;capture(k);const b=takes.get(k);if(!b)return;
   if(!effects){effects=ears.createGain();effects.connect(ears.destination);crowded=ears.createDynamicsCompressor();for(const[n,v]of[['threshold',-20],['ratio',6],['attack',.004],['release',.16]])crowded[n].value=v;crowded.connect(effects)}
   effects.gain.value=level();if(ears.state!=='running')ears.resume().catch(()=>{});rest=Math.max(rest,now()+after*1000+b.duration*1000+1500);
   const s=ears.createBufferSource(),v=ears.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g*(LONG[k]?2.2:1);s.connect(v);v.connect(fight?crowded:effects);s.start(ears.currentTime+after);return s}
-/* The rule for fights: the same sound isn't heard twice within a third of a second, at most three start close together, and each is softer for every other one just before */
 function fray(k,g=1,after=0){if(!ears||!level())return;if(!takes.has(k)){wanted.add(k);return}
   const t=ears.currentTime+after;if(Math.abs(t-(started[k]??-9))<.34)return;recent=recent.filter(q=>t-q<.18);if(recent.length>2)return;
   started[k]=t;sound(k,after,.62*g/(1+recent.length*.55),rand(.96,1.04),true);recent.push(t)}
-/* A unit attacks */
 const strike=P=>fray(P.a);
-/* An animal calls. There is one clock for all of them, so a map full of animals is no noisier than one with two. */
 function cry(a,g=.55,after=0){if(!CALLS[a])return;lastCall=a;nextCall=now()+rand(7000,14000);sound('call '+a,after,g,rand(.97,1.03),true)}
 function chatter(v,t){if(v.over||t<nextCall)return;const all=v.towers.filter(o=>CALLS[PLANT[o.k].a]),seen=all.filter(o=>{const p=spotOf(o),[x,y]=toS(p.x,p.y);return x>0&&y>0&&x<vw&&y<vh}),kinds=[...new Set((seen.length?seen:all).map(o=>PLANT[o.k].a))];
   if(!kinds.length)return void(nextCall=t+4000);const fresh=kinds.filter(a=>a!==lastCall);cry(any(fresh.length?fresh:kinds))}
-/* Every frame of a stage: what changed since the last one */
 function listen(v,t){if(!v){heardWave=-1;return}
   if(heardWave>=0&&v.wave>heardWave)sound('wave',0,.7);heardWave=v.wave;
   for(const o of v.towers){const a=PLANT[o.k].a;for(const k of a==='a_theket'?Object.keys(LONG).slice(5):[a,'call '+a])if(!takes.has(k))wanted.add(k)}
   chatter(v,t)}
-/* One waiting sound per frame at most, and only Rootbound's while a tune is still being worked out: the browser makes those on the side */
 function rehearse(){if(!ears||!level())return;for(const k of PULLS)if(!takes.has(k))return capture(k);if(baking)return;for(const k of UI)if(!takes.has(k))return capture(k);for(const k of wanted)return capture(k)}
-/* The Ketapang's rites, as in Rootbound. age is how far along the rite is when this screen hears of it. */
 function toll(kind,age,lands){if(age>.6)return;const v=cur?.speed||1,at=s=>Math.max(0,s-age)/v;
   if(kind!==2){if(kind===1)sound('Ketapang gathers light',at(0),.5,1,true);sound('Ketapang radiant slam',at(GOD.impact),kind===3?1:.7,1,true)}
   else{let last=-9;for(const s of lands.sort((a,b)=>a-b))if(at(s)-last>.45){last=at(s);sound('Ketapang elder lands',last,.4,rand(.94,1.06),true)}}}
-/* Pulls. Skipping ahead silences what hasn't been heard yet. */
 const cue=(...a)=>{const s=sound(...a);if(s)cues.push([s,ears.currentTime+(a[1]||0)])};
 function uncue(){if(ears)for(const[s,t]of cues)if(t>ears.currentTime)try{s.stop()}catch{}cues=[]}
 function podSounds(got,top){cues=[];const s=calm()?.1:.55;cue('Pod shake');if(top==='apo')return;cue({rare:'Rare',epic:'Epic',mythic:'Mythic',secret:'Mythic',infernal:'Mythic'}[top]+' reveal',s);if(got.some(r=>r.isNew)&&!['mythic','secret','infernal'].includes(top))cue('New plant fanfare',s+.7)}
-/* Food laid out, then after the tap: the call, eyes in the bushes, the grab, the bite and what came. Timed like the drawing in lures.js. */
 const FEED={paw:'meat',hand:'fruit',web:'meat',beak:'fruit',dig:'meat',maw:'meat'};
 function foodSounds(w){cues=[];if(!calm())for(const g of w.guests)cue('lay',.32+g.wait*2,w.many?.45:1,rand(.92,1.1))}
 function lureSounds(w,got,top){uncue();const g=w.many?.42:1;if(calm())return cue('lure'+top);cue('call');cue('rustle',.25,.8);
   const best={};w.guests.forEach((q,i)=>{cue('eyes'+got[i].tier,.3+q.wait,g);if(!w.many||!(best[q.limb]=(best[q.limb]||0)+1)||best[q.limb]<3){cue(q.limb,.95+q.wait,g,rand(.94,1.08));cue(FEED[q.limb],1.2+q.wait,g*.9,rand(.94,1.08))}});cue('lure'+top,w.many?1.75:1.5)}
-/* Buttons that don't have a sound of their own */
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.disabled&&!b.closest('#pal,#sel')&&!['bp','hush','go'].includes(b.id)&&!b.closest('.rise'))sound('tap',0,.6)},true);
-/* Fatty, Poppy and Fred sound like the cats they fight like, and each meows in a voice of their own */
 Object.assign(SFX,{a_void:SFX.a_kampung,a_tortie:SFX.a_kampung,a_poppy:SFX.a_clouded,a_freddie:SFX.a_oyen});
 Object.assign(CALLS,{a_tortie:meow(720,900,650,{wob:[26,.05]}),a_poppy:meow(560,650,450),a_freddie:meow(400,460,320,{wob:[16,.04]}),a_trio:[...meow(720,900,650),...meow(560,650,450),...meow(400,460,320)]});
-/* Candy sounds like the Kampung Cat when she scratches. What she flips makes a sound of its own where it lands, all of them low: a knock, a crash, a clang and a boom */
 Object.assign(SFX,{a_candy:SFX.a_kampung,
   flipL:[['s',380,170,.09,.6,0,{fall:22}],['n',2400,700,.07,.35,0,{fall:30}]],
   flipM:[['s',150,48,.32,1,0,{fall:8}],['n',1500,260,.32,.6,0,{fall:10}],['s',95,60,.12,.4,.08]],
   flipH:[['s',96,32,.7,1,0,{fall:5}],['t',196,170,.6,.22,0,{fall:5}],['n',1100,180,.55,.6,0,{fall:6}]],
   boom:[['s',74,24,.85,1,0,{fall:4}],['n',800,110,.85,.8,0,{fall:5}],['s',130,50,.3,.5,.04]]});
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
-/* Freddie: a heavy paw and the rumble of its shockwave. His meow is the smallest of all the cats', and shorter */
 Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:[['v',1130,960,.19,.6,0,{mid:1360,m:MEW}]]});
 
 for(const [a,base] of Object.entries({
@@ -6918,18 +6754,12 @@ CALLS.a_pigeon=[['s',505,375,.38,.6,0,{in:.07,wob:[6,.035]}],['s',455,380,.28,.4
 CALLS.a_adjutant=rep(4,.082,(i,a)=>[['n',1950,620,.05,.66,a,{fall:48}],['t',460,210,.04,.4,a]]);
 SFX.a_sambar=rep(3,.062,(i,a)=>[['s',155,53,.13,.85,a,{fall:18}],['n',1800,350,.07,.4,a]]);
 SFX.a_pigeon=[['s',660,420,.17,.55,0,{in:.025}],['s',840,535,.16,.3,.08]];
-/* ---------- Lures: food laid out on a banana leaf, which animals come out of the bushes to take ----------
-   draw(c, w, t, u) paints one frame in a box 300 by 290. w is what laid() made, t the seconds since the food was laid out,
-   u the seconds since the player called the animals, or -1 while the food is still waiting. LURE.ends is when u is over.
-   In order: the smell drifts off, eyes open in the bushes in the colour of each animal's rarity, paws and hands grab the food, and it lights up. */
 const LURE=(()=>{
-/* A colour part of the way to white, so that the light heats up instead of greying in. */
 const pale=(h,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+255*k).toString(16).padStart(2,'0')).join('');
 const PI=Math.PI,on=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a))),soft=x=>x*x*(3-2*x),mix=(a,b,f)=>a+(b-a)*f;
 const oval=(c,x,y,a,b,f,r=0)=>{c.beginPath();c.ellipse(x,y,a,b,r,0,PI*2);c.fillStyle=f;c.fill()};
 const shape=(c,f,d)=>{c.fillStyle=f;c.fill(new Path2D(d))},line=(c,s,w,d)=>{c.strokeStyle=s;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(d))};
 const tone=(hex,a)=>hex+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
-/* The food, each about 56 wide around 0, 0 */
 const FOOD={
   papaya:{kind:'fruit',draw(c){c.rotate(-.35);oval(c,0,0,29,17,'#5f8f35');oval(c,0,-1,27,15,'#e9a531');oval(c,0,-1,24,12.5,'#f47f35');oval(c,1,-.5,14,6,'#c9511f');
     for(let i=0;i<13;i++)oval(c,-10+(i%7)*3.6,i<7?-2.5:1.8,1.9,1.6,'#2b2a26');oval(c,-14,-7,6,1.6,'rgba(255,240,210,.55)',-.35)}},
@@ -6948,20 +6778,17 @@ const FOOD={
   steak:{kind:'meat',draw(c){c.rotate(-.12);shape(c,'#8f2a2c','M-28 4C-30 -14 -9 -20 8 -17 24 -15 32 -4 27 8 21 20 4 15 -7 18 -18 21 -27 15 -28 4z');shape(c,'#f7dfca','M-28 0C-28 -15 -9 -21 8 -18 24 -16 31 -5 26 4 20 14 4 11 -7 14 -18 17 -27 10 -28 0z');shape(c,'#d14a45','M-23 0C-23 -11 -8 -16 7 -14 20 -12 26 -4 21 2 16 9 3 7 -8 10 -16 12 -22 8 -23 0z');
     oval(c,-11,-3,6,5,'#fff3dc');oval(c,-11,-3,2.8,2.2,'#d9b28c');line(c,'rgba(255,225,210,.75)',1.9,'M1 -9q6 3 5 9M10 -8q5 3 4 7')}}};
 const KINDS={fruit:['papaya','bananas','mangosteens','melon'],meat:['drumstick','fish','satay','steak']};
-/* Who eats what and takes it with which limb, by the family names of groupOf(). Any family not named here is a dark paw after fruit. */
 const DINER={
   Pigeons:['fruit','beak',['#8ab851','#e694a5']],Weavers:['fruit','beak'],Bulbuls:['fruit','beak'],Drongos:['meat','beak'],
   Storks:['meat','beak'],Shorebirds:['meat','beak'],Fish:['meat','maw'],Frogs:['meat','web'],
   Treeshrews:['fruit','paw'],Boars:['fruit','maw'],Deer:['fruit','maw'],Porcupines:['fruit','dig'],
   Cats:['meat','paw'],Primates:['fruit','hand'],Otters:['meat','web'],Hornbills:['fruit','beak'],Pangolins:['meat','dig'],
-  /* A third entry gives the family its own colours */
   Squirrels:['fruit','paw',['#8d7a55','#6d5c3e']],Civets:['fruit','paw',['#6f665e','#2e2a2c']],Colugos:['fruit','hand',['#8f7f6c','#5d5145']],Owls:['meat','beak',['#9a7450','#8b8274']],Kingfishers:['meat','beak',['#7c3a22','#e2392b']],
   Sunbirds:['fruit','beak',['#8d8f3e','#2a2630']],Fowl:['fruit','beak',['#e0872a','#d9b36a']],Swans:['fruit','beak',['#fffdf8','#ef7a2c']],Snakes:['meat','maw',['#c49a58','#6b4d28']],Lizards:['meat','maw',['#5f5d52','#e6d9a4']],
   Waterhens:['fruit','beak',['#434a52','#c3cf5a']],Mynas:['fruit','beak',['#33363e','#f0b428']],Koels:['fruit','beak',['#252a42','#b9cc8e']],Herons:['meat','beak',['#8f9bab','#f0a82e']],Eagles:['meat','beak',['#6e4e36','#5d626b']],
   Toads:['meat','maw',['#a3804e','#ecd9ae']],Spiders:['meat','maw',['#2b2733','#c3c8d2']],Turtles:['meat','maw',['#5f6650','#8a8f6c']],Snakeheads:['meat','maw',['#3f6f7c','#eef2ea']],Bats:['fruit','paw',['#a67b52','#4d3a35']],Dogs:['meat','paw',['#d29550','#a86d32']],
   Crabs:['meat','dig',['#d8442c','#f4efe2']],Mudskippers:['meat','maw',['#7d7358','#ddd0a4']],Crows:['meat','beak',['#2a2b36','#15161c']],'Sea cucumbers':['fruit','maw',['#8f8a78','#ece2c4']],'Horseshoe crabs':['meat','maw',['#94682f','#c99a55']],Porcupinefish:['meat','maw',['#d9b878','#fff6e2']],
   Rays:['meat','maw',['#c9a24a','#efe0b0']],'Sea turtles':['fruit','maw',['#5d4630','#d99a45']],Octopuses:['meat','hand',['#a8482f','#f2cdb0']],Dolphins:['meat','maw',['#f2a3ad','#fde3e0']],Crocodiles:['meat','maw',['#6f7446','#e6dba6']]},COAT={paw:[['#d98b45','#a85f27'],['#8f8a82','#5f5a55'],['#c9a26a','#7a5a32']],hand:[['#5d4536','#c99a7c'],['#33333c','#6f6a72'],['#b0733c','#e2b48f']],web:[['#8a664a','#5f4431'],['#6b5242','#48362b']],dig:[['#a08e70','#6a5b48']],maw:[['#5f5d52','#e6d9a4']],beak:[['#2c2a35','#f4dfa4'],['#2c2a35','#f7c564']],shade:[['#3b3340','#2b2233']]};
-/* Lays out one piece of food per animal. guests is a list of [family, rarity colour]. */
 function laid(guests){const many=guests.length>1,used={},pick=k=>{const a=KINDS[k];used[k]=(used[k]??(Math.random()*4|0))+1;return a[used[k]%4]};
   return{many,guests:guests.map(([family,glow],i)=>{const[k,limb,own]=DINER[family]||['fruit','shade'],coat=own?[own]:COAT[limb],row=i%2,n=Math.ceil(guests.length/2),j=(i>>1)-(n-1)/2;
     return{food:pick(k),limb,coat:coat[Math.random()*coat.length|0],glow,wait:many?i*.045:0,
@@ -6972,20 +6799,17 @@ function bushes(c,t,u){oval(c,120,118,98,84,'#0d1812');const stir=u<0?0:Math.max
   for(const[x,y,a,z,f,h]of wilds){c.save();c.translate(x,y);c.rotate(-a+PI+Math.sin(t*(1.2+h)+h*9)*.05+Math.sin(u*34+h*20)*.1*stir);c.scale(z,z);shape(c,f,'M-16 0C-4 -16 22 -14 38 0 22 14 -4 16 -16 0z');line(c,'rgba(140,190,120,.2)',1.5,'M-10 0H32');c.restore()}}
 function leaf(c,bob){c.save();c.translate(120,204+bob);oval(c,0,16,104,20,'rgba(0,0,0,.3)');shape(c,'#3d7a35','M-108 6C-80 -30 70 -38 110 -4 84 34 -64 42 -108 6z');shape(c,'#5fa347','M-104 4C-76 -28 66 -35 106 -5 80 27 -62 34 -104 4z');line(c,'#a9d679',3.5,'M-104 5Q0 -7 106 -4');
   for(let i=-7;i<8;i++){const x=i*13;line(c,'rgba(61,122,53,.55)',1.5,'M'+x+' -1L'+(x+10)+' '+(-24+Math.abs(i)*2.2)+'M'+x+' 1L'+(x+10)+' '+(26-Math.abs(i)*2.6))}c.restore()}
-function eyes(c,g,u){if(['beak','maw'].includes(g.limb)&&reachAt(g,u)>0)return;   // its head is out of the bushes by then, eyes and all
+function eyes(c,g,u){if(['beak','maw'].includes(g.limb)&&reachAt(g,u)>0)return;
   const o=on(u,.25+g.wait,.42+g.wait)*(1-Math.max(0,1-Math.abs(u-.78-g.wait)/.06));if(o<=0)return;c.save();c.translate(g.ex,g.ey);c.scale(g.e,g.e);
   for(const d of[-1,1]){const x=d*9;const h=c.createRadialGradient(x,0,1,x,0,17);h.addColorStop(0,tone(g.glow,.55*o));h.addColorStop(1,tone(g.glow,0));c.fillStyle=h;c.fillRect(x-17,-17,34,34);
     oval(c,x,0,6,5.5*o,g.glow,d*.2);if(['hand','web','beak','dig'].includes(g.limb)){oval(c,x,0,2.9,2.9*o,'#1a1418')}else oval(c,x,0,1.5,4.6*o,'#1a1418');oval(c,x-1.7,-1.7*o,1.1,1.1*o,'#fff')}c.restore()}
-/* From the bushes to the food and back. at = how far along, 0 at the bushes and 1 at the food. */
 const reachAt=(g,u)=>{const v=u-.95-g.wait;return v<0?0:v<.22?soft(v/.22):v<.32?1:1-soft(on(v,.32,.62))},took=(g,u)=>u-.95-g.wait>.24;
-/* Limbs start out in the shade of the bushes. An animal on its own is big enough to use both, one from each side of its face. */
 function limb(c,g,u,m){const k=reachAt(g,u);if(k<=0)return;if(g.limb==='beak'||g.limb==='maw')return bill(c,g,k,m);const x0=g.ex+m*(g.many?9:52),y0=g.ey+(g.many?12:34),x=mix(x0,g.x+m*(g.many?0:24),k),y=mix(y0,g.y-(g.many?10*g.z:8),k),w=g.many?15:25,a=Math.atan2(y-y0,x-x0+.01),[fur,dark]=g.coat;
   const f=c.createLinearGradient(x0,y0,mix(x0,x,.8),mix(y0,y,.8));f.addColorStop(0,tone(dark,0));f.addColorStop(1,fur);c.lineCap='round';c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+m*w*.5,mix(y0,y,.55),x,y);c.stroke();
   c.save();c.globalAlpha=on(k,0,.3);c.translate(x,y);c.rotate(g.many?a-PI/2:m*.3);c.scale(w/27,w/27);
   if(g.limb==='hand'){for(const q of[-.75,-.27,.2,.62]){c.save();c.rotate(-q);line(c,dark,6.5,'M0 4V'+(20-Math.abs(q)*5));c.restore()}line(c,dark,6,m<0?'M11 0L19 9':'M-11 0L-19 9');oval(c,0,3,13,11,dark);oval(c,0,-3,14,9,fur)}
   else{if(g.limb==='paw')for(const q of[-26,-16])line(c,dark,4,'M-10 '+q+'Q0 '+(q+6)+' 10 '+q);for(const q of[-10,0,10])line(c,'#fff8ea',2.5,'M'+q+' 14v7');oval(c,0,4,18,14,fur);for(const q of[-10,0,10])oval(c,q,12,6.5,7,fur);for(const q of[-5,5])line(c,dark,2,'M'+q+' 10v6')}
   c.restore()}
-/* A hornbill has no paws: its neck comes down once and the great bill picks the fruit up */
 function bill(c,g,k,m){if(!g.many&&m<0)return;const x0=g.ex,y0=g.ey+4,x=mix(x0,g.x,k),y=mix(y0,g.y-(g.many?16:30),k),z=g.many?.5:1,a=Math.atan2(y-y0,x-x0+.01)-PI/2,[ink,horn]=g.coat;
   const f=c.createLinearGradient(x0,y0,x,y);f.addColorStop(0,tone(ink,0));f.addColorStop(.7,ink);c.lineCap='round';c.strokeStyle=f;c.lineWidth=34*z;c.beginPath();c.moveTo(x0,y0);c.lineTo(x,y-8*z);c.stroke();
   c.save();c.globalAlpha=on(k,0,.3);c.translate(x,y);c.rotate(a);c.scale(z,z);oval(c,0,-8,18,16,ink);if(g.limb==='maw'){shape(c,ink,'M-17 -8C-18 16 -9 34 0 34 9 34 18 16 17 -8z');shape(c,horn,'M-9 12C-8 26 -4 31 0 31 4 31 8 26 9 12 4 20 -4 20 -9 12z');for(const q of[-9,9]){oval(c,q,-6,4.4,4.4,'#f2b23c');oval(c,q,-6,1.3,3.8,'#1a1418');oval(c,q*.35,27,1.4,1.2,'#1a1418')}c.restore();return}
@@ -7000,7 +6824,6 @@ function blaze(c,u,glow,ends){const k=soft(on(u,1.35,ends));if(k<=0)return;c.sav
 const ends=many=>many?2.25:1.95;
 function draw(c,w,t,u,top){c.save();c.translate(30,12);bushes(c,t,u);for(const g of w.guests)eyes(c,g,u);const pull=u<0?0:Math.sin(on(u,1.1,1.5)*PI*3)*3;leaf(c,pull);
   for(const g of w.guests)dish(c,g,t,u);smell(c,t,u);w.guests.forEach((g,i)=>{for(const m of g.many?[i%4<2?1:-1]:[-1,1])limb(c,g,u,m);crumbs(c,g,u,i)});if(u>=0)blaze(c,u,top,ends(w.many));c.restore()}
-/* The still picture on the Lures screen: some of everything */
 function plate(c){leaf(c,0);const a=[['bananas',66,186,.95],['fish',120,176,1.05],['papaya',172,188,.95],['drumstick',84,212,.95],['mangosteens',130,214,.85],['satay',170,216,.7]];for(const[f,x,y,z]of a){c.save();c.translate(x,y);c.scale(z,z);oval(c,0,17,25,5,'rgba(20,50,20,.32)');FOOD[f].draw(c);c.restore()}}
 return{FOOD,DINER,laid,draw,plate,ends}})();
 
@@ -7035,17 +6858,6 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
       pop('<h2>Gift received!</h2>'+r.got.map(({k,q})=>'<p class="big">'+img(k)+'</p><p><b>'+PLANT[k].n+'</b> joined your Reserve'+(q?' at potential '+q:'')+'.</p>').join('')+(r.seeds?'<p class="big">'+seedPic+'+'+num(r.seeds)+' Seeds</p>':'')+(r.sap?'<p class="big">'+sapPic+'+'+num(r.sap)+' Sap</p>':''),[['Thanks']])};
   $('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
 
-/* ---------- tutorials ----------
-   Three of them: a tour of the menu, a first battle on stage 1, and how to put the game on a phone's home screen.
-   save.tut holds how far each is: 0 not seen, 1 seen, 2 asked for again in Settings. New players get them by themselves; whoever has cleared a stage only on request.
-   coach() runs every frame and works out from the game itself which step fits, so nothing breaks if a player runs ahead.
-   A step: say    its text, or a function giving it
-           at     what it points at: an element, several, or a spot on the map as {x, y, r} in map units
-           btn    label of its button; without one the step ends by itself
-           wait   not shown until this is true
-           done   goes on by itself once this is true
-           go     runs when the step begins
-           aside  shows a unit being dragged from the bar: gives its number in PLANT */
 const QUIET=Q.get('tour')==='off',due=n=>!QUIET&&(save.tut[n]===2||!save.tut[n]&&!done);
 const seenIt=n=>{save.tut[n]=1;keep()};
 const own4=()=>cur?[...cur.towers.filter(t=>t.p===me),...[...V.pend.values()].map(p=>({...p,p:me,l:TOP,id:-1}))]:[];
@@ -7078,26 +6890,23 @@ let tour='',at4=0,begun=-1,shown='',lay4=null;
 function endTour(){const n=tour;tour='';quietly();if(n)seenIt(n)}
 function quietly(){if(!shown)return;shown='';$('coach').hidden=true;$('veil').inert=false}
 function nextStep(){if(++at4>=TOURS[tour].length)endTour()}
-/* A free spot in view for unit k, off the lane, from where it covers the most of it */
 function goodSpot(k){const P=mine(k),b=$('cSay').getBoundingClientRect(),o=cv.getBoundingClientRect(),top=Math.min(vh*.5,b.bottom-o.top+20);let best=null,m=0;
   for(let X=44;X<=vw-44;X+=14)for(let Y=top;Y<=vh-24;Y+=14){const[x,y]=toW(X,Y);if(blocked(x,y,k,cur.towers))continue;let n=0;for(const p of path)if(Math.hypot(p[0]-x,p[1]-y)<P.up*.92)n++;n*=1-1.4*Math.abs(X/vw-.5)**2;
-    if(cur.towers.some(t=>Math.abs(t.x-x)<70&&(y-t.y)*K>-25&&(y-t.y)*K<120))n*=.4;   // not where its crown would hide someone
+    if(cur.towers.some(t=>Math.abs(t.x-x)<70&&(y-t.y)*K>-25&&(y-t.y)*K<120))n*=.4;
     if(n>m){m=n;best={k,x,y}}}
   return best}
-/* Which tour belongs on the screen right now */
 function which(){if(!$('sheet').hidden)return'';const is=$('veil').dataset.is;if(is==='menu'||tour==='menu'&&is==='fight')return due('menu')?'menu':'';
   if(is==='fight')return due('fight')?'solo':'';return!is&&mode!=='menu'&&on&&stage===1&&cur&&!cur.over&&due('fight')?'fight':''}
 const PICK={at:()=>[$('mS')],say:'<b>Your first battle</b>Choose Solo, or play co-op with friends.',open:1};
 let game4=null;
-function coach(){if(QUIET||!$('coach'))return;const w=which();if(!w){if(tour==='menu'&&$('sheet').hidden)endTour();if(tour==='fight'&&(mode==='menu'||cur&&cur.over))tour='';return quietly()}   // a battle left or lost starts its tutorial over
+function coach(){if(QUIET||!$('coach'))return;const w=which();if(!w){if(tour==='menu'&&$('sheet').hidden)endTour();if(tour==='fight'&&(mode==='menu'||cur&&cur.over))tour='';return quietly()}
   if(w==='solo'){tour='';return present('solo',PICK)}
   const game=w==='fight'&&(S||'guest');if(tour!==w||w==='fight'&&game!==game4){tour=w;at4=0;begun=-1;game4=game}
-  const q=TOURS[tour][at4];if(tour==='fight'&&begun<0&&trip)return;   // let the opening shot finish
+  const q=TOURS[tour][at4];if(tour==='fight'&&begun<0&&trip)return;
   if(begun!==at4){begun=at4;lay4=null;q.go&&q.go()}
   if(q.done&&q.done()){nextStep();return}
   if(q.wait&&!q.wait())return quietly();
   present(tour+at4,q)}
-/* Puts a step on screen. In the menu everything else goes dark and waits; in a battle nothing is ever blocked. */
 function present(id,q){const box=$('coach'),say=$('cSay'),fight=tour==='fight',text=typeof q.say==='function'?q.say():q.say,key=id+text;
   if(shown!==key){const fresh=!shown.startsWith(id);shown=key;box.hidden=false;box.className=fight?'fight':q.open?'open':'block';$('veil').inert=!fight&&!q.open;
     const n=TOURS[tour]?.length;$('cText').innerHTML=text;$('cRow').innerHTML=(q.last?'':'<button id="cSkip">Skip tutorial</button>')+(n?'<span>'+(at4+1)+' / '+n+'</span>':'')+(q.btn?'<button id="cNext">'+q.btn+'</button>':'');
@@ -7108,10 +6917,8 @@ function present(id,q){const box=$('coach'),say=$('cSay'),fight=tour==='fight',t
   if(a&&!Array.isArray(a)){const[x,y]=toS(a.x,a.y);r={left:o.left+x-a.r*sc,right:o.left+x+a.r*sc,top:o.top+y-a.r*K*sc,bottom:o.top+y+a.r*K*sc};if(x<0||x>vw||y<0||y>vh)r=null}
   else if(a&&a[0]&&!a[0].closest('[hidden]')){const b=a.map(e=>e.getBoundingClientRect());r={left:Math.min(...b.map(q=>q.left))-5,right:Math.max(...b.map(q=>q.right))+5,top:Math.min(...b.map(q=>q.top))-5,bottom:Math.max(...b.map(q=>q.bottom))+(fight?5:9)}}
   ring.className=r?Array.isArray(a)?'':'round':'none';r?put4(ring,r.left,r.top,r.right-r.left,r.bottom-r.top):put4(ring,innerWidth/2,innerHeight/2,0,0);
-  /* The text goes under the buttons at the top in a battle, clear of the units, the messages and the overview. In the menu it goes next to what it is about. */
   const h=say.offsetHeight,w=say.offsetWidth;if(fight)put4(say,o.left+8,o.top+56,Math.min(330,vw-($('mini').hidden?16:96)),0);
   else{const W4=Math.min(330,innerWidth-28);let y=(innerHeight-h)/2;if(r){const up=r.top-14-h,low=r.bottom+14,fits=low+h<innerHeight-12;y=fits&&!(q.open&&up>=12)?low:Math.max(12,up)}put4(say,(innerWidth-W4)/2,y,W4,0)}
-  /* A see-through copy of the unit travels from the bar to a good spot, until the player picks it up. */
   const ghost4=$('cGo'),spot4=$('cSpot');say.classList.toggle('faint',!!(from&&from.drag));
   if(!q.aside||!r||trip){ghost4.hidden=spot4.hidden=true;return}
   const seen4=lay4&&(([x,y])=>x>10&&x<vw-10&&y>10&&y<vh-10)(toS(lay4.x,lay4.y));if(!lay4||lay4.k!==k||!seen4&&!fingers.size&&!(from&&from.drag))lay4=goodSpot(k);
@@ -7120,12 +6927,8 @@ function present(id,q){const box=$('coach'),say=$('cSay'),fight=tour==='fight',t
   ghost4.hidden=!!(from&&from.drag);const c=(now()/1900)%1,f=calm()?1:Math.min(1,Math.max(0,(c-.12)/.6)),e=f*f*(3-2*f),X=(r.left+r.right)/2,Y=(r.top+r.bottom)/2;
   if(ghost4.dataset.k!==''+k+!!mug[k]){ghost4.dataset.k=''+k+!!mug[k];ghost4.innerHTML=img(k)}
   ghost4.style.transform='translate('+Math.round(X+(o.left+x-X)*e)+'px,'+Math.round(Y+(o.top+y+4-Y)*e)+'px)';ghost4.style.opacity=calm()?.75:c>.88?(1-c)/.12*.9:.9}
-$('coach').addEventListener('click',e=>{if(!$('coach').classList.contains('block')||e.target.closest('#cSay'))return;   // tapping what is lit up counts as Next
+$('coach').addEventListener('click',e=>{if(!$('coach').classList.contains('block')||e.target.closest('#cSay'))return;
   const b=$('cRing').getBoundingClientRect();if(b.width&&e.clientX>b.left&&e.clientX<b.right&&e.clientY>b.top&&e.clientY<b.bottom)nextStep()});
-
-/* ---------- on the home screen ----------
-   On iPhone and iPad an icon on the home screen keeps a save of its own, apart from the browser's, so new players are told first thing and
-   everyone else gets their save to take along. On Android the icon and the browser share one. */
 const APP=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,DROID=/Android/.test(navigator.userAgent);
 let offer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e});addEventListener('appinstalled',()=>{offer=null;toast('Catappa is on your home screen.',3000)});
@@ -7174,7 +6977,6 @@ function pinGuide(then){if(tg){
   pop('<h2>Add to Home Screen</h2><div class="scroll">'+(IOS&&!old?'<p>The app and browser use separate saves.</p>':'')+li(steps)+(IOS?'<p><small>In the app, enter invite codes under Fight → Join code.</small></p>':'')+'</div>',
     [...(offer?[['Add it now',()=>{const o=offer;offer=null;o.prompt();then&&then()}]]:[]),[then?'Keep playing here':'Done',then]],'tall');
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
-/* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */
 function greet(gift){
   checkPin();
   if(!tg&&!QUIET&&canPin()&&!save.tut.icon&&!played())pinGuide(gift);else if(gift)gift()}
@@ -7201,7 +7003,6 @@ function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It re
   $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);const update=save.errandsNotice?errandNotice:'';save.errandsNotice=false;keep();setDone(o.done,o.prior);shut();menu();pop(update+'<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
-/* Local preference, separate from progression. The host assigns distinct room colours. */
 const shades=[...COL,'#17b69b','#ff7fa9','#e87921','#72c632'],shadeNames=[...NAME,'Teal','Pink','Orange','Lime'];
 const playerName=s=>typeof s==='string'?Array.from(s.replace(/[^\p{L}\p{N} _-]/gu,'').trim()).slice(0,16).join(''):'';
 const cleanPlayer=o=>({name:playerName(o?.name),colour:Number.isInteger(o?.colour)&&shades[o.colour]?o.colour:0});
@@ -7318,8 +7119,6 @@ function drawOwners(v){
   cx.restore()
 }
 $('players').onclick=inspectPlayers;
-
-/* Only opted-in rooms are advertised. Never publish device IDs, saves or relay details. */
 const directory=(location.hostname==='127.0.0.1'?'http://127.0.0.1:8787':'https://catappa-lobbies.terminaliacatappa.workers.dev')+'/rooms?v='+VER;
 let listing=null,listingBusy=false,again=false;
 function listLabel(){
@@ -7509,7 +7308,6 @@ function manageAccount(){
   else if(tg?.initData)actions.push(['Link Telegram',()=>accountAction('link',{data:tg.initData})]);
   pop('<h2>Manage account</h2><p>Share only your public player ID. Keep your key private.</p>',[...actions,['Delete account',()=>enterKey('delete')],['Back',accountMenu]])
 }
-
 // Opening this screen only reads metadata.
 function backupInfo(item){
   return new Date(item.time).toLocaleString()+' · Stage '+STAGES[opens(stageCount(item.done))-1].tag+' · '+num(item.seeds)+' Seeds · '+item.units+' units'
@@ -7526,7 +7324,6 @@ function accountCloud(){
     pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>'+autoNotice()+'</small>',[...buttons,['Back',accountMenu]])
   })
 }
-
 // One local save, one owning account. Only an upload or an accepted latest
 // download establishes a known cloud revision. Reading history never does.
 const AUTO_KEY='catappaAutoV1',REPEAT_MS=15*60*1000;
@@ -7611,12 +7408,11 @@ async function flushAuto(){
 addEventListener('online',flushAuto);
 addEventListener('storage',e=>{
   if(!TRY&&(e.key===AUTO_KEY||e.key==='catappaAccount'||e.key===null)){
-    // A second tab may have changed the local save or signed in as someone else.
+ 
     clearTimeout(autoTimer);autoAbort?.abort();autoState=null;autoChangedTab=true
   }
 });
 
-/* Manual snapshots. A local restore point survives a reload. Only an accepted latest account backup resumes autosave. */
 const UNDO='coopTdBeforeSync',CLOUD='catappa_v3';
 function syncMenu(){
   let undo;try{undo=localStorage[UNDO]}catch{}
@@ -7689,7 +7485,6 @@ async function transfer(code){
       else attach(peer.connect(id,{reliable:true,serialization:'json'}))})
   }catch{fail()}
 }
-/* Publish the pointer only after every piece has been stored. */
 function cloudCall(method,...args){
   return inTime(15000,new Promise((resolve,reject)=>tg.CloudStorage[method](...args,(err,v)=>err?reject(err):resolve(v))))
 }

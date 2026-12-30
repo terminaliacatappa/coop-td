@@ -3,22 +3,23 @@
 import base64, hashlib, json, re, shutil, subprocess
 from pathlib import Path
 r = Path(__file__).parent
+# A source file without its comments: tools/startup.test.mjs keeps the page under 1.6 MB
+bare = lambda name: re.sub(r"(?m)^ */\*.*?\*/\n|   // [^\n]*", "", (r / "src" / name).read_text(), flags=re.S).replace("\n\n", "\n")
 page = (r / "src/index.src.html").read_text()
 page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])
-page = page.replace("/*KETAPANG*/", (r / "src/theket.js").read_text())
+page = page.replace("/*KETAPANG*/", bare("theket.js"))
 page = page.replace("/*FRED3D*/", (r / "src/fred3d.js").read_text().replace("/*FREDDIE*/", "src/freddie.glb?v=" + hashlib.sha256((r / "src/freddie.glb").read_bytes()).hexdigest()[:12]))
-page = page.replace("/*WORLDS*/", (r / "src/worlds.js").read_text())
-# Without its comments: tools/startup.test.mjs keeps the page under 1.6 MB
-page = page.replace("/*MONSOON*/", re.sub(r"(?m)^ */\*.*?\*/\n|   // [^\n]*", "", (r / "src/monsoon.js").read_text(), flags=re.S).replace("\n\n", "\n"))
-page = page.replace("/*EXTRAS*/", (r / "src/extras.js").read_text())
-page = page.replace("/*PLAYERS*/", (r / "src/players.js").read_text())
-page = page.replace("/*ACCOUNT*/", (r / "src/account.js").read_text())
-page = page.replace("/*SYNC*/", (r / "src/sync.js").read_text())
-page = page.replace("/*PARK*/", (r / "src/park.js").read_text())
-page = page.replace("/*COACH*/", (r / "src/coach.js").read_text())
-page = page.replace("/*MUSIC*/", (r / "src/music.js").read_text() + (r / "src/godtree.js").read_text())
-page = page.replace("/*SOUNDS*/", (r / "src/pods.js").read_text() + (r / "src/sfx.js").read_text())
-page = page.replace("/*LURES*/", (r / "src/lures.js").read_text())
+page = page.replace("/*WORLDS*/", bare("worlds.js"))
+page = page.replace("/*MONSOON*/", bare("monsoon.js"))
+page = page.replace("/*EXTRAS*/", bare("extras.js"))
+page = page.replace("/*PLAYERS*/", bare("players.js"))
+page = page.replace("/*ACCOUNT*/", bare("account.js"))
+page = page.replace("/*SYNC*/", bare("sync.js"))
+page = page.replace("/*PARK*/", bare("park.js"))
+page = page.replace("/*COACH*/", bare("coach.js"))
+page = page.replace("/*MUSIC*/", bare("music.js") + bare("godtree.js"))
+page = page.replace("/*SOUNDS*/", bare("pods.js") + bare("sfx.js"))
+page = page.replace("/*LURES*/", bare("lures.js"))
 page = page.replace("/*HEAVEN*/", (r / "src/theket.json").read_text())
 
 cats = (r / "tools/animals/draw.js").read_text().split("/* ---------- monkeys ---------- */")[0]

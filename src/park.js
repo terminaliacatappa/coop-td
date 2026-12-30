@@ -35,16 +35,20 @@ const FRESH=[{shut:1,p:SOFT([[250,960],[330,870],[470,880],[560,930],[590,1010],
   {r:20,p:SOFT([[430,420],[290,400],[240,500],[110,520]])},
   {r:13,p:SOFT([[380,650],[330,740],[410,800],[400,900]])}];
 /* board: planks all the way. A path gets a bridge by itself where it crosses water. */
-const PATHS=[{p:SOFT([[150,1190],[260,1140],[420,1130],[590,1100],[660,990],[620,880],[520,810],[330,800],[210,860],[190,990],[260,1140]])},
+const PATHS=[{p:SOFT([[260,1140],[420,1130],[590,1100],[660,990],[620,880],[520,810],[330,800],[210,860],[190,990],[260,1140]])},
   {p:SOFT([[620,880],[760,850],[900,900],[1010,860],[1150,820],[1290,880],[1330,1010],[1260,1140],[1100,1100],[950,1140],[870,1050],[900,900]])},
   {p:SOFT([[590,1100],[640,1230],[560,1340],[600,1450],[770,1500],[940,1480],[1120,1500],[1280,1420],[1320,1290],[1260,1140]])},
   {p:SOFT([[600,1450],[430,1480],[290,1400],[250,1290],[260,1140]])},
   {p:SOFT([[770,1500],[740,1620],[760,1740],[760,1840]]),board:1},
   {p:SOFT([[520,810],[560,690],[620,600],[590,480],[600,360],[500,250],[320,290],[270,400],[300,560],[430,640],[620,600]]),board:1},
-  {p:SOFT([[1150,820],[1010,700],[960,570],[1030,450],[960,330],[1040,210],[1210,200],[1370,300],[1360,460],[1270,540],[1300,680],[1290,880]])},
+  {p:SOFT([[1010,860],[985,770],[930,680],[960,570],[1030,450],[960,330],[1040,210],[1210,200],[1385,300],[1375,460],[1270,540],[1300,680],[1290,880]])},
   {p:SOFT([[620,600],[760,560],[860,600],[960,570]])}];
-/* Things that stand there: a picture from the game, or a drawing in PKB. r: how much room they take. */
-const SIGHTS=[[1,'b_park',215,1245,60],[1,'band',690,775,58],[2,'shelter',1310,770,52],[2,'d_kennel',870,1185,30],[3,'b_beach',455,1590,62],[3,'b_jetty',760,1835,1],[4,'tower',680,420,50],[4,'d_nest',210,620,20],[5,'summit',1160,215,60],[5,'d_mound',880,460,24],[5,'d_stump',1330,600,24]];
+/* Things that stand there: a picture from the game, or a drawing in PKB. PROPS lie flat (LAY). */
+const SIGHTS=[[1,'b_park',330,1245],[1,'band',690,775],[2,'shelter',1232,970],[2,'d_kennel',870,1185],[3,'b_beach',455,1590],[3,'b_jetty',760,1835],[4,'tower',680,420],[4,'d_nest',210,620],[5,'summit',1049,158],[5,'d_mound',880,460],[5,'d_stump',1335,600]];
+const PROPS=[['court',1368,1148],['volley',560,1660],['parasol',335,1590],['towel',385,1635],['parasol',900,1660],['towel',927,1610],['castle',665,1690],['parasol',1200,1583],['towel',1148,1631],['mat',480,1190],['mat',985,986],['mat',440,1330],['bench',330,1175],['bench',700,925],['bench',1210,1160],['bench',840,1535],['palm',261,1527],['palm',1297,1496],['palm',620,1590],['palm',1092,1584]];
+/* The ground each takes: to either side, behind and in front. tools/park.test.mjs checks that nothing overlaps a path, water or its neighbour. */
+const FOOT={court:[68,38,38],volley:[74,38,38],parasol:[46,28,20],towel:[26,14,14],castle:[20,14,10],mat:[36,18,18],bench:[24,12,8],palm:[40,24,24],band:[64,26,28],shelter:[60,16,18],tower:[42,16,14],summit:[66,34,28],b_park:[50,36,6],b_beach:[48,34,6],d_kennel:[24,14,10],d_nest:[24,14,10],d_mound:[24,14,10],d_stump:[24,14,10],
+  bush:[27,14,10],bloom:[27,14,10],bed:[31,14,14],tuft:[12,10,3],reed:[12,10,4],stones:[24,12,10],fern:[22,14,6],leaf:[24,14,6],shroom:[12,10,3],puddle:[26,10,10],shell:[5,5,2],vine:[28,9,9],roots:[24,14,8],cliff:[136,113,8]};
 const inRing=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if(b>y!==v>y&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
 const away=(p,x,y,shut)=>{let m=1e9;for(let i=shut?0:1;i<p.length;i++){const[a,b]=p[i],[u,v]=p[(i||p.length)-1],X=u-a,Y=v-b,k=Math.max(0,Math.min(1,((x-a)*X+(y-b)*Y)/(X*X+Y*Y||1))),q=(a+X*k-x)**2+(b+Y*k-y)**2;if(q<m)m=q}return Math.sqrt(m)};
 /* Which world's part of the island a place belongs to. The borders wander. */
@@ -63,35 +67,51 @@ function grid(){if(pkGrid)return pkGrid;const n=PKX*PKY,G={r:new Uint8Array(n),c
   const lakes=FRESH.filter(f=>f.shut).map(f=>{const A=new Float32Array(n).fill(99);line(A,f.p,1,0,99);return[f.p,A]});
   for(let j=0,i=0;j<PKY;j++)for(let k=0;k<PKX;k++,i++){const x=(k+.5)*PC,y=(j+.5)*PC;G.r[i]=regionAt(x,y);if(!inRing(ISLE,x,y))G.c[i]*=-1;for(const[p,A]of lakes)G.f[i]=Math.min(G.f[i],inRing(p,x,y)?-A[i]:A[i])}
   return pkGrid=G}
+/* Whether two footprints touch, `gap` apart at least; and whether one lies clear of paths, water and the coast */
+const meets=(a,x,y,b,u,v,gap=0)=>{const A=FOOT[a]||a,B=FOOT[b]||b;return Math.abs(x-u)<A[0]+B[0]+gap&&y-A[1]<v+B[2]+gap&&y+A[2]>v-B[1]-gap};
+const clearOf=(n,x,y,path=18,wet=5,sea=10)=>{const[a,b,c]=FOOT[n],G=grid();for(const i of[-1,-.5,0,.5,1])for(const j of[-b,(c-b)/2,c]){const q=cell(x+a*i,y+j);if(G.p[q]<path||G.f[q]<wet||G.c[q]<sea)return false}return true};
+/* Everything that stands or lies on the island for good, as [name, x, y]. The jetty is out at sea. */
+const CLIFF=['cliff',1197,338],FIXED=[...SIGHTS.filter(q=>q[1]!=='b_jetty').map(q=>q.slice(1)),...PROPS,CLIFF],LOW=new Set(['court','volley','towel','castle','mat']);
 const cell=(x,y)=>Math.max(0,Math.min(PKY-1,Math.floor(y/PC)))*PKX+Math.max(0,Math.min(PKX-1,Math.floor(x/PC)));
 const wetAt=(x,y)=>{const G=grid(),i=cell(x,y);return G.c[i]<0||G.f[i]<0};
 const parks=()=>WORLDS.map((_,i)=>i+1).filter(w=>reached(w));
 const openAt=(x,y)=>reached(regionAt(x,y));
 
+/* What can be planted: every tree but the one that walks about by itself (pkGod) */
+const plants=P=>sideOf(P)==='pods'&&P.pet!=='god';
 /* The tree called s as a PLANT number, if it's a tree the player still owns */
-const treeAt=s=>{const k=s&&!Object.hasOwn(FEATS,s)?kOf(s):-1;return k>=0&&sideOf(PLANT[k])==='pods'&&owned(k)?k:-1};
+const treeAt=s=>{const k=s&&!Object.hasOwn(FEATS,s)?kOf(s):-1;return k>=0&&plants(PLANT[k])&&owned(k)?k:-1};
 const habAt=s=>Object.hasOwn(FEATS,s)?s:treeAt(s)>=0?'tree':'';
 /* What stands on the open parts of the island */
 const placed=()=>save.park.put.filter(q=>habAt(q[0])&&openAt(q[1],q[2]));
-const most=f=>parks().length*(f?PKMAX.feat:PKMAX.tree),used=f=>placed().filter(q=>Object.hasOwn(FEATS,q[0])===f).length;
+const most=()=>parks().length*PKMAX.feat,used=f=>placed().filter(q=>Object.hasOwn(FEATS,q[0])===f).length;
+/* Trees stand wherever there is room, but only the best PKMAX.tree per open part drop Seeds. So room for the whole collection doesn't mean more income.
+   paying(): the ones still to collect today. Whatever was collected counts, so putting others in their place brings nothing. */
+const payers=()=>parks().length*PKMAX.tree;
+const paying=()=>{const G=save.park;return placed().filter(q=>treeAt(q[0])>=0&&!G.fell.includes(q[0])).sort((a,b)=>giftOf(treeAt(b[0]))-giftOf(treeAt(a[0]))).slice(0,Math.max(0,payers()-G.fell.length))};
 /* What a tree drops a day, or what an animal brings, at its potential now */
 const giftOf=k=>{const P=PLANT[k];return Math.max(1,Math.round(GIFT[sideOf(P)==='pods'?'tree':'animal'][P.tier]*(1+potOf(k)*STEP[P.tier])))};
 
 /* Whether `what` can stand at x, y. skip: the thing being moved. */
+const boxOf=s=>Object.hasOwn(FEATS,s)?[78,38,40]:[22,30,12];
 const wide=s=>Object.hasOwn(FEATS,s)?72:34;
 function pkFree(what,x,y,skip){const f=Object.hasOwn(FEATS,what),r=wide(what);if(!openAt(x,y))return false;
   for(const[a,b]of f?[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7],[.5,0],[-.5,0],[0,.5],[0,-.5],[.35,.35],[.35,-.35],[-.35,.35],[-.35,-.35]]:[[0,0]]){const u=x+a*70,v=y+b*34,i=cell(u,v),G=grid();if(u<0||v<0||u>PW||v>PH||G.c[i]<(f?8:20)||G.f[i]<(f?8:14)||G.p[i]<(f?19:23))return false}
-  for(const[w,,u,v,q]of SIGHTS)if(reached(w)&&Math.hypot(u-x,(v-y)/.6)<q+r*.8)return false;
+  if(FIXED.some(q=>meets(boxOf(what),x,y,...q)))return false;
+  /* No tree right before a door */
+  if(!f&&FIXED.some(([n,u,v])=>n.startsWith('b_')&&Math.abs(x-u)<56&&y>v&&y-v<95))return false;
   return save.park.put.every(q=>q===skip||!habAt(q[0])||Math.hypot(q[1]-x,(q[2]-y)/.6)>=(q[0]===what&&f?70:(wide(q[0])+r)*.9))}
 /* The nearest free place within `reach`, or null */
 function pkFit(what,x,y,skip,reach=170){if(pkFree(what,x,y,skip))return[Math.round(x),Math.round(y)];
   for(let r=10;r<=reach;r+=10)for(let i=0,n=Math.ceil(r/5)+6;i<n;i++){const a=i/n*6.283+r,u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;if(pkFree(what,u,v,skip))return[Math.round(u),Math.round(v)]}
   return null}
+/* Whether a place is inside something that stands upright, which nobody walks through */
+const solid=(x,y)=>FIXED.some(q=>!LOW.has(q[0])&&meets([24,6,6],x,y,...q));
 /* Ground of the island's own that suits an animal, as cells per region: pool[w][habitat], and shore for land animals that like water */
 let pkPools=null;
 function pools(){if(pkPools)return pkPools;const G=grid(),P=pkPools=WORLDS.map(()=>({}));
   for(let j=2;j<PKY-2;j+=2)for(let k=2;k<PKX-2;k+=2){const i=j*PKX+k,w=G.r[i],c=G.c[i],f=G.f[i],x=(k+.5)*PC,y=(j+.5)*PC,add=h=>P[w-1]&&(P[w-1][h]||=[]).push([x,y]);
-    if(c<-22&&c>-75&&w>2)add('sea');else if(c>30&&f<-9)add('water');else if(c>14&&f>8&&G.p[i]>16){
+    if(c<-22&&c>-75&&Math.hypot(x-760,y-1800)>60&&(y>150||Math.abs(x-1049)>170))add('sea');else if(c>30&&f<-9)add('water');else if(c>14&&f>8&&G.p[i]>16&&!solid(x,y)){
       if(f<40&&w!==3)add('pond');if(w<3||w===3&&c>170)add('lawn');if(w===3&&c<150)add('beach');if(w===4&&(f<70||c<80))add('mud');
       if(w===5){if(Math.hypot(x-1200,(y-340)*1.4)<210)add('rocks');else add('thicket')}if(w===1&&Math.hypot(x-690,y-790)<190)add('flowers')}}
   return P}
@@ -104,7 +124,7 @@ const weigh=(a,f,rnd=Math.random)=>{let s=a.reduce((t,x)=>t+f(x),0)*rnd();for(co
 /* A place for animal P to be: [x, y]. took(o) hears which thing the player placed it goes to. */
 function placeFor(P,at,rnd=Math.random,took){const swims=SWIM.has(famOf(P)),hs=habOf(P).filter(h=>at[h].length);if(!hs.length)return null;
   const h=weigh(hs,h=>at[h].length,rnd),o=at[h][Math.floor(rnd()*at[h].length)];
-  if(Array.isArray(o)){took?.(o);return h==='tree'?[o[0]+Math.round((rnd()-.5)*70),o[1]+22]:[...o]}
+  if(Array.isArray(o)){took?.(o);if(h!=='tree')return[...o];for(let i=0;i<6;i++){const q=[o[0]+Math.round((rnd()-.5)*70),o[1]+22];if(openAt(...q)&&!solid(...q)&&!wetAt(...q))return q}return[...o]}
   const G=pools()[o-1],list=swims?h==='pond'||h==='mud'?G.water||G[h]:G.sea||G[h]:G[h];return[...list[Math.floor(rnd()*list.length)]].map(Math.round)}
 /* A new day: the trees drop again and new visitors come, picked by what the island offers now. The more places fit an animal, the likelier it comes. */
 function parkDay(){const G=save.park,d=day();if(!parkRead(save.codes))keep();if(G.day===d)return;G.day=d;G.fell=[];const at=offers(),fit=P=>habOf(P).reduce((t,h)=>t+at[h].length,0),
@@ -114,15 +134,44 @@ function parkDay(){const G=save.park,d=day();if(!parkRead(save.codes))keep();if(
   const wild=ks.filter(k=>!owned(k)&&['rare','epic','mythic'].includes(PLANT[k].tier)&&reached(PLANT[k].world)),k=wild.length&&Math.random()<GHOST?any(wild):-1;
   G.ghost=k>=0?[PLANT[k].a,...placeFor(PLANT[k],at)]:[];keep()}
 /* Gifts still waiting */
-function pkWaiting(){const G=save.park;return G.vis.filter(v=>!v[3]&&kOf(v[0])>=0).length+placed().filter(q=>treeAt(q[0])>=0&&!G.fell.includes(q[0])).length}
+function pkWaiting(){const G=save.park;return G.vis.filter(v=>!v[3]&&kOf(v[0])>=0).length+paying().length+(godDue()?1:0)}
 function pkBadge(){const b=$('mPk');if(!b)return;const n=pkWaiting();b.innerHTML='Park'+(n?'<small class="ready">'+n+(n>1?' gifts':' gift')+'</small>':'')}
 /* The player's other animals that are about today: the same ones all day, each where its kind belongs */
 function pkFolk(){const G=save.park,at=offers();let s=[...G.day].reduce((h,c)=>(h*31+c.charCodeAt(0))%2147483647,7);const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5;i++)rnd();
-  const ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&owned(k)&&!tripOf(PLANT[k].a)&&!G.vis.some(v=>v[0]===PLANT[k].a)&&habOf(PLANT[k]).some(h=>at[h].length));
+  const ks=PLANT.map((_,k)=>k).filter(k=>sideOf(PLANT[k])==='lures'&&owned(k)&&!tripOf(PLANT[k].a)&&!G.vis.some(v=>v[0]===PLANT[k].a));
   for(let i=ks.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}
-  /* No more than two about the same tree or pond, so that a young island isn't one big huddle */
-  const full=new Map(),out=[];for(const k of ks){if(out.length>=parks().length*PKMAX.folk)break;const q=placeFor(PLANT[k],at,rnd,o=>{const n=(full.get(o)||0)+1;full.set(o,n);if(n>1)for(const h in at)at[h]=at[h].filter(p=>p!==o)});if(q)out.push([PLANT[k].a,...q])}
+  /* Of a few places each takes the one furthest from the others. No more than two about the same tree or pond, so nobody is in a huddle.
+     Everybody is shown: who finds no place of its kind goes to the lawn, or to the sea. */
+  const full=new Map(),out=[],all=G.vis.map(v=>[v[1],v[2]]),wild=h=>parks().flatMap(w=>pools()[w-1][h]||[]);
+  for(const k of ks){const P=PLANT[k];let best=null,top=-1,by=null;const see=(q,on)=>{const d=Math.min(400,...all.map(p=>Math.hypot(p[0]-q[0],(p[1]-q[1])*1.4)));if(d>top){top=d;best=q;by=on}};
+    for(let i=0;i<9;i++){let on=null;const q=placeFor(P,at,rnd,o=>on=o);if(q)see(q,on)}
+    if(top<55){const L=wild(SWIM.has(famOf(P))?'sea':'lawn'),M=L.length?L:wild(SWIM.has(famOf(P))?'sea':'thicket');for(let i=0;i<9&&M.length;i++)see([...M[Math.floor(rnd()*M.length)]].map(Math.round),null)}
+    if(!best)continue;if(by){const n=(full.get(by)||0)+1;full.set(by,n);if(n>1)for(const h in at)at[h]=at[h].filter(p=>p!==by)}
+    all.push(best);out.push([P.a,...best])}
   return out}
+
+/* The Ketapang isn't planted: whoever owns it finds it roaming everything that is open. Once a week (they start on Monday, like the Monsoon's) it brings
+   GODGIFT pulls. The week of the last one is noted in codes, which older pages and other devices keep as they are, so nobody gets it twice. */
+const GODGIFT=10,GODNOTE='ketapang:';
+const godK=()=>PLANT.findIndex((P,k)=>P.pet==='god'&&owned(k));
+const godWeek=()=>Math.max(0,...save.codes.filter(c=>c.startsWith(GODNOTE)).map(c=>Math.floor(+c.slice(GODNOTE.length))||0));
+const godDue=()=>godK()>=0&&weekNo(Date.now())>godWeek();
+/* Takes this week's gift: how many Seeds it was. Nothing is paid before the caller saves. */
+function godTake(){if(!godDue())return 0;save.codes=[...save.codes.filter(c=>!c.startsWith(GODNOTE)),GODNOTE+weekNo(Date.now())];return GODGIFT*PULL}
+let pkGod=null;
+/* Over land, streams and a little way out to sea, but never into the clouds */
+const godMay=(x,y)=>x>60&&x<PW-60&&y>170&&y<PH-60&&coastAt(x,y)>-50&&openAt(x-45,y)&&openAt(x+45,y);
+function godMove(dt){const k=godK();if(k<0){pkGod=null;return}
+  if(!pkGod||!godMay(pkGod.x,pkGod.y)){const[x,y]=REGIONS[any(parks())-1].at;pkGod={x,y,tx:x,ty:y,wait:1.5,v:0}}
+  const o=pkGod;o.k=k;if(o.wait>0){o.wait-=dt;o.v*=.9;return}const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);
+  /* It sets off slowly and comes to rest slowly */
+  o.v=Math.min(o.v+30*dt,58,12+d*.7);if(d<=o.v*dt+1){o.wait=1.5+Math.random()*3;let far=0;
+    for(let i=0;i<24;i++){const x=Math.random()*PW,y=Math.random()*PH,l=Math.hypot(x-o.x,y-o.y);if(l<=far||l>900)continue;let ok=true;for(let q=1;q<=12&&ok;q++)ok=godMay(o.x+(x-o.x)*q/12,o.y+(y-o.y)*q/12);if(ok){far=l*(.4+Math.random()*.6);o.tx=x;o.ty=y}}return}
+  o.x+=dx/d*o.v*dt;o.y+=dy/d*o.v*dt}
+function godDraw(g,t){const o=pkGod,a=PLANT[o.k].a,z=GOD.Z,tilt=(o.wait>0?0:Math.max(-1,Math.min(1,(o.tx-o.x)/60)))*o.v/58;o.lean=(o.lean||0)+(tilt-(o.lean||0))*.05;
+  if(typeof HOLY!=='undefined'&&HOLY.ready){const c=t/1000;g.save();g.translate(o.x,o.y);g.scale(z,z);g.save();g.globalAlpha=.75;g.scale(1,.9);g.drawImage(APO.B.shadow,-120,-60,240,120);g.restore();
+    APO.setN(12);APO.FADE(1);APO.setOff(-o.lean*70,0);APO.draw(g,c,{fruits:Array.from({length:12},(_,i)=>({kind:i%3,slot:i,age:9})),aura:0,hover:50,bob:14});APO.setOff(0,0);g.restore();o.top=o.y-265}
+  else{const b=Math.sin(t/900)*5-14;pkOval(g,'rgba(40,40,10,.25)',o.x,o.y,34,14);pkPic(g,a,o.x,o.y+b,0,1,pkTreeZ(a));o.top=o.y-150}}
 
 /* Drawing. Pictures are the battle's own, at 2 px per unit. */
 function pkPic(g,n,x,y,f=0,m=1,z=1,sway=0,cut=0){const F=ART[n],im=sheet(n);if(!F||!im.naturalWidth)return;const q=F[f%F.length],h=q[3]*(1-cut);g.save();g.translate(x,y+(cut?q[3]*cut*z/2:0));if(sway)g.transform(1,0,sway,1,0,0);g.scale(m*z/2,z/2);drawFrame(g,im,q[0],q[1],q[2],h,-q[4],-q[5],q[2],h);g.restore()}
@@ -180,22 +229,27 @@ function pkPaint(){if(pkIsle)return pkIsle;const c=pkIsle=document.createElement
   const flow=(d,k)=>{for(const f of FRESH){trace(g,f.p,f.shut);g.strokeStyle=g.fillStyle=k;if(f.shut){g.fill();if(d>0){g.lineWidth=d*2;g.stroke()}}else{g.lineWidth=Math.max(2,(f.r+d)*2);g.stroke()}}};
   g.save();trace(g,ISLE,1);g.clip();flow(9,'rgba(80,65,35,.22)');flow(6,'#b9ad8c');flow(1,'#3f8fb0');flow(-2,'#5fb2cf');g.restore();
   /* A rock face behind the quarry lake */
-  for(let i=0;i<13;i++){const a=Math.PI*(1.03+i*.078),x=1197+Math.cos(a)*128,y=338+Math.sin(a)*62;box(g,'#6b6872',x-17,y-40-r()*14,36,48,8);box(g,'#96929d',x-14,y-38-r()*12,24,36,7);box(g,'rgba(255,255,255,.22)',x-11,y-34,7,20,4)}
+  for(let i=0;i<12;i++){const a=Math.PI*(1.03+i*.078),x=1197+Math.cos(a)*128,y=338+Math.sin(a)*62;box(g,'#6b6872',x-17,y-40-r()*14,36,48,8);box(g,'#96929d',x-14,y-38-r()*12,24,36,7);box(g,'rgba(255,255,255,.22)',x-11,y-34,7,20,4)}
   /* Paths, with a bridge wherever there is water below */
   for(const[w,k]of[[33,'#a89564'],[30,'#c0a672'],[24,'#dcc596']]){g.lineWidth=w;g.strokeStyle=k;for(const p of PATHS)if(!p.board){trace(g,p.p);g.stroke()}}
-  for(const p of PATHS){let run=0,n=0;for(let i=1;i<p.p.length;i++){const[x,y]=p.p[i-1],[u,v]=p.p[i],l=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x);for(;run<l;run+=8,n++){const k=run/l,X=x+(u-x)*k,Y=y+(v-y)*k;if(!p.board&&freshAt(X,Y)>7&&coastAt(X,Y)>-2)continue;
+  for(const p of PATHS){let run=0,n=0;for(let i=1;i<p.p.length;i++){const[x,y]=p.p[i-1],[u,v]=p.p[i],l=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x);for(;run<l;run+=8,n++){const k=run/l,X=x+(u-x)*k,Y=y+(v-y)*k;if(!p.board&&freshAt(X,Y)>7&&coastAt(X,Y)>-2||p.board&&PATHS.some(o=>!o.board&&away(o.p,X,Y)<15&&freshAt(X,Y)>7))continue;
         g.save();g.translate(X,Y);g.rotate(a);box(g,'rgba(40,30,10,.25)',-4,-15,9,34);box(g,n%2?'#b07f4f':'#a27244',-4,-16,7.4,32,1);box(g,'#7a5230',-4,-17,8.6,3.4);box(g,'#7a5230',-4,14,8.6,3.4);g.restore()}run-=l}}
-  /* What grows and lies about, back to front */
-  const bits=[],room=(x,y,d)=>bits.every(q=>Math.hypot(q[0]-x,(q[1]-y)*1.5)>d),clear=(x,y,d)=>SIGHTS.every(([,,u,v,q])=>Math.hypot(u-x,(v-y)*1.5)>q+d);
-  const put=(n,x,y,d)=>{if(room(x,y,d)&&clear(x,y,8)){bits.push([x,y,n]);return 1}};
-  for(const[n,x,y]of[['court',1350,1130],['volley',560,1660],['parasol',330,1590],['towel',385,1625],['parasol',900,1660],['towel',955,1690],['castle',660,1690],['parasol',1210,1600],['towel',1160,1640],['mat',480,1190],['mat',980,1000],['mat',440,1330],['bench',330,1165],['bench',700,925],['bench',1210,1160],['bench',840,1535],['palm',250,1560],['palm',1300,1500],['palm',620,1590],['palm',1060,1640]])bits.push([x,y,n]);
-  for(let i=0;i<5200&&bits.length<620;i++){const x=r()*PW,y=r()*PH,w=regionAt(x,y),d=coastAt(x,y);if(d<16)continue;const f=freshAt(x,y),p=pathAt(x,y);if(p<26)continue;
-    if(f<8)continue;if(f<26&&w!==3&&r()<.6){put(r()<.7?'reed':w===5?'fern':'tuft',x,y,17);continue}
-    const L=w===3&&d>150?['bush','tuft','vine','bloom','tuft']:PKWILD[w-1];put(L[r()*L.length|0],x,y,w===5?31:w===3&&d<150?52:37)}
-  /* Beds of flowers round the bandstand, water lilies on the lakes */
-  for(let i=0;i<16;i++){const a=i/16*6.283,x=690+Math.cos(a)*92,y=775+Math.sin(a)*50;if(pathAt(x,y)>30)bits.push([x,y,'bed'])}
+  /* Water lilies on the lakes */
   for(const[x,y]of[[330,955],[362,972],[305,1000],[500,985],[525,1005],[430,1030],[1110,345],[1290,350]]){pkOval(g,'#3f7f3a',x,y+1.5,11,6);pkOval(g,'#69ab4a',x,y,11,5.6);pkOval(g,'#ffd9ea',x+4,y-3,4,3)}
-  bits.sort((a,b)=>a[1]-b[1]);for(const[x,y,n]of bits){g.save();g.translate(x,y);const w=regionAt(x,y);if(PKB[n])PKB[n](g,r,n==='bush'?DARK[w-1]:undefined);else LAY[n](g,r);g.restore()}
+  return c}
+/* What grows and lies about, back to front: PROPS, beds round the bandstand and low plants wherever they touch nothing */
+let pkBits=null,pkWild=null;
+function pkScene(){if(pkBits)return pkBits;const r=dice(4711),L=pkBits=PROPS.map(([n,x,y])=>[x,y,n]),near=[];
+  const put=(n,x,y,d)=>{if(near.some(q=>Math.hypot(q[0]-x,(q[1]-y)*1.5)<d)||!clearOf(n,x,y)||FIXED.some(q=>meets(n,x,y,...q,4)))return;near.push([x,y]);L.push([x,y,n])};
+  for(let i=0;i<16;i++){const a=i/16*6.283;put('bed',690+Math.cos(a)*98,775+Math.sin(a)*52,20)}
+  for(let i=0;i<9000&&L.length<640;i++){const x=r()*PW,y=r()*PH,w=regionAt(x,y),q=cell(x,y),d=grid().c[q],f=grid().f[q];if(d<16||f<8)continue;
+    if(f<26&&w!==3&&r()<.6){put(r()<.7?'reed':w===5?'fern':'tuft',x,y,17);continue}
+    const K=w===3&&d>150?['bush','tuft','vine','bloom','tuft']:PKWILD[w-1];put(K[r()*K.length|0],x,y,w===5?31:w===3&&d<150?52:37)}
+  return L.sort((a,b)=>a[1]-b[1])}
+/* The island with the scenery that is left once the player's own things stand there, painted again when those change */
+function pkGrow(){const mine=placed(),key=mine.join();if(pkWild&&pkWild.key===key)return pkWild;const c=pkWild||document.createElement('canvas');c.key=key;c.width=PW*PB;c.height=PH*PB;const g=c.getContext('2d');g.drawImage(pkPaint(),0,0);g.scale(PB,PB);g.lineJoin=g.lineCap='round';pkWild=c;
+  const box=mine.map(q=>[Object.hasOwn(FEATS,q[0])?[84,42,42]:[15,9,8],q[1],q[2]]);
+  for(const[x,y,n]of pkScene()){if(box.some(b=>meets(n,x,y,...b)))continue;const w=regionAt(x,y);g.save();g.translate(x,y);const r=dice(1+(x*37+y*101|0));r();r();if(PKB[n])PKB[n](g,r,n==='bush'?DARK[w-1]:undefined);else LAY[n](g,r);g.restore()}
   return c}
 
 /* The clouds over the parts still closed, painted again whenever one opens */
@@ -239,7 +293,7 @@ function pkCast(){const G=save.park,was=new Map(pkActors.map(o=>[o.a+!!o.ghost,o
     return{...o,k,swim,small:swim&&!wetAt(o.hx,o.hy),x:o.hx,y:o.hy,tx:o.hx,ty:o.hy,wait:Math.random()*2,m:Math.random()<.5?-1:1}})}
 function pkMove(o,dt){if(o.wait>0){o.wait-=dt;return}const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy),sp=(o.ghost?26:o.swim?24:38)*dt;
   if(d<=sp){o.x=o.tx;o.y=o.ty;o.wait=1.5+Math.random()*4;const[rx,ry]=o.small?[38,10]:[95,55],fly=PLANT[o.k].fly;
-    for(let i=0;i<8;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random()),x=o.hx+Math.cos(a)*rx*r,y=o.hy+Math.sin(a)*ry*r;let ok=o.small||openAt(x,y);if(ok&&!o.small&&!fly)for(let q=1;q<=6&&ok;q++)if(wetAt(o.x+(x-o.x)*q/6,o.y+(y-o.y)*q/6)!==o.swim)ok=false;if(ok){o.tx=x;o.ty=y;break}}return}
+    for(let i=0;i<8;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random()),x=o.hx+Math.cos(a)*rx*r,y=o.hy+Math.sin(a)*ry*r;let ok=o.small||openAt(x,y);if(ok&&!o.small&&!fly)for(let q=1;q<=6&&ok;q++){const u=o.x+(x-o.x)*q/6,v=o.y+(y-o.y)*q/6;if(wetAt(u,v)!==o.swim||solid(u,v)&&!solid(o.x,o.y))ok=false}if(ok){o.tx=x;o.ty=y;break}}return}
   o.x+=dx/d*sp;o.y+=dy/d*sp;if(Math.abs(dx)>.5)o.m=dx<0?-1:1}
 const calmP=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pkLook(){const c=pkCam;c.fit=Math.min(c.w/PW,c.h/PH);const max=Math.max(1.35,c.fit*2);if(!c.z)c.z=Math.max(c.fit,Math.sqrt(c.w*c.h)/800);c.z=Math.max(c.fit,Math.min(max,c.z));
@@ -254,12 +308,13 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   if(pkCarry&&pkCarry.px!==undefined){const e=28,v=300*dt/cam.z,u=pkCarry.px<e?-1:pkCarry.px>W0-e?1:0,w=pkCarry.py<e?-1:pkCarry.py>H0-e&&pkCarry.py<H0?1:0;if(u||w){cam.x+=u*v;cam.y+=w*v;pkLook();pkAim()}}
   pkLook();const s=cam.z,ox=W0/2-cam.x*s,oy=H0/2-cam.y*s,L=-ox/s,T=-oy/s,R=L+W0/s,B=T+H0/s,seen=(x,y,m)=>x>L-m&&x<R+m&&y>T-m&&y<B+m*1.6;
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#3f98bd';g.fillRect(0,0,c.width,c.height);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);g.imageSmoothingQuality='high';
-  g.drawImage(pkPaint(),0,0,PW,PH);
+  g.drawImage(pkGrow(),0,0,PW,PH);
   /* Moving water: foam along the coast, glints on lakes and streams */
   pkFoam||=(()=>{const p=[];let run=null;for(const q of[...ISLE,ISLE[0]]){if(freshAt(...q)>14){if(!run)p.push(run=[]);run.push(q)}else run=null}return p})();
   g.lineJoin=g.lineCap='round';for(const[o,w]of[[0,5],[Math.PI,3]]){const k=(Math.sin(t/1500+o)+1)/2;g.globalAlpha=.25+.5*k;g.strokeStyle='#f4fbff';g.lineWidth=w+3*k;for(const p of pkFoam){trace(g,p);g.stroke()}}g.globalAlpha=1;
   pkGlints||=pools().flatMap(p=>(p.water||[]).filter((_,i)=>i%4===1));for(const[x,y]of pkGlints)if(seen(x,y,30))pkGlint(g,x,y,t);
   const mine=placed().filter(q=>!pkCarry||q!==pkCarry.old);pkGround(g,mine.filter(q=>Object.hasOwn(FEATS,q[0])),t);
+  const due=pkBuild?[]:paying();godMove(dt);
   if(pkSel&&mine.includes(pkSel)){const f=Object.hasOwn(FEATS,pkSel[0]);g.setLineDash([9,7]);g.lineDashOffset=-t/40;g.lineWidth=4;g.strokeStyle='#ffc93c';g.beginPath();g.ellipse(pkSel[1],pkSel[2],f?90:44,f?46:23,0,0,7);g.stroke();g.setLineDash([])}
   const items=[],tree=(q,k,a=1)=>{const[n,x,y]=q;g.globalAlpha=a;pkOval(g,'rgba(40,40,10,.25)',x,y,PLANT[k].r*1.5,PLANT[k].r*.7);pkPic(g,n,x,y,0,1,pkTreeZ(n),calmP()?0:Math.sin(t/620+x)*.016);g.globalAlpha=1};
   for(const q of mine){const k=treeAt(q[0]);if(k>=0&&seen(q[1],q[2],130))items.push([q[2],()=>tree(q,k)])}
@@ -267,9 +322,11 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   for(const o of pkActors){pkMove(o,dt);if(!seen(o.x,o.y,70)){o.top=undefined;continue}items.push([o.y,()=>{const P=PLANT[o.k],walk=o.wait<=0,up=P.fly&&walk?P.fly*.9+Math.sin(t/160+o.j)*2:0,z=pkZ(o.a),f=walk?(P.fly?7:2+Math.floor(t/85+o.j*3)%4):Math.sin(t/700+o.j*2)>.55?1:0,bob=o.swim?Math.sin(t/500+o.j)*1.2:0;
     if(o.swim){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(o.x,o.y+1,(20+Math.sin(t/400+o.j)*3)*z,7*z,0,0,7);g.stroke()}else pkOval(g,'rgba(40,40,10,'+(o.ghost?.12:.25)+')',o.x,o.y,13*z,6*z);
     if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up+bob,f,o.m,z,0,o.swim?.14:0);o.top=o.y-up-ART[o.a][0][5]/2*z}])}
+  if(pkGod)items.push([pkGod.y,()=>godDraw(g,t)]);
   items.sort((a,b)=>a[0]-b[0]);for(const[,f]of items)f();
   /* On top of everything, so nothing hides them: what can be collected */
-  if(!pkBuild){for(const q of mine){const k=treeAt(q[0]);if(k>=0&&!G.fell.includes(q[0])){const[x,y]=dropAt(q[1],q[2],k);pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}}
+  if(!pkBuild){for(const q of due){const[x,y]=dropAt(q[1],q[2],treeAt(q[0]));pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}
+    if(pkGod&&godDue())pkPic(g,'d_gift',pkGod.x,pkGod.top-4+Math.sin(t/300)*4,0,1,Math.max(2.2,1.1/s));
     for(const o of pkActors)if(!o.ghost&&!o.home&&G.vis[o.j]&&!G.vis[o.j][3]&&o.top!==undefined)pkPic(g,'d_gift',o.x,o.top-6+Math.sin(t/300+o.j)*3,0,1,Math.max(1.3,.75/s))}
   const shut=WORLDS.map((_,i)=>i+1).filter(w=>!reached(w)),fade=pkFade?Math.max(0,1-(t-pkFade.t)/1800):0,veil=(q,a)=>{g.globalAlpha=a;g.drawImage(q,calmP()?0:Math.sin(t/4000)*7,calmP()?0:Math.cos(t/5200)*4,PW,PH);g.globalAlpha=1};
   if(pkFade&&!fade)pkFade=null;if(shut.length)veil(pkClouds(shut),1);if(pkFade)veil(pkFade.c,fade);
@@ -282,6 +339,7 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
     else{g.font='400 17px "Lilita One",sans-serif';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#2b2233';g.strokeText(WORLDS[w-1].n,0,0);g.fillStyle='#fff6df';g.fillText(WORLDS[w-1].n,0,0)}g.restore()}
   if(pkCarry&&pkCarry.x!==undefined){const{what,x,y,fit}=pkCarry,f=Object.hasOwn(FEATS,what),k=f?-1:kOf(what),q=fit||[x,y];g.lineWidth=5;g.strokeStyle=fit?'#fff6df':'#e8503a';g.fillStyle=fit?'rgba(255,246,223,.35)':'rgba(232,80,58,.3)';g.beginPath();g.ellipse(q[0],q[1],f?86:42,f?44:22,0,0,7);g.fill();g.stroke();
     g.globalAlpha=.85;if(f)pkGround(g,[[what,...q]],t);else tree([what,...q],k,.9);g.globalAlpha=1}
+  if(pkMark){const{o,n,t:t0}=pkMark,u=Math.max(1,.8/s);if(t-t0>3500||!pkActors.includes(o)&&o!==pkGod)pkMark=null;else{g.save();g.translate(o.x,(o.top??o.y-40)-10);g.scale(u,u);g.textAlign='center';g.lineJoin='round';g.font='400 19px "Lilita One",sans-serif';g.lineWidth=5;g.strokeStyle='#2b2233';g.strokeText(n,0,0);g.fillStyle='#ffc93c';g.fillText(n,0,0);g.restore()}}
   pkFloats=pkFloats.filter(f=>t-f.t<1100);g.textAlign='center';g.lineJoin='round';const fz=Math.max(1,.8/s);g.font='400 '+26*fz+'px "Lilita One",Nunito,sans-serif';
   for(const f of pkFloats){const a=(t-f.t)/1100,y=f.y-a*50;g.globalAlpha=1-a*a;g.lineWidth=6*fz;g.strokeStyle='#2b2233';g.strokeText('+'+f.n,f.x,y);g.fillStyle='#fff6df';g.fillText('+'+f.n,f.x,y);g.globalAlpha=1}}
 function pkLoop(){const v=$('veil');if(v.hidden||v.dataset.is!=='park'||!$('pk')){pkRaf=0;pkT=0;return}pkRaf=requestAnimationFrame(pkLoop);pkDraw()}
@@ -296,7 +354,7 @@ function pkLand(){const c=pkCarry;pkCarry=null;if(!c||c.x===undefined)return;con
   if(!over||!c.fit){if(over)toast(openAt(c.x,c.y)?'No room there. Try a clearer spot.':'That part of the island is still closed.');return}
   if(c.old){c.old[1]=c.fit[0];c.old[2]=c.fit[1];pkSel=c.old}else pkSel=pkPut(c.what,...c.fit);pkBack=null;sound('plant',0,.7);keep();pkCast();pkShelf()}
 function pkPut(what,x,y){const G=save.park;if(!Object.hasOwn(FEATS,what))G.put=G.put.filter(q=>q[0]!==what);const q=[what,x,y];G.put.push(q);return q}
-const pkFull=what=>{const f=Object.hasOwn(FEATS,what);return used(f)<most(f)?'':f?'You have placed all '+most(f)+' habitats this island has room for.':'The island has room for '+most(f)+' trees for now.'};
+const pkFull=what=>!Object.hasOwn(FEATS,what)||used(true)<most()?'':'You have placed all '+most()+' habitats this island has room for.';
 function pkDown(e){$('pk').setPointerCapture?.(e.pointerId);const[x,y]=pkXY(e);pkCam.to=null;pkV.set(e.pointerId,{x,y,x0:x,y0:y,t:now()});if(pkV.size>1){pkCarry=null;for(const f of pkV.values())f.moved=true}}
 function pkDrag(e){const f=pkV.get(e.pointerId);if(!f)return;const[x,y]=pkXY(e),c=pkCam,others=[...pkV.values()].filter(o=>o!==f);
   if(!f.moved&&Math.hypot(x-f.x0,y-f.y0)>8){f.moved=true;if(pkBuild&&pkSel&&pkHit(...pkAt(f.x0,f.y0))===pkSel)pkLift(pkSel[0],pkSel,e)}
@@ -307,49 +365,60 @@ function pkWheel(e){e.preventDefault();const[x,y]=pkXY(e),p=pkAt(x,y);pkCam.to=n
 /* Taps: a visitor's gift, the shadow, a tree's seed, then what stands there */
 function pkTap(x,y){const G=save.park,near=(a,b,d)=>Math.hypot(a-x,b-y)<d*Math.max(1,.62/pkCam.z);
   if(!pkBuild){
-    for(const q of placed()){const k=treeAt(q[0]);if(k>=0&&!G.fell.includes(q[0])){const[a,b]=dropAt(q[1],q[2],k);if(near(a,b-14,24)){G.fell.push(q[0]);return pkPay(giftOf(k),a,b-30)}}}
+    for(const q of paying()){const k=treeAt(q[0]),[a,b]=dropAt(q[1],q[2],k);if(near(a,b-14,24)){G.fell.push(q[0]);return pkPay(giftOf(k),a,b-30)}}
+    if(pkGod&&(Math.abs(x-pkGod.x)<48&&y>pkGod.top&&y<pkGod.y+10||godDue()&&near(pkGod.x,pkGod.top-24,40))){const n=godTake();if(n){pkPay(n,pkGod.x,pkGod.top);queueAuto()}
+      toast(n?PLANT[pkGod.k].n+' brings you '+GODGIFT+' pulls!':PLANT[pkGod.k].n+' brings the next '+GODGIFT+' pulls on Monday.',3200);return}
     for(const o of[...pkActors].sort((a,b)=>!!a.home-!!b.home))if(o.top!==undefined&&(near(o.x,(o.y+o.top)/2,30)||!o.home&&!o.ghost&&near(o.x,o.top-16,26))){const P=PLANT[o.k],v=G.vis[o.j];
       if(o.ghost)return pop('<h2>A shadow passed by</h2><p>An animal you don\'t have yet came through: a '+TIERS[P.tier].n+' from the '+famOf(P)+' family. Lures could bring one.</p>',[['Nice']]);
       if(!o.home&&v&&!v[3]){v[3]=1;pkPay(giftOf(o.k),o.x,o.top-20)}else toast(P.n+' likes '+habOf(P).map(h=>LIKES[h]).join(' and ')+'.',2600);return}}
   const q=pkHit(x,y);if(!q){if(pkSel){pkSel=null;pkShelf()}else if(!openAt(x,y)&&coastAt(x,y)>0)toast('Clear World '+(regionAt(x,y)-1)+' to open '+WORLDS[regionAt(x,y)-1].n+'.');return}
   pkSel=q;pkBuild=true;pkShelf()}
 function pkAll(){const G=save.park;let n=0;for(const v of G.vis){const k=kOf(v[0]);if(!v[3]&&k>=0){v[3]=1;n+=giftOf(k)}}
-  for(const q of placed()){const k=treeAt(q[0]);if(k>=0&&!G.fell.includes(q[0])){G.fell.push(q[0]);n+=giftOf(k)}}if(n)pkPay(n,pkCam.x,pkCam.y);else keep()}
+  for(const q of paying()){G.fell.push(q[0]);n+=giftOf(treeAt(q[0]))}
+  const god=godTake();n+=god;if(god){toast(PLANT[godK()].n+' brought '+GODGIFT+' pulls!',3200);queueAuto()}if(n)pkPay(n,pkCam.x,pkCam.y);else keep()}
 /* Plants every tree still waiting, best first, where there is most room: at home in its own world's part if that is open. Then one of each habitat still missing. */
 function pkFill(){const G=save.park,was=G.put.map(q=>[...q]),open=parks(),cells=open.map(w=>{const o=[],q=grid();for(let i=0;i<PKX*PKY;i++)if(q.r[i]===w&&q.c[i]>20)o.push([(i%PKX+.5)*PC,(Math.floor(i/PKX)+.5)*PC]);return o});
   const near=grid(),suits={beach:i=>near.c[i]<110,mud:i=>near.f[i]<90||near.c[i]<90};   // where these look at home
-  const drop=(what,w)=>{const L=cells[open.indexOf(w)],now=placed();let best=null,top=0;for(let i=0,n=0;i<400&&n<26;i++){const[x,y]=any(L);if(!pkFree(what,x,y)||suits[what]&&!suits[what](cell(x,y)))continue;n++;const d=Math.min(230,...now.map(q=>Math.hypot(q[1]-x,(q[2]-y)*1.4)))+Math.random()*25;if(d>top){top=d;best=[Math.round(x),Math.round(y)]}}if(best)pkPut(what,...best);return!!best};
-  let i=0,n=0;const waiting=PLANT.map((_,k)=>k).filter(k=>owned(k)&&sideOf(PLANT[k])==='pods'&&!placed().some(q=>q[0]===PLANT[k].a)).sort((a,b)=>giftOf(b)-giftOf(a));
-  for(const k of waiting){if(pkFull(PLANT[k].a))break;const P=PLANT[k],w=P.world&&open.includes(P.world)?P.world:open[i++%open.length];if(drop(P.a,w)||open.some(w=>drop(P.a,w)))n++}
+  const drop=(what,w)=>{const L=cells[open.indexOf(w)],now=placed();let best=null,top=0;for(let i=0,n=0;i<400&&n<26;i++){const[x,y]=any(L);if(!pkFree(what,x,y)||suits[what]&&!suits[what](cell(x,y)))continue;n++;const d=Math.min(230,...now.map(q=>Math.hypot(q[1]-x,(q[2]-y)*1.4)))+Math.random()*25;if(d>top){top=d;best=[Math.round(x),Math.round(y)]}}
+    if(!best&&!suits[what])for(const[x,y]of L)if(pkFree(what,Math.round(x),Math.round(y))){best=[Math.round(x),Math.round(y)];break}if(best)pkPut(what,...best);return!!best};
+  let i=0,n=0;const waiting=PLANT.map((_,k)=>k).filter(k=>owned(k)&&plants(PLANT[k])&&!placed().some(q=>q[0]===PLANT[k].a)).sort((a,b)=>giftOf(b)-giftOf(a));
+  for(const k of waiting){const P=PLANT[k],w=P.world&&open.includes(P.world)?P.world:open[i++%open.length];if(drop(P.a,w)||open.some(w=>drop(P.a,w)))n++}
   const home={pond:1,flowers:1,rocks:5,thicket:5,beach:3,mud:4};for(const f in FEATS)if(!pkFull(f)&&!placed().some(q=>q[0]===f)){const w=open.includes(home[f])?home[f]:any(open);if(drop(f,w)||open.some(w=>drop(f,w)))n++}
-  if(!n)return toast('Everything you have is already planted.');pkBack=was;pkSel=null;sound('plant',0,.8);keep();pkCast();pkShelf();pkGo(...pkMid(),pkCam.fit);toast(n+' planted. Undo puts it back as it was.',3000)}
+  if(!n)return toast(waiting.length?'No room is left for more.':'Everything you have is already planted.');pkBack=was;pkSel=null;sound('plant',0,.8);keep();pkCast();pkShelf();pkGo(...pkMid(),pkCam.fit);toast(n+' placed. Undo puts it back as it was.',3000)}
 /* The middle of what is open */
 const pkMid=()=>{const a=parks().map(w=>REGIONS[w-1].at);return[0,1].map(i=>a.reduce((t,q)=>t+q[i],0)/a.length)};
 
 function pkSay(){const m=$('pkMsg');if(!m)return;const G=save.park,left=pkWaiting(),vis=G.vis.length;
-  m.textContent=pkBuild?pkSel?'Drag it to move it.':'Drag onto the map, or tap to place. Tap something planted to move it.':!used(false)?'Tap Build to plant trees. They give Seeds every day.':(vis?vis+(vis>1?' visitors':' visitor')+' with gifts today. ':'')+(left?left+' to collect.':'All collected.');$('pkAll').disabled=!left}
+  m.textContent=pkBuild?pkSel?'Drag it to move it.':pkTab==='zoo'?'Everyone who lives here. Tap one to find it.':'Drag onto the map, or tap to place. Tap something planted to move it.':!used(false)?'Tap Build to plant trees. They give Seeds every day.':(godDue()?'The Ketapang has '+GODGIFT+' pulls for you. ':'')+(vis?vis+(vis>1?' visitors':' visitor')+' with gifts today. ':'')+(left?left+' to collect.':'All collected.');$('pkAll').disabled=!left}
 /* The row under the map: what can be placed, or what is chosen */
 function pkShelf(){const el=$('pkShelf');if(!el)return;el.hidden=!pkBuild;$('pkB').textContent=pkBuild?'Done building':'Build';$('pkB').setAttribute('aria-pressed',pkBuild);$('pkAll').hidden=pkBuild;$('pkFill').hidden=!pkBuild;$('mK').hidden=pkBuild;$('pkFill').textContent=pkBack?'Undo':'Plant for me';pkSay();if(!pkBuild){pkSel=null;return}
-  const f=pkTab==='feat',there=new Set(placed().map(q=>q[0])),who=h=>Object.keys(HAB).filter(n=>HAB[n].includes(h)).sort((a,b)=>HAB[a].indexOf(h)-HAB[b].indexOf(h)).map(n=>n.toLowerCase());
-  const trees=PLANT.map((_,k)=>k).filter(k=>owned(k)&&sideOf(PLANT[k])==='pods').sort((a,b)=>there.has(PLANT[a].a)-there.has(PLANT[b].a)||giftOf(b)-giftOf(a)),was=$('pkRow')?.dataset.tab===pkTab?$('pkRow').scrollLeft:0;
+  const f=pkTab==='feat',zoo=pkTab==='zoo',pay=new Set(placed().filter(q=>treeAt(q[0])>=0).sort((a,b)=>giftOf(treeAt(b[0]))-giftOf(treeAt(a[0]))).slice(0,payers()).map(q=>q[0])),beasts=PLANT.map((_,k)=>k).filter(k=>owned(k)&&(sideOf(PLANT[k])==='lures'||PLANT[k].pet==='god')).sort((a,b)=>(PLANT[b].pet==='god')-(PLANT[a].pet==='god')),there=new Set(placed().map(q=>q[0])),who=h=>Object.keys(HAB).filter(n=>HAB[n].includes(h)).sort((a,b)=>HAB[a].indexOf(h)-HAB[b].indexOf(h)).map(n=>n.toLowerCase());
+  const trees=PLANT.map((_,k)=>k).filter(k=>owned(k)&&plants(PLANT[k])).sort((a,b)=>there.has(PLANT[a].a)-there.has(PLANT[b].a)||giftOf(b)-giftOf(a)),was=$('pkRow')?.dataset.tab===pkTab?$('pkRow').scrollLeft:0;
   const k=pkSel?treeAt(pkSel[0]):-1;
-  el.innerHTML=(pkSel?'<div class="pkOne"><b>'+(k>=0?PLANT[k].n:FEATS[pkSel[0]])+'</b><small>'+(k>=0?'+'+giftOf(k)+' Seeds a day':'For '+who(pkSel[0]).slice(0,4).join(', '))+'</small><button class="pickb" id="pkOff">Put away</button></div>':
-    '<div class="chips" role="group"><button data-t="tree" aria-pressed="'+!f+'">Trees '+used(false)+'/'+most(false)+'</button><button data-t="feat" aria-pressed="'+f+'">Habitats '+used(true)+'/'+most(true)+'</button></div>')+
+  el.innerHTML=(pkSel?'<div class="pkOne"><b>'+(k>=0?PLANT[k].n:FEATS[pkSel[0]])+'</b><small>'+(k>=0?pay.has(pkSel[0])?'+'+giftOf(k)+' Seeds a day':'On show. Your best '+payers()+' trees give Seeds':'For '+who(pkSel[0]).slice(0,4).join(', '))+'</small><button class="pickb" id="pkOff">Put away</button></div>':
+    '<div class="chips" role="group"><button data-t="tree" aria-pressed="'+!(f||zoo)+'">Trees '+used(false)+'/'+trees.length+'</button><button data-t="feat" aria-pressed="'+f+'">Habitats '+used(true)+'/'+most()+'</button><button data-t="zoo" aria-pressed="'+zoo+'">Animals '+beasts.length+'</button></div>')+
     '<div id="pkRow" data-tab="'+pkTab+'">'+(f?Object.entries(FEATS).map(([h,n])=>'<button data-a="'+h+'"><span class="feat '+h+'"></span>'+n+'<small>'+who(h).slice(0,2).join(', ')+'</small></button>').join(''):
-      trees.map(k=>{const P=PLANT[k];return'<button data-a="'+P.a+'" class="'+(there.has(P.a)?'set':'')+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+(there.has(P.a)?'Planted':'+'+giftOf(k)+' a day')+'</small></button>'}).join(''))+'</div>';
+      zoo?beasts.map(k=>{const P=PLANT[k];return'<button data-a="'+P.a+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+(P.pet!=='god'&&tripOf(P.a)?'On an errand':'Find it')+'</small></button>'}).join(''):
+      trees.map(k=>{const P=PLANT[k];return'<button data-a="'+P.a+'" class="'+(there.has(P.a)?'set':'')+'" '+tint(P)+'>'+img(k)+P.n+'<small>'+(there.has(P.a)?pay.has(P.a)?'Planted':'On show':'+'+giftOf(k)+' a day')+'</small></button>'}).join(''))+'</div>';
   $('pkRow').scrollLeft=was;if($('pkOff'))$('pkOff').onclick=()=>{save.park.put=save.park.put.filter(q=>q!==pkSel);pkSel=null;pkBack=null;keep();pkCast();pkShelf()};
   const ch=el.querySelector('.chips');if(ch)ch.onclick=e=>{const b=e.target.closest('button');if(b){pkTab=b.dataset.t;pkShelf()}};
   /* Sideways scrolls the row, upwards takes something out of it. A tap puts it down in the middle of the view. */
-  $('pkRow').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;const a=b.dataset.a,x=e.clientX,y=e.clientY,id=e.pointerId;let on=false,off=false;
+  $('pkRow').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;if(pkTab==='zoo')return;const a=b.dataset.a,x=e.clientX,y=e.clientY,id=e.pointerId;let on=false,off=false;
     const move=e=>{if(e.pointerId!==id)return;const dx=e.clientX-x,dy=e.clientY-y;if(!on&&!off&&Math.hypot(dx,dy)>8){if(e.pointerType==='mouse'||-dy>Math.abs(dx)*.7){const no=!there.has(a)&&pkFull(a);if(no){toast(no,2600);off=true}else{on=true;pkSel=null;pkLift(a,save.park.put.find(q=>q[0]===a&&!Object.hasOwn(FEATS,a)&&there.has(a)),e)}}else off=true}
       if(on&&pkCarry){[pkCarry.px,pkCarry.py]=pkXY(e);pkAim()}};
     const end=e=>{if(e.pointerId!==id)return;removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(on){pkEat=now();if(e.type==='pointerup')pkLand();else pkCarry=null}else if(off)pkEat=now()};
     addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end)};
-  $('pkRow').onclick=e=>{const b=e.target.closest('button');if(!b||now()-pkEat<250)return;const a=b.dataset.a;if(there.has(a)&&!Object.hasOwn(FEATS,a)){pkSel=placed().find(q=>q[0]===a);pkGo(pkSel[1],pkSel[2]-40);return pkShelf()}
+  $('pkRow').onclick=e=>{const b=e.target.closest('button');if(!b||now()-pkEat<250)return;const a=b.dataset.a;if(zoo)return pkFind(a);if(there.has(a)&&!Object.hasOwn(FEATS,a)){pkSel=placed().find(q=>q[0]===a);pkGo(pkSel[1],pkSel[2]-40);return pkShelf()}
     const no=pkFull(a);if(no)return toast(no,2600);const c=pkCam,q=pkFit(a,c.x,c.y+30,null,Math.max(300,Math.max(c.w,c.h)/c.z))||pkFit(a,...REGIONS[parks()[0]-1].at,null,900);if(!q)return toast('No room left near here.');
     pkSel=pkPut(a,...q);pkBack=null;sound('plant',0,.7);keep();pkCast();if(Math.abs(q[0]-c.x)>c.w/2/c.z-50||Math.abs(q[1]-c.y)>c.h/2/c.z-90)pkGo(...q);pkShelf()}}
+/* Takes the view to an animal and shows its name there */
+function pkFind(a){const k=kOf(a),o=PLANT[k].pet==='god'?pkGod:pkActors.find(o=>o.a===a&&!o.ghost);if(!o)return toast(PLANT[k].n+(tripOf(a)?' is out on an errand.':' is not about right now.'),2600);
+  pkGo(o.x,o.y-(PLANT[k].pet?90:20),Math.max(pkCam.z,.9));pkMark={o,n:PLANT[k].n,t:now()}}
+let pkMark=null;
 let pkEat=0;   // when a drag out of the row ended, so that the click it leaves behind does nothing
-function park(){parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
+/* What the player placed before the island's own things moved, and now stands on one of them, moves to the nearest free ground */
+function pkTidy(){let n=0;for(const q of placed())if(!pkFree(q[0],q[1],q[2],q)){const to=pkFit(q[0],q[1],q[2],q,260);if(to){q[1]=to[0];q[2]=to[1];n++}}if(n)keep()}
+function park(){pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
   show('park','<div class="card parkc" id="team"><h2><span>Park</span></h2>'+purse()+'<div id="pkBox"><canvas id="pk" aria-label="The park: an island with your trees and animals"></canvas><button id="pkZ">Whole island</button></div><p id="pkMsg" role="status"></p><div id="pkShelf" hidden></div></div><div class="row3"><button class="small" id="pkAll">Collect all</button><button class="small" id="pkFill" hidden></button><button class="small" id="pkB">Build</button><button class="small" id="mK">Done</button></div>');
   $('veil').firstChild.classList.add('wide','parkp');const c=$('pk');c.onpointerdown=pkDown;c.onpointermove=pkDrag;c.onpointerup=c.onpointercancel=pkUp;c.onwheel=pkWheel;
   $('mK').onclick=menu;$('pkAll').onclick=pkAll;$('pkB').onclick=()=>{pkBuild=!pkBuild;pkBack=null;pkShelf()};
