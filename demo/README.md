@@ -15,3 +15,10 @@ Models and effects are procedural prototypes. Audio, online features and metagam
 From this directory run `npm ci`, `node test.cjs` and `python3 build.py`.
 The build extracts solo rules from the adjacent src directory and bundles Three.js into Catappa-3D.html.
 If editing the original section headings, update build.py to match.
+
+## Unit gallery
+
+Tap Units to pause the match and inspect any of the six models. Drag to orbit,
+pinch or scroll to zoom, use the arrows to change species and return to resume.
+The same procedural geometry in units.js powers the gallery, portraits and battle.
+The field skips off-camera characters and uses lighter geometry at distance.

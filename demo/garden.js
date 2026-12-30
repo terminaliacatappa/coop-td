@@ -20,7 +20,7 @@ function origin(x=0,y=0,z=0,s=1,a=0){
 function part(type,c,x,y,z,w,h=w,d=w,rx=0,ry=0,rz=0){
  let m=batches[type]
  if(!m||m.count===m.instanceMatrix.count){
-  const n=new T.InstancedMesh(shapes[type],type==='range'||type==='loop'||type==='gem'?bright:mat,m?m.count*2:64)
+  const n=new T.InstancedMesh(shapes[type],unitMaterials[type]||(type==='range'||type==='loop'||type==='gem'?bright:mat),m?m.count*2:64)
   n.frustumCulled=false;n.count=0
   if(m){n.instanceMatrix.array.set(m.instanceMatrix.array);n.setColorAt(0,color);n.instanceColor.array.set(m.instanceColor.array);n.count=m.count;scene.remove(m);m.dispose()}
   scene.add(n);m=batches[type]=n
@@ -37,52 +37,18 @@ function limb(c,x,y,z,X,Y,Z,w){
 function flush(){for(const m of Object.values(batches)){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
 function clear(){for(const m of Object.values(moving))m.count=0;origin()}
 const bark=0x84462b,cream=0xffeec0,dark=0x242237,gold=0xffc133
-function tree(i,time=0){
- const holy=i===5,pal=[[0x246a46,0x469552,0x90c543],[0x165a47,0x278460,0x60b563],[0xa1aa25,0xffbc26,0xffde54],[0x207753,0x67aa37,0xc6cc39]][i-2]
- const wood=holy?0x803c28:bark
- limb(wood,0,0,0,-4,78,3,14)
+function gardenTree(){
+ const pal=[0x246a46,0x469552,0x90c543]
+ limb(bark,0,0,0,-4,78,3,14)
  for(let j=0;j<7;j++){
   const a=j*2.4
-  limb(wood,0,18,0,cos(a)*29,holy?-13:0,sin(a)*29,7)
+  limb(bark,0,18,0,cos(a)*29,0,sin(a)*29,7)
  }
- if(holy){
-  // Tiered, broad horizontal branches with individual paddle-shaped leaves.
-  for(let j=0;j<16;j++){
-   const a=j*2.4,y=35+j*4.6,r=47+11*cos(j*3.8)-(j>12?13:0),x=r*cos(a),z=r*sin(a)
-   limb(wood,-3,y-16,0,x,y,z,5)
-   ball(pal[j%2],x*.76,y,z*.76,27,9,23)
-   for(let n=0;n<10;n++){
-    const b=n*2.4+j,u=n*2.6
-    ball((j*10+n)%17===0?0xe74e26:(n+j)%8===0?gold:pal[1+n%2],x+cos(b)*u,y+8-n*.55,z+sin(b)*u,12,3,6,0,-b,.24)
-   }
-  }
-  ring(0,0,39,0xffd750,126)
-  for(let j=0;j<8;j++){const a=time+j*pi/4;part('gem',0xffee87,54*cos(a),30+35*sin(a*3)+35,54*sin(a),3,8,3)}
-  part('gem',0xfff2ae,0,134,0,8,17,8)
- }else{
-  for(let j=0;j<10;j++){
-   const a=j*2.4,y=49+j*3.5,r=(j===9?0:28)*(i===3?.8:1),x=cos(a)*r,z=sin(a)*r
-   limb(wood,0,27,0,x,y,z,7);ball(pal[Math.floor(j/4)],x,y,z,29,18,27,0,a)
-   if(i===3)ball(0x582657,x*1.65,y-11,z*1.65,8)
-   if(i===2)ball(0xff9436,x*1.65,y-8,z*1.65,5)
-  }
+ for(let j=0;j<10;j++){
+  const a=j*2.4,y=49+j*3.5,r=j===9?0:28,x=cos(a)*r,z=sin(a)*r
+  limb(bark,0,27,0,x,y,z,7);ball(pal[Math.floor(j/4)],x,y,z,29,18,27,0,a)
+  ball(0xff9436,x*1.65,y-8,z*1.65,5)
  }
-}
-function animal(i,t){
- const cat=i===0,fur=cat?0xf49a35:0x87959e,face=cat?cream:dark
- ball(fur,0,18,-4,15,14,20)
- for(let j=0;j<7;j++)ball(j%2||!cat?fur:cream,9*sin(j*.5),15+j*4,-18-11*sin(j*.48),5)
- ball(fur,0,31,13,20,18,16)
- if(!cat)part('cone',fur,0,45,10,9,9,9,0,0,-.4)
- for(const s of [-1,1]){
-  if(cat)part('cone',fur,12*s,45,12,8,10,7,0,0,-s*.25)
-  else ball(dark,18*s,32,12,5)
-  ball(face,s*6,29,24,10,10,6)
-  ball(0x151423,s*8,33,29,3,4,2)
-  ball(0xffffff,s*8+1,34,31,1)
-  for(const f of [-1,1])ball(face,s*9,7+3*sin(t*12)*s*f,f*12,5,7,6)
- }
- ball(cat?0xa65a44:0xbe9991,0,26,30,3,2,2)
 }
 function human(k,t){
  const c=[0xd94657,0x2986cc,0xf89725,0x923eba,0x087970][k]||0xee4428,skin=0xd58958
@@ -153,10 +119,10 @@ function world(){
   if(laneDist(x,z)<86)continue
   origin(x,0,z,.42+rnd()*.6,j)
   ball(0x537e3b,0,1,0,56,3,49)
-  if(j%3===0)tree(2)
+  if(j%3===0)gardenTree()
   else for(let n=0;n<4;n++)ball([0x25684c,0x458e40,0x76af42,0x99be43][n],rnd()*45-22,n*6,rnd()*42-21,27,23,23)
  }
- origin(HOME[0],0,HOME[1],1.85);tree(2);ring(0,0,49,0xa0ffe2)
+ origin(HOME[0],0,HOME[1],1.85);gardenTree();ring(0,0,49,0xa0ffe2)
  origin(50,0,250/K)
  for(const s of [-1,1]){
   box(bark,0,46,s*48,8,46,8);box(cream,0,12,s*48,12,12,12)
@@ -167,7 +133,87 @@ function world(){
  box(0x763626,0,111,0,5,4,80)
  flush();batches=moving;origin()
 }
-function model(i,t){if(i<2)animal(i,t);else tree(i,t)}
+import {sculpt} from './units.js'
+const coatMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72})
+const leafMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.45})
+const eyeMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.23})
+const unitMaterials={},built=new Set()
+let inspect=-1,spin=.29,elevation=.19,magnify=1,autoSpin=true
+function model(i,t,detail=true,running=false){
+ const key='unit'+i+(detail?'Near':'Far')
+ if(!built.has(key)){
+  for(const [name,g] of Object.entries(sculpt(i,detail))){
+   shapes[key+name]=g
+   unitMaterials[key+name]=name==='eyes'?eyeMat:name==='crown'?leafMat:coatMat
+  }
+  built.add(key)
+ }
+ const piece=(name,x=0,y=0,z=0,rx=0,ry=0,rz=0,sy=1)=>part(key+name,0xffffff,x,y,z,1,sy,1,rx,ry,rz)
+ if(i<2){
+  const bob=running?Math.abs(sin(11*t))*2:sin(t*2.5)*.6
+  const look=.12*sin(t*1.55),tilt=sin(t*1.2)*.06,blink=1-.977*Math.pow(Math.max(0,cos(t*1.82+1.8)),220)
+  piece('body',0,bob)
+  piece('tail',0,10+bob,-16,.08*sin(t*2.4),.28*sin(t*2))
+  for(const s of [-1,1])piece(s<0?'left':'right',0,running?Math.max(0,s*sin(t*11))*6:0,running?s*cos(t*11)*5:0)
+  piece('head',0,(i?42:37)+bob,9,-.09,look,tilt)
+  piece('eyes',0,(i?43.4:38.4)+bob,9,-.09,look,tilt,blink)
+ }else{
+  piece('wood');piece('crown',0,.4*sin(t*1.6),0,.009*sin(t),.015*sin(t*1.2),.01*cos(t*1.6))
+  if(i===5){
+   ring(0,0,32,0xffdc67,133);ring(0,0,28,0xffffc0,134)
+   ring(0,0,19,0xffbd38,14)
+   for(let j=0;j<12;j++){
+    const a=t*.48+j*pi/6
+    part('gem',0xffec98,32*cos(a),134,32*sin(a),1.6,j%3===0?6:3,1.6)
+    part('gem',0xffec81,58*cos(a),15+(j*19+t*12)%92,58*sin(a),1.2,3,1.2)
+   }
+   part('gem',0xffdd62,0,142+sin(t*2)*3,0,6,14,6)
+  }
+ }
+}
+// Reuse the same models for portraits, battle and a paused turntable.
+const studioCamera=new T.PerspectiveCamera(34,1,.5,3000)
+const halo=new T.Mesh(new T.PlaneGeometry(124,124),new T.ShaderMaterial({
+ transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+ vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 p;void main(){float r=length(p);float g=pow(max(0.,1.-r),3.)+.4*exp(-abs(r-.48)*17.);gl_FragColor=vec4(1.,.58,.11,g*.76);}'}))
+halo.visible=false;scene.add(halo)
+const rim=new T.DirectionalLight(0xffebbc,2.45)
+rim.position.set(140,150,-230);scene.add(rim)
+const studioShadow=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 p;void main(){gl_FragColor=vec4(.01,.05,.045,.64*pow(max(0.,1.-dot(p,p)),3.));}'}))
+studioShadow.rotation.x=-pi/2;studioShadow.visible=false;scene.add(studioShadow)
+let scenery=[]
+function showcase(i){
+ inspect=(i+6)%6;spin=.31;elevation=.18;magnify=1;autoSpin=true
+ document.body.classList.add('studio')
+ for(const o of scenery)o.visible=false
+ studioShadow.visible=rim.visible=true
+ ui('species').textContent=PLANT[team[inspect]].n
+ ui('rank').textContent=(inspect===5?'Apotheotic':'Rare')+'   ·   0'+(inspect+1)+' / 06'
+ ui('gallery').hidden=false
+}
+function backToGame(){
+ inspect=-1;points.clear();document.body.classList.remove('studio')
+ for(const o of scenery)o.visible=true
+ halo.visible=studioShadow.visible=rim.visible=false;ui('gallery').hidden=true
+}
+function showModel(time,dt){
+ const i=inspect
+ if(autoSpin)spin+=dt*.22
+ clear()
+ const holy=i===5,animal=i<2,r=animal?44:holy?99:i===4?75:67
+ const y=animal?(i?34:30):holy?61:49,d=r*3.7/Math.min(1,cam.aspect)/magnify
+ origin(0,holy?4*sin(time*2):0,0);model(i,time)
+ studioShadow.scale.set(r,1.1*r,1);studioShadow.position.y=holy?-31:-.1
+ studioCamera.aspect=cam.aspect;studioCamera.updateProjectionMatrix()
+ studioCamera.position.set(sin(spin)*cos(elevation)*d,y+sin(elevation)*d,cos(spin)*cos(elevation)*d)
+ studioCamera.lookAt(0,y,0)
+ halo.visible=holy;halo.position.set(0,135+4*sin(time*2),0);halo.quaternion.copy(studioCamera.quaternion)
+ flush();renderer.render(scene,studioCamera)
+}
+
 const labels=['Kampung','Langur','Tembusu','Mangosteen','Angsana','Ketapang']
 let choice=null,focus=null,preview=null,bonus=false,fx=[],elapsed=0,notice='',until=0
 function select(k,t=null){
@@ -197,7 +243,7 @@ function deck(){
  renderer.setSize(144,144,false)
  for(const [i,k] of team.entries()){
   clear();model(i,0)
-  const h=i<2?28:i===5?69:48,d=i<2?100:i===5?282:180
+  const h=i<2?30:i===5?62:48,d=i<2?115:i===5?330:210
   cam.position.set(.38*d,h+.35*d,.87*d);cam.lookAt(0,h,0)
   flush();renderer.render(scene,cam)
   const b=button('deck','',()=>{});b.title=PLANT[k].n+' · '+PLANT[k].d
@@ -230,7 +276,7 @@ function size(){
  renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false)
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();center()
 }
-function zoom(v){camera.d=clamp(camera.d*v,240,Math.max(5600,1900/cam.aspect));updateCam()}
+function zoom(v){if(inspect>=0){magnify=clamp(magnify/v,.65,2.75);return}camera.d=clamp(camera.d*v,240,Math.max(5600,1900/cam.aspect));updateCam()}
 function tap(x,y){
  const p=ground(x,y);if(!p)return
  if(choice!==null){
@@ -266,6 +312,11 @@ canvas.onpointermove=e=>{
  if(!didPan&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)return
  didPan=true;points.set(e.pointerId,[e.clientX,e.clientY])
  const [x,y,s,rot]=gesture()
+ if(inspect>=0){
+  autoSpin=false;spin-=(x-a)*.012;elevation=clamp(elevation+(y-b)*.009,-.38,1.48)
+  if(s)magnify=clamp(magnify*s/r,.65,2.75)
+  return
+ }
  if(s){
   camera.yaw+=rot-angle;camera.pitch=clamp(camera.pitch+(y-b)*.005,.42,1.48);zoom(r/s)
  }else if(e.shiftKey||e.buttons===2){
@@ -276,7 +327,7 @@ canvas.onpointermove=e=>{
  }
  updateCam()
 }
-canvas.onpointerup=e=>{if(points.delete(e.pointerId)&&!didPan)tap(e.clientX,e.clientY)}
+canvas.onpointerup=e=>{if(points.delete(e.pointerId)&&!didPan&&inspect<0)tap(e.clientX,e.clientY)}
 canvas.onpointercancel=e=>{points.delete(e.pointerId);didPan=true}
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
@@ -311,8 +362,11 @@ function shots(){
  }
  S.shots.length=0
 }
+const visibleField=new T.Frustum(),viewProjection=new T.Matrix4(),bounds=new T.Sphere()
 function drawUnits(){
  clear()
+ visibleField.setFromProjectionMatrix(viewProjection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ let nearBudget=4
  for(const t of S.towers){
   const i=team.indexOf(t.k),x=t.px??t.x,z=t.py??t.y,r=t.rite,age=r?S.t-r.t0:0
   origin()
@@ -338,11 +392,18 @@ function drawUnits(){
    }
   }
   if(!row(t).pet)disc(0x74983d,x+7,1,z, i<2?17:35,.4,i<2?11:25)
+  bounds.center.set(x,h+55,z);bounds.radius=i<2?80:150
+  if(!visibleField.intersectsSphere(bounds))continue
   origin(x,h+5,z,(i<2?1.2:1)*(1+(t.l-1)*.1),i<2?t.m*.65:0)
-  model(i,S.t)
+  const close=cam.position.distanceTo(bounds.center)<(i<2?530:770)&&(t===focus||nearBudget>0)
+  if(close)nearBudget--
+  model(i,performance.now()*.001+t.id,close,t.pose===POSE.run)
  }
  for(const e of S.en){
-  const [x,z]=e.at,[u,v]=at(e.d+3),s=KIND[e.k].w/28
+  const [x,z]=e.at,s=KIND[e.k].w/28
+  bounds.center.set(x,30*s,z);bounds.radius=56*s
+  if(!visibleField.intersectsSphere(bounds))continue
+  const [u,v]=at(e.d+3)
   origin(x,4,z,s,Math.atan2(u-x,v-z))
   disc(0xb89661,0,0,0,14,1,10);human(e.k,S.t+e.id)
   if(e.hp<e.max){
@@ -367,7 +428,8 @@ function drawUnits(){
 let last=performance.now()
 function render(time){
  const dt=clamp((time-last)*.001,0,.35);last=time
- if(!sheet.open&&!document.hidden){
+ if(inspect>=0)showModel(time*.001,dt)
+ else if(!sheet.open&&!document.hidden){
   elapsed+=dt*S.speed
   while(elapsed>=TICK&&!S.over){if(S.wave){advanceWaves(TICK/S.speed);step();shots()}elapsed-=TICK}
   drawUnits();renderer.render(scene,cam);hud()
@@ -375,4 +437,10 @@ function render(time){
  }
  requestAnimationFrame(render)
 }
-deck();world();size();init();addEventListener('resize',size);requestAnimationFrame(render)
+ui('units').onclick=()=>showcase(focus?team.indexOf(focus.k):choice!==null?team.indexOf(choice):5)
+ui('prev').onclick=()=>showcase(inspect-1);ui('nextUnit').onclick=()=>showcase(inspect+1)
+ui('return').onclick=backToGame
+addEventListener('keydown',e=>{if(inspect>=0&&e.key==='Escape')backToGame()})
+deck();rim.visible=false;world()
+scenery=scene.children.filter(o=>o.isMesh&&o!==studioShadow&&o!==halo&&!Object.values(moving).includes(o))
+size();init();addEventListener('resize',size);requestAnimationFrame(render)

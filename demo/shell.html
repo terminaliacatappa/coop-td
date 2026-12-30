@@ -31,11 +31,25 @@ b,#gold{color:var(--sun)}#lives{color:#ffa992}
 #sheet::backdrop{background:#08282585}h2{margin:8px 0}p{font-weight:500;line-height:1.5}#sheet button{margin:4px}
 @media(max-width:600px){#head{gap:4px}#brand{font-size:11px;padding:7px}#brand small{font-size:8px;letter-spacing:.6px}#status{gap:7px;font-size:12px;padding:6px}button{font-size:12px;padding:6px 9px}#actions{gap:4px}#deck{gap:3px}#tip{top:calc(var(--edge) + 52px)}}
 @media(max-height:550px){#deck img{height:31px}#deck button{width:67px}#tip{top:calc(var(--edge) + 52px)}#side{gap:3px}#side button{min-height:32px}#brand{padding:6px}#bottom{gap:3px}#deck{padding:3px}#actions button{min-height:32px}#sheet{padding:10px}}
+
+#units{font-size:12px!important;width:50px!important}
+.studio{height:100dvh;background-color:#103e39;background:radial-gradient(ellipse at 50% 46%,#497d71,#103e39 55%,#041d20)}
+.studio #bottom,.studio #head,.studio #tip,.studio #side{display:none}
+#gallery{position:fixed;inset:0;text-align:center;pointer-events:none}
+#gallery button{pointer-events:auto}
+#gallery header{position:absolute;top:calc(var(--edge) + 24px);width:100%}
+#species{font:600 clamp(23px,5vw,40px) Georgia;margin:6px}
+#rank{color:#ffda7b;letter-spacing:3px;white-space:pre}
+#gallery footer{position:absolute;bottom:calc(var(--foot) + 15px);width:100%}
+#gallery footer div{margin-bottom:13px;color:#cde4d5;font-weight:500;font-size:13px}
+#gallery button{min-width:48px;margin:0 4px;font-size:16px}
+@media(max-height:540px){#gallery header{top:var(--edge);text-align:left;padding-left:5vw}#gallery footer{bottom:var(--foot)}#gallery footer div{display:none}}
 </style>
 <canvas id=view></canvas>
 <div id=head><div class=panel id=brand><small>Catappa 3D · /*BUILD*/</small>1-1 · Tanglin Gate</div><div class=panel id=status><span id=lives></span><span id=gold></span><span id=wave></span></div><button id=speed>1×</button><button id=go class=primary>Start wave</button></div>
-<div id=side><button id=help aria-label="Pause and help">Ⅱ</button><button id=reset aria-label="Toggle overview">⌖</button><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button></div>
+<div id=side><button id=units>Units</button><button id=help aria-label="Pause and help">Ⅱ</button><button id=reset aria-label="Toggle overview">⌖</button><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button></div>
 <div id=tip class=panel>Loading the garden…</div><div id=bottom><div id=actions></div><div id=deck class=panel></div></div>
+<section id=gallery hidden><header><small id=rank></small><h1 id=species></h1></header><footer><div>Drag to rotate · Pinch to zoom</div><button id=prev aria-label="Previous unit">←</button><button class=primary id=return>Back to garden</button><button id=nextUnit aria-label="Next unit">→</button></footer></section>
 <dialog id=sheet></dialog>
 <!-- /*LICENSE*/ -->
 <script>window.addEventListener('error',e=>document.getElementById('tip').textContent=e.message+' · Use a browser with WebGL 2.')</script>
