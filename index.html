@@ -2634,7 +2634,7 @@ const PRE='samsara-coop-td-67-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
-const VER=+PRE.match(/\d+/)[0],BUILD='63f1',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
+const VER=+PRE.match(/\d+/)[0],BUILD='abdb',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();   // a phone still busy with the pictures counts as half a second at most, so an answer that has come in isn't passed over
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3371,7 +3371,9 @@ function Freddie(canvas,glb){
     const u=UNIT/ART3*z,was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cx.drawImage(s.v,p.x-W/2*u,y-FOOT*u,W*u,HT*u);cx.imageSmoothingEnabled=was;return true}
   /* Walking up to the player, for the reveal */
   function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
-  return{draw,beat,show,wake,still,get ready(){return!!F}}})();
+  /* Until his picture is in, or 5 seconds at most */
+  async function wait(){wake();for(let i=0;i<50&&!F;i++)await new Promise(r=>setTimeout(r,100))}
+  return{draw,beat,show,wake,wait,still,get ready(){return!!F}}})();
 ART.a_fred3d=ART.a_freddie;
 
 // Bake the resident once at startup with the same paper cat renderer as the animal atlas.
@@ -6249,7 +6251,7 @@ async function redeem(raw){const code=raw.toUpperCase().replace(/[^A-Z0-9]/g,'')
   const got=[];if(g.unit){const k=kOf(g.unit),q=potIn(g.pot);if(k<0)return{err:'This code is for a unit your copy of the game does not have yet. Reload the page and try again.'};
     const it=save.inv[g.unit],had=it?it.c:0;if(had>q&&!g.seeds&&!g.sap)return{err:'You already have '+PLANT[k].n+(q?' at potential '+(had-1):'')+'.'};
     if(had<=q){save.inv[g.unit]={got:Date.now(),...it,c:q+1};got.push({k,q})}}
-  save.seeds+=g.seeds|0;save.sap+=g.sap|0;save.codes.push(h);keep();return{got,seeds:g.seeds|0,sap:g.sap|0}}
+  save.seeds+=g.seeds|0;save.sap+=g.sap|0;save.codes.push(h);keep();if(got.some(o=>PLANT[o.k].live))await FRED.wait();return{got,seeds:g.seeds|0,sap:g.sap|0}}
 function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem code</h2><label for="cIn">Gift code</label><input id="cIn" class="field" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><p id="msg" role="status"></p></div><button class="main" id="mG">Redeem</button><button class="small" id="mB">Back</button>');
   const i=$('cIn'),go=async()=>{if($('mG').disabled)return;$('mG').disabled=true;const r=await redeem(i.value);if(!i.isConnected)return;$('mG').disabled=false;if(r.err)return put('msg',r.err);i.value='';put('msg','');
       pop('<h2>Gift received!</h2>'+r.got.map(({k,q})=>'<p class="big">'+img(k)+'</p><p><b>'+PLANT[k].n+'</b> joined your Reserve'+(q?' at potential '+q:'')+'.</p>').join('')+(r.seeds?'<p class="big">'+seedPic+'+'+num(r.seeds)+' Seeds</p>':'')+(r.sap?'<p class="big">'+sapPic+'+'+num(r.sap)+' Sap</p>':''),[['Thanks']])};

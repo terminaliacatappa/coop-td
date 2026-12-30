@@ -91,5 +91,7 @@ function Freddie(canvas,glb){
     const u=UNIT/ART3*z,was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cx.drawImage(s.v,p.x-W/2*u,y-FOOT*u,W*u,HT*u);cx.imageSmoothingEnabled=was;return true}
   /* Walking up to the player, for the reveal */
   function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
-  return{draw,beat,show,wake,still,get ready(){return!!F}}})();
+  /* Until his picture is in, or 5 seconds at most */
+  async function wait(){wake();for(let i=0;i<50&&!F;i++)await new Promise(r=>setTimeout(r,100))}
+  return{draw,beat,show,wake,wait,still,get ready(){return!!F}}})();
 ART.a_fred3d=ART.a_freddie;

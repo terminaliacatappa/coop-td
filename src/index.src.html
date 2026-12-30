@@ -4174,7 +4174,7 @@ async function redeem(raw){const code=raw.toUpperCase().replace(/[^A-Z0-9]/g,'')
   const got=[];if(g.unit){const k=kOf(g.unit),q=potIn(g.pot);if(k<0)return{err:'This code is for a unit your copy of the game does not have yet. Reload the page and try again.'};
     const it=save.inv[g.unit],had=it?it.c:0;if(had>q&&!g.seeds&&!g.sap)return{err:'You already have '+PLANT[k].n+(q?' at potential '+(had-1):'')+'.'};
     if(had<=q){save.inv[g.unit]={got:Date.now(),...it,c:q+1};got.push({k,q})}}
-  save.seeds+=g.seeds|0;save.sap+=g.sap|0;save.codes.push(h);keep();return{got,seeds:g.seeds|0,sap:g.sap|0}}
+  save.seeds+=g.seeds|0;save.sap+=g.sap|0;save.codes.push(h);keep();if(got.some(o=>PLANT[o.k].live))await FRED.wait();return{got,seeds:g.seeds|0,sap:g.sap|0}}
 function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem code</h2><label for="cIn">Gift code</label><input id="cIn" class="field" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><p id="msg" role="status"></p></div><button class="main" id="mG">Redeem</button><button class="small" id="mB">Back</button>');
   const i=$('cIn'),go=async()=>{if($('mG').disabled)return;$('mG').disabled=true;const r=await redeem(i.value);if(!i.isConnected)return;$('mG').disabled=false;if(r.err)return put('msg',r.err);i.value='';put('msg','');
       pop('<h2>Gift received!</h2>'+r.got.map(({k,q})=>'<p class="big">'+img(k)+'</p><p><b>'+PLANT[k].n+'</b> joined your Reserve'+(q?' at potential '+q:'')+'.</p>').join('')+(r.seeds?'<p class="big">'+seedPic+'+'+num(r.seeds)+' Seeds</p>':'')+(r.sap?'<p class="big">'+sapPic+'+'+num(r.sap)+' Sap</p>':''),[['Thanks']])};
