@@ -22,7 +22,7 @@ function lagoon(){const [,x0,y0,x1,y1]=M.off.find(o=>o[0]==='pond');   // a spot
 `+body,c)
 }
 
-test('only aquatic units stand on water, and three times as strong there',()=>simulate(`
+test('only aquatic units stand on water, and they are stronger there',()=>simulate(`
   layout(21);S=newGame();S.gold[0]=1e6;   // 3-5, with a lagoon in the middle
   const [x,y]=lagoon();
   for(const [k,P] of PLANT.entries()){
@@ -32,10 +32,11 @@ test('only aquatic units stand on water, and three times as strong there',()=>si
     for(const q of [0,4,7]){
       const dry=row({k,q,x:20,y:300}),wet=row({k,q,x,y});
       assert.equal(dry,grown(k,q));
-      assert.equal(wet.dmg,dry.dmg*3);assert.equal(wet.up,dry.up*3);assert.equal(wet.cost,dry.cost);
+      assert.equal(wet.dmg,dry.dmg*1.5);assert.equal(wet.up,dry.up*3);assert.equal(wet.cost,dry.cost);
       if(dry.slow){assert.ok(wet.slow[0]>dry.slow[0]&&wet.slow[0]<=90);assert.equal(wet.slow[1],dry.slow[1])}
       if(dry.hex)assert.equal(wet.hex[0],dry.hex[0]*3);
-      for(const e of ['stun','bite','pct','drag'])if(dry[e])assert.ok(Math.abs(wet[e]-dry[e]*3)<.02)
+      if(dry.pct)assert.equal(wet.pct,dry.pct*1.5);
+      for(const e of ['stun','bite','drag'])if(dry[e])assert.ok(Math.abs(wet[e]-dry[e]*3)<.02)
     }
   }
   assert.ok(PLANT.filter(P=>P.swims).length>15);
@@ -67,11 +68,11 @@ test('an awakened Hermit Crab becomes a giant after five moults, others never do
   const [lx,ly]=lagoon();let land;for(let x=40;x<W&&!land;x+=20)for(let y=200;y<H&&!land;y+=20)if(!blocked(x,y,k,[])&&!inWater(x,y)&&laneDist(x,y)<80)land=[x,y];
   const [t,forms]=wait(7,...land),before=grown(k,7),big=row(t);
   assert.deepEqual(forms,[false,false,false,false,true,true,true]);assert.equal(t.n,5);
-  assert.ok(Math.abs(big.dmg/before.dmg-2)<1e-9&&big.run>2*before.run&&big.cd<before.cd);assert.deepEqual(big.slow,[25,1.5]);
+  assert.ok(Math.abs(big.dmg/before.dmg-1.5)<1e-9&&big.run>2*before.run&&big.cd<before.cd);assert.deepEqual(big.slow,[25,1.5]);
   assert.equal(big.rent,before.rent);assert.equal(ordersOf(big).length,0);assert.ok(ordersOf(PLANT[k]).length);
   assert.ok(wait(6,...land)[1].every(f=>!f));
   const wet=wait(7,lx,ly)[0],R=row(wet);
-  assert.ok(Math.abs(R.dmg/big.dmg-3)<1e-9);assert.equal(R.up,big.up*3);assert.equal(R.slow[0],75);
+  assert.ok(Math.abs(R.dmg/big.dmg-1.5)<1e-9);assert.equal(R.up,big.up*3);assert.equal(R.slow[0],75);
   for(const t of [wet,wait(7,...land)[0]]){S.towers=[t];t.held=row(t);assert.equal(thaw(JSON.parse(JSON.stringify(freeze(S)))).towers[0].held,row(t))}
   assert.ok(unpack(pack()).every(isGiant));
   // it hits a crowd and slows it

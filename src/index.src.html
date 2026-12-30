@@ -818,8 +818,8 @@ const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],
 PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,mew:[8,1.2,300,12],stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
   d:"Roam — Walk anywhere on the map, very slowly. Rest when no enemies are left.|Shockwave — Every step hits all nearby enemies and stuns them for {stun}s.|Tiny meow — Every 8s, blow all nearby enemies back for 1.2s, even if stunned. Affects each enemy at most once every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
 for(const P of PLANT)if(P.tier==='secret')P.limit=1;
-/* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range, damage and effects: see soaked(). */
-const SOAK=3;
+/* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */
+const SOAK=3,SPLASH=1.5;
 for(const P of PLANT)if(['Otters','Swans','Turtles','Sea turtles','Snakeheads','Crabs','Mudskippers','Sea cucumbers','Horseshoe crabs','Porcupinefish','Rays','Octopuses','Dolphins','Crocodiles','Fish'].includes(P.kin))P.swims=1;
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
@@ -923,8 +923,8 @@ const WAKE={
   a_owl:{n:'Night shift',d:"After a kill, leap to another target.",dmg:.1,chain:1},
   a_civet:{n:'Strong coffee',d:"On returning with coffee, reset attack cooldowns and end rest for allies in range.",dmg:.2,roast:1},
   t_screwpine:{n:'Washed ashore',d:"Roll back along the path for 60% damage.",dmg:.1,roll:[260,230,.6]},
-  a_hermit:{n:'Moving house',d:"Gain +9% damage per wave, up to +108%. After 5 moults, become a giant for the rest of the battle: twice the base damage, 33% faster attacks and more than twice the walking speed. Hit all nearby enemies and slow them by 25% for 1.5s.",dmg:.1,house:[.09,12],
-    moult:[5,{hit:'around',pet:'sweep',blast:64,slow:[25,1.5],run:270},2,.75]},
+  a_hermit:{n:'Moving house',d:"Gain +9% damage per wave, up to +108%. After 5 moults, become a giant for the rest of the battle: 50% more damage, 33% faster attacks and more than twice the walking speed. Hit all nearby enemies and slow them by 25% for 1.5s.",dmg:.1,house:[.09,12],
+    moult:[5,{hit:'around',pet:'sweep',blast:64,slow:[25,1.5],run:270},1.5,.75]},
   a_fiddler:{n:'The big claw',d:"Every fourth pinch deals 4× damage.",dmg:.1,snap:[4,4]},
   a_mudskipper:{n:'Mudflat',d:"Leave mud for 3.5s. It deals 50% damage and applies Slow.",dmg:.1,mud:[3.5,.5]},
   a_crow:{n:'The whole murder',d:"Hex each target for 2.5s (+20% damage taken).",dmg:.15,mob:[20,2.5]},
@@ -1252,13 +1252,13 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
   }
   if(q===COPIES-1&&P.wake){R.trick=P.wake;R.dmg*=1+P.wake.dmg;if(P.wake.many)R.many=P.wake.many}
   ROWS.set(id,R);return R}
-/* The same row for a unit that stands in water. Every effect grows once: those that are a share of the damage already grow with it.
+/* The same row for a unit that stands in water. Effects that are a share of the damage grow with it.
    How long a slow or hex lasts stays the same, and so does the size of a blast. A slow stops short of standing still. */
 const WET=1e5;   // apart from the ids of dry rows, see freeze()
 function soaked(k,q){const id=WET+k*8+q;let R=ROWS.get(id);if(R)return R;
-  const P=grown(k,q),n=x=>Math.round(x*SOAK*100)/100;R={...P,dmg:P.dmg*SOAK,up:P.up*SOAK};
+  const P=grown(k,q),n=x=>Math.round(x*SOAK*100)/100;R={...P,dmg:P.dmg*SPLASH,up:P.up*SOAK};
   if(P.slow)R.slow=[Math.min(90,n(P.slow[0])),P.slow[1]];if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];if(P.rent)R.rent=P.rent.map(a=>a.map(n));
-  for(const e of['stun','bite','pct','drag'])if(P[e])R[e]=n(P[e]);
+  for(const e of['stun','bite','drag'])if(P[e])R[e]=n(P[e]);if(P.pct)R.pct=P.pct*SPLASH;
   const T=P.trick;if(T&&(T.mob||T.slip)){R.trick={...T};if(T.mob)R.trick.mob=[n(T.mob[0]),T.mob[1]];if(T.slip)R.trick.slip=n(T.slip)}
   ROWS.set(id,R);return R}
 /* An awakened Hermit Crab that has moulted often enough: any of the rows above, turned into the giant's */
@@ -2185,7 +2185,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-70-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-71-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -3547,7 +3547,7 @@ function growthText(t){
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
   const L=isGiant(t)?row(t):PLANT[t.k];   // a giant shows its new attack
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', in water ×'+SOAK:'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
   const can=mine?ordersOf(row(t)):[],sym=row(t).symbiosis;
   $('symRead').hidden=!sym;
@@ -3858,7 +3858,7 @@ function ruleText(R){
     if(key==='web')return R.omen*(R.trick?.webs||1);
     return Array.isArray(R[key])?R[key].join('/'):R[key]
   };
-  const rules=(R.d+(locals[R.a]?'|'+locals[R.a]:'')+(R.swims?'|Aquatic — Can be placed on water. Range, damage and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong there.':'')).replace(/\{(\w+)\}/g,(_,key)=>value(key));
+  const rules=(R.d+(locals[R.a]?'|'+locals[R.a]:'')+(R.swims?'|Aquatic — Can be placed on water. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.':'')).replace(/\{(\w+)\}/g,(_,key)=>value(key));
   return rules.split('|').map(line=>{const [keyword,text]=line.split(' — ');return '<p><b>'+keyword+'</b> — '+text+'</p>'}).join('')
 }
 function reminders(P,R,as){
