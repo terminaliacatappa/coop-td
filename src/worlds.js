@@ -422,7 +422,7 @@ function fieldBook(current=false,featured){
       return '<article><canvas width="104" height="104" data-foe="'+key+'"></canvas><div><b>'+name+'</b><strong>'+skill+'</strong> — '+rule+'</div></article>'
     }).join('')
   }).join('');
-  pop('<h2>'+(current?M.n:'Field guide')+'</h2><div class="scroll field">'+pages+'</div>',[['Done']],'tall');
+  pop('<h2>'+(current?M.n:'Enemies')+'</h2><div class="scroll field">'+pages+'</div>',[['Done']],'tall');
   for(const c of $('sheet').querySelectorAll('[data-foe]')){
     const name=KIND[kind[c.dataset.foe]].a,[x,y,w,h]=ART[name][0],s=98/Math.max(w,h);
     if(sheet(name).naturalWidth)drawFrame(c.getContext('2d'),sheet(name),x,y,w,h,(104-s*w)/2,(104-s*h)/2,w*s,h*s)
