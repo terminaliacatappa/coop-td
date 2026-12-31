@@ -102,7 +102,7 @@ function weekly(){
     shut();want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
   }
 }
-function mineWeeklyCost(k){return grown(k,potOf(k)).cost}
+function mineWeeklyCost(k){return grown(k,qOf(k)).cost}
 function weeklyResult(v){
   const c=S.challenge;
   show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?S.prize?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button><button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>');

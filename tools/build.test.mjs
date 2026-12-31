@@ -13,7 +13,7 @@ const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
 const html=read('index.src.html'),extras=read('extras.js');
 test('three weekly maps rotate, launch the chosen stage and pay only once',()=>{
   const ctx={tripReset:null,assert,Date,save:{stats:{},seeds:0,sap:0},queueAuto(){},keep(){},S:{},activeChallenge:null,
-    STAGES:Array.from({length:7},(_,i)=>({tag:i+1})),team:[0],done:7,opens:n=>n+1,START:300,ruleBlock:()=>'',potOf:()=>0,grown:()=>({cost:80}),
+    STAGES:Array.from({length:7},(_,i)=>({tag:i+1})),team:[0],done:7,opens:n=>n+1,START:300,ruleBlock:()=>'',potOf:()=>0,qOf:()=>0,grown:()=>({cost:80}),
     pop(){},shut(){},toast(){},want:99,stage:99,setStage:n=>ctx.stage=n,soloGo:()=>ctx.stage=ctx.want,bar(){}};
   const btn={dataset:{week:1}};ctx.$=()=>({querySelectorAll:()=>[btn]});
   runInNewContext(html.slice(html.indexOf('function tripReset('),html.indexOf('// A weekly team'))+extras,ctx);

@@ -126,7 +126,7 @@ test('Endless rewards survive co-op results and the next lobby requires readines
 
 function economy(mode,here){
   const PLANT=[{loot:[3],limit:4},{gifts:3,limit:4},{rent:[[40,10]],limit:2,n:'Gaharu'},{gifts:3,limit:4},{}];
-  const c={mode,here,PLANT,M:{world:1},S:{gold:[0,0,0,0],zones:[],towers:[]},crew:[[],[0,1,2,3]],pots:[],grown:k=>PLANT[k]};
+  const c={mode,here,PLANT,M:{world:1},S:{gold:[0,0,0,0],zones:[],towers:[]},crew:[[],[0,1,2,3]],pots:[],grown:k=>PLANT[k],limitOf:k=>PLANT[k].limit||0};
   runInNewContext([
     section('const MERCHANT_CAP','const CLASS='),
     section('const merchantCount=', 'const OFF='),

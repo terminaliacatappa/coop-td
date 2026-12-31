@@ -210,6 +210,7 @@ button:disabled{opacity:.5;cursor:default}
 .purse{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:7px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
 .purse>span,.paid,.big{display:flex;align-items:center;justify-content:center;gap:6px}
 .cur{width:20px;height:20px;flex:none}
+.panel button.modb{background:#2f6fa8;color:#fff}.modCard{display:grid;gap:2px;padding:9px 11px;border:2px solid var(--g);border-radius:10px;background:var(--gl);text-align:left}.modCard b{font:400 20px/1.1 "Lilita One",Nunito,sans-serif;color:var(--g)}.modCard small{font:800 12px/1.2 Nunito,sans-serif}.modCard .up{color:#2f7a2a}.modCard .dn{color:#b3341f}.modCard.none{--g:rgba(43,34,51,.4);--gl:transparent;border-style:dashed}.modCard.spin{opacity:.75}.modPair{display:grid;gap:8px}.modPair p{margin:0}.modRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.modT{width:100%;border-collapse:collapse;text-align:left;font:700 14px/1.3 Nunito,sans-serif;margin-bottom:12px}.modT :is(td,th){padding:5px 0;border-bottom:1px solid rgba(43,34,51,.15)}.modT :is(td,th)+*{text-align:right;white-space:nowrap;padding-left:10px}.modT th{font:400 18px/1.2 "Lilita One",Nunito,sans-serif}.modRow .pickb{flex:none;min-width:190px}.modRow .pickb.amber{background:#f4a672}.modRow .pickb:disabled{opacity:.55}.modRow small{display:flex;align-items:center;gap:4px;text-align:right}.modTag{padding:2px 6px;border-radius:8px;background:var(--g);color:#fff}
 .copyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.copyRow .pickb{flex:none}.copyRow .pickb:disabled{opacity:.55}.copyRow small{display:flex;align-items:center;gap:4px;text-align:right}
 .paid span{text-align:left}.paid b{display:block;font:400 22px/1.1 "Lilita One",Nunito,sans-serif}.paid .cur{width:30px;height:30px}
 .haul{display:grid;gap:6px;text-align:left}.haul h3{margin:0 0 2px}.haul>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(43,34,51,.08);font:700 15px/1.2 Nunito,sans-serif}
@@ -1164,7 +1165,8 @@ const enough=(p,k,list)=>{
   if((mode==='host'||mode==='guest')&&isMerchant(PLANT[k])){
     if(merchantCount(p,list)>=MERCHANT_CAP)return MERCHANT_CAP+' Merchants deployed. Sell one to deploy another.'
   }
-  return PLANT[k].limit&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=PLANT[k].limit?'Only '+PLANT[k].limit+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
+  const most=limitOf(k,pots[p]?.[k]|0);
+  return most&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
@@ -1246,6 +1248,7 @@ const ERRANDS=[
    days     how many of the first ten days' gifts this save has had (EARLY). hi: 1 if it got the old one-time 100 pulls instead, so it gets none
    trips    one entry per TRIPS row: the errand on offer or under way, the four units out on it by picture name, and when they left and when they return (end = 0 if idle, sent = 0 for old hourly trips)
    tut      each tutorial: 0 not seen, 1 seen, 2 asked for again
+   mods     on: picture name -> its modification's place in MODS. dry: rolls since the last Perfect one. amber: a currency that only Monsoon pays. offer: [picture name, place in MODS] while the player hasn't chosen yet, or []
    park     put: what stands on the island, as [a FEATS key or a tree's picture name, x, y]. open: how many parts were open at the last look. day: the day today's
             visitors came. spots: a copy for older pages, see notePark(). fell: trees whose Seeds were collected today. vis: today's visitors as [picture name, x, y, collected 0/1]. ghost: [picture name, x, y] or []
    vol      how loud, 0 to 100: music. set.music is off while it's muted
@@ -1256,7 +1259,7 @@ const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach
 /* Before the parks became one island, every world had a park of its own with six spots. Where each of them is now, and where animals on the lawn go. */
 const OLDPARK=[[[726,1215],[379,1270],[447,714],[689,1095],[489,1186],[230,777]],[[869,804],[1382,1085],[1023,922],[1000,781],[927,1227],[1191,1056]],[[723,1372],[895,1639],[602,1652],[655,1530],[901,1399],[436,1397]],[[660,240],[240,691],[751,371],[684,650],[224,567],[751,489]],[[874,322],[825,237],[893,681],[1066,591],[1082,156],[900,158]]],OLDLAWN=[[700,1090],[1250,960],[700,1420],[560,520],[930,440]];
 const EARLY=[1000,10];   // on each of a save's first ten days of play, 1,000 Seeds (10 pulls) on top of the daily gift. Saves that got the old 100 pulls (hi) get none
-function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,mods:{on:{},dry:0,amber:0,offer:[]},pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 /* Pages from before the island know neither put nor any other new field, and drop it when they save: an old tab, or another device that hasn't updated yet.
    They do keep codes as they are, so the island is noted there too, in pieces, and spots holds up to six things per world for them to show.
    A save that comes back without put gets it from the note. This browser also keeps a copy beside the save, for a tab that was open since before. */
@@ -1267,6 +1270,16 @@ function parkRead(codes){const m=[];let n=0;for(const c of Array.isArray(codes)?
 function notePark(){const G=save?.park;if(!G||!Array.isArray(G.put))return;const note=parkNote(G.put);save.codes=[...save.codes.filter(c=>!c.startsWith(PKNOTE)),...note];
   G.spots=OLDPARK.map(()=>[]);for(const[a,x,y]of G.put){const L=G.spots[regionAt(x,y)-1];if(L&&L.length<6&&(!Object.hasOwn(FEATS,a)||['pond','rocks','beach'].includes(a)))L.push(a)}for(const L of G.spots)while(L.length<6)L.push('');
   try{localStorage[KEY+'Park']=JSON.stringify(note)}catch{}}
+/* The same trap for modifications: pages from before them drop `mods` when they save, so they are noted in codes too, four to a note. */
+const MODNOTE='mod1:';
+function noteMods(){const G=save?.mods;if(!G)return;const a=Object.entries(G.on).map(e=>e.join('.')),out=a.length||G.dry||G.amber?[MODNOTE+'dry.'+G.dry+',amber.'+G.amber]:[];for(let i=0;i<a.length;i+=4)out.push(MODNOTE+a.slice(i,i+4).join());
+  save.codes=[...save.codes.filter(c=>!c.startsWith(MODNOTE)),...out]}
+function mendMods(o,codes,n,now){
+  const on={},put=(a,m)=>{m=n(m);if(/^\w{1,40}$/.test(a)&&a!=='__proto__'&&m>0&&m<32)on[now(a)]=m};let dry=0,amber=0,offer=[];
+  if(o&&typeof o==='object'){for(const a of Object.keys(o.on||{}))put(a,o.on[a]);dry=n(o.dry);amber=n(o.amber);
+    const q=o.offer;if(Array.isArray(q)&&typeof q[0]==='string'&&/^\w{1,40}$/.test(q[0])&&n(q[1])>0&&n(q[1])<32)offer=[now(q[0]),n(q[1])]}
+  else for(const c of codes)if(typeof c==='string'&&c.startsWith(MODNOTE))for(const e of c.slice(MODNOTE.length).split(',')){const[a,m]=e.split('.');if(a==='dry')dry=n(m);else if(a==='amber')amber=n(m);else put(a,m)}
+  return{on,dry:Math.min(999,dry),amber,offer}}
 /* Turns whatever was stored or loaded into a usable save. Nothing in it can be trusted, since saves are text people pass around: every field is
    rebuilt here as the type it should be, and screens put them into the page as they are. So a new field needs a line here, which also gives it its default. */
 const SIDES=['pods','lures'];   // the keys of SIDE, needed before it exists
@@ -1294,6 +1307,7 @@ function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr
     seeds:(o.seeds===undefined?f.seeds:n(o.seeds))+(upgrade?1000:0),sap:n(o.sap),inv,
     loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
     pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
+    mods:mendMods(o.mods,arr(o.codes),n,now),
     monsoon:typeof mendMonsoon==='function'?mendMonsoon(o.monsoon,n,obj,arr(o.codes)):f.monsoon,
     gift:text(o.gift)?o.gift:'',hi:o.hi?1:0,days:Math.max(0,Math.min(EARLY[1],Math.floor(+o.days)||0)),codes:arr(o.codes).filter(text),clr:arr(o.clr).filter(text),won:arr(o.won).filter(text).slice(-30),stats,
     trips:f.trips.map((d,i)=>{
@@ -1327,14 +1341,16 @@ function loadSave(){let o=null;try{o=JSON.parse(localStorage[KEY]||'null')}catch
 catappaBoot.stage('Reading local progress…');
 loadSave();
 let full1=false;   // a browser that can't store anything says so once
-function keep(){notePark();if(save.monsoon&&typeof noteMonsoon==='function')noteMonsoon();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
+function keep(){notePark();noteMods();if(save.monsoon&&typeof noteMonsoon==='function')noteMonsoon();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
 /* Browsers may clear rarely used sites. Asking to be kept lowers the odds. */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
 const owned=k=>TRY||!!save.inv[PLANT[k].a];
 /* Potential: 0 with the first copy, one more with each spare copy, up to 7. */
 const potIn=q=>Math.max(0,Math.min(COPIES-1,q|0)),potOf=k=>FULL?COPIES-1:potIn((save.inv[PLANT[k].a]?.c||1)-1);
-const potsOf=t=>Object.fromEntries(t.map(k=>[k,potOf(k)]).filter(e=>e[1]));
-const cleanPots=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k])=>PLANT[k]).map(([k,q])=>[k,potIn(q)]));
+/* What travels with a team and with every placed unit as `q`: its potential in the lowest three bits, and the number of its modification (MODS) above them. */
+const qOf=k=>potOf(k)|(MODS[save.mods.on[PLANT[k].a]]?save.mods.on[PLANT[k].a]<<3:0);
+const potsOf=t=>Object.fromEntries(t.map(k=>[k,qOf(k)]).filter(e=>e[1]));
+const cleanPots=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k])=>PLANT[k]).map(([k,q])=>[k,qIn(q)]));
 /* The errand unit a (a picture name) is out on right now, if any */
 const tripOf=a=>save.trips.find(q=>q.end>Date.now()&&q.units.includes(a));
 /* Errand assignments never remove a unit from a battle loadout. */
@@ -1378,10 +1394,30 @@ function levelsOf(P){
 }
 function levelText(P,L){const pc=x=>Math.round(x*100)+'%',a=[];if(L.dmg)a.push('+'+pc(L.dmg)+' damage');if(L.up)a.push('+'+pc(L.up)+' range');if(L.cd)a.push('+'+pc(1/L.cd-1)+' attack speed');if(L.cost)a.push('−'+pc(1-L.cost)+' cost');
   if(L.fx)a.push(hasEffect(P)?(P.loot||P.luck||P.rent||P.beans?'earns ':'effect ')+pc(L.fx-1)+(P.loot||P.luck||P.rent||P.beans?' more':' stronger')+(L.fx>1.3?' in total':''):'+'+pc(L.or)+' damage');if(L.text)a.unshift(L.text);const t=a.join(L.text?' · ':', ');return t[0].toUpperCase()+t.slice(1)}
-/* The PLANT row of unit k at potential q, with its numbers worked out. Everything that reads a placed unit's numbers goes through row(). */
+/* ---------- modifications ----------
+   One permanent buff per unit, rolled on the Modification screen (src/mods.js). dmg, rate, up, fx, cost: share added to its damage, attack speed, range, ability and cost.
+   slay: percent more hit damage against bosses and minibosses. twin: one more of it may stand on the map, for Secrets and above only.
+   g: its grade, a row of GRADES: w is the grade's percent, storm the same for a roll paid with Amber, and within a grade w weighs its rows. Saves and running games hold a modification's place in this list, so only add at the end.
+   Many are only good on some units, on purpose: ability does nothing without one, and Merchants hardly need damage. */
+const GRADES=[{n:'Common',w:60,storm:25,c:'#5d7f8c',l:'#e3eef2'},{n:'Wild',w:28,storm:40,c:'#c2491d',l:'#fde3d3'},{n:'Prized',w:10,storm:28,c:'#8a4fc4',l:'#ece0f8'},{n:'Perfect',w:2,storm:7,c:'#d9a21f',l:'#fbefc4'}];
+const MODS=[null,
+  {n:'Sharp',g:0,w:18,dmg:.05},{n:'Brisk',g:0,w:12,rate:.05},{n:'Keen',g:0,w:12,up:.06},{n:'Talented',g:0,w:10,fx:.08},{n:'Thrifty',g:0,w:8,cost:-.06},
+  {n:'Frenzied',g:1,w:1,rate:.5,up:-.5},{n:'Heavy-handed',g:1,w:1,dmg:.6,rate:-.35},{n:'Far-sighted',g:1,w:1,up:.5,dmg:-.25},{n:'Show-off',g:1,w:1,dmg:.25,fx:-.6},{n:'Gentle',g:1,w:1,fx:.45,dmg:-.4},
+  {n:'Extravagant',g:1,w:1,dmg:.35,cost:.4},{n:'Scrappy',g:1,w:1,cost:-.35,dmg:-.25},{n:'Giant-killer',g:1,w:1,slay:60,dmg:-.15},
+  {n:'Stormborn',g:2,w:1,rate:.4,up:.3,dmg:-.2},{n:'Veteran',g:2,w:1,dmg:.3,up:.2,rate:-.15},{n:'Patron',g:2,w:1,fx:.4,up:.25,dmg:-.25},{n:'Virtuoso',g:2,w:1,fx:.3,rate:.2,cost:.1},{n:'Bargain',g:2,w:1,cost:-.2,rate:.15,up:-.15},{n:'Tracker',g:2,w:1,slay:50,rate:.15,up:-.15},
+  {n:'Apex',g:3,w:1,dmg:.2,rate:.15},{n:'Eagle-eyed',g:3,w:1,dmg:.25,up:.25},{n:'Muse',g:3,w:1,fx:.4,up:.2},{n:'Golden',g:3,w:1,cost:-.25,dmg:.2},{n:'Kingslayer',g:3,w:1,slay:60,dmg:.15},{n:'Doppelgänger',g:3,w:1,twin:1}];
+const modNo=q=>{const m=q>>3;return m<MODS.length&&(q&7)<COPIES?m:0},modOf=q=>MODS[q>>3]||null;
+const qIn=q=>{q=Math.floor(+q)||0;return q<0||!modNo(q)?potIn(q&7):q};   // the same, from another player or a save
+const above=P=>['secret','infernal','apo'].includes(P.tier);
+/* How many of unit k someone with it at q may have on the map, 0 for no limit */
+const limitOf=(k,q)=>PLANT[k].limit?PLANT[k].limit+(modOf(q)?.twin&&above(PLANT[k])?1:0):0;
+/* A unit that reaches everything anyway has no use for range, so half of that share goes to its damage */
+const reachesAll=P=>P.up>=H||P.pet==='gulp';
+/* The PLANT row of unit k at potential and modification q, with its numbers worked out. Everything that reads a placed unit's numbers goes through row(). */
 const ROWS=new Map();
-function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.get(id);if(R)return R;
+function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*256+q,m=modOf(q);let R=ROWS.get(id);if(R)return R;q&=7;
   let dmg=1,up=1,cd=1,cost=1,fx=1;for(const L of levelsOf(P).slice(0,q)){dmg+=(L.dmg||0)+(L.fx&&!hasEffect(P)?L.or:0);up+=L.up||0;cd*=L.cd||1;cost*=L.cost||1;fx=L.fx||fx}
+  if(m){const far=reachesAll(P);dmg*=1+(m.dmg||0)+(far?(m.up||0)/2:0);if(!far)up*=1+(m.up||0);cd/=1+(m.rate||0);cost*=1+(m.cost||0);fx*=1+(m.fx||0)}
   const n=x=>Math.round(x*fx),f=x=>Math.round(x*fx*100)/100;R={...P,dmg:P.dmg*dmg,up:Math.round(P.up*up),cd:P.cd*cd,cost:Math.round(P.cost*cost/5)*5};
   if(P.slow)R.slow=[Math.min(80,n(P.slow[0])),P.slow[1]];if(P.stun)R.stun=f(P.stun);if(P.boost)R.boost=P.boost.map(n);if(P.haste)R.haste=P.haste.map(n);if(P.pride)R.pride=P.pride.map(n);if(P.grove)R.grove=P.grove.map(f);if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];
   if(P.loot)R.loot=P.loot.map(n);if(P.beans)R.beans=P.beans.map(n);if(P.rent)R.rent=P.rent.map(a=>a.map(n));if(P.luck)R.luck=P.luck.map(([rat,jack,...g])=>[rat,jack,...g.map(n)]);
@@ -1392,19 +1428,20 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*8+q;let R=ROWS.ge
     if(q===7){R.skill=path[6].skill;R.pc=path[6].pc}
   }
   if(q===COPIES-1&&P.wake){R.trick=P.wake;R.dmg*=1+P.wake.dmg;if(P.wake.many)R.many=P.wake.many}
+  if(m?.slay)R.slay=m.slay;
   ROWS.set(id,R);return R}
 /* The same row for a unit that stands in water. Effects that are a share of the damage grow with it.
    How long a slow or hex lasts stays the same, and so does the size of a blast. A slow stops short of standing still. */
 const WET=1e5;   // apart from the ids of dry rows, see freeze()
-function soaked(k,q){const id=WET+k*8+q;let R=ROWS.get(id);if(R)return R;
+function soaked(k,q){const id=WET+k*256+q;let R=ROWS.get(id);if(R)return R;
   const P=grown(k,q),n=x=>Math.round(x*SOAK*100)/100;R={...P,dmg:P.dmg*SPLASH,up:P.up*SOAK};
   if(P.slow)R.slow=[Math.min(90,n(P.slow[0])),P.slow[1]];if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];if(P.rent)R.rent=P.rent.map(a=>a.map(n));
   for(const e of['stun','bite','drag'])if(P[e])R[e]=n(P[e]);if(P.pct)R.pct=P.pct*SPLASH;
   const T=P.trick;if(T&&(T.mob||T.slip)){R.trick={...T};if(T.mob)R.trick.mob=[n(T.mob[0]),T.mob[1]];if(T.slip)R.trick.slip=n(T.slip)}
   ROWS.set(id,R);return R}
 /* An awakened Hermit Crab that has moulted often enough: any of the rows above, turned into the giant's */
-const GIANT=2e5,isGiant=t=>{const m=(t.q|0)===COPIES-1&&PLANT[t.k].wake?.moult;return!!m&&(t.n|0)>=m[0]};
-function moulted(k,q,wet){const id=GIANT+(wet?WET:0)+k*8+q;let R=ROWS.get(id);if(R)return R;
+const GIANT=2e5,isGiant=t=>{const m=(t.q&7)===COPIES-1&&PLANT[t.k].wake?.moult;return!!m&&(t.n|0)>=m[0]};
+function moulted(k,q,wet){const id=GIANT+(wet?WET:0)+k*256+q;let R=ROWS.get(id);if(R)return R;
   const P=(wet?soaked:grown)(k,q),[,to,dmg,cd]=P.trick.moult;R={...P,...to,dmg:P.dmg*dmg,cd:P.cd*cd};if(wet)R.slow=[Math.min(90,to.slow[0]*SOAK),to.slow[1]];
   ROWS.set(id,R);return R}
 const isWet=(t,wave)=>!!PLANT[t.k].swims&&inWater(t.x,t.y,wave);
@@ -1656,10 +1693,11 @@ function hitBonus(P,e){
   if(P.skill==='pursuit')pc+=2*P.pc*(1-f);
   else if(P.skill==='hunt'&&f>.5||P.skill==='surge'&&f>=.25&&f<=.75||
     P.skill==='control'&&(e.slowT>S.t||e.stunT>S.t||e.hexT>S.t))pc+=P.pc;
+  if(P.slay&&KIND[e.k].boss)pc+=P.slay;
   return pc/100
 }
 function struck(e,h){let T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};const worn=S.run?runShare(e.w):1;if(worn<1)T={...T,share:T.share*worn};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*(h.whole?worn:T.share);if(h.floor&&T.share===1)n=Math.max(n,h.floor);
-  if(h.source&&(h.source.phase||h.source.skill))n+=h.dmg*hitBonus(h.source,e);
+  if(h.source&&(h.source.phase||h.source.skill||h.source.slay))n+=h.dmg*hitBonus(h.source,e);
   if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
   if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
   if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;if(S.run&&h.credit!==undefined&&n)n=runHit(e,h,n);const had=Math.max(0,e.hp);
@@ -2375,7 +2413,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-80-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-81-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2449,7 +2487,7 @@ function fromGuest(l,m){
   else if(m.k==='spill'){const no=spill(l.pid,m.i);if(no==='Nobody to wash away')send(l,{k:'no',no})}   // silent if a teammate was quicker
   else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
   else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
-const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.foster?[t.n||0,t.foster]:t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n,f])=>({foster:PLANT[k]?.deck&&fosterPool.includes(f-1)?f:0,n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:potIn(q)}));
+const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.foster?[t.n||0,t.foster]:t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n,f])=>({foster:PLANT[k]?.deck&&fosterPool.includes(f-1)?f:0,n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:qIn(q)}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;flush();links.splice(i,1);try{l.conn.close()}catch{}
   if(mode==='host'){toast(playerLabel(l.pid)+' left');shareLobby();if(on&&S){keepAll();if(!links.length&&!leftBy.has(l.who))orphan()}}   // the others learn at once who is next in line
@@ -2582,7 +2620,7 @@ function thaw(o){const en=new Map(),tw=new Map(),ids=new Map();for(const e of o.
     if('$d' in v){const x=v.v,shell=Array.isArray(x)?[]:x&&'$s' in x?new Set():x&&'$m' in x?new Map():{};ids.set(v.$d,shell);return f(x,shell)}
     if('$r' in v)return ids.get(v.$r);
     if('$e' in v)return en.get(v.$e)||{id:v.$e,hp:0,max:1,d:0,at:[0,0]};if('$t' in v)return tw.get(v.$t)||{id:v.$t,k:0,p:0,x:0,y:0,l:1};
-    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$T' in v)return TRIO[v.$T];if('$R' in v){const wet=v.$R%GIANT>=WET,id=v.$R%WET,k=Math.floor(id/8),q=id%8;return v.$R>=GIANT?moulted(k,q,wet):(wet?soaked:grown)(k,q)}
+    if('$P' in v)return PLANT[v.$P];if('$K' in v)return KIND[v.$K];if('$C' in v)return CLAN[v.$C];if('$T' in v)return TRIO[v.$T];if('$R' in v){const wet=v.$R%GIANT>=WET,id=v.$R%WET,k=id>>8,q=id&255;return v.$R>=GIANT?moulted(k,q,wet):(wet?soaked:grown)(k,q)}
     if('$n' in v)return Number(v.$n);
     if('$s' in v){const s=into||new Set();for(const x of v.$s)s.add(f(x));return s}if('$m' in v){const m=into||new Map();for(const[a,b]of v.$m)m.set(f(a),f(b));return m}
     const q=into||{};for(const k in v)q[k]=f(v[k]);return q};
@@ -3755,7 +3793,7 @@ function growthText(t){
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
   const L=isGiant(t)?row(t):PLANT[t.k];   // a giant shows its new attack
   const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):inGrove(t)?groveOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q?', P'+t.q:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+  html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q&7?', P'+(t.q&7):'')+(modOf(t.q)?', '+modOf(t.q).n:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
   html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
   const can=mine?ordersOf(row(t)):[],sym=row(t).symbiosis;
   $('symRead').hidden=!sym;
@@ -3897,7 +3935,7 @@ const hint=()=>put('msg',team.length>=TEAM?'Team full. Tap a unit to remove it.'
 function choose(back){show('team','<div class="card" id="team"><h2><span>Your team</span><span id="tn"></span></h2><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
   const all=PLANT.map((_,k)=>k).filter(owned),groups=GROUPS;
-  $('tiles').innerHTML=groups.map(g=>{const a=byCost(all.filter(k=>groupOf(PLANT[k])===g));return a.length?'<h3>'+g+'</h3>'+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,potOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):''}).join('');
+  $('tiles').innerHTML=groups.map(g=>{const a=byCost(all.filter(k=>groupOf(PLANT[k])===g));return a.length?'<h3>'+g+'</h3>'+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):''}).join('');
   let timer=0,long=false;const tile=e=>e.target.closest('button');
   $('tiles').onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
   $('tiles').onpointerup=$('tiles').onpointercancel=$('tiles').onpointerleave=$('tiles').onscroll=()=>clearTimeout(timer);$('tiles').oncontextmenu=e=>e.preventDefault();
@@ -3906,7 +3944,7 @@ function choose(back){show('team','<div class="card" id="team"><h2><span>Your te
     if(!has&&team.length>=TEAM)return put('msg','Team full. Remove a unit first.');
     if(fixed())return back();
     team=has?team.filter(o=>o!==k):byCost([...team,k]);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
-    put('msg',team.every(o=>grown(o,potOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':PLANT[k].n+(has?' removed.':' added.'))};
+    put('msg',team.every(o=>grown(o,qOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':PLANT[k].n+(has?' removed.':' added.'))};
   hint();drawTeam()}
 /* Dots show which other players have a plant in their team. */
 function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length+' / '+slots());$('tl').innerHTML=loads()+merchantNote();wireLoads($('tl'));
@@ -3915,6 +3953,7 @@ function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length
     b.lastChild.innerHTML=who.map(p=>'<i style="--c:'+COL[p]+'" role="img" aria-label="'+NAME[p]+' has it"></i>').join('')}}
 $('swap').onclick=()=>{if(!$('veil').dataset.is&&!fixed())choose(close)};
 const seedPic='<svg class="cur" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5C16 5 17.5 12 10 18.5 2.5 12 4 5 10 1.5z" fill="#a63a56" stroke="#2b2233" stroke-width="1.6"/><path d="M10 1.5C14 4 15.4 7 15 9.2 11.5 7.6 8.5 7.6 5 9.2 4.6 7 6 4 10 1.5z" fill="#9cba44"/><path d="M12.6 6c1 2.6.7 5.2-.8 8" fill="none" stroke="#fff6df" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg>';
+const amberPic='<svg class="cur" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2.5h8l4 6-8 9.5-8-9.5z" fill="#e8662a" stroke="#2b2233" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 5h4l-2 4H5z" fill="#ffd9a0"/></svg>';
 const sapPic='<svg class="cur" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5c3.5 5 5.5 7.5 5.5 11a5.5 5.5 0 0 1-11 0c0-3.5 2-6 5.5-11z" fill="#f2a93b" stroke="#2b2233" stroke-width="1.6"/><ellipse cx="7.9" cy="12.5" rx="1.2" ry="2.2" fill="#fff6df" opacity=".8"/></svg>';
 const purse=()=>'<span class="purse"><span>'+seedPic+num(save.seeds)+' Seeds</span><span>'+sapPic+num(save.sap)+' Sap</span></span>';
 /* A sheet over the current screen. btns are [label, what it does]; each closes the sheet first. */
@@ -4027,13 +4066,13 @@ const ascMenu=(()=>{
   return {open,draw,release}
 })();
 function menu(){activeChallenge=null;stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><div id="orbit" aria-hidden="true"></div><button class="main" id="mF">Fight</button>'+(TRY?'':'<button class="small" id="mAccount">Account</button>')+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button></div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');ascMenu.open();if($('mI'))$('mI').onclick=()=>pinGuide();
-  if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
+  show('menu','<h1>Catappa</h1><div id="orbit" aria-hidden="true"></div><button class="main" id="mF">Fight</button>'+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button></div><div class="row2"><button class="modb" id="mMod">Modification</button>'+(TRY?'':'<button id="mAccount">Account</button>')+'</div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');ascMenu.open();if($('mI'))$('mI').onclick=()=>pinGuide();
+  if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mMod').onclick=()=>modify();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
 function fight(){activeChallenge=null;stop();bar();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="monsoon" id="mM"'+(mayRun(done)?'':' disabled')+'>Monsoon<small>'+(mayRun(done)?'Endless runs with boons':'Clear stage '+tagOf(RUN_FROM)+' first')+'</small></button><div class="row2"><button id="weekly">Weekly</button><button id="friends">Friends</button></div><button class="small" id="mB">Back</button>');
   $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('mM').onclick=monsoon;$('friends').onclick=()=>friendPanel();
   $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
 /* Pictures come in after the first screen is up. */
-function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands()}
+function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands();else if(is==='modify')modify()}
 /* The same game open in another tab, such as someone testing both sides: take over what it saved. */
 addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&is==='menu')menu();else if($('sheet').hidden)redraw()});
 
@@ -4086,14 +4125,14 @@ function reminders(P,R,as){
   if(P.stun&&!P.firm)notes.push('Stuns last 40% as long against bosses and minibosses.');
   if(P.pct||P.pet==='god')notes.push('Bosses and minibosses take ⅛ of the damage based on max HP.');
   if(P.stun)notes.push('Stun stops movement. Most stuns cannot apply again for '+CALM+'s after it ends.');
-  return '<p>'+(as.length?'Default target · '+AIM[instinct(P)].n+' ('+AIM[instinct(P)].say+')':'Automatic targeting')+(P.limit?' · Limit '+P.limit+' per player':'')+'</p>'+notes.map(n=>'<p><small>'+n+'</small></p>').join('')
+  return '<p>'+(as.length?'Default target · '+AIM[instinct(P)].n+' ('+AIM[instinct(P)].say+')':'Automatic targeting')+(P.limit?' · Limit '+limitOf(kOf(P.a),qOf(kOf(P.a)))+' per player':'')+'</p>'+notes.map(n=>'<p><small>'+n+'</small></p>').join('')
 }
 function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?(!reached(P.world)?'Clear 2-8 to add Void Deck Cat to Seed Pods and Lures.':'Secrets can appear in Seed Pods and Lures.'):!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);
-  const q=potOf(k),R=grown(k,q),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
+  const q=potOf(k),R=grown(k,qOf(k)),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dmg*power(l)),as=ordersOf(P),cell=(n,v)=>'<div><small>'+n+'</small>'+v+'</div>';
   pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+masterText(k)+ruleText(R)+
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+(P.deck?' · Lv. 1</small>':' · Lv. 1 / 2 / 3</small>')+(P.deck?[1]:[1,2,3]).map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
-    reminders(P,R,as)+
+    reminders(P,R,as)+(modOf(qOf(k))?'<h3>Modification</h3>'+modCard(k,qOf(k)>>3):'')+
     '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(levelsOf(P)[3].symbiosis?'<details><summary>More · Symbiosis</summary><p>Both bases must be in range of each other. Count each allied deployment once, including teammates. Summons add no points. Only units with Symbiosis gain the bonus.</p><p>Rare 1 · Epic 2 · Mythic 3 · Secret 4 · Apotheotic 5</p><p>At 8 points, trees attack 24% faster and animals deal 32% more damage. Gold income is unchanged.</p></details>':'')+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>'+copyRow(k),[['Close']],'tall');
   const b=$('copy1');if(b)b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to spend '+num(copyCost(k))+' Sap';return}
     if(!buyCopy(k))return;const y=$('tiles')?.scrollTop||0;reserve();if($('tiles'))$('tiles').scrollTop=y;team=loadout(save.load);detail(k);toast(P.n+' is now at potential '+potOf(k)+(potOf(k)===COPIES-1&&P.wake?' and has awakened!':'.'),3000)}}
@@ -4176,6 +4215,7 @@ function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
 setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='menu'&&$('mE')){tripBadge();parkDay();pkBadge()}},15000);
 function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).length;$('mE').innerHTML='Errands'+(n?'<small class="ready">'+n+' back</small>':out?'<small>'+out+' out</small>':'')}
 
+/*MODS*/
 /*PARK*/
 /* ---------- Seed Pods and Lures ---------- */
 let side='pods';   // the one on screen
@@ -4205,7 +4245,7 @@ function spotIcons(P){
   return '<span class="tgs">'+shape(P)+classOf(P).map(crest).join('')+'</span>'
 }
 function spotPreview(k){
-  const P=PLANT[k],q=owned(k)?potOf(k):0,R=grown(k,q);
+  const P=PLANT[k],q=owned(k)?potOf(k):0,R=grown(k,owned(k)?qOf(k):0);
   return '<strong>'+P.n+'</strong> · '+R.cost+' gold · '+(owned(k)?'P'+q:'Unowned')+
     '<div class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+
     classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</div>'+ruleText(R)
@@ -4371,7 +4411,7 @@ function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'
   $('sIn').onclick=()=>loadScreen();
   $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
   $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
-    const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)&&!c.startsWith('mon1')),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
+    const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)&&!c.startsWith('mon1')&&!c.startsWith(MODNOTE)),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}   // the day's gift and used codes stay used
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
   $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);const update=save.errandsNotice?errandNotice:'';save.errandsNotice=false;keep();setDone(o.done,o.prior);shut();menu();pop(update+'<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 /* A save as text: the stage progress, which maps it is about (none: those before the three worlds, so it doesn't count) and the save object, with a check that all of it was pasted */
