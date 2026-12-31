@@ -210,6 +210,7 @@ button:disabled{opacity:.5;cursor:default}
 .purse{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:7px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;justify-self:center}
 .purse>span,.paid,.big{display:flex;align-items:center;justify-content:center;gap:6px}
 .cur{width:20px;height:20px;flex:none}
+.copyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.copyRow .pickb{flex:none}.copyRow .pickb:disabled{opacity:.55}.copyRow small{display:flex;align-items:center;gap:4px;text-align:right}
 .paid span{text-align:left}.paid b{display:block;font:400 22px/1.1 "Lilita One",Nunito,sans-serif}.paid .cur{width:30px;height:30px}
 .haul{display:grid;gap:6px;text-align:left}.haul h3{margin:0 0 2px}.haul>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(43,34,51,.08);font:700 15px/1.2 Nunito,sans-serif}
 .haul b{display:flex;align-items:center;gap:4px;font:400 19px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}.haul .ten{background:#efe2fb}.haul details{border-radius:10px;padding:7px 10px;font:700 15px/1.3 Nunito,sans-serif}.haul summary{cursor:pointer}.haul summary b{float:right}.haul details small{display:block;clear:both;padding-top:6px}.haul .sum{background:var(--ink);color:var(--paper)}.haul .none{color:rgba(43,34,51,.7)}
@@ -1446,11 +1447,18 @@ const symSpeed=(P,n)=>symAnimal(P)?1:1+.03*n;
 /* ---------- Seeds: from winning stages, once a day, and codes ---------- */
 const DAILY=1000,WORLD=1500;   // WORLD: once, for clearing the last stage of a world
 const seedsFor=n=>STAGES[n-1].seeds;
-/* Runs once for every win, on every player's own device. Losing pays nothing, as in Rootbound. */
+/* Runs once for every win, on every player's own device. A lost run pays less, see consoled(). */
 let paid=null;
 function cleared(n,id){const q=STAGES[n-1];if(!q||typeof id!=='string'||!id||id.length>20||save.won.includes(id))return;save.won=[...save.won,id].slice(-30);
-  const first=!save.clr.includes(q.n),got=seedsFor(n)*(first?2:1),gift=first&&q.last?WORLD:0;if(first)save.clr.push(q.n);save.seeds+=got+gift;Object.assign(runOf(id),{c:got,g:gift,f:first});keep();paid={got,first,gift};drawPaid(true);queueAuto(!first&&n<=done)}
-function drawPaid(won){const p=$('paid');if(!p)return;p.hidden=!won||!paid;if(!p.hidden)p.innerHTML=seedPic+'<span><b>+'+num(paid.got+paid.gift)+' Seeds</b>'+(paid.gift?num(paid.got)+' for the first clear, '+num(paid.gift)+' for finishing the world':paid.first?'Doubled for the first clear':'')+'</span>'}
+  const first=!save.clr.includes(q.n),got=seedsFor(n)*(first?2:1),gift=first&&q.last?WORLD:0;if(first)save.clr.push(q.n);save.seeds+=got+gift;Object.assign(runOf(id),{c:got,g:gift,f:first});keep();paid={id,got,first,gift};drawPaid();queueAuto(!first&&n<=done)}
+/* A lost run pays for the waves cleared, on every player's own device and once per game: LOST of what a win pays, spread over the stage's waves, from wave LOST_FROM on.
+   So a wave always pays less than in a win, and throwing the first few waves pays nothing. Never doubled, and not for challenges, Monsoon or playing on after a win. */
+const LOST=.5,LOST_FROM=5;
+const lostPay=(n,d)=>{const q=STAGES[n-1];return q&&d>=LOST_FROM?Math.floor(q.seeds*LOST*Math.min(d,q.waves)/q.waves):0};
+function consoled(n,id,d){d=Math.floor(+d)||0;if(typeof id!=='string'||!id||id.length>20||save.won.includes(id))return;const got=lostPay(n,d);if(!got)return;
+  save.won=[...save.won,id].slice(-30);save.seeds+=got;keep();paid={id,got,first:false,gift:0,lost:d};queueAuto(true)}
+/* lost: this run just ended in a loss, so it's paid for first. far: it was played on after a win, and haul() shows those Seeds. */
+function drawPaid(lost,far){const p=$('paid'),s=gameNow();if(!p)return;if(lost&&s&&!activeChallenge&&!S?.challenge)consoled(stage,s.i,Math.min(s.d|0,s.w|0));p.hidden=far||!paid||!s||paid.id!==s.i;if(!p.hidden)p.innerHTML=seedPic+'<span><b>+'+num(paid.got+paid.gift)+' Seeds</b>'+(paid.lost?'For '+paid.lost+' waves cleared':paid.gift?num(paid.got)+' for the first clear, '+num(paid.gift)+' for finishing the world':paid.first?'Doubled for the first clear':'')+'</span>'}
 const num=n=>n.toLocaleString('en-US');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 /* Adds the day's Seeds and gives back what shows it, or nothing if they were already given. */
@@ -1480,6 +1488,10 @@ const RATE={mythic:1,epic:8,ep:15,soft:65,step:6,sure:80,apo:1e-5,own:2e-5,secre
 const SIDE={pods:{n:'Seed Pods',of:'Trees',it:'tree',ask:'Tap the pod to open it',go:'Pull'},lures:{n:'Lures',of:'Animals',it:'animal',ask:'Tap to call the animals',go:'Lure'}};
 const sideOf=P=>P.pet&&P.tier!=='apo'?'lures':'pods',reached=w=>TRY||!w||w<=STAGES[opens(Math.max(done,prior))-1].world;
 const PULL=100,SAP=60,SPARE={rare:5,epic:25,mythic:150,secret:300,infernal:400,apo:500};   // what a pull costs in Seeds or Sap; the Sap a copy past the last useful one turns into
+/* What one more copy of a unit the player owns costs in Sap. Tiers that aren't listed only come from pulls. */
+const COPY={rare:80,epic:300,mythic:1200};
+const copyCost=k=>owned(k)&&potOf(k)<COPIES-1&&!PLANT[k].own?COPY[PLANT[k].tier]||0:0;
+function buyCopy(k){const c=copyCost(k);if(!c||save.sap<c)return false;save.sap-=c;(save.inv[PLANT[k].a]||={c:1,got:Date.now()}).c++;keep();queueAuto(true);return true}
 const RANK=Object.keys(TIERS),pool=(t,side)=>PLANT.map((_,k)=>k).filter(k=>PLANT[k].tier===t&&sideOf(PLANT[k])===side&&reached(PLANT[k].world)),any=a=>a[Math.random()*a.length|0];
 /* The spotlight of each rarity: which fields of the save hold the pick and the promise. Without a pick it's the first one of the newest world reached. */
 const LIT={epic:['espot','esure'],mythic:['spot','sure']};
@@ -4082,7 +4094,12 @@ function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2
     '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
     '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+(P.deck?' · Lv. 1</small>':' · Lv. 1 / 2 / 3</small>')+(P.deck?[1]:[1,2,3]).map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
     reminders(P,R,as)+
-    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(levelsOf(P)[3].symbiosis?'<details><summary>More · Symbiosis</summary><p>Both bases must be in range of each other. Count each allied deployment once, including teammates. Summons add no points. Only units with Symbiosis gain the bonus.</p><p>Rare 1 · Epic 2 · Mythic 3 · Secret 4 · Apotheotic 5</p><p>At 8 points, trees attack 24% faster and animals deal 32% more damage. Gold income is unchanged.</p></details>':'')+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>',[['Close']],'tall')}
+    '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(levelsOf(P)[3].symbiosis?'<details><summary>More · Symbiosis</summary><p>Both bases must be in range of each other. Count each allied deployment once, including teammates. Summons add no points. Only units with Symbiosis gain the bonus.</p><p>Rare 1 · Epic 2 · Mythic 3 · Secret 4 · Apotheotic 5</p><p>At 8 points, trees attack 24% faster and animals deal 32% more damage. Gold income is unchanged.</p></details>':'')+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>'+copyRow(k),[['Close']],'tall');
+  const b=$('copy1');if(b)b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to spend '+num(copyCost(k))+' Sap';return}
+    if(!buyCopy(k))return;const y=$('tiles')?.scrollTop||0;reserve();if($('tiles'))$('tiles').scrollTop=y;team=loadout(save.load);detail(k);toast(P.n+' is now at potential '+potOf(k)+(potOf(k)===COPIES-1&&P.wake?' and has awakened!':'.'),3000)}}
+/* The button that turns Sap into a copy. Only in the Reserve: elsewhere a team may already be in use with its old potential. */
+function copyRow(k){const c=copyCost(k);if($('veil').dataset.is!=='reserve'||!c)return'';const no=save.sap<c;
+  return'<div class="copyRow"><button class="pickb" id="copy1"'+(no?' disabled':'')+'>Get a copy · '+num(c)+' Sap</button><small>'+sapPic+'<span>You have '+num(save.sap)+'</span></small></div>'}
 
 /* ---------- errands ---------- */
 const span=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h>=24?Math.floor(h/24)+' d'+(h%24?' '+h%24+' h':''):h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
@@ -4169,6 +4186,7 @@ function pullInfo(G){
     '<p><b>Base rates</b><br>Rare '+(100-RATE.mythic-RATE.epic)+'% · Epic '+RATE.epic+'% · Mythic '+RATE.mythic+'%</p>'+
     '<p><b>Rare</b> · 50% draw from unowned or below-P7 Rares when available. Otherwise, draw from all eligible Rares. Spotlights don’t affect Rares.</p>'+
     '<p><b>Epic or better</b> by pull '+RATE.ep+'.</p>'+
+    '<p><b>Sap</b> · Also buys a copy of a Rare, Epic or Mythic you own: open it in the Reserve.</p>'+
     '<p><b>Mythic</b> odds rise from pull '+RATE.soft+'. Guaranteed at '+RATE.sure+'.</p>'+
     '</div></details>'
 }
@@ -4424,7 +4442,7 @@ function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hus
   $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?(STAGES[fresh-1].world>M.world?' You finished World '+M.world+'!'+(PLANT.some(P=>P.world===STAGES[fresh-1].world)?' New units from '+WORLDS[STAGES[fresh-1].world-1].n+' joined the Seed Pods and Lures.':''):'')+' Stage '+tagOf(fresh)+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage for now.':'')+(own?'':' Waiting for the host to choose what is next.')
     :far?M.n+' · Reached wave '+v.wave:'Overrun on wave '+v.wave+' of '+M.waves+'.';
   if($('recap'))$('recap').onclick=()=>battleReport(v);
-  drawPaid(won);
+  drawPaid(!won&&!far,far);
   if(won&&own){if(mode==='solo')$('mN').onclick=startGame;
     $('mE').onclick=()=>{S.over=S.won=false;S.free=true;S.next=BREAK;close()}}
   if(!won&&mode==='solo')$('mA').onclick=restart;
