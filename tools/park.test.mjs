@@ -41,11 +41,16 @@ test('animals belong where they are: swimmers in water, the rest on land, all in
     assert.ok(g('pkFolk().every(v=>openAt(v[1],v[2]))'));assert.deepEqual(json(g('pkFolk()')),json(g('pkFolk()')));
     assert.ok(g('save.park.vis.every(v=>openAt(v[1],v[2]))'))}
 });
+test('"Plant for me" finds room for everything, however unlucky its first tries are',()=>{
+  const g=game(),luck=Math.random;g(`pkGo=sound=pkCast=pkShelf=toast=()=>{};save.park.put=[]`);
+  try{Math.random=()=>0;g('pkFill()')}finally{Math.random=luck}   // every try lands on the same spot, so only the search is left
+  assert.equal(g('save.park.put.length'),52);assert.deepEqual(json(g('save.park.put.filter(q=>!pkFree(...q,q))')),[]);
+});
 test('an island survives an older page, which drops put and rebuilds the rest',()=>{
   /* What the page before the island did to the fields that matter here */
   const older=s=>{const o=JSON.parse(JSON.stringify(s)),seen=new Set();o.park={day:o.park.day,fell:o.park.fell,vis:[],ghost:[],spots:Array.from({length:5},(_,w)=>Array.from({length:6},(_,i)=>{const x=o.park.spots?.[w]?.[i];if(['pond','rocks','beach'].includes(x))return x;if(!/^\w{1,40}$/.test(x)||seen.has(x))return'';seen.add(x);return x}))};return o};
   const g=game();g(`localStorage={};pkGo=sound=pkCast=pkShelf=toast=()=>{};save.codes=['abc'];pkFill();notePark()`);
-  const was=json(g('save')),old=older(was);assert.equal(was.park.put.length,52);assert.ok(old.park.spots.flat().filter(x=>x.startsWith('t_')).length>20);
+  const was=json(g('save')),old=older(was);assert.ok(was.park.put.length>45);assert.ok(old.park.spots.flat().filter(x=>x.startsWith('t_')).length>20);
   g(`save=mend(${JSON.stringify(old)})`);assert.deepEqual(json(g('save.park.put')),was.park.put);
   const free=json(g("save.park.put.find(q=>q[0].startsWith('t_'))"))[0];old.park.spots[0][5]='t_44';g(`save=mend(${JSON.stringify(old)})`);assert.ok(g("save.park.put.some(q=>q[0]==='t_44')"),free);
   g('notePark();notePark()');assert.equal(g("save.codes.filter(c=>c==='abc').length"),1);assert.equal(g("parkRead(save.codes).length"),g('save.park.put.length'));
@@ -73,6 +78,8 @@ test('every tree can stand there, but only the best eight per open part pay, and
 test('The Ketapang is never planted, stays over open parts, and gives its pulls once a week',()=>{
   const g=game(2);g(`save.park.put=[['t_god',420,1050]]`);assert.equal(g('placed().length'),0);
   assert.ok(g(`(()=>{for(let i=0;i<20000;i++){godMove(1/30);if(!godMay(pkGod.x,pkGod.y))return false}return true})()`));
+  /* A way that cuts through the clouds: it stops at their edge, it does not jump */
+  assert.ok(g(`(()=>{pkGod={x:420,y:1050,tx:420,ty:300,wait:0,v:0};let far=0;for(let i=0;i<900;i++){const{x,y}=pkGod;godMove(1/30);far=Math.max(far,Math.hypot(pkGod.x-x,pkGod.y-y));if(!godMay(pkGod.x,pkGod.y))return false}return far<3})()`));
   assert.equal(g('godTake()'),1000);assert.equal(g('godTake()'),0);
   g('save=mend(JSON.parse(JSON.stringify(save)))');assert.equal(g('godTake()'),0);
   g('week=11');assert.equal(g('godTake()'),1000);assert.equal(g("save.codes.filter(c=>c.startsWith('ketapang')).length"),1);

@@ -187,7 +187,8 @@ function godMove(dt){const k=godK();if(k<0){pkGod=null;return}
   /* It sets off slowly and comes to rest slowly */
   o.v=Math.min(o.v+30*dt,58,12+d*.7);if(d<=o.v*dt+1){o.wait=1.5+Math.random()*3;let far=0;
     for(let i=0;i<24;i++){const x=Math.random()*PW,y=Math.random()*PH,l=Math.hypot(x-o.x,y-o.y);if(l<=far||l>900)continue;let ok=true;for(let q=1;q<=12&&ok;q++)ok=godMay(o.x+(x-o.x)*q/12,o.y+(y-o.y)*q/12);if(ok){far=l*(.4+Math.random()*.6);o.tx=x;o.ty=y}}return}
-  o.x+=dx/d*o.v*dt;o.y+=dy/d*o.v*dt}
+  /* The way was only checked at twelve points: where it cuts a corner of the clouds, it stops and picks another */
+  const x=o.x+dx/d*o.v*dt,y=o.y+dy/d*o.v*dt;if(godMay(x,y)){o.x=x;o.y=y}else{o.tx=o.x;o.ty=o.y}}
 function godDraw(g,t){const o=pkGod,a=PLANT[o.k].a,z=GOD.Z,tilt=(o.wait>0?0:Math.max(-1,Math.min(1,(o.tx-o.x)/60)))*o.v/58;o.lean=(o.lean||0)+(tilt-(o.lean||0))*.05;
   if(typeof HOLY!=='undefined'&&HOLY.ready){const c=t/1000;g.save();g.translate(o.x,o.y);g.scale(z,z);g.save();g.globalAlpha=.75;g.scale(1,.9);g.drawImage(APO.B.shadow,-120,-60,240,120);g.restore();
     APO.setN(12);APO.FADE(1);APO.setOff(-o.lean*70,0);APO.draw(g,c,{fruits:Array.from({length:12},(_,i)=>({kind:i%3,slot:i,age:9})),aura:0,hover:50,bob:14});APO.setOff(0,0);g.restore();o.top=o.y-265}
@@ -415,7 +416,7 @@ function pkAll(){const G=save.park;let n=0;for(const v of G.vis){const k=kOf(v[0
 function pkFill(){const G=save.park,was=G.put.map(q=>[...q]),open=parks(),cells=open.map(w=>{const o=[],q=grid();for(let i=0;i<PKX*PKY;i++)if(q.r[i]===w&&q.c[i]>20)o.push([(i%PKX+.5)*PC,(Math.floor(i/PKX)+.5)*PC]);return o});
   const near=grid(),suits={beach:i=>near.c[i]<110,mud:i=>near.f[i]<90||near.c[i]<90,reef:i=>near.c[i]<120};   // where these look at home
   const drop=(what,w)=>{const L=cells[open.indexOf(w)],now=placed();let best=null,top=0;for(let i=0,n=0;i<400&&n<26;i++){const[x,y]=any(L);if(!pkFree(what,x,y)||suits[what]&&!suits[what](cell(x,y)))continue;n++;const d=Math.min(230,...now.map(q=>Math.hypot(q[1]-x,(q[2]-y)*1.4)))+Math.random()*25;if(d>top){top=d;best=[Math.round(x),Math.round(y)]}}
-    if(!best&&!suits[what])for(const[x,y]of L)if(pkFree(what,Math.round(x),Math.round(y))){best=[Math.round(x),Math.round(y)];break}if(best)pkPut(what,...best);return!!best};
+    if(!best)for(const[x,y]of L)if((!suits[what]||suits[what](cell(x,y)))&&pkFree(what,Math.round(x),Math.round(y))){best=[Math.round(x),Math.round(y)];break}if(best)pkPut(what,...best);return!!best};
   let i=0,n=0;const waiting=PLANT.map((_,k)=>k).filter(k=>owned(k)&&plants(PLANT[k])&&!placed().some(q=>q[0]===PLANT[k].a)).sort((a,b)=>giftOf(b)-giftOf(a));
   for(const k of waiting){const P=PLANT[k],w=P.world&&open.includes(P.world)?P.world:open[i++%open.length];if(drop(P.a,w)||open.some(w=>drop(P.a,w)))n++}
   const home={pond:1,flowers:1,rocks:5,thicket:5,beach:3,mud:4,reef:7};for(const f in FEATS)if(!pkFull(f)&&!placed().some(q=>q[0]===f)){const w=open.includes(home[f])?home[f]:any(open);if(drop(f,w)||open.some(w=>drop(f,w)))n++}
