@@ -33,6 +33,7 @@ const roomy=()=>!on&&(mode==='host'||mode==='guest'),inHub=()=>$('veil').dataset
 function hubLoad(){return hubGet||=(async()=>{
   const v='?v=/*HUBV*/',add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=()=>{e.remove();no(Error('Hub file missing'))};document.head.appendChild(e)});
   const[buffer]=await Promise.all([fetch('src/freddie.glb').then(r=>{if(!r.ok)throw Error('Hub model missing');return r.arrayBuffer()}),add('link',{rel:'stylesheet',href:'hub/hub.css'+v}),add('script',{src:'hub/cat.js'+v}),add('script',{src:'hub/scene.js'+v}).then(()=>add('script',{src:'hub/hub.js'+v}))]);
+  if(typeof HubScene==='function')HubScene=HubScene({box,rim,pkOval,pkPic,pkGlint,dice,trace,away,SOFT,PKB,LAY,FRONT,pod,LURE});
   stroll=HubWalk({buffer,ids:spots().map(s=>s.id),version:'/*HUBV*/',coat:coatOf,live:hubLive,act:hubAct,actors:hubCast})})().catch(e=>{hubGet=null;console.warn('Hub unavailable',e);throw e})}
 /* The hub as the backdrop of a room's own screen */
 function hubBehind(){ascMenu.release();hubOn=true;hubLoad().catch(()=>{})}
@@ -46,10 +47,10 @@ function hub(){
 /* Out of a room, back to the hub alone */
 function leaveRoom(){stop();mode='menu';hub()}
 const spotHTML=s=>{const l=s.lock&&s.lock(),n=l||s.note&&s.note();return s.n+(n?'<small>'+n+'</small>':'')};
-const PAW='<svg viewBox="0 0 32 28" aria-hidden="true"><ellipse cx="5" cy="11" rx="3" ry="4"/><ellipse cx="12" cy="5" rx="3" ry="4.5"/><ellipse cx="20" cy="5" rx="3" ry="4.5"/><ellipse cx="27" cy="11" rx="3" ry="4"/><path d="M7 20Q16 3 25 20Q29 29 18 26Q16 25 14 26Q3 29 7 20"/></svg>';
+const PAW='<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="6" cy="16" rx="4" ry="5" transform="rotate(-20 6 16)"/><ellipse cx="15" cy="7" rx="4.2" ry="6"/><ellipse cx="25" cy="7" rx="4.2" ry="6"/><ellipse cx="34" cy="16" rx="4" ry="5" transform="rotate(20 34 16)"/><ellipse cx="20" cy="25" rx="11" ry="9"/></svg>';
 function hubUI(){
   const all=spots();stroll.open(all.map(s=>s.id));stroll.look();
-  $('veil').firstChild.innerHTML='<div id="hbGround"></div><div id="hbNames"></div><div id="hbTags">'+all.map(s=>'<button id="'+s.el+'" data-id="'+s.id+'" hidden>'+spotHTML(s)+'</button>').join('')+'</div>'+
+  $('veil').firstChild.innerHTML='<div id="hbGround"></div><div id="hbTags">'+all.map(s=>'<button id="'+s.el+'" data-id="'+s.id+'" hidden>'+spotHTML(s)+'</button>').join('')+'</div><div id="hbNames"></div>'+
     '<div id="hbTop">'+purse()+'<button id="hbAll">Places</button></div><button id="hbRoom" hidden></button>'+
     '<div id="hbPad" role="group" aria-label="Walk"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 12L50 5L56 12ZM44 88L50 95L56 88ZM12 44L5 50L12 56ZM88 44L95 50L88 56Z"/></svg><div id="hbKnob"></div></div><button id="hbMenu">'+(roomy()?'Leave':'Menu')+'</button><button id="hbPaw">'+PAW+'<span>Meow</span></button>';
   $('hbAll').onclick=hubList;$('hbMenu').onclick=()=>roomy()?leaveRoom():menu();$('hbPaw').onclick=hubAct;$('hbRoom').onclick=()=>lobby();
@@ -70,12 +71,11 @@ function hubAct(){if(!stroll)return;const id=stroll.near();if(id)return hubOpen(
 function hubList(){stroll.letGo();pop('<h2>Places</h2><div class="row2" id="hbList">'+spots().map(s=>'<button class="pickb" data-id="'+s.id+'">'+$(s.el).innerHTML+'</button>').join('')+'</div>',[['Close']]);
   $('hbList').onclick=e=>{const b=e.target.closest('button');if(b){shut();stroll.jump(b.dataset.id);hubOpen(b.dataset.id)}}}
 /* Who else is about: animals from the team at its shelter, and the week's boss on the hunt's notice */
-const HBSEAT=[[112,350],[190,347],[131,367],[172,369]];
 function hubCast(t){
   const a=team.map(k=>PLANT[k]).filter(P=>P.pet&&P.pet!=='god'&&ART[P.a]?.length>=9&&!SWIM.has(famOf(P))).slice(0,4).map((P,i)=>{const q=ART[P.a][0],z=Math.min(1,60/q[3],76/q[2]);
-    return{x:HBSEAT[i][0],y:HBSEAT[i][1],draw(g,x,y){pkOval(g,'rgba(18,35,38,.45)',x,y,12*z+3,4);pkPic(g,P.a,x,y,Math.sin(t/700+i*2)>.55?1:0,i%2?-1:1,z)}}});
+    return{x:HubScene.seats[i][0],y:HubScene.seats[i][1],draw(g,x,y){pkOval(g,'rgba(18,35,38,.45)',x,y,12*z+3,4);pkPic(g,P.a,x,y,Math.sin(t/700+i*2)>.55?1:0,i%2?-1:1,z)}}});
   const b=typeof hunt==='function'&&typeof huntBoss==='function'&&huntBoss(),q=b&&ART[b.a]?.[0];
-  if(q){const z=Math.min(46/q[2],44/q[3]);a.push({x:390,y:374.5,draw(g,x,y){pkPic(g,b.a,x-(q[2]/2-q[4])/2*z,y-15-(q[3]-q[5])/2*z,0,1,z)}})}
+  if(q){const z=Math.min(72/q[2],58/q[3]),[x0,y0,up]=HubScene.poster;a.push({x:x0,y:y0+.5,draw(g,x,y){pkPic(g,b.a,x-(q[2]/2-q[4])/2*z,y-.5+up-(q[3]/2-q[5])/2*z,0,1,z)}})}
   return a}
 /* ---------- together ----------
    Ten times a second everyone says where they are, if that changed, and once a second anyway. Guests tell the host, who passes the whole list on:
@@ -93,13 +93,13 @@ function hubHear(l,m){if(on)return;
 /* One frame, on the hub itself and behind the screens opened from it. Behind those it stands still, unless others are walking about. */
 function hubDraw(t){
   cx.save();cx.setTransform(1,0,0,1,0,0);
-  if(!stroll){cx.fillStyle='#2f673f';cx.fillRect(0,0,cv.width,cv.height);cx.restore();return}
-  const shared=roomy(),live=shared||inHub()&&$('sheet').hidden,dt=Math.min(.07,(t-hubT)/1000);hubT=t;let then=null;if(!shared)stroll.crowd(0,[]);stroll.fit(vw,vh);
+  if(!stroll){cx.fillStyle='#86b655';cx.fillRect(0,0,cv.width,cv.height);cx.restore();return}
+  const shared=roomy(),live=shared||inHub()&&$('sheet').hidden,dt=Math.min(.07,(t-hubT)/1000);hubT=t;let then=null;if(!shared)stroll.crowd(0,[]);stroll.fit(vw,vh,Math.min(2,cv.width/vw));
   if(live)then=stroll.step(t,dt);
   if(live||hubDraw.w!==vw||hubDraw.h!==vh){stroll.paint(t);hubDraw.w=vw;hubDraw.h=vh}
-  cx.imageSmoothingEnabled=false;cx.drawImage(stroll.pic,0,0,cv.width,cv.height);cx.restore();
+  cx.drawImage(stroll.pic,0,0,cv.width,cv.height);cx.restore();
   if(live&&$('hbTags')){
-    const id=stroll.near(),verb=$('hbPaw').lastChild,n=id?SPOTS.find(s=>s.id===id).n:'Meow',put=(el,o)=>{if(el.hidden!==o.out)el.hidden=o.out;if(!o.out)el.style.transform='translate('+Math.round(o.x)+'px,'+Math.round(o.y)+'px) translate(-50%,'+(el.dataset.id?'-100%':'0')+')'};
+    const id=stroll.near(),verb=$('hbPaw').lastChild,n=id?SPOTS.find(s=>s.id===id).n:'Meow',put=(el,o)=>{if(el.hidden!==o.out)el.hidden=o.out;if(!o.out)el.style.transform='translate('+Math.round(el.dataset.id?Math.max(el.textContent.length*4.7+18,Math.min(vw-el.textContent.length*4.7-18,o.x)):o.x)+'px,'+Math.round(o.y)+'px) translate(-50%,'+(el.dataset.id?'-100%':'0')+')'};
     if(verb.textContent!==n){verb.textContent=n;$('hbPaw').classList.toggle('near',!!id)}
     for(const o of stroll.tags()){const el=$(SPOTS.find(s=>s.id===o.id).el);if(el){put(el,o);el.classList.toggle('near',o.id===id)}}
     const box=$('hbNames'),all=shared?stroll.names():[],key=all.map(o=>o.id+NAME[o.id]+COL[o.id]).join();

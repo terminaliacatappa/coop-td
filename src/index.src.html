@@ -2487,7 +2487,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-86-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-87-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -3970,7 +3970,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){ascMenu.release();hubOn=false;rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
+function play(){ascMenu.release();hubOn=false;if(stroll)HubScene.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
 function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;

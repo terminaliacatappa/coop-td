@@ -13,7 +13,7 @@ test('main menu: Play, Settings, Redeem code',()=>{
 });
 test('each place has a plot and a drawing',()=>{
   assert.ok(spots.length>=12);assert.equal(new Set(spots.map(s=>s.el)).size,spots.length);
-  for(const s of spots){assert.ok(plots[s.id],s.id);assert.match(scene,new RegExp('function '+s.id+'\\('),s.id)}
+  for(const s of spots){assert.ok(plots[s.id],s.id);assert.ok(s.id==='park'||scene.includes('\n  '+s.id+'(g){'),s.id)}
 });
 test('places stand apart',()=>{
   const a=Object.entries(plots);for(const[p,[x,y,rx,ry]]of a)for(const[q,[u,v,ru,rv]]of a)if(p<q)
@@ -23,3 +23,29 @@ test('the files the hub fetches are there, and the page asks for the current one
   for(const f of ['src/freddie.glb','hub/hub.css','hub/cat.js','hub/scene.js','hub/hub.js','hub/worker.js'])assert.ok(existsSync(new URL('../'+f,import.meta.url)),f);
   assert.ok(!built.includes('/*HUBV*/'));assert.ok(!built.includes('/*HUB*/'))
 });
+test('every place can be walked to from the start, and nobody gets stuck',()=>{
+  const S=new Function('window',scene+';return window.HubScene')({})({SOFT:p=>p});S.open(spots.map(s=>s.id));
+  const seen=new Map(),todo=[[S.spawn.x,S.spawn.y]],key=(x,y)=>Math.round(x/6)+','+Math.round(y/6);seen.set(key(...todo[0]),todo[0]);
+  while(todo.length){const[x,y]=todo.pop();for(let i=0;i<8;i++){const q=S.move(x,y,Math.cos(i*Math.PI/4)*7,Math.sin(i*Math.PI/4)*7),k=key(q.x,q.y);assert.ok(Number.isFinite(q.x+q.y));if(!seen.has(k)){seen.set(k,[q.x,q.y]);todo.push([q.x,q.y])}}}
+  for(const s of spots)assert.ok([...seen.values()].some(([x,y])=>Math.hypot(x-plots[s.id][0],y-plots[s.id][1]-13)<8),s.id)
+});
+/* The page's own hubLoad() and play(), with the files arriving, failing or still on their way when a battle starts */
+async function battle(fate){
+  const i=page.indexOf('function play(){'),play=page.slice(i,page.indexOf('\n',i)),load=hub.slice(hub.indexOf('let hubOn=false'),hub.indexOf('/* The hub as the backdrop'));
+  const done=[],never=new Promise(()=>{});
+  const run=new Function('fate','done','scene','fetch','self',`
+    let HubScene,HubWalk;const brush=()=>{},save={set:{}},M={n:'Park',tag:'1-1',waves:15},stage=1;
+    const box=brush,rim=brush,pkOval=brush,pkPic=brush,pkGlint=brush,dice=brush,trace=brush,away=brush,SOFT=p=>p,PKB={},LAY={},FRONT={},pod=brush,LURE={};
+    const $=()=>({dataset:{is:'hub'},hidden:true}),console={warn(){}},hubAct=brush,hubCast=brush,coatOf=brush,spots=()=>[{id:'fight'}],due=()=>true,toast=brush,on=true,mode='solo';
+    const ascMenu={release(){}},rememberPlayers=brush,bar=()=>done.push('bar'),bars=v=>done.push('bars '+v),opening=()=>done.push('opening'),awake=brush;
+    const document={createElement:()=>({remove(){}}),head:{appendChild(e){const f=e.src||e.href;Promise.resolve().then(()=>{if(/scene/.test(f)){const w={};new Function('window',scene)(w);HubScene=w.HubScene}if(/hub\\.js/.test(f))HubWalk=()=>({});fate.fail&&f.includes(fate.fail)?e.onerror():e.onload()})}}};
+    ${load}
+    ${play}
+    return{load:hubLoad,play,get ready(){return!!stroll}}`)(fate,done,scene,()=>fate.slow?never:Promise.resolve(fate.fail==='glb'?{ok:false}:{ok:true,arrayBuffer:async()=>null}),{});
+  const got=run.load().then(()=>true,()=>false);if(fate.slow)await new Promise(r=>setTimeout(r,20));else assert.equal(await got,!fate.fail);
+  assert.equal(run.ready,!fate.fail&&!fate.slow);run.play();assert.deepEqual(done,['bar','bars true','opening'])
+}
+test('a battle starts with its unit bar whether the hub loaded or not',async()=>{
+  await battle({});for(const fail of ['glb','hub.css','cat.js','scene.js','hub.js'])await battle({fail})
+});
+test('a battle starts while the hub is still loading',()=>battle({slow:true}));

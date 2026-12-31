@@ -1,6 +1,6 @@
 /* The walkable hub: steering, the cat and the camera, taken over from the park in Rootbound After (play/game.js there).
-   HubWalk(api) gives what src/hub.js needs. Everything is drawn into a small picture, which the page blows up without smoothing.
-   Coordinates are the ground's own, 500 by 500, and a place's x, y is where it touches the ground. */
+   HubWalk(api) gives what src/hub.js needs. Everything is drawn at the screen's own sharpness, in
+   the look of the battle maps; only the cats keep their pixels. Coordinates are the ground's own, see hub/scene.js, and a place's x, y is where it touches the ground. */
 window.HubWalk=api=>{
 'use strict';
 const {buffer,ids,actors,version}=api;
@@ -9,7 +9,9 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const WALK=84,RUN=156,REST_DELAY=8,HOP_DURATION=.32;
 const LOOK={pitch:31,scale:128,cx:0,cy:.65,headScale:1.34};
-let places=HubScene.open(ids),{x,y}=HubScene.spawn,cameraX=x,cameraY=y,viewW=0,viewH=0,worker=null;
+const{W:GW,H:GH}=HubScene;
+let zoom=1,wide=1,high=1;   // CSS pixels per unit, and how many units fit on the screen
+let places=HubScene.open(ids),{x,y}=HubScene.spawn,cameraX=x,cameraY=y,viewW=0,viewH=0,dense=1,worker=null;
 const cats=new Map();   // by player number: this player's own cat and, in a room, everyone else's
 function noWorker(){worker?.terminate();worker=null;for(const c of cats.values())c.lost()}
 if(window.Worker&&window.OffscreenCanvas)try{
@@ -56,8 +58,8 @@ function makeCat(id,design){
       painted=Number.isFinite(painted)&&now-painted<period*1.5?painted+period:now
     },
     draw(c,px,py,now){
-      const im=bitmap||sprite;if(im)c.drawImage(im,px-49,py-61,98,98);
-      const age=now-meow;if(age<520){const r=12+age*.065;c.strokeStyle='rgba(255,239,173,'+(1-age/520)+')';c.beginPath();c.ellipse(px,py,r,r*.61,0,0,7);c.stroke()}
+      const im=bitmap||sprite;if(im){c.imageSmoothingEnabled=false;c.drawImage(im,px-49,py-61,98,98);c.imageSmoothingEnabled=true}
+      const age=now-meow;if(age<520){const r=12+age*.065;c.lineWidth=1.5;c.strokeStyle='rgba(255,246,223,'+(1-age/520)+')';c.beginPath();c.ellipse(px,py,r,r*.61,0,0,7);c.stroke()}
     }};
   cats.set(id,o);return o
 }
@@ -69,7 +71,7 @@ function crowd(n,list){
   for(const id of list)if(id!==own&&!cats.has(id)){const c=makeCat(id,api.coat(id));c.x=c.tx=HubScene.spawn.x+[-42,42,-20,20][id&3];c.y=c.ty=HubScene.spawn.y+24}
 }
 /* Where another player is by now, as they last said */
-function heard(id,u,v,yaw,meows,now){const c=cats.get(id);if(!c||id===own)return;c.tx=clamp(u,20,480);c.ty=clamp(v,200,460);c.look=yaw;if(c.meows!==undefined&&c.meows!==meows)c.meow=now;c.meows=meows}
+function heard(id,u,v,yaw,meows,now){const c=cats.get(id);if(!c||id===own)return;c.tx=clamp(u,20,GW-20);c.ty=clamp(v,120,GH-90);c.look=yaw;if(c.meows!==undefined&&c.meows!==meows)c.meow=now;c.meows=meows}
 /* ---------- steering ---------- */
 const keys=new Set(),MOVES=['ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const down=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -98,7 +100,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 /* ---------- walking ---------- */
-const door=s=>s.y>430?[s.x,s.y-20]:[s.x,s.y+s.ry+6];
+const door=s=>[s.x,s.y+13];
 const gap=s=>{const[a,b]=door(s);return Math.min(Math.hypot(x-a,y-b),Math.hypot(x-s.x,y-s.y))};
 function near(){let best=null,m=34;for(const s of places){const d=gap(s);if(d<m){m=d;best=s}}return best&&best.id}
 const placeOf=id=>places.find(s=>s.id===id);
@@ -127,34 +129,32 @@ function step(now,dt){
   return arrived
 }
 /* ---------- drawing ---------- */
-const corner=()=>[clamp(Math.round(cameraX-pic.width/2),0,Math.max(0,500-pic.width)),clamp(Math.round(cameraY-pic.height*.46),0,Math.max(0,500-Math.ceil(pic.height*.7)))];
-function fit(w,h){
-  if(w===viewW&&h===viewH)return;viewW=w;viewH=h;
-  const s=Math.max(Math.max(w,h)/500,.9*Math.max(1.8,Math.min(3.5,Math.min(w,h)/180)));
-  pic.width=Math.max(1,Math.min(500,Math.round(w/s)));pic.height=Math.max(1,Math.min(500,Math.round(h/s)))
+const corner=()=>{const k=zoom*dense,at=(c,size,part,all)=>size>=all?(all-size)/2:clamp(c-size*part,0,all-size);
+  return[Math.round(at(cameraX,wide,.5,GW)*k)/k,Math.round(at(cameraY,high,.46,GH)*k)/k]};
+/* w, h: the screen in CSS pixels. d: device pixels for each */
+function fit(w,h,d){
+  if(w===viewW&&h===viewH&&d===dense)return;viewW=w;viewH=h;dense=d;
+  zoom=Math.max(w/GW,h/GH,.9*Math.max(1.8,Math.min(3.5,Math.min(w,h)/180)));wide=w/zoom;high=h/zoom;
+  pic.width=Math.max(1,Math.round(w*d));pic.height=Math.max(1,Math.round(h*d))
 }
 function paint(now){
-  const w=pic.width,h=pic.height,[left,top]=corner(),visible=Math.min(h,500-top);
-  const list=actors(now).map(a=>({x:a.x,y:a.y,draw(c,px,py){if(px>-40&&px<w+40&&py>-10&&py<h+50){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';a.draw(c,px,py);c.imageSmoothingEnabled=false}}}));
-  for(const c of cats.values())list.push({x:c.x,y:c.y,draw(q,px,py){c.draw(q,px,py,now)}});
-  HubScene.draw(g,left,top,w,visible,now*.001,list);
-  if(visible<h){
-    const q=g.createLinearGradient(0,visible-24,0,h);q.addColorStop(0,'transparent');q.addColorStop(24/(h-visible+24),'#112d26');q.addColorStop(1,'#091f20');
-    g.fillStyle=q;g.fillRect(0,visible-24,w,h-visible+24)
-  }
+  const[left,top]=corner(),k=zoom*dense,list=actors(now);
+  for(const c of cats.values())list.push({x:c.x,y:c.y,cat:true,draw(q,px,py){c.draw(q,px,py,now)}});
+  g.setTransform(k,0,0,k,-left*k,-top*k);g.imageSmoothingEnabled=true;g.lineCap=g.lineJoin='round';
+  HubScene.draw(g,left,top,wide,high,now*.001,list)
 }
-/* Where the name of each place goes, in screen pixels, or null while it's out of view */
+/* Where the name of each place goes, in screen pixels: over its roof, or as high as the buttons at the top allow */
 function tags(){
-  const w=pic.width,h=pic.height,[left,top]=corner();
-  return places.map(s=>{const px=s.x-left,py=s.y-top-s.height-4,out=px<8||px>w-8||py<34||py>h*.86;
-    return{id:s.id,x:out?0:clamp(px/w,.17,.83)*viewW,y:out?0:py/h*viewH,out}})
+  const[left,top]=corner();
+  return places.map(s=>{const px=s.x-left,py=s.y-top-s.height-4,out=px<8||px>wide-8||(s.y-top)*zoom<104||py>high*.86;
+    return{id:s.id,x:out?0:px*zoom,y:out?0:Math.max(96,py*zoom),out}})
 }
 /* The place whose building is under a spot on the screen */
-function at(px,py){const[left,top]=corner(),u=left+px/viewW*pic.width,v=top+py/viewH*pic.height;
+function at(px,py){const[left,top]=corner(),u=left+px/zoom,v=top+py/zoom;
   const s=places.filter(s=>Math.abs(u-s.x)<s.rx+6&&v>s.y-s.height-4&&v<s.y+10).sort((a,b)=>b.y-a.y)[0];return s&&s.id}
 /* The same for the players' names */
-function names(){const w=pic.width,h=pic.height,[left,top]=corner();
-  return[...cats.values()].map(c=>{const px=c.x-left,py=c.y-top+9;return{id:c.id,x:px/w*viewW,y:py/h*viewH,out:px<0||px>w||py<0||py>h*.86}})}
+function names(){const[left,top]=corner();
+  return[...cats.values()].map(c=>{const px=c.x-left,py=c.y-top+9;return{id:c.id,x:px*zoom,y:py*zoom,out:px<0||px>wide||py<0||py>high*.86}})}
 return{
   pic,fit,paint,step,tags,names,at,near,go,wire,letGo,crowd,heard,
   get walked(){return walked},
