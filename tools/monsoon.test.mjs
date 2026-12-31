@@ -6,7 +6,7 @@ const read=n=>readFileSync(new URL('../'+n,import.meta.url),'utf8'),src=read('sr
 const part=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j)};
 const rules=read('src/monsoon.js').split('/* ---------- screens')[0];
 const code=[part('/* ---------- tuning','/* ---------- what this player'),part('const LEVELS=','/* ---------- Seeds:'),part('const RATE=','/* ---------- simulation'),
-  part('/* ---------- simulation','/* ---------- progress:').replace('/*WORLDS*/',()=>read('src/worlds.js')).replace('/*MONSOON*/',()=>rules),part('const strayOf=','\n'),part('function freeze(G,round)','function keepAll()')].join('\n');
+  part('/* ---------- simulation','/* ---------- progress:').replace('/*WORLDS*/',()=>read('src/worlds.js')).replace('/*MONSOON*/',()=>rules).replace('/*HUNT*/',()=>read('src/hunt.js')),part('const strayOf=','\n'),part('function freeze(G,round)','function keepAll()')].join('\n');
 function simulate(body,over={}){
   const c={assert,Q:new URLSearchParams(),matchMedia:()=>({matches:false}),TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,potIn:q=>q|0,save:{},team4:()=>[0,1],
     done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,document:{hidden:false,createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})},

@@ -44,7 +44,7 @@ const RUNS=[
    home:[815,1418],site:[52,262],site2:[948,532],off:[['pond',585,890,785,1080],['pond',225,920,415,1300]]}
 ].map(q=>({...q,run:1,world:0,tag:'Monsoon',waves:Infinity,seeds:0}));
 /* The row of a stage or of a Monsoon map */
-const rowOf=n=>n>RUN0?RUNS[n-RUN0-1]:STAGES[n-1];
+const rowOf=n=>n>HUNT0?HUNTS[n-HUNT0-1]:n>RUN0?RUNS[n-RUN0-1]:STAGES[n-1];
 const mayRun=d=>(d|0)>=RUN_FROM;
 /* Everything the worlds' humans can do, for crowds that are mixed from all of them */
 FIELD[0]=Object.assign({},...[2,3,4,5].map(w=>Object.fromEntries(Object.entries(FIELD[w]).map(([k,[,...r]])=>[k,[1,...r]]))));

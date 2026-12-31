@@ -463,7 +463,7 @@ function performCast(e){
     const dance=key==='zumba';
     if(dance)reinforce(e,'dancer',3);
     nearby(250,o=>{o.rally=S.t+(dance?5:4);o.bonus=dance?40:20})
-  }else if(wildCast(e,key,x,y,id,nearby));
+  }else if(S.hunt&&huntCast(e,key,x,y,id,nearby)||wildCast(e,key,x,y,id,nearby));
   else if(key==='bbq')nearby(235,o=>{if(!hexed(o))o.hp=Math.min(o.max,o.hp+o.max*.12)});
   else if(key==='tycoon')reinforce(e,'bodyguard',2);
   else if(key==='permit')S.zones.push({x,y,r:105,end:S.t+6,type:1});
@@ -525,7 +525,8 @@ function worldTick(){
     e.boost=e.bound>time?0:Math.round(Math.max(e.boost,e.momentum||0,e.rally>time?e.bonus:0))
   }
   for(const z of S.zones)if(!z.type)for(const e of S.en)if(insideField(e,z.x,z.y,z.r)&&!(e.exposed>time))e.covered=true;
-  if(S.run)runTick()
+  if(S.run)runTick();
+  if(S.hunt)huntTick()
 }
 // Sparse, transient visual state. A dropped snapshot self-corrects on the next one.
 function fieldState(){
@@ -710,7 +711,7 @@ function worldScenery(v,t){
   }
   cx.restore()
 }
-const fieldMark=e=>(e.covered&&!(e.exposed>S.t)?1:0)|(e.boost>0?2:0)|(e.finalOffer?4:0)|(e.restUntil>S.t?8:0)|(e.elite?16:0);
+const fieldMark=e=>(e.covered&&!(e.exposed>S.t)?1:0)|(e.boost>0?2:0)|(e.finalOffer?4:0)|(e.restUntil>S.t?8:0)|(e.elite?16:0)|(S.hunt?huntMark(e):0);
 function escortBadge(e,t){
   if(e.k===kind.bodyguard){
     const x=e.x+e.m*13,y=e.y-20;
@@ -724,6 +725,8 @@ function escortBadge(e,t){
 }
 function enemyMark(e,w,t){
   if(e.mark&16){oval(e.x,e.y,w*.62,'#ffc93c66','#2b2233',7);oval(e.x,e.y,w*.62,null,'#ffc93c',4);star(e.x,e.y-ART[KIND[e.k].a][0][5]/2-20,8,cx)}
+  if(e.mark&64)oval(e.x,e.y,w*.7,'#74dff24d','#d0faff',6);
+  if(e.mark&128)oval(e.x,e.y,w*.62,'#ff8a1f55','#ffe07a',4);
   if(e.mark&1)oval(e.x,e.y,w*.77,'#74dff24d','#d0faff',3);
   if(e.mark&4)oval(e.x,e.y,w*.65,null,'#ffbf25',5);
   if(e.mark&2){
@@ -742,7 +745,7 @@ function fieldEffects(v,t,towers){
     const tower=id?towers.get(id):null;
     if(id&&!tower)continue;
     const x=id?tower.x:X,y=(id?tower.y:Y)*K,warn=typeof type==='string';
-    const r=id?39:type===0?135:type===1||type==='permit'?105:type==='seize'||type==='trap'?53:type==='bbq'?235:type===2||type==='smoke'?SMOKE:type==='bass'?200:type==='sand'||type==='gondola'?70:type==='shuttle'?70:type==='tycoon'?70:250;
+    const r=id?39:HUNT_RING[type]||(type===0?135:type===1||type==='permit'?105:type==='seize'||type==='trap'?53:type==='bbq'?235:type===2||type==='smoke'?SMOKE:type==='bass'?200:type==='sand'||type==='gondola'?70:type==='shuttle'?70:type==='tycoon'?70:250);
     const colour=id&&type===1?'#e8ffff':type===0?'#a0f9ff':warn?'#fff089':'#ff7555';
     cx.setLineDash(warn?[12,6]:[]);oval(x,y,r,colour+'24','#462b41aa',6);oval(x,y,r,null,colour,3);cx.setLineDash([]);
     if(warn){
