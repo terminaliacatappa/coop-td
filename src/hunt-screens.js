@@ -24,11 +24,12 @@ function hunt(){
 }
 /* The bar over the battle, every frame from hud() */
 const huntBar=document.createElement('button');huntBar.id='huntB';huntBar.hidden=true;huntBar.innerHTML='<b></b><i><u></u></i><small></small>';$('stage').insertBefore(huntBar,$('toast'));
+/* Below the buttons at the top, however many rows they take */
+new ResizeObserver(()=>{const T=$('tools');if(T.offsetHeight)huntBar.style.top=T.offsetTop+T.offsetHeight+6+'px'}).observe($('tools'));
 huntBar.onclick=()=>{if($('veil').dataset.is||!M.hunt)return;pop('<h2>'+M.n+'</h2><div class="scroll"><div class="traits">'+huntRows(M.hunt.b,huntWeek())+'</div></div>',[['Back to battle']],'tall')};
 let huntShown='';
 function huntHud(v){
   const has=!!M.hunt&&!v.over;if(huntBar.hidden===has)huntBar.hidden=!has;if(!has)return;
-  const top=mode==='solo'?'':'98px';if(huntBar.style.top!==top)huntBar.style.top=top;   // below the connection panel
   const e=v.en.find(e=>KIND[e.k].giant),f=e?Math.max(.01,e.f):1,laps=Math.max(0,Math.ceil(v.lives/HUNT_LAP)),line=(e?Math.ceil(f*100)+'% · '+(laps===1?'Last lap':laps+' laps left'):'Arrives wave '+HUNT_IN)+' · '+huntTraits(huntWeek()).map(id=>TRAITS[id].n).join(' · '),key=f+line+M.n+(e?.mark&64);
   if(key===huntShown)return;huntShown=key;
   const[name,bar,small]=huntBar.children;name.textContent=M.n;small.textContent=line;bar.firstChild.style.width=100*f+'%';bar.className=e?.mark&64?'ward':''

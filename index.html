@@ -3452,7 +3452,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-89-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='d45b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='2d9e',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -4889,11 +4889,11 @@ const go=f=>()=>{want=HUNT0+1+huntOf(weekNo(Date.now()))*3+huntLevel;f()};
 if($('mS'))$('mS').onclick=go(roomy()?()=>{shareLobby();hub()}:soloGo);$('mT').onclick=()=>choose(hunt);$('mB').onclick=hub
 }
 const huntBar=document.createElement('button');huntBar.id='huntB';huntBar.hidden=true;huntBar.innerHTML='<b></b><i><u></u></i><small></small>';$('stage').insertBefore(huntBar,$('toast'));
+new ResizeObserver(()=>{const T=$('tools');if(T.offsetHeight)huntBar.style.top=T.offsetTop+T.offsetHeight+6+'px'}).observe($('tools'));
 huntBar.onclick=()=>{if($('veil').dataset.is||!M.hunt)return;pop('<h2>'+M.n+'</h2><div class="scroll"><div class="traits">'+huntRows(M.hunt.b,huntWeek())+'</div></div>',[['Back to battle']],'tall')};
 let huntShown='';
 function huntHud(v){
 const has=!!M.hunt&&!v.over;if(huntBar.hidden===has)huntBar.hidden=!has;if(!has)return;
-const top=mode==='solo'?'':'98px';if(huntBar.style.top!==top)huntBar.style.top=top;
 const e=v.en.find(e=>KIND[e.k].giant),f=e?Math.max(.01,e.f):1,laps=Math.max(0,Math.ceil(v.lives/HUNT_LAP)),line=(e?Math.ceil(f*100)+'% · '+(laps===1?'Last lap':laps+' laps left'):'Arrives wave '+HUNT_IN)+' · '+huntTraits(huntWeek()).map(id=>TRAITS[id].n).join(' · '),key=f+line+M.n+(e?.mark&64);
 if(key===huntShown)return;huntShown=key;
 const[name,bar,small]=huntBar.children;name.textContent=M.n;small.textContent=line;bar.firstChild.style.width=100*f+'%';bar.className=e?.mark&64?'ward':''
