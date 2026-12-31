@@ -49,3 +49,10 @@ test('a battle starts with its unit bar whether the hub loaded or not',async()=>
   await battle({});for(const fail of ['glb','hub.css','cat.js','scene.js','hub.js'])await battle({fail})
 });
 test('a battle starts while the hub is still loading',()=>battle({slow:true}));
+test('leaving a battle takes everything of it off the screen',()=>{
+  const line=n=>{const i=page.indexOf('function '+n+'(');return page.slice(i,page.indexOf('\n',i))},els={},$=id=>els[id]??={hidden:false};
+  const stage=page.slice(page.indexOf('<div id="stage">'),page.indexOf('<div id="toast"')),ids=[...stage.replace(/<div id="tools"[^]*?<\/div>/,'<i id="tools">').matchAll(/<(?:canvas|button|i|div) id="(\w+)"/g)].map(m=>m[1]).filter(id=>!['stage','cv','hurt','symRead','aimT','aimB'].includes(id));
+  assert.ok(ids.includes('mini')&&ids.includes('aims')&&ids.includes('boonB'));
+  const bars=new Function('$','let sel=5,mode="menu";const focusPlayer=()=>{},supports=()=>false,hurt=()=>{},resize=()=>{},lagUI=()=>{};'+page.slice(page.indexOf('function panel('),page.indexOf('\n',page.indexOf('return}',page.indexOf('function panel(')))).split('return}')[0]+'return}}'+line('bars')+';return bars')($);
+  bars(false);for(const id of [...ids,'huntB','sel','bot','info','players'])assert.equal(els[id]?.hidden,true,id)
+});
