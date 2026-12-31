@@ -49,6 +49,48 @@ for(const key of ['world4','world5']){
   SONGS[key+'b']={...song,bpm:song.bpm+30,kick:'x...x.x.x...x.x.',bass:'1.5.8.5.1.8.5.8.',
     parts:song.parts.map(([tune,chords,o])=>[tune,chords,{...o,thick:1,arp:1}])}
 }
+/* Worlds 6 and 7: a pair each. X plays until wave 10, Xb from wave 10. Uses compose() as it is: no new voices or options. */
+Object.assign(SONGS,{
+// World 6: Duck on Holiday
+world6:(()=>{
+  const A=['A#4.2 D#5.1 D#5.1 G5.3 F5.1 D#5.2 C5.2 q.2 q.2','C5.2 D#5.1 D#5.1 G#5.3 G5.1 F5.2 D#5.2 q.2 q.2','D5.2 F5.1 F5.1 A#5.3 G#5.1 F5.2 G5.2 F5.2 D5.2','D#5.3 A#4.3 D#5.2 -.2 q.1 q.1 q.2 q.2',
+    'A#4.2 D#5.1 D#5.1 G5.3 F5.1 D#5.2 C5.2 q.2 q.2','C5.2 D#5.1 D#5.1 G#5.3 G5.1 F5.2 D#5.2 q.2 q.2','C6.3 C6.3 G#5.2 A#5.3 A#5.3 F5.2','D#5.2 G5.1 A#5.1 D#6.4 q.2 q.1 q.1 q.2 -.2'],
+  a=['D# Cm','G# Fm','A#','D#','D# Cm','G# Fm','G# A#','D#'],
+  B=['G5.3 D#5.3 C5.2 D#5.6 -.2','D5.3 F5.3 G5.2 A#5.6 -.2','D#5.3 G#5.3 A#5.2 C6.6 -.2','A#5.3 G#5.3 F5.2 -.2 q.1 q.1 q.2 q.2','G5.3 D#5.3 C5.2 D#5.6 -.2','D5.3 F5.3 G5.2 A#5.4 D6.4','F5.2 G5.2 G#5.2 G5.2 F5.2 G#5.2 C6.4','D6.3 C6.3 A#5.2 F5.2 G#5.2 F5.2 D5.2'],
+  C=['C6.2 C6.2 D#5.2 G#5.2 q.2 q.2 q.2 -.2','A#5.2 A#5.2 D#5.2 G5.2 q.2 q.2 q.2 -.2','G#5.2 G#5.2 D5.2 F5.2 q.1 q.1 q.2 q.1 q.1 q.2','G5.3 F5.3 G5.2 D#5.4 -.4',
+    'C6.2 C6.2 D#5.2 G#5.2 q.2 q.2 q.2 -.2','A#5.2 A#5.2 D#5.2 G5.2 q.2 q.2 q.2 -.2','A#5.2 A#5.2 F5.2 G#5.2 A#5.2 C6.2 D6.2 A#5.2','D#6.4 A#5.2 G5.2 D#5.2 q.1 q.1 q.2 -.2'];
+  return{bpm:140,kick:'x.....x...x.....',snare:'...x..x....x..x.',bass:'1..1..5.8..8..5.',
+    parts:[[A,a,{arp:1}],[B,['Cm','Gm','G#','A#','Cm','Gm','Fm','A#'],{thick:1,fill:1}],[A,a,{duck:1}],[C,['G#','D#','A#','D#','G#','D#','A#','D#'],{arp:1,thick:1}]]}})(),
+// World 6, late waves: All Ducks on Deck. The same hook turns to C minor, then comes back in the major at full speed
+world6b:(()=>{
+  const A=['G4.2 C5.1 C5.1 D#5.3 D5.1 C5.2 D#5.2 q.2 q.2','G#4.2 C5.1 C5.1 D#5.3 F5.1 D#5.2 C5.2 q.2 q.2','A#4.2 D5.1 D5.1 F5.3 G5.1 F5.2 D5.2 q.2 q.2','G5.2 F5.2 D#5.2 D5.2 C5.2 q.1 q.1 q.2 -.2',
+    'G4.2 C5.1 C5.1 D#5.3 D5.1 C5.2 D#5.2 q.2 q.2','G#4.2 C5.1 C5.1 D#5.3 F5.1 G#5.2 F5.2 D#5.2 C5.2','F5.2 G#5.2 C6.2 G#5.2 G5.2 B5.2 D6.2 B5.2','C6.2 G5.1 G5.1 D#5.2 C5.2 q.2 q.1 q.1 q.2 -.2'],
+  a=['Cm','G#','A#','Cm','Cm','G#','Fm G','Cm'],
+  B=['C6.1 C6.1 C6.2 G5.2 D#5.2 q.2 q.2 q.2 -.2','D#6.2 D6.2 C6.2 G5.2 D#5.4 -.4','C6.1 C6.1 C6.2 G#5.2 F5.2 q.2 q.2 q.2 -.2','F6.2 D#6.2 C6.2 G#5.2 F5.4 -.4',
+    'G#5.3 C6.3 D#6.2 C6.3 G#5.3 D#5.2','A#5.3 D6.3 F6.2 D6.3 A#5.3 F5.2','G5.2 G5.1 G5.1 B5.2 G5.2 D6.2 D6.1 D6.1 B5.2 G5.2','F6.2 D6.2 B5.2 G5.2 q.1 q.1 q.1 q.1 q.2 -.2'],
+  C=['A#4.2 D#5.1 D#5.1 G5.3 F5.1 D#5.2 G5.2 A#5.4','C5.2 D#5.1 D#5.1 G#5.3 G5.1 F5.2 G#5.2 C6.4','D5.2 F5.1 F5.1 A#5.3 G#5.1 F5.2 A#5.2 D6.4','D#6.2 D6.1 D#6.1 A#5.2 G5.2 q.2 q.1 q.1 q.2 -.2',
+    'A#4.2 D#5.1 D#5.1 G5.3 F5.1 D#5.2 G5.2 A#5.4','C5.2 D#5.1 D#5.1 G#5.3 G5.1 F5.2 G#5.2 C6.4','C6.2 C6.1 C6.1 G#5.2 D#5.2 D6.2 D6.1 D6.1 A#5.2 F5.2','G5.2 B5.2 D6.2 B5.2 G5.2 D5.2 B4.2 D5.2'];
+  return{bpm:170,kick:'x...x..xx...x.x.',snare:'....x.......x..x',bass:'1.1.8.1.1.8.5.8.',
+    parts:[[A,a,{arp:1}],[B,['Cm','Cm','Fm','Fm','G#','A#','G','G'],{thick:1,fill:1}],[A,a,{duck:1}],[C,['D#','G# Fm','A#','D#','D#','G# Fm','G# A#','G'],{arp:1,thick:1,fill:1}]]}})(),
+// World 7: Duckchair Shuffle
+world7:(()=>{
+  const A=['D#5.1 D#5.1 D#5.2 q.2 C5.1 D#5.1 G#5.2 D#5.2 q.2 -.2','F5.1 F5.1 F5.2 q.2 C5.1 F5.1 G#5.2 F5.2 q.2 -.2','F5.1 F5.1 F5.2 q.2 F5.1 G#5.1 C#6.2 G#5.2 F5.2 C#5.2','D#5.1 F5.1 G5.2 A#5.2 G5.2 q.1 q.1 q.2 q.2 -.2',
+    'D#5.1 D#5.1 D#5.2 q.2 C5.1 D#5.1 G#5.2 D#5.2 q.2 -.2','F5.1 F5.1 F5.2 q.2 C5.1 F5.1 G#5.2 F5.2 q.2 -.2','C#6.1 C#6.1 C#6.2 G#5.2 F5.2 A#5.1 A#5.1 A#5.2 G5.2 D#5.2','G#5.2 C6.1 D#6.1 G#5.4 q.2 q.1 q.1 q.2 -.2'],
+  a=['G#','Fm','C#','D#','G#','Fm','C# D#','G#'],
+  B=['G#5.4 F5.3 G#5.1 C#6.4 G#5.4','D#6.3 C6.1 G#5.4 D#5.4 q.2 q.2','A#5.4 F5.3 A#5.1 C#6.4 A#5.4','G5.3 A#5.1 D#6.4 A#5.2 q.2 q.2 -.2','G#5.4 F5.3 G#5.1 C#6.4 G#5.4','D#6.3 C6.1 G#5.4 C6.4 D#6.4','C#6.2 A#5.2 F5.2 A#5.2 G5.2 A#5.2 D#6.4','G5.2 G5.1 G5.1 A#5.2 G5.2 D#5.4 -.4'];
+  return{bpm:104,swing:.38,kick:'x..x....x..x....',snare:'....x..x....x...',hat:'..xx..x...xx..x.',bass:'1..18...5..58...',
+    parts:[[A,a,{arp:1}],[B,['C#','G#','A#m','D#','C#','G#','A#m D#','D#'],{thick:1}],[A,a,{duck:1,arp:1}]]}})(),
+// World 7, late waves: Duck, Duck, Boom. Two quacks, then a rocket; the shuffle's hook comes back straight and fast
+world7b:(()=>{
+  const A=['F5.1 F5.1 F5.2 q.2 q.2 C6.3 G#5.1 F5.2 C5.2','F5.1 F5.1 F5.2 q.2 q.2 C#6.3 G#5.1 F5.2 C#5.2','G5.1 G5.1 G5.2 q.2 q.2 D#6.3 A#5.1 G5.2 D#5.2','E5.2 G5.2 C6.2 G5.2 q.1 q.1 q.2 q.2 -.2',
+    'F5.1 F5.1 F5.2 q.2 q.2 C6.3 G#5.1 F5.2 C5.2','F5.1 F5.1 F5.2 q.2 q.2 C#6.3 G#5.1 F5.2 C#5.2','F5.1 F5.1 G#5.2 C#6.2 G#5.2 G5.1 G5.1 A#5.2 D#6.2 A#5.2','C6.2 G#5.1 C6.1 F5.4 q.2 q.1 q.1 q.2 -.2'],
+  a=['Fm','C#','D#','C','Fm','C#','C# D#','Fm'],
+  B=['C#6.2 A#5.2 F5.2 A#5.2 C#6.3 C6.1 A#5.4','C6.2 G#5.2 F5.2 G#5.2 C6.3 A#5.1 G#5.4','G#5.2 G#5.1 G#5.1 C#6.2 G#5.2 F6.4 C#6.4','E6.3 C6.1 G5.4 q.2 q.2 q.2 -.2','C#6.2 A#5.2 F5.2 A#5.2 C#6.3 C6.1 A#5.4','C6.2 G#5.2 F5.2 G#5.2 C6.3 A#5.1 G#5.4','G5.1 G#5.1 A#5.2 D#6.2 A#5.2 G5.1 G#5.1 A#5.2 D#6.4','C6.1 G5.1 C6.1 G5.1 E6.1 C6.1 E6.1 C6.1 G5.2 E5.2 C5.2 -.2'],
+  C=['D#5.1 D#5.1 D#5.2 q.2 C5.1 D#5.1 G#5.2 D#5.2 q.2 -.2','F5.1 F5.1 F5.2 q.2 C5.1 F5.1 G#5.2 F5.2 q.2 -.2','F5.1 F5.1 F5.2 q.2 F5.1 G#5.1 C#6.2 G#5.2 F5.2 C#5.2','D#5.1 F5.1 G5.2 A#5.2 G5.2 q.1 q.1 q.2 q.2 -.2',
+    'D#5.1 D#5.1 D#5.2 q.2 C5.1 D#5.1 G#5.2 D#5.2 q.2 -.2','F5.1 F5.1 F5.2 q.2 C5.1 F5.1 G#5.2 F5.2 q.2 -.2','C#6.1 C#6.1 C#6.2 G#5.2 F5.2 A#5.1 A#5.1 A#5.2 G5.2 D#5.2','G#5.2 C6.1 D#6.1 G#5.4 G5.2 E5.2 G5.2 C6.2'];
+  return{bpm:146,kick:'x..xx...x..xx.x.',snare:'....x.......x...',bass:'1.1.1.8.1.1.5.8.',
+    parts:[[A,a,{arp:1}],[B,['A#m','Fm','C#','C','A#m','Fm','D#','C'],{thick:1,fill:1}],[A,a,{duck:1}],[C,['G#','Fm','C#','D#','G#','Fm','C# D#','G# C'],{arp:1,thick:1,fill:1}]]}})(),
+});
 const chordOf=c=>{const m=c.at(-1)==='m',r=midi((m?c.slice(0,-1):c)+'0')%12;return[r,r+(m?3:4),r+7]};
 const midi=n=>12*(+n.at(-1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0),hertz=m=>440*2**((m-69)/12);
 /* Works through a song a few notes at a time and hands back control in between, so the game can do it in small bites. Its last value is the finished

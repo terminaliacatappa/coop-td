@@ -15,9 +15,11 @@ const HAB={Pigeons:['tree','lawn'],Shorebirds:['mud','beach','pond'],Storks:['mu
   Hornbills:['tree'],Squirrels:['tree'],Civets:['tree','thicket'],Colugos:['tree'],Owls:['tree'],Bats:['tree'],Spiders:['tree','flowers'],Sunbirds:['flowers','tree'],Koels:['tree'],
   Eagles:['tree','rocks'],Snakes:['rocks','thicket','tree'],Lizards:['rocks','pond'],Pangolins:['thicket','rocks','tree'],
   Otters:['pond','beach'],Herons:['pond','mud','beach'],Kingfishers:['pond','tree'],Swans:['pond'],Waterhens:['pond'],Toads:['pond','lawn'],Turtles:['pond'],Snakeheads:['pond'],Crocodiles:['mud','pond','beach'],
-  Crabs:['beach','mud'],Mudskippers:['mud','beach'],'Sea cucumbers':['beach'],'Horseshoe crabs':['mud','beach'],Porcupinefish:['sea','beach'],Rays:['sea','beach'],'Sea turtles':['sea','beach'],Octopuses:['sea','beach'],Dolphins:['sea','beach']};
+  Crabs:['beach','mud'],Mudskippers:['mud','beach'],'Sea cucumbers':['beach'],'Horseshoe crabs':['mud','beach'],Porcupinefish:['sea','beach'],Rays:['sea','beach'],'Sea turtles':['sea','beach'],Octopuses:['sea','beach'],Dolphins:['sea','beach'],
+  Sharks:['sea','beach'],Cuttlefish:['sea','beach'],Seahorses:['sea','beach'],Clams:['sea','beach'],Urchins:['sea','rocks','beach'],Conches:['beach','sea'],Shrimps:['beach','pond'],'Mantis shrimps':['beach','rocks'],
+  Tailorbirds:['tree','thicket'],Swiftlets:['rocks','tree'],'Bee-eaters':['tree','lawn'],Barbets:['tree'],Parrots:['tree','flowers'],Kites:['tree','beach'],Peafowl:['lawn','thicket'],Hoverflies:['flowers','tree'],Butterflies:['flowers','thicket']};
 const HABU={a_archer:['pond','mud'],a_skipjack:['sea','beach'],a_tiger:['thicket','lawn'],a_clouded:['thicket','tree'],a_leopard:['thicket','lawn'],a_fishing:['pond','mud']};   // single units that differ from their family
-const SWIM=new Set(['Fish','Swans','Snakeheads','Rays','Dolphins','Porcupinefish','Octopuses','Sea turtles']);   // these stay in the water
+const SWIM=new Set(['Fish','Swans','Snakeheads','Rays','Dolphins','Porcupinefish','Octopuses','Sea turtles','Sharks','Cuttlefish','Seahorses','Clams']);   // these stay in the water
 const LIKES={tree:'your trees',lawn:'open lawn',pond:'fresh water',sea:'the sea',beach:'the beach',mud:'mudflats',rocks:'rocks',flowers:'flowers',thicket:'the forest floor'};
 const habOf=P=>HABU[P.a]||HAB[P.kin||groupOf(P)]||['lawn'],famOf=P=>P.kin||groupOf(P);
 
@@ -74,7 +76,9 @@ const clearOf=(n,x,y,path=18,wet=5,sea=10)=>{const[a,b,c]=FOOT[n],G=grid();for(c
 const CLIFF=['cliff',1197,338],FIXED=[...SIGHTS.filter(q=>q[1]!=='b_jetty').map(q=>q.slice(1)),...PROPS,CLIFF],LOW=new Set(['court','volley','towel','castle','mat']);
 const cell=(x,y)=>Math.max(0,Math.min(PKY-1,Math.floor(y/PC)))*PKX+Math.max(0,Math.min(PKX-1,Math.floor(x/PC)));
 const wetAt=(x,y)=>{const G=grid(),i=cell(x,y);return G.c[i]<0||G.f[i]<0};
-const parks=()=>WORLDS.map((_,i)=>i+1).filter(w=>reached(w));
+/* The worlds that have a part of the island. A newer world joins once it has a row in REGIONS. */
+const PLACES=REGIONS.map((_,i)=>i+1);
+const parks=()=>PLACES.filter(w=>reached(w));
 const openAt=(x,y)=>reached(regionAt(x,y));
 
 /* What can be planted: every tree but the one that walks about by itself (pkGod) */
@@ -109,7 +113,7 @@ function pkFit(what,x,y,skip,reach=170){if(pkFree(what,x,y,skip))return[Math.rou
 const solid=(x,y)=>FIXED.some(q=>!LOW.has(q[0])&&meets([24,6,6],x,y,...q));
 /* Ground of the island's own that suits an animal, as cells per region: pool[w][habitat], and shore for land animals that like water */
 let pkPools=null;
-function pools(){if(pkPools)return pkPools;const G=grid(),P=pkPools=WORLDS.map(()=>({}));
+function pools(){if(pkPools)return pkPools;const G=grid(),P=pkPools=PLACES.map(()=>({}));
   for(let j=2;j<PKY-2;j+=2)for(let k=2;k<PKX-2;k+=2){const i=j*PKX+k,w=G.r[i],c=G.c[i],f=G.f[i],x=(k+.5)*PC,y=(j+.5)*PC,add=h=>P[w-1]&&(P[w-1][h]||=[]).push([x,y]);
     if(c<-22&&c>-75&&Math.hypot(x-760,y-1800)>60&&(y>150||Math.abs(x-1049)>170))add('sea');else if(c>30&&f<-9)add('water');else if(c>14&&f>8&&G.p[i]>16&&!solid(x,y)){
       if(f<40&&w!==3)add('pond');if(w<3||w===3&&c>170)add('lawn');if(w===3&&c<150)add('beach');if(w===4&&(f<70||c<80))add('mud');
@@ -332,11 +336,11 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   if(!pkBuild){for(const q of due){const[x,y]=dropAt(q[1],q[2],treeAt(q[0]));pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}
     if(pkGod&&godDue())pkPic(g,'d_gift',pkGod.x,pkGod.top-4+Math.sin(t/300)*4,0,1,Math.max(2.2,1.1/s));
     for(const o of pkActors)if(!o.ghost&&!o.home&&G.vis[o.j]&&!G.vis[o.j][3]&&o.top!==undefined)pkPic(g,'d_gift',o.x,o.top-6+Math.sin(t/300+o.j)*3,0,1,Math.max(1.3,.75/s))}
-  const shut=WORLDS.map((_,i)=>i+1).filter(w=>!reached(w)),fade=pkFade?Math.max(0,1-(t-pkFade.t)/1800):0,veil=(q,a)=>{g.globalAlpha=a;g.drawImage(q,calmP()?0:Math.sin(t/4000)*7,calmP()?0:Math.cos(t/5200)*4,PW,PH);g.globalAlpha=1};
+  const shut=PLACES.filter(w=>!reached(w)),fade=pkFade?Math.max(0,1-(t-pkFade.t)/1800):0,veil=(q,a)=>{g.globalAlpha=a;g.drawImage(q,calmP()?0:Math.sin(t/4000)*7,calmP()?0:Math.cos(t/5200)*4,PW,PH);g.globalAlpha=1};
   if(pkFade&&!fade)pkFade=null;if(shut.length)veil(pkClouds(shut),1);if(pkFade)veil(pkFade.c,fade);
   /* Names. With the whole island in view they stay inside the picture, clear of the button and of each other. */
   const far=s<.42,tags=[];g.textAlign='center';
-  for(const w of WORLDS.map((_,i)=>i+1).sort((a,b)=>REGIONS[a-1].at[1]-REGIONS[b-1].at[1])){const no=shut.includes(w);if(!no&&!far)continue;let[x,y]=REGIONS[w-1].at;const z=no?Math.max(1,.62/s):.62/s;
+  for(const w of [...PLACES].sort((a,b)=>REGIONS[a-1].at[1]-REGIONS[b-1].at[1])){const no=shut.includes(w);if(!no&&!far)continue;let[x,y]=REGIONS[w-1].at;const z=no?Math.max(1,.62/s):.62/s;
     if(far){g.font='400 17px "Lilita One",sans-serif';const hw=(no?122:g.measureText(WORLDS[w-1].n).width/2+4)*z*s,up=(no?34:17)*z*s,dn=(no?28:7)*z*s,btn=$('pkZ');let X=ox+x*s,Y=oy+y*s;X=Math.max(hw+4,Math.min(W0-hw-4,X));
       if(X+hw>W0-btn.offsetWidth-14)Y=Math.max(Y,btn.offsetHeight+18+up);for(const q of tags)if(Math.abs(q.X-X)<q.hw+hw+4&&Y-up<q.b+3)Y=q.b+3+up;tags.push({X,hw,b:Y+dn});x=(X-ox)/s;y=(Y-oy)/s}
     g.save();g.translate(x,y);g.scale(z,z);if(no){g.fillStyle='rgba(43,34,51,.88)';g.beginPath();g.roundRect(-122,-34,244,62,14);g.fill();say(g,WORLDS[w-1].n,0,-7,20,'#fff6df',226);g.font='800 15px Nunito,sans-serif';g.fillStyle='#ffd76a';g.fillText('Clear World '+(w-1)+' to open',0,16)}
@@ -430,7 +434,7 @@ function park(){pkBad.clear();pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkB
   $('pkFill').onclick=()=>{if(!pkBack)return pkFill();G.put=pkBack;pkBack=null;pkSel=null;keep();pkCast();pkShelf()};
   $('pkZ').onclick=()=>{const z=Math.max(pkCam.fit,Math.sqrt(pkCam.w*pkCam.h)/800);if(pkCam.z<pkCam.fit*1.15)pkGo(...pkMid(),z);else pkGo(PW/2,PH/2,pkCam.fit)};
   /* A part that has opened since the last look: its clouds lift */
-  if(n>G.open){if(G.open){const w=parks().find(w=>w>G.open)||n;pkFade={c:pkClouds(WORLDS.map((_,i)=>i+1).filter(q=>q>G.open)),t:now()+500};pkMist=null;Object.assign(pkCam,{x:REGIONS[w-1].at[0],y:REGIONS[w-1].at[1]});toast(WORLDS[w-1].n+' has joined your island!',3500)}G.open=n;keep()}
+  if(n>G.open){if(G.open){const w=parks().find(w=>w>G.open)||n;pkFade={c:pkClouds(PLACES.filter(q=>q>G.open)),t:now()+500};pkMist=null;Object.assign(pkCam,{x:REGIONS[w-1].at[0],y:REGIONS[w-1].at[1]});toast(WORLDS[w-1].n+' has joined your island!',3500)}G.open=n;keep()}
   pkCast();pkSay();if(!pkRaf)pkLoop();if(!G.put.length)pkSeek()}
 /* The first island pages kept nothing an older page would leave alone, so a park may have been emptied by one. If the island is empty, this looks once for a park in
    what this device and the player's cloud saves still hold, and offers it. */

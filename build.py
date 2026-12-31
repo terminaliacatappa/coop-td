@@ -10,6 +10,8 @@ page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("/
 page = page.replace("/*KETAPANG*/", bare("theket.js"))
 page = page.replace("/*FRED3D*/", (r / "src/fred3d.js").read_text().replace("/*FREDDIE*/", "src/freddie.glb?v=" + hashlib.sha256((r / "src/freddie.glb").read_bytes()).hexdigest()[:12]))
 page = page.replace("/*WORLDS*/", bare("worlds.js"))
+page = page.replace("/*SCAPES*/", bare("scapes.js"))
+page = page.replace("/*MAPS67*/", bare("maps67.js"))
 page = page.replace("/*MONSOON*/", bare("monsoon.js"))
 page = page.replace("/*EXTRAS*/", bare("extras.js"))
 page = page.replace("/*PLAYERS*/", bare("players.js"))
@@ -20,6 +22,8 @@ page = page.replace("/*COACH*/", bare("coach.js"))
 page = page.replace("/*MUSIC*/", bare("music.js") + bare("godtree.js"))
 page = page.replace("/*SOUNDS*/", bare("pods.js") + bare("sfx.js"))
 page = page.replace("/*LURES*/", bare("lures.js"))
+page = page.replace("/*ISLELOOKS*/", bare("isle-looks.js"))
+page = page.replace("/*ISLESFX*/", bare("isle-sfx.js"))
 page = page.replace("/*HEAVEN*/", (r / "src/theket.json").read_text())
 
 cats = (r / "tools/animals/draw.js").read_text().split("/* ---------- monkeys ---------- */")[0]
@@ -29,18 +33,20 @@ page = page.replace("/*ATLAS*/", (r / "src/sprites.json").read_text())
 page = page.replace("/*ZOO*/", (r / "src/animals.json").read_text())
 page = page.replace("/*GROVE*/", (r / "src/grove.json").read_text())
 page = page.replace("/*LEAF*/", (r / "src/ketapang.json").read_text())
+page = page.replace("/*ISLES*/", (r / "src/isles.json").read_text())
+page = page.replace("/*ISLEFOLK*/", (r / "src/islefolk.json").read_text())
 page = page.replace("/*FOLK*/", (r / "src/humans.json").read_text())
 # Inline small previews so missing network requests cannot strand signed-in players.
 magick = shutil.which('magick') or shutil.which('convert')
 if not magick:
     raise SystemExit('Install ImageMagick with WebP support to build sprite previews.')
 previews = []
-for key, name in [('THEKET','theket'), ('KETA','ketapang'), ('GROVES','grove'), ('SPRITES','sprites'), ('ANIMALS','animals'), ('HUMANS','humans')]:
+for key, name in [('THEKET','theket'), ('KETA','ketapang'), ('GROVES','grove'), ('SPRITES','sprites'), ('ANIMALS','animals'), ('HUMANS','humans'), ('ISLESHEET','isles'), ('FOLKSHEET','islefolk')]:
     path = f'src/{name}.webp'
     version = hashlib.sha256((r / path).read_bytes()).hexdigest()[:12]
     page = page.replace(f'/*{key}*/', f'{path}?v={version}')
     size = subprocess.check_output([magick, str(r/path), '-format', '%w %h', 'info:']).split()
-    preview = subprocess.check_output([magick, str(r/path), '-resize', '16.67%', '-quality', '66', *(['-define', 'webp:lossless=false', '-define', 'webp:alpha-quality=60', '-define', 'webp:method=6'] if key == 'KETA' else []), 'webp:-'])
+    preview = subprocess.check_output([magick, str(r/path), '-resize', '14%', '-quality', '60', '-define', 'webp:lossless=false', '-define', 'webp:alpha-quality=40', '-define', 'webp:method=6', 'webp:-'])
     previews.append([f'{path}?v={version}', *map(int, size), base64.b64encode(preview).decode()])
 page = page.replace('/*PREVIEWS*/', json.dumps(previews, separators=(',', ':')))
 # Without the comments that stand on lines of their own or after three spaces: tools/startup.test.mjs keeps the page under 1.6 MB
