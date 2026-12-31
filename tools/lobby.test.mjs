@@ -29,7 +29,7 @@ function room(){
       V:{reset:noop},$,put:(id,text)=>$(id).textContent=text,show:(is,markup)=>{$('veil').dataset.is=is;ctx.markup=markup},
       close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
       fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
-      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop};
+      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop,hub:()=>ctx.lobby(),hubBehind:noop,hubRoom:noop,leaveRoom:noop};
     for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
       'flush','rememberPlayers','shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
     runInNewContext(handlers+';this.canLaunch=canLaunch',ctx);

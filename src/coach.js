@@ -1,5 +1,5 @@
 /* ---------- tutorials ----------
-   Three of them: a tour of the menu, a first battle on stage 1, and how to put the game on a phone's home screen.
+   Three of them: a tour of the menu and the hub, a first battle on stage 1, and how to put the game on a phone's home screen.
    save.tut holds how far each is: 0 not seen, 1 seen, 2 asked for again in Settings. New players get them by themselves; whoever has cleared a stage only on request.
    coach() runs every frame and works out from the game itself which step fits, so nothing breaks if a player runs ahead.
    A step: say    its text, or a function giving it
@@ -19,14 +19,17 @@ const grows=()=>own4().filter(t=>t.id>0&&t.l<TOP&&cur.gold-owed()>=upCost(t)).so
 const obeys=()=>own4().filter(t=>t.id>0&&ordersOf(PLANT[t.k]).length).sort((a,b)=>(b.id===sel)-(a.id===sel))[0];
 const lookTo=(x,y,z=zMid)=>{const to={x,y:y*K-50/z,z};glide.x=glide.y=0;if(calm()){trip=null;Object.assign(cam,to);look()}else trip={from:{...cam},to,t:now()}};
 const onIt=t=>({x:t.x,y:t.y,r:PLANT[t.k].r+7});
+/* A step about a place in the hub: the view moves there and its name is lit up */
+let step0=0;const seePlace=(id,el)=>({go:()=>stroll&&stroll.look(id),at:()=>[$(el)]});
 const TOURS={
   menu:[
-    {say:'<b>Welcome to Catappa!</b>Defend your banyan with trees and animals.',btn:'Show me'},
-    {at:()=>[$('mT'),$('mV')],say:'<b>Your units</b>Choose up to '+TEAM+' units in Team. View abilities in Reserve.',btn:'Next'},
-    {at:()=>[$('mP'),$('mL')],say:()=>'<b>Get new units</b>Seed Pods give trees. Lures give animals. Each pull costs '+PULL+' Seeds.',btn:'Next'},
-    {at:()=>[$('mPk')],say:'<b>Park</b>Collect daily Seeds from trees and gifts from visitors.',btn:'Next'},
-    {at:()=>[$('mE')],say:'<b>Errands</b>Send units for Seeds or Sap. They can still fight.',btn:'Next'},
-    {at:()=>[$('mF')],say:'<b>Ready?</b>Tap Fight to start a stage.',done:()=>$('veil').dataset.is!=='menu',open:1}],
+    {at:()=>[$('mPlay')],say:'<b>Welcome to Catappa</b>Tap Play to enter the hub.',done:inHub,open:1},
+    {wait:()=>!!$('hbTags')||!!$('hbPlain'),at:()=>$('hbPad')&&[$('hbPad')],say:()=>'<b>Hub</b>'+(touch?'Drag the stick to walk.':'Walk with the arrow keys or WASD.')+' Tap a place to go there.',btn:'Next',done:()=>!!stroll&&stroll.walked-step0>90,open:1,go:()=>{step0=stroll?stroll.walked:0}},
+    {...seePlace('team','mT'),say:'<b>Team and Reserve</b>Team: up to '+TEAM+' units. Reserve: all units and their abilities.',btn:'Next'},
+    {...seePlace('pods','mP'),say:()=>'<b>Seed Pods and Lures</b>Seed Pods give trees. Lures give animals. '+PULL+' Seeds per pull.',btn:'Next'},
+    {...seePlace('park','mPk'),say:'<b>Park</b>Daily Seeds from trees, gifts from visitors.',btn:'Next'},
+    {...seePlace('errands','mE'),say:'<b>Errands</b>Units earn Seeds or Sap. They can still fight.',btn:'Next'},
+    {...seePlace('fight','mF'),say:'<b>Fight</b>Tap to choose a stage.',done:()=>!inHub(),open:1}],
   fight:[
     {go:()=>lookTo(HOME[0],HOME[1]),at:()=>({x:HOME[0],y:HOME[1],r:HOME[2]+14}),say:()=>'<b>Protect the banyan</b>You have '+cur.lives+' lives. Stop enemies before they reach the tree.',btn:'Next'},
     {go:()=>{const e=entry();lookTo(e.x,e.y/K+50/zMid/K)},wait:()=>cheap()!==undefined,aside:cheap,say:()=>'<b>Place a unit</b>Drag '+PLANT[cheap()].n+' beside the path.',done:()=>own4().length>0},
@@ -38,7 +41,7 @@ const TOURS={
     {wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>Next wave</b>'+pace()+(mode==='guest'?'':' Tap '+cur.speed+'× to change speed.'),btn:'Got it'},
     {say:()=>'<b>Minibosses on waves 10 and 15</b>Clear all '+M.waves+' waves to earn Seeds.',btn:'Let\'s go',last:1}]};
 let tour='',at4=0,begun=-1,shown='',lay4=null;
-function endTour(){const n=tour;tour='';quietly();if(n)seenIt(n)}
+function endTour(){const n=tour;tour='';quietly();if(n==='menu'&&stroll)stroll.look();if(n)seenIt(n)}
 function quietly(){if(!shown)return;shown='';$('coach').hidden=true;$('veil').inert=false}
 function nextStep(){if(++at4>=TOURS[tour].length)endTour()}
 /* A free spot in view for unit k, off the lane, from where it covers the most of it */
@@ -48,7 +51,7 @@ function goodSpot(k){const P=mine(k),b=$('cSay').getBoundingClientRect(),o=cv.ge
     if(n>m){m=n;best={k,x,y}}}
   return best}
 /* Which tour belongs on the screen right now */
-function which(){if(!$('sheet').hidden)return'';const is=$('veil').dataset.is;if(is==='menu'||tour==='menu'&&is==='fight')return due('menu')?'menu':'';
+function which(){if(!$('sheet').hidden)return'';const is=$('veil').dataset.is;if(is==='menu'||is==='hub'&&(!roomy()||tour==='menu')||tour==='menu'&&is==='fight')return due('menu')?'menu':'';
   if(is==='fight')return due('fight')?'solo':'';return!is&&mode!=='menu'&&on&&stage===1&&cur&&!cur.over&&due('fight')?'fight':''}
 const PICK={at:()=>[$('mS')],say:'<b>Your first battle</b>Choose Solo, or play co-op with friends.',open:1};
 let game4=null;
@@ -65,7 +68,7 @@ function present(id,q){const box=$('coach'),say=$('cSay'),fight=tour==='fight',t
   if(shown!==key){const fresh=!shown.startsWith(id);shown=key;box.hidden=false;box.className=fight?'fight':q.open?'open':'block';$('veil').inert=!fight&&!q.open;
     const n=TOURS[tour]?.length;$('cText').innerHTML=text;$('cRow').innerHTML=(q.last?'':'<button id="cSkip">Skip tutorial</button>')+(n?'<span>'+(at4+1)+' / '+n+'</span>':'')+(q.btn?'<button id="cNext">'+q.btn+'</button>':'');
     if($('cSkip'))$('cSkip').onclick=()=>{if(!tour)tour='fight';endTour()};if($('cNext')){$('cNext').onclick=nextStep;if(!fight)$('cNext').focus({preventScroll:true})}
-    if(fresh&&!fight){const a=q.at&&q.at();if(a)a[0].scrollIntoView({block:'nearest'})}}
+    if(fresh&&!fight){const a=q.at&&q.at();if(a&&a[0]&&!$('hbTags'))a[0].scrollIntoView({block:'nearest'})}}
   const ring=$('cRing'),o=cv.getBoundingClientRect(),put4=(e,l,t,w,h)=>{const s=[l,t,w,h].map(x=>Math.round(x)+'px').join();if(e.dataset.s===s)return;e.dataset.s=s;[e.style.left,e.style.top,e.style.width,e.style.height]=s.split(',')};
   const k=q.aside&&q.aside();let a=k!==undefined&&k!==null&&k!==false&&q.aside?[$('pal').children[team.indexOf(k)]]:q.at&&q.at(),r=null;
   if(a&&!Array.isArray(a)){const[x,y]=toS(a.x,a.y);r={left:o.left+x-a.r*sc,right:o.left+x+a.r*sc,top:o.top+y-a.r*K*sc,bottom:o.top+y+a.r*K*sc};if(x<0||x>vw||y<0||y>vh)r=null}
@@ -92,26 +95,13 @@ $('coach').addEventListener('click',e=>{if(!$('coach').classList.contains('block
 const APP=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,DROID=/Android/.test(navigator.userAgent);
 let offer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e});addEventListener('appinstalled',()=>{offer=null;toast('Catappa is on your home screen.',3000)});
-let pinState='pending',pinSkipped=false;
-try{pinSkipped=localStorage.catappaPinSkipped==='1'}catch{}
+let pinState='pending';
 const canPin=()=>!TRY&&(tg?supports('8.0')&&typeof tg.addToHomeScreen==='function'&&!['unsupported','added'].includes(pinState):!APP&&(IOS||DROID));
-function skipPin(){
-  pinSkipped=true;
-  try{localStorage.catappaPinSkipped='1'}catch{}
-  $('pinTip')?.remove()
-}
 function pinStatus(state){
   if(pinState==='added'||!['missed','unknown','unsupported','added'].includes(state))return;
   pinState=state;
-  if(!canPin()){for(const id of ['pinTip','mI','sT3'])$(id)?.remove();return}
-  const b=$('mI');
-  if(!b||pinSkipped||$('pinTip')||QUIET||tg.initDataUnsafe?.start_param)return;
-  const card=document.createElement('div');card.id='pinTip';card.className='card';
-  card.innerHTML='<b>Add Catappa to your home screen?</b><div class="row2"><button class="pickb">Add icon</button><button class="pickb">Not now</button></div>';
-  b.before(card);b.hidden=true;
-  const [add,later]=card.querySelectorAll('button');
-  later.onclick=()=>{skipPin();b.hidden=false};
-  add.onclick=()=>{skipPin();b.hidden=false;pinGuide()}
+  if(canPin())return;
+  $('sT3')?.remove();if(inHub()&&$('mI'))stroll&&$('hbTags')?hubUI():hubPlain()
 }
 function checkPin(){
   if(!tg||!canPin())return;

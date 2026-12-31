@@ -1,0 +1,31 @@
+/* The hub's controls. Stick and paw button are those of Rootbound After (play/game.css there), in Catappa's lettering. */
+#veil[data-is=hub]:has(#hbGround){padding:0;overflow:hidden}
+#veil[data-is=hub]:has(#hbGround)>.panel{position:absolute;inset:0;width:auto;margin:0;display:block;overflow:hidden;touch-action:none;--stick:clamp(112px,min(34vw,34vh),160px);--side:clamp(16px,6vw,64px)}
+#hbGround,#hbTags{position:absolute;inset:0}
+#hbTags{pointer-events:none}
+#hbTags button{pointer-events:auto;position:absolute;left:0;top:0;min-height:0;padding:6px 10px;border-radius:8px;font-size:17px;white-space:nowrap;background:rgba(43,34,51,.9);color:var(--paper);box-shadow:0 0 0 2px #e7c479,0 3px 0 1px var(--ink);display:flex;align-items:center;gap:7px}
+#hbTags button:active{transform:none;box-shadow:0 0 0 2px #e7c479}
+#hbTags button::after{content:'';position:absolute;inset:-9px -6px}
+#hbTags button.near{background:var(--sun);color:var(--ink)}
+#hbTags small,#hbList small{font:800 13px/1 Nunito,sans-serif;padding:3px 7px;border-radius:12px;background:var(--sun);color:var(--ink)}
+#hbTags .near small{background:var(--ink);color:var(--paper)}
+#hbTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+#hbTop button{pointer-events:auto;min-height:48px;font-size:18px;padding:4px 14px;box-shadow:0 4px 0 var(--ink)}
+#hbTop .purse{font-size:16px;flex-wrap:nowrap;white-space:nowrap}
+@media(max-width:359px){#hbTop .purse{font-size:13px;padding:6px 8px;gap:8px}#hbTop button{padding:4px 10px}}
+.panel #hbRoom{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:50%;transform:translateX(-50%);min-height:44px;padding:4px 14px;font-size:18px;white-space:nowrap;display:flex;align-items:center;gap:9px;background:var(--sun);box-shadow:0 4px 0 var(--ink)}
+#hbRoom small{font:800 14px/1 Nunito,sans-serif;padding:5px 8px;border-radius:12px;background:var(--ink);color:var(--paper)}
+#hbNames{position:absolute;inset:0;pointer-events:none}
+#hbNames span{position:absolute;left:0;top:0;padding:2px 8px;border-radius:8px;border:2px solid var(--c);background:rgba(43,34,51,.88);color:#fff;font:800 14px/1.25 Nunito,sans-serif;white-space:nowrap}
+#hbPad{position:absolute;left:var(--side);bottom:max(26px,calc(env(safe-area-inset-bottom) + 12px));width:var(--stick);height:var(--stick);border-radius:50%;display:grid;place-items:center;touch-action:none;cursor:pointer;background:#16362977;border:3px solid #ffedafbd;box-shadow:0 0 0 3px #203c2c96,inset 0 0 0 5px #14352464,0 5px #182e284a}
+#hbPad svg{position:absolute;width:100%;height:100%;fill:#fff3bbcf}
+#hbKnob{width:44%;aspect-ratio:1;border-radius:50%;background:#ffe3a2;border:3px solid #352e20;box-shadow:inset 0 -6px #c28c47,inset 0 4px #fff3cb,0 4px #192d265c;will-change:transform}
+.panel #hbPaw{position:absolute;right:var(--side);bottom:max(26px,calc(env(safe-area-inset-bottom) + 12px));width:calc(var(--stick)*.76);height:calc(var(--stick)*.76);padding:0 0 5px;border-radius:50%;display:grid;align-content:center;justify-items:center;gap:3px;font-size:15px;line-height:1;background:#efae54;border:3px solid #372e20;color:#452e22;touch-action:manipulation;box-shadow:inset 0 -7px #b46936,inset 0 4px #ffe7a2,0 0 0 3px #ffedac,0 0 0 6px #2c3a25,0 7px 0 3px #202b1b9e}
+.panel #hbPaw:active{transform:translateY(4px);background:#ffe8a6}
+.panel #hbPaw.near{background:var(--sun)}
+#hbPaw svg{width:40%;fill:currentColor}
+.panel #hbMenu{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));margin-left:-34px;width:68px;min-height:44px;padding:0;font-size:17px;box-shadow:0 4px 0 var(--ink)}
+.panel #hbMenu:active{transform:translateY(3px)}
+#hbWait{color:var(--paper)}
+#hbList button{min-height:52px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 7px}
+@media(max-height:480px){#veil[data-is=hub]:has(#hbGround)>.panel{--stick:112px}}

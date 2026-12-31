@@ -22,7 +22,7 @@ function modify(){
   const y=$('veil').dataset.is==='modify'?$('tiles').scrollTop:0,all=rareFirst(PLANT.map((_,k)=>k).filter(owned)),mine=all.filter(k=>team.includes(k)),rest=all.filter(k=>!team.includes(k));
   const tile=k=>{const i=save.mods.on[PLANT[k].a],m=MODS[i];return'<button class="got" data-k="'+k+'" '+tint(PLANT[k])+'>'+img(k)+PLANT[k].n+(m?'<small class="modTag" style="--g:'+GRADES[m.g].c+'">'+m.n+'</small>':'<small>None</small>')+'</button>'};
   show('modify','<div class="card" id="team" style="grid-template-rows:auto auto auto minmax(0,1fr)"><h2><span>Modification</span></h2><span class="purse"><span>'+sapPic+num(save.sap)+' Sap</span><span>'+amberPic+num(save.mods.amber)+' Amber</span></span><p>1 buff per unit</p><div id="tiles">'+[['Your team',mine],['Everyone else',rest]].map(([n,a])=>a.length?'<h3>'+n+'</h3>'+a.map(tile).join(''):'').join('')+'</div></div><div class="row2"><button class="small" id="modOdds">Buffs and odds</button><button class="main" id="mK">Done</button></div>');
-  $('veil').firstChild.classList.add('wide');$('tiles').scrollTop=y;$('mK').onclick=menu;$('modOdds').onclick=modOdds;
+  $('veil').firstChild.classList.add('wide');$('tiles').scrollTop=y;$('mK').onclick=hub;$('modOdds').onclick=modOdds;
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)modUnit(+b.dataset.k)};
   const w=save.mods.offer.length?kOf(save.mods.offer[0]):-1;if(w>=0&&owned(w)&&$('sheet').hidden)modUnit(w)}
 function modOdds(){const T=GRADES.map(G=>MODS.filter(m=>m&&GRADES[m.g]===G).reduce((t,m)=>t+m.w,0)),pc=x=>+x.toFixed(1)+'%';

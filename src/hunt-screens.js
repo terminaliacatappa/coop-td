@@ -21,11 +21,8 @@ function hunt(){
     $('prizes').innerHTML='<ul class="miles">'+HUNT_PRIZE[0].map((at,i)=>{const got=G.got&1<<(huntLevel*4+i),[seeds,sap]=HUNT_PRIZE[huntLevel+1][i];return'<li class="'+(got?'got':'')+'"><b>'+at+'%</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(got?' ✓':'')+'</li>'}).join('')+'</ul><small>Damage dealt · Best '+G.best[huntLevel]+'% · Repeat win '+HUNT_AGAIN+' Seeds</small>'};
   draw();$('levels').onclick=e=>{const o=e.target.closest('button');if(o){huntLevel=+o.dataset.l;draw()}};
   const go=f=>()=>{want=HUNT0+1+huntOf(weekNo(Date.now()))*3+huntLevel;f()};
-  $('mS').onclick=go(soloGo);$('mH').onclick=()=>newest('host',go(host));$('mT').onclick=()=>choose(hunt);$('mB').onclick=huntBack
+  $('mS').onclick=go(soloGo);$('mH').onclick=()=>newest('host',go(host));$('mT').onclick=()=>choose(hunt);$('mB').onclick=hub
 }
-/* Its button under Fight, below Monsoon's */
-function huntButton(){const m=$('mM');if(!m)return;const b=document.createElement('button');b.id='mX';b.className='monsoon hunt';b.disabled=!mayRun(done);b.innerHTML='Boss Hunt<small>'+(b.disabled?'Clear stage '+tagOf(RUN_FROM):huntBoss().n)+'</small>';b.onclick=hunt;m.after(b)}
-const huntBack=()=>typeof hub==='function'?hub():fight();
 /* The bar over the battle, every frame from hud() */
 const huntBar=document.createElement('button');huntBar.id='huntB';huntBar.hidden=true;huntBar.innerHTML='<b></b><i><u></u></i><small></small>';$('stage').insertBefore(huntBar,$('toast'));
 huntBar.onclick=()=>{if($('veil').dataset.is||!M.hunt)return;pop('<h2>'+M.n+'</h2><div class="scroll"><div class="traits">'+huntRows(M.hunt.b,huntWeek())+'</div></div>',[['Back to battle']],'tall')};
@@ -48,6 +45,6 @@ function huntOver(v){
   if(huntGains?.id===s?.i)for(const [n,at,...pay] of huntGains.rows){let r=rows.find(r=>r[0]===n);if(!r)rows.push(r=[n,0,0,0]);r[1]=at;r[2]+=pay[0];r[3]+=pay[1]}   // one line per level
   show('over','<h1>'+(won?'Boss defeated!':'It got away')+'</h1><div class="card">'+huntPic(M.hunt.b,170)+'<p>'+M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · '+u+'% dealt</p><div class="haul">'+(rows.length?rows.map(([n,at,seeds,sap])=>gainRow(n+(at?' · up to '+at+'%':''),seeds,sap)).join(''):'<div><span>No new rewards</span></div>')+'</div><button class="pickb" id="recap">Battle stats</button></div>'+
     (mode==='solo'?'<button class="main" id="mA">'+(up?HUNT_LEVELS[M.hunt.l+1].n:'Again')+'</button>':own?'<button class="main" id="mC">Return to lobby</button>':'')+
-    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Boss Hunt</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">'+(own?'Menu':'Leave')+'</button>'));
-  $('recap').onclick=()=>battleReport(v);if($('mA'))$('mA').onclick=up?()=>{huntLevel=M.hunt.l+1;want=stage+1;soloGo()}:restart;if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=menu
+    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Boss Hunt</button><button class="small" id="mB">Hub</button></div>':'<button class="small" id="mB">'+(own?'Hub':'Leave')+'</button>'));
+  $('recap').onclick=()=>battleReport(v);if($('mA'))$('mA').onclick=up?()=>{huntLevel=M.hunt.l+1;want=stage+1;soloGo()}:restart;if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=hub
 }

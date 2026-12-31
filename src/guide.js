@@ -42,7 +42,7 @@ const guideTabs=()=>'<div class="chips two" role="group" aria-label="Field guide
 function guide(tab=gTab){
   gTab=tab;const all=pageKeys(),b=badgeCount(),head={species:['Species',all.filter(k=>owned(k)).length+' / '+all.length],badges:['Badges',b[0]+' / '+b[1]],stats:['Stats','']}[tab];
   show('guide','<div class="card guideCard" id="team"><h2><span>Field guide</span><span>'+head[1]+'</span></h2>'+guideTabs()+(tab==='species'?guideSpecies(all):'<div class="scroll">'+(tab==='badges'?guideBadges():guideStats())+'</div>')+'</div><button class="main" id="mK">Done</button>');
-  const v=$('veil');v.firstChild.classList.add('wide');$('mK').onclick=()=>typeof hub==='function'?hub():menu();
+  const v=$('veil');v.firstChild.classList.add('wide');$('mK').onclick=hub;
   v.querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b)guide(b.dataset.tab)};
   if($('gKind'))$('gKind').onchange=e=>{gKind=e.target.value;guide()};
   if($('tiles'))$('tiles').onclick=e=>{const b=e.target.closest('button');if(b)species(+b.dataset.k)};

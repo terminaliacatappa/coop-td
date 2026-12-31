@@ -2487,7 +2487,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-85-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-86-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2501,7 +2501,7 @@ async function update(v,then){waiting('Getting the newest version of the game…
 const behind=v=>{try{return v>VER&&+sessionStorage.coopTdTried!==v}catch{return false}};
 async function newest(then,go){stop();mode='menu';waiting('Connecting…');const g=gen,v=await liveRoom();if(g!==gen)return;if(!behind(v)||!await update(v,then))go()}
 /* A host who waits alone in a room that went out of date would wait for ever */
-setInterval(async()=>{const lone=()=>mode==='host'&&!on&&!links.length&&$('veil').dataset.is==='lobby'&&$('sheet').hidden;if(!lone()||document.hidden)return;const v=await liveRoom();
+setInterval(async()=>{const lone=()=>mode==='host'&&!on&&!links.length&&['lobby','hub'].includes($('veil').dataset.is)&&$('sheet').hidden;if(!lone()||document.hidden)return;const v=await liveRoom();
   if(lone()&&behind(v))pop('<h2>New version</h2><p>The game was just updated. Friends on the new version can\'t find this room. Update to open a new one with a new code.</p>',[['Update',()=>{stop();mode='menu';update(v,'host')}],['Later']])},30000);
 /* A relay (TURN) carries the game when two networks refuse a direct link, as mobile networks often do. RELAY is an address that answers with a
    list of ICE servers in JSON (an array, or {iceServers:[...]} as Cloudflare's TURN gives it), such as a small worker that hands out credentials. Empty means direct only.
@@ -2551,6 +2551,7 @@ function toggleReady(){
 }
 function fromGuest(l,m){
   if(m.k==='vote')return receiveVote(l,m);
+  if(m.k==='walk')return hubHear(l,m);
   if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
   if(m.k==='team'){if(!S||!S.lock[l.pid]){l.confirmed=false;crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
   if(!S)return;   // still in the lobby
@@ -2641,9 +2642,10 @@ async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.r
     conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
   if(m.k==='report'){guestReport=m;return}
+  if(m.k==='walkers')return hubHear(l,m);
   if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();on=!!m.on;if(on){
       V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
-    }else lobby()}
+    }else hub()}
   else if(m.k==='votes'){
     if(!on&&m.round===lobbyRound){readyMask=m.mask;if(m.by===me)readyPending=false;drawLobby()}
   }
@@ -2742,7 +2744,7 @@ function migrate(){const kf=lastKf,old=kf.hp,order=kf.order.filter(p=>p!==old),r
   if(rank<0)return lost('The connection to the host was lost.',1);
   gen++;const g=gen,p=peer;peer=null;links=[];if(p)setTimeout(()=>{try{p.destroy()}catch{}},150);
   mig={g,kf,rank,order,t0:now()};
-  pop('<h2>The host left</h2><p>'+(rank===0?'You are taking over the game.':playerLabel(order[0])+' is taking over the game.')+' Hang on a moment.</p>',[['Leave',()=>{stop();mode='menu';menu()}]],'moving');
+  pop('<h2>The host left</h2><p>'+(rank===0?'You are taking over the game.':playerLabel(order[0])+' is taking over the game.')+' Hang on a moment.</p>',[['Leave',()=>{stop();mode='menu';hub()}]],'moving');
   handOver(g)}
 async function handOver(g){const relay=await relays();
   while(g===gen&&mig&&now()-mig.t0<90000){
@@ -3656,6 +3658,7 @@ function drawSym(list,focus,time,preview=false){
 }
 function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;coach();cx.setTransform(1,0,0,1,0,0);
   if(mode==='menu'&&$('veil').dataset.is==='menu'&&ascMenu.draw(t))return;
+  if(hubOn&&(mode==='menu'||roomy())){hubNet(t);if($('veil').dataset.is!=='park')hubDraw(t);return}
   drive(t);keepPace(t,!!HOLY.duo);cx.fillStyle=M.ground[5];cx.fillRect(0,0,cv.width,cv.height);const v=mode==='guest'?V.view():S?localView():null;cur=v;listen(v,t);
   const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.over?Math.min(.1,(t-lastT2)/1000)*v.speed:0;lastT2=t;if(HOLY.ready)HOLY.pair(gods,dt,v?.speed||1);for(const o of gods)for(let i=Math.ceil(dt/.06);i;i--)HOLY.tick(o,spotOf(o),dt/Math.ceil(dt/.06));
   const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));cx.drawImage(bg,0,0,W,MAP.h);worldScenery(v,t);if(M.closures)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
@@ -3950,7 +3953,7 @@ $('quit').onclick=()=>{if($('veil').dataset.is)return;const own=mode!=='guest';s
     $('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Code copied')}catch{toast('Share this code: '+code)}};
     $('inviteRoom').onclick=shareRoom;$('inviteFriend').onclick=()=>friendPanel()
   }
-  $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;if(own)$('mC').onclick=toLobby;$('mB').onclick=menu};
+  $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;if(own)$('mC').onclick=toLobby;$('mB').onclick=leaveRoom};
 
 /* ---------- lag panel ---------- */
 let full=false;$('lag').onclick=()=>{full=!full;lagUI()};
@@ -3967,7 +3970,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on)hurt(null);if(!on)$('spd').hidden=$('swap').hidden=true;$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){ascMenu.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
+function play(){ascMenu.release();hubOn=false;rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
 function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=fight;
@@ -4146,15 +4149,15 @@ const ascMenu=(()=>{
   return {open,draw,release}
 })();
 function menu(){activeChallenge=null;stop();tuneWave=0;mode='menu';setStage(opens(done));bars(false);const gift=daily();
-  show('menu','<h1>Catappa</h1><div id="orbit" aria-hidden="true"></div><button class="main" id="mF">Fight</button>'+'<div class="row2"><button id="mT">Team</button><button id="mV">Reserve</button></div><div class="row2"><button class="pod" id="mP">Seed Pods</button><button class="lure" id="mL">Lures</button></div><div class="row2"><button class="errand park" id="mPk">Park</button><button class="errand" id="mE"></button></div><div class="row2"><button class="modb" id="mMod">Modification</button>'+(TRY?'':'<button id="mAccount">Account</button>')+'</div><div class="row2"><button class="small" id="mC">Redeem code</button><button class="small" id="mO">Settings</button></div>'+(canPin()?'<button class="small" id="mI">Add to home screen</button>':'')+purse()+'<p class="ver">Version '+VER+'-'+BUILD+'</p>');ascMenu.open();if($('mI'))$('mI').onclick=()=>pinGuide();
-  if($('mAccount'))$('mAccount').onclick=accountMenu;$('mF').onclick=fight;$('mT').onclick=()=>choose(menu);$('mV').onclick=()=>reserve();$('mE').onclick=errands;tripBadge();parkDay();pkBadge();$('mPk').onclick=()=>park();$('mMod').onclick=()=>modify();$('mP').onclick=()=>pods('pods');$('mL').onclick=()=>pods('lures');$('mC').onclick=()=>codeScreen();$('mO').onclick=settings;greet(gift)}
+  hubOn=false;show('menu','<h1>Catappa</h1><div id="orbit" aria-hidden="true"></div><button class="main" id="mPlay">Play</button><button id="mO">Settings</button><button id="mC">Redeem code</button><p class="ver">Version '+VER+'-'+BUILD+'</p>');ascMenu.open();
+  $('mPlay').onclick=hub;$('mO').onclick=settings;$('mC').onclick=()=>codeScreen();greet(gift)}
 function fight(){activeChallenge=null;stop();bar();mode='menu';setStage(opens(done));bars(false);show('fight','<h1>Fight</h1><button class="small" id="profile">Player · '+(preference.name||shadeNames[preference.colour])+'</button><button class="main" id="mS">Solo</button><div class="row2"><button id="mH">Host</button><button id="mJ">Join code</button></div><button id="browse">Find games</button><button class="monsoon" id="mM"'+(mayRun(done)?'':' disabled')+'>Monsoon<small>'+(mayRun(done)?'Endless runs with boons':'Clear stage '+tagOf(RUN_FROM)+' first')+'</small></button><div class="row2"><button id="weekly">Weekly</button><button id="friends">Friends</button></div><button class="small" id="mB">Back</button>');
-  $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('mM').onclick=monsoon;huntButton();$('friends').onclick=()=>friendPanel();
-  $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=menu}
+  $('profile').onclick=()=>profile();$('browse').onclick=browse;$('weekly').onclick=weekly;$('mM').onclick=monsoon;$('friends').onclick=()=>friendPanel();
+  $('mS').onclick=()=>{want=save.tut.fight===2?1:opens(done);solo()};$('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=hub}
 /* Pictures come in after the first screen is up. */
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands();else if(is==='modify')modify()}
 /* The same game open in another tab, such as someone testing both sides: take over what it saved. */
-addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&is==='menu')menu();else if($('sheet').hidden)redraw()});
+addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&(is==='menu'||is==='hub'))is==='hub'?hub():menu();else if($('sheet').hidden)redraw()});
 
 /* ---------- the reserve: every unit there is ---------- */
 let only='all',rShow='all',sortBy='tier';
@@ -4171,7 +4174,7 @@ const reserveKeys=()=>PLANT.map((_,k)=>k).filter(k=>!PLANT[k].own||owned(k));
 function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).length,opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
   show('reserve','<div class="card" id="team"><h2><span>Reserve</span><button class="pickb" id="fieldGuide">Enemies</button><span>'+have+' / '+visible.length+'</span></h2><div class="rctl"><div class="chips">'+[['all','All'],['mine','Owned'],...RANK.filter(t=>!['secret','infernal','apo'].includes(t)).map(t=>[t,TIERS[t].n])].map(([v,n])=>'<button data-v="'+v+'" aria-pressed="'+(v===only)+'">'+n+'</button>').join('')+'</div>'+
     '<div class="picks"><label>Show <select id="rKind">'+opt('all','Everything',rShow)+GROUPS.filter(g=>PLANT.some(P=>groupOf(P)===g)).map(g=>opt(g,g,rShow)).join('')+'</select></label><label>Sort by <select id="rSort">'+Object.entries(SORTS).map(([v,[n]])=>opt(v,n,sortBy)).join('')+'</select></label></div></div><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;$('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.v;reserve()}};
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=hub;$('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.v;reserve()}};
   $('fieldGuide').onclick=()=>fieldBook();
   $('rKind').onchange=e=>{rShow=e.target.value;reserve()};$('rSort').onchange=e=>{sortBy=e.target.value;reserve()};
   const at=visible.filter(k=>(only==='all'||(only==='mine'?owned(k):PLANT[k].tier===only))&&(rShow==='all'||groupOf(PLANT[k])===rShow));
@@ -4266,7 +4269,7 @@ function errands(){const y=$('veil').dataset.is==='errands'?$('veil').querySelec
       (out&&left>0?'<div class="bar2"><i style="width:'+Math.max(0,Math.round(100*(1-left/duration)))+'%"></i></div><p>'+span(left)+' left · '+pay+'</p><button class="plain" data-back="'+i+'">Recall</button>':
       out?'<button class="get" data-get="'+i+'">Collect '+pay+'</button>':'<p>Up to '+pay+'</p><button class="send" data-send="'+i+'">Choose 4</button>')+'</div>'
   }).join('')+'</div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const box=$('veil').querySelector('.scroll');box.scrollTop=y;
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=hub;const box=$('veil').querySelector('.scroll');box.scrollTop=y;
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{send:s,get:g,back:c}=b.dataset;if(s)sendOut(+s);else if(g)collectTrip(+g);
     else if(c){
       const q=save.trips[+c];
@@ -4298,7 +4301,7 @@ function sendOut(i){const q=save.trips[i],T=TRIPS[i],E=errandOf(q);let four=[];
     for(const k of left)if(four.length<CREW&&!four.includes(k))four.push(k);draw()};
   $('mK').onclick=()=>{if(dispatchTrip(i,q,four))keep();errands()};draw()}
 
-setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='menu'&&$('mE')){tripBadge();parkDay();pkBadge()}},15000);
+setInterval(()=>{if(!$('sheet').hidden||document.hidden)return;const is=$('veil').dataset.is;if(is==='errands')errands();else if(is==='hub'&&$('mE')){tripBadge();parkDay();pkBadge()}},15000);
 function tripBadge(){const n=home4(),out=save.trips.filter(q=>q.end>Date.now()).length;$('mE').innerHTML='Errands'+(n?'<small class="ready">'+n+' back</small>':out?'<small>'+out+' out</small>':'')}
 
 /*MODS*/
@@ -4323,7 +4326,7 @@ function pods(to){side=to;const D=SIDE[side],G=save.pods,yes=n=>save.seeds>=PULL
     '<div class="pulls"><button class="seed '+side+'" data-n="1"'+yes(1)+'>'+D.go+' 1<small>'+PULL+' Seeds</small></button><button class="seed '+side+'" data-n="10"'+yes(10)+'>'+D.go+' 10<small>'+num(PULL*10)+' Seeds</small></button><button data-n="1" data-s="1"'+sap(1)+'>'+D.go+' 1<small>'+SAP+' Sap</small></button><button data-n="10" data-s="1"'+sap(10)+'>'+D.go+' 10<small>'+SAP*10+' Sap</small></button></div>'+
     pullInfo(G)+
     '<details><summary>Past '+D.of.toLowerCase()+'</summary>'+(G.log.filter(([a])=>kOf(a)>=0&&(sideOf(PLANT[kOf(a)])===side||['secret','infernal'].includes(PLANT[kOf(a)].tier))).map(([a,t])=>{const P=PLANT[kOf(a)],d=new Date(t);return'<div class="past"><b style="color:'+TIERS[P.tier].c+'">'+TIERS[P.tier].n+'</b><span>'+P.n+'</span><span>'+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span></div>'}).join('')||'<p>No pulls yet.</p>')+'</details></div></div><button class="main" id="mK">Done</button>');
-  $('veil').firstChild.classList.add('wide');$('mK').onclick=menu;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
+  $('veil').firstChild.classList.add('wide');$('mK').onclick=hub;const c=$('podArt').getContext('2d');if(side==='pods'){c.scale(1.3,1.3);pod(c,57,138,1.05,.35,'mythic',0)}else{c.translate(-4,-112);c.scale(1.11,1.11);LURE.plate(c)}
   $('veil').querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==side)pods(b.dataset.v)};
   $('veil').querySelector('.lits').onclick=e=>{const b=e.target.closest('button');if(b)light(b.dataset.t)};
   $('veil').querySelector('.pulls').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pull(+b.dataset.n,!!b.dataset.s)}}
@@ -4480,6 +4483,7 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
       pop('<h2>Gift received!</h2>'+r.got.map(({k,q})=>'<p class="big">'+img(k)+'</p><p><b>'+PLANT[k].n+'</b> joined your Reserve'+(q?' at potential '+q:'')+'.</p>').join('')+(r.seeds?'<p class="big">'+seedPic+'+'+num(r.seeds)+' Seeds</p>':'')+(r.sap?'<p class="big">'+sapPic+'+'+num(r.sap)+' Sap</p>':''),[['Thanks']])};
   $('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
 
+/*HUB*/
 /*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
@@ -4512,11 +4516,11 @@ function setDone(n,previous=0){if(TRY)return;resetAuto(null);done=n;prior=previo
 /* Shown on every screen of hosting or joining, and when it fails: phones on different kinds of network often can't reach each other. */
 const NET='<p class="net">Trouble connecting? Try the same phone hotspot.</p>';
 function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'+NET+'</div><button class="small" id="mB">Cancel</button>');$('msg').textContent=m;$('mB').onclick=fight}
-function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Menu</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=menu}
+function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Hub</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=hub}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
-function lobby(){bars(false);awake();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'<button class="main" id="readyUp" disabled>Ready</button>')+'<div class="row2"><button class="small" id="mB">Leave</button><button class="small" id="mL">Share link</button></div>');
-  $('code').textContent=code;$('mB').onclick=menu;if(h){wireListing();$('mP').onclick=startGame;}else $('readyUp').onclick=toggleReady;drawLobby();
+function lobby(){bars(false);awake();hubBehind();const h=mode==='host';
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+(h?'<button class="main" id="mP">Start</button>':'<button class="main" id="readyUp" disabled>Ready</button>')+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mL">Share link</button></div>');
+  $('code').textContent=code;$('mB').onclick=leaveRoom;$('mHub').onclick=hub;if(h){wireListing();$('mP').onclick=startGame;}else $('readyUp').onclick=toggleReady;drawLobby();
   $('mL').onclick=shareRoom;if(h&&$('inviteFriend'))$('inviteFriend').onclick=()=>friendPanel()}
 function refreshInvite(){
   if(!$('spots'))return;
@@ -4532,7 +4536,7 @@ async function shareRoom(){
     await navigator.clipboard.writeText(on?text+' '+link:link);toast(on?'Invite copied':'Link copied')
   }catch(e){if(e.name!=='AbortError')toast('Share this code: '+code)}
 }
-function drawLobby(){if($('veil').dataset.is!=='lobby')return;drawStage();
+function drawLobby(){hubRoom();if($('veil').dataset.is!=='lobby')return;drawStage();
   const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===hostP&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+playerHTML(p)+(tag?' <small>'+tag+'</small>':'')+(p===hostP?'':isReady(p)?'<span class="check yes">✓ Ready</span>':'<span class="check">Waiting</span>')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+(p===me?merchantNote():'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
   const c=$('who').querySelector('.pickb');if(c)c.onclick=()=>choose(lobby);wireLoads($('who'));
   const guests=here.filter(p=>p!==hostP),count=guests.filter(isReady).length;
@@ -4566,7 +4570,7 @@ function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hus
     (mode==='host'?'<button class="main" id="mC">Return to lobby</button>':mode==='solo'?
       (won?'<button class="main" id="mN">'+(stage<STAGES.length?'Next stage':'Play again')+'</button>':'<button class="main" id="mA">Play again</button>'):'')+
     (won&&own?'<button class="small" id="mE">Continue in Endless</button>':'')+
-    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Menu</button></div>':'<button class="small" id="mB">'+(own?'Menu':'Leave')+'</button>'));
+    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Stages</button><button class="small" id="mB">Hub</button></div>':'<button class="small" id="mB">'+(own?'Hub':'Leave')+'</button>'));
   $('msg').textContent=won?'You held out for all '+M.waves+' waves of '+M.n+'.'+(fresh?(STAGES[fresh-1].world>M.world?' You finished World '+M.world+'!'+(PLANT.some(P=>P.world===STAGES[fresh-1].world)?' New units from '+WORLDS[STAGES[fresh-1].world-1].n+' joined the Seed Pods and Lures.':''):'')+' Stage '+tagOf(fresh)+', '+STAGES[fresh-1].n+', is now unlocked.':stage===STAGES.length?' That was the last stage for now.':'')+(own?'':' Waiting for the host to choose what is next.')
     :far?M.n+' · Reached wave '+v.wave:'Overrun on wave '+v.wave+' of '+M.waves+'.';
   if($('recap'))$('recap').onclick=()=>battleReport(v);
@@ -4574,7 +4578,7 @@ function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hus
   if(won&&own){if(mode==='solo')$('mN').onclick=startGame;
     $('mE').onclick=()=>{S.over=S.won=false;S.free=true;S.next=BREAK;close()}}
   if(!won&&mode==='solo')$('mA').onclick=restart;
-  if(own)$('mC').onclick=toLobby;$('mB').onclick=menu}
+  if(own)$('mC').onclick=toLobby;$('mB').onclick=hub}
 async function awake(){try{await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;localShots=[];if(mode!=='menu')awake();if(mode==='host'&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 addEventListener('pagehide',e=>{if(!e.persisted)for(const l of links)try{l.conn.send({k:'bye'})}catch{}});
