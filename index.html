@@ -141,6 +141,11 @@ button:disabled{opacity:.5;cursor:default}
 #tiles img{height:52px;width:60px;object-fit:contain;opacity:.55}
 #tiles small{font:700 11px/1.15 Nunito,sans-serif}
 #tiles .tg{width:17px;height:17px}
+#tiles .bd{color:#2f6fa8}
+.card #bondB{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;min-height:40px;margin-top:6px;padding:4px 8px;font:800 13px/1.15 Nunito,sans-serif;background:#fff;border:2px solid rgba(43,34,51,.3);box-shadow:none;text-align:left}
+#bondB span{padding:3px 7px;border-radius:9px;background:var(--sun)}#bondB i{margin-left:auto;font:800 20px/1 Nunito,sans-serif}
+.bondN{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font:700 13px/1.2 Nunito,sans-serif}.bondN span{padding:3px 6px;border-radius:9px;background:rgba(43,34,51,.08)}.bondN .on{background:var(--sun)}
+.bondU{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 8px}.bondU img{width:34px;height:34px;object-fit:contain}.bondU span{border-radius:9px;border:2px solid transparent}.bondU .on{border-color:var(--ink);background:var(--sun)}
 #tiles button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 #tiles button[aria-pressed=true] img{opacity:1}
 #tiles button[aria-pressed=true]::before{content:"✓";position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);font:800 13px/20px Nunito,sans-serif}
@@ -991,6 +996,27 @@ t_saga:{n:'Lucky red seeds',d:"Gain +1% damage for each enemy defeated in range,
 Object.assign(WAKE,WAKE6,WAKE7);
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy','a_void','a_fred3d'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const BONDUP={dmg:[5,12,20],rate:[5,12,20],up:[8,16,25],slay:[15,35,60]},BONDAT=[2,4,6],BONDSAY={dmg:'damage',rate:'attack speed',up:'range',slay:'boss damage'};
+const BONDS=[['Cats','rate',CATS],
+['Primates','dmg','a_macaque a_langur a_pigtail a_proboscis a_silver a_dusky a_loris a_gibbon a_orang'],
+['Forest birds','rate','a_pied a_rhino a_sunbird a_owl a_fowl a_myna a_koel a_eagle a_crow a_weaver a_pigeon a_bulbul a_drongo a_tailorbird a_swiftlet a_beeeater a_lineated a_parrot a_peafowl'],
+['Water birds','slay','a_kingfisher a_storkbill a_swan a_waterhen a_heron a_egret a_sandpiper a_tern a_adjutant a_seaeagle a_kite'],
+['Forest mammals','dmg','a_pangolin a_squirrel a_civet a_colugo a_bat a_dog a_shrew a_mouse a_porcupine a_boar a_sambar'],
+['Reptiles','slay','a_whip a_calotes a_monitor a_python a_cobra a_treesnake a_softshell a_croc a_hawksbill'],
+['Bugs and frogs','rate','a_spider a_snail a_stick a_hoverfly a_swallowtail a_toad a_jumper'],
+['Wetland','rate','a_smallclaw a_otter a_toman a_hermit a_fiddler a_mudcrab a_mudskipper a_horseshoe a_archer'],
+['Reef','dmg','a_cucumber a_puffer a_ray a_octopus a_dolphin a_skipjack a_urchin a_clownfish a_conch a_seahorse a_snapper a_wrasse a_bambooshark a_stonefish a_clam a_cuttlefish a_blacktip a_mantis'],
+['Fruit trees','dmg','t_rambutan t_mangosteen t_coconut t_durian t_cempedak t_petai t_brazil t_noni'],
+['Rainforest trees','slay','t_ramin t_seraya t_camphor t_tualang t_kapok t_gaharu t_jelutong t_chengal t_keruing t_belian t_meranti t_rattan t_strangler t_jelawai t_cinnamon t_nyatoh'],
+['Garden trees','up','t_tembusu t_angsana t_bungor t_pulai t_rain t_saga t_flame t_rubber t_banyan t_neem t_dillenia t_leban t_tiup'],
+['Coastal trees','rate','t_catappa t_seapoison t_berembang t_screwpine t_sheoak t_avicennia t_nipah t_hibiscus t_bakau t_blind t_cannon t_pongpong t_penaga']
+].map(([n,up,a])=>({n,up,a:Array.isArray(a)?a:a.split(' ')}));
+const BONDOF=PLANT.map(P=>BONDS.findIndex(B=>B.a.includes(P.a)));
+const bondCount=T=>{const n=BONDS.map(()=>0);for(const k of new Set(T||[]))if(BONDOF[k]>=0)n[BONDOF[k]]++;return n},bondStep=n=>BONDAT.filter(m=>n>=m).length-1;
+const bonded=new WeakMap();
+function bondOf(t,what){const B=BONDS[BONDOF[t.k]],T=crew[t.p];if(!B||B.up!==what||!T)return 0;
+let c=bonded.get(T);if(!c||c.len!==T.length)bonded.set(T,c={len:T.length,n:bondCount(T)});return BONDUP[what][bondStep(c.n[BONDOF[t.k]])]||0}
+const bondText=(B,i)=>'+'+BONDUP[B.up][i]+'% '+BONDSAY[B.up];
 const TEAM=8;
 const STARTERS=['a_kampung','a_silver','t_tembusu','t_mangosteen','t_angsana'],kOf=a=>PLANT.findIndex(P=>P.a===a),FIRST=STARTERS.map(kOf).filter(k=>k>=0);
 const byCost=a=>a.sort((x,y)=>PLANT[x].cost-PLANT[y].cost||x-y);
@@ -1003,7 +1029,7 @@ return P.hit==='column'?u>=0&&u<=r&&v<=P.wide/2:d<=r&&Math.atan2(v,u)<=P.arc*Mat
 const HARD=[1,3.15,5.5,8.5],GROW=1.2;
 const BREAK=30;
 const START=250,SPEEDS=[1,2,3,5,7];  // gold each player begins with; what the host's speed button steps through
-const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)*(M.run?runReach(t):1)};
+const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)*(M.run?runReach(t):1)*(1+bondOf(t,'up')/100)};
 let yard=[];
 function farAt(t){let m=0;for(const b of yard){if(b.status===2||b===t||b.id===t.id||!PLANT[b.k].wake?.far)continue;const B=row(b);if(B.trick&&B.trick.far[b.l-1]>m&&Math.hypot(b.x-t.x,b.y-t.y)<=B.up*Math.pow(1.08,b.l-1))m=B.trick.far[b.l-1]}return m}
 const upCost=t=>Math.round(row(t).cost*(M?.run?runCost(t.p??me):1)*.8*t.l/5)*5;
@@ -1534,10 +1560,11 @@ else if(what==='aim'&&ordersOf(row(t)).includes(to)){t.o=to;t.prey=0}
 return''}
 // Keep the attacker's immutable row on delayed hits. freeze() already knows these rows.
 function tagHits(start,P,t){
+const slay=bondOf(t,'slay');
 const N=P.knack;if(N){const own=S.hits.slice(start).filter(h=>h.dmg>0);
 if(N.nth&&own.length&&(t.beat=(t.beat||0)+1)%N.nth[0]===0)for(const h of own){if(h.due)for(const e of h.on)e.due+=h.dmg*(N.nth[1]-1);h.dmg*=N.nth[1]}
 for(const h of own){for(const e of['slow','hex','stun','gust'])if(N[e])h[e]||=N[e];if(N.stink&&!h.stink){h.stink=[h.dmg*N.stink[0],N.stink[1],0];h.faint=1}}}
-for(let i=start;i<S.hits.length;i++){S.hits[i].credit=t.k*4+t.p;if(S.hits[i].dmg>0)S.hits[i].source=P;if(M.mist&&!P.pet)S.hits[i].eye=[t.x,t.y]}
+for(let i=start;i<S.hits.length;i++){S.hits[i].credit=t.k*4+t.p;if(S.hits[i].dmg>0){S.hits[i].source=P;if(slay)S.hits[i].slay=slay}if(M.mist&&!P.pet)S.hits[i].eye=[t.x,t.y]}
 }
 function hitBonus(P,e){
 const f=e.hp/e.max;
@@ -1551,6 +1578,7 @@ return pc/100
 }
 function struck(e,h){let T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};const worn=S.run?runShare(e.w):1;if(worn<1)T={...T,share:T.share*worn};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*(h.whole?worn:T.share);if(h.floor&&T.share===1)n=Math.max(n,h.floor);
 if(h.source&&(h.source.phase||h.source.skill||h.source.slay||h.source.knack))n+=h.dmg*hitBonus(h.source,e);
+if(h.slay&&KIND[e.k].boss)n+=h.dmg*h.slay/100;
 if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
 if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
 if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;if(S.run&&h.credit!==undefined&&n)n=runHit(e,h,n);const had=Math.max(0,e.hp);
@@ -3164,7 +3192,7 @@ if(boxes.length)deckTick(boxes,crossings,points);
 pairUp();const surge=surging();if(surge)for(const t of S.towers)if(!duetOf(t))hasten(t);
 const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers)),grove=[0,1,2,3].map(p=>groveOf(p,S.towers));
 const groomed=new Map();for(const b of S.towers)if(PLANT[b.k].groom){let best=null,m=0;for(const o of S.towers)if(o!==b&&!groomed.has(o)&&!PLANT[o.k].groom&&Math.hypot(o.x-b.x,o.y-b.y)<=reach(b)){const R=row(o),v=PLANT[o.k].cost*power(o.l);if(v>m){m=v;best=o}}if(best)groomed.set(best,1+row(b).groom[b.l-1]/100)}
-for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=(P.drinks&&M.mist&&misty(t.x,t.y)?1+P.drinks:1)*(P.frenzy?1+P.frenzy[0]*(S.t<(t.mad||0)?t.n||0:t.n=0):1)*symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(groomed.get(t)||1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(grove[t.p]&&inGrove(t)?1+grove[t.p]/100:1)*(lift?DUET.haste:1)*(S.run?runQuick(t):1)*(M.coral||M.world>=6?wildSpeed(t):1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet&&!P.autumn)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*(P.band?1+P.band[0]*Math.min(P.band[1],S.towers.filter(o=>o!==t&&o.k===t.k&&Math.hypot(o.x-t.x,o.y-t.y)<=r).length):1)*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1)*(S.run?runDmg(t):1);
+for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=(P.drinks&&M.mist&&misty(t.x,t.y)?1+P.drinks:1)*(P.frenzy?1+P.frenzy[0]*(S.t<(t.mad||0)?t.n||0:t.n=0):1)*symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(groomed.get(t)||1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(grove[t.p]&&inGrove(t)?1+grove[t.p]/100:1)*(lift?DUET.haste:1)*(S.run?runQuick(t):1)*(1+bondOf(t,'rate')/100)*(M.coral||M.world>=6?wildSpeed(t):1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet&&!P.autumn)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*(P.band?1+P.band[0]*Math.min(P.band[1],S.towers.filter(o=>o!==t&&o.k===t.k&&Math.hypot(o.x-t.x,o.y-t.y)<=r).length):1)*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1)*(S.run?runDmg(t):1)*(1+bondOf(t,'dmg')/100);
 if(P.deck){deckAttack(t,P,r,dmg,quick,sp);continue}
 const startHit=S.hits.length;
 if(P.autumn){const bare=season(t,P,r,dmg);tagHits(startHit,P,t);if(bare||t.cd>0)continue}
@@ -3261,8 +3289,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-83-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='9dcf',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-84-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='e5e7',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -5545,7 +5573,7 @@ const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p
 for(const p of marks.keys())if(!live.has(p))marks.delete(p);
 drawSym(v.towers,ghost?null:me1,t);
 if(ghost&&!v.over){const no=why(v),{x,y}=ghost;
-const proposed={x,y,l:1,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,PLANT[pick])?1:0},P=row(proposed);
+const proposed={x,y,l:1,p:me,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,PLANT[pick])?1:0},P=row(proposed);
 const preview=reach(proposed);
 showHit(P,preview,ghost,null,no);
 for(const b of v.towers)if((PLANT[b.k].boost||PLANT[b.k].haste)&&Math.hypot(b.x-x,b.y-y)<reach(b)+90)oval(b.x,b.y*K,reach(b),null,'#c98cf0',3);
@@ -5689,10 +5717,11 @@ const P=row(t),bonus=P.feast||P.trick?.grow,m=P.trick?.moult;
 if(m)return isGiant(t)?', giant':', moulted '+t.n+' of '+m[0];
 return bonus?', +'+Math.round(bonus[0]*t.n*100)+'% damage':''
 }
+const bondLine=t=>{const B=BONDS[BONDOF[t.k]],n=B&&bondOf(t,B.up);return n?', bond +'+n+'% '+BONDSAY[B.up]:''};
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
 const L=isGiant(t)?row(t):PLANT[t.k];
 const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):inGrove(t)?groveOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q&7?', P'+(t.q&7):'')+(modOf(t.q)?', '+modOf(t.q).n:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q&7?', P'+(t.q&7):'')+(modOf(t.q)?', '+modOf(t.q).n:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+bondLine(t)+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
 html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
 const can=mine?ordersOf(row(t)):[],sym=row(t).symbiosis;
 $('symRead').hidden=!sym;
@@ -5818,7 +5847,7 @@ const hint=()=>put('msg',team.length>=TEAM?'Team full. Tap a unit to remove it.'
 function choose(back){show('team','<div class="card" id="team"><h2><span>Your team</span><span id="tn"></span></h2><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
 $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
 const all=PLANT.map((_,k)=>k).filter(owned),groups=GROUPS;
-$('tiles').innerHTML=groups.map(g=>{const a=byCost(all.filter(k=>groupOf(PLANT[k])===g));return a.length?'<h3>'+g+'</h3>'+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):''}).join('');
+$('tiles').innerHTML=groups.map(g=>{const a=byCost(all.filter(k=>groupOf(PLANT[k])===g));return a.length?'<h3>'+g+'</h3>'+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(BONDOF[k]<0?'':'<small class="bd">'+BONDS[BONDOF[k]].n+'</small>')+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):''}).join('');
 let timer=0,long=false;const tile=e=>e.target.closest('button');
 $('tiles').onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
 $('tiles').onpointerup=$('tiles').onpointercancel=$('tiles').onpointerleave=$('tiles').onscroll=()=>clearTimeout(timer);$('tiles').oncontextmenu=e=>e.preventDefault();
@@ -5829,7 +5858,10 @@ if(fixed())return back();
 team=has?team.filter(o=>o!==k):byCost([...team,k]);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
 put('msg',team.every(o=>grown(o,qOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':PLANT[k].n+(has?' removed.':' added.'))};
 hint();drawTeam()}
-function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length+' / '+slots());$('tl').innerHTML=loads()+merchantNote();wireLoads($('tl'));
+const bondRow=T=>{const n=bondCount(T);return'<button id="bondB"><b>Bonds</b>'+BONDS.map((B,i)=>[B,n[i],bondStep(n[i])]).filter(q=>q[2]>=0).sort((a,b)=>b[1]-a[1]).map(([B,c,s])=>'<span>'+B.n+' '+c+(BONDAT[s+1]?'/'+BONDAT[s+1]:'')+' · '+bondText(B,s)+'</span>').join('')+'<i>›</i></button>'};
+function bondBook(){const n=bondCount(team),see=reserveKeys();pop('<h2>Bonds</h2><div class="scroll"><p>Different units in your team</p>'+BONDS.map((B,i)=>{const s=bondStep(n[i]);
+return'<h3>'+B.n+' · '+n[i]+'</h3><div class="bondN">'+BONDAT.map((m,j)=>'<span class="'+(j===s?'on':'')+'"><b>'+m+'</b> · +'+BONDUP[B.up][j]+'%</span>').join('')+'<small>'+BONDSAY[B.up]+'</small></div><div class="bondU">'+byCost(see.filter(k=>BONDOF[k]===i&&owned(k))).map(k=>'<span class="'+(team.includes(k)?'on':'')+'">'+img(k)+'</span>').join('')+'</div>'}).join('')+'</div>',[['Close']],'tall')}
+function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length+' / '+slots());$('tl').innerHTML=loads()+bondRow(team)+merchantNote();wireLoads($('tl'));$('bondB').onclick=bondBook;
 const mates=mode==='host'||mode==='guest'?here.filter(p=>p!==me&&crew[p]):[];
 for(const b of $('tiles').querySelectorAll('button')){const k=+b.dataset.k,who=mates.filter(p=>crew[p].includes(k));b.setAttribute('aria-pressed',team.includes(k));
 b.lastChild.innerHTML=who.map(p=>'<i style="--c:'+COL[p]+'" role="img" aria-label="'+NAME[p]+' has it"></i>').join('')}}
@@ -6144,11 +6176,12 @@ function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else i
 addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&is==='menu')menu();else if($('sheet').hidden)redraw()});
 
 let only='all',rShow='all',sortBy='tier';
-const SORTS={tier:['Rarity'],role:['Role'],type:['Attack type'],cost:['Cost']};
+const SORTS={tier:['Rarity'],role:['Role'],type:['Attack type'],bond:['Bond'],cost:['Cost']};
 const rareFirst=a=>a.sort((x,y)=>RANK.indexOf(PLANT[y].tier)-RANK.indexOf(PLANT[x].tier)||PLANT[x].cost-PLANT[y].cost||x-y);
 function shelves(at){
 if(sortBy==='cost')return[['',null,byCost(at)]];
 if(sortBy==='role')return[...CLASS.map(([n])=>n),'Damage only'].map(n=>[n,null,rareFirst(at.filter(k=>(classOf(PLANT[k])[0]||'Damage only')===n))]);
+if(sortBy==='bond')return[...BONDS.map((B,i)=>[B.n,null,rareFirst(at.filter(k=>BONDOF[k]===i))]),['No bond',null,at.filter(k=>BONDOF[k]<0)]];
 if(sortBy==='type')return Object.keys(GLYPH).map(n=>[n,null,rareFirst(at.filter(k=>typeOf(PLANT[k])===n))]);
 return[...RANK].reverse().map(t=>[TIERS[t].n,TIERS[t].c,byCost(at.filter(k=>PLANT[k].tier===t))])}
 const reserveKeys=()=>PLANT.map((_,k)=>k).filter(k=>!PLANT[k].own||owned(k));
@@ -6201,7 +6234,7 @@ const q=potOf(k),R=grown(k,qOf(k)),it=save.inv[P.a]||{c:1},at=l=>Math.round(R.dm
 pop('<div class="who1" '+tint(P)+'><span class="frame">'+img(k)+'</span><span><h2>'+P.n+'</h2><b class="tier">'+T.n+'</b>'+pips(q,k)+'</span></div><div class="scroll">'+masterText(k)+ruleText(R)+
 '<p class="tags"><span class="tgs">'+shape(P)+typeOf(P)+'</span>'+classOf(P).map(n=>'<span class="tgs">'+crest(n)+n+'</span>').join('')+'</p>'+
 '<div class="nums">'+cell('Cost',R.cost+' gold')+cell('Range',P.pet==='gulp'?'Whole path':R.up>=H?'Whole map':R.up)+cell('Base cooldown',P.gang||P.pet==='god'?'Varies':(+R.cd.toFixed(2))+' s')+'<div class="all"><small>'+(P.gang?'Damage per cat (% of base)':'Damage')+(P.deck?' · Lv. 1</small>':' · Lv. 1 / 2 / 3</small>')+(P.deck?[1]:[1,2,3]).map(l=>at(l)+(P.gang?'%':'')).join(' / ')+'</div></div>'+
-reminders(P,R,as)+(modOf(qOf(k))?'<h3>Modification</h3>'+modCard(k,qOf(k)>>3):'')+
+reminders(P,R,as)+(BONDOF[k]<0?'':'<h3>Bond · '+BONDS[BONDOF[k]].n+'</h3><p>'+BONDAT.map((m,j)=>m+' units +'+BONDUP[BONDS[BONDOF[k]].up][j]+'%').join(' · ')+' '+BONDSAY[BONDS[BONDOF[k]].up]+'</p>')+(modOf(qOf(k))?'<h3>Modification</h3>'+modCard(k,qOf(k)>>3):'')+
 '<h3>Potential '+q+' of '+(COPIES-1)+'</h3><ol class="lv">'+levelsOf(P).map((L,i)=>'<li class="'+(i<q?'on':'')+'"><b>P'+(i+1)+'</b> '+levelText(P,L)+'</li>').join('')+'</ol>'+(levelsOf(P)[3].symbiosis?'<details><summary>More · Symbiosis</summary><p>Both bases must be in range of each other. Count each allied deployment once, including teammates. Summons add no points. Only units with Symbiosis gain the bonus.</p><p>Rare 1 · Epic 2 · Mythic 3 · Secret 4 · Apotheotic 5</p><p>At 8 points, trees attack 24% faster and animals deal 32% more damage. Gold income is unchanged.</p></details>':'')+(P.wake?'<div class="wake'+(R.trick?' on':'')+'"><h3>'+(R.trick?'Awakened: ':'Awakens at full potential: ')+P.wake.n+'</h3><p>'+P.wake.d+' +'+Math.round(P.wake.dmg*100)+'% damage.</p></div>':'')+'<p><small>'+(q>=COPIES-1?'Fully grown. More copies turn into '+SPARE[P.tier]+' Sap each.':'Each spare copy adds a level.')+'</small></p></div>'+copyRow(k),[['Close']],'tall');
 const b=$('copy1');if(b)b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to spend '+num(copyCost(k))+' Sap';return}
 if(!buyCopy(k))return;const y=$('tiles')?.scrollTop||0;reserve();if($('tiles'))$('tiles').scrollTop=y;team=loadout(save.load);detail(k);toast(P.n+' is now at potential '+potOf(k)+(potOf(k)===COPIES-1&&P.wake?' and has awakened!':'.'),3000)}}
