@@ -8,7 +8,7 @@ const modText=(k,m)=>{const P=PLANT[k],pc=x=>(x>0?'+':'−')+Math.round(Math.abs
   if(m.twin)a.push('<span class="up">+1 deployment limit</span>');return a.join(' · ')};
 /* What this unit in particular can't use, if anything */
 function modNote(k,m){const P=PLANT[k];if(m.twin&&!above(P))return'No effect: Secret+ only';const a=[];
-  if(m.fx&&!hasEffect(P))a.push('No ability to boost');if(m.up&&reachesAll(P))a.push('Range counts as damage at half rate');return a.join(' · ')}
+  if(m.fx&&!hasAbility(P))a.push('No ability to change');if(m.up&&reachesAll(P))a.push('Range counts as damage at half rate');return a.join(' · ')}
 const modCard=(k,i,cls='')=>{const m=MODS[i];if(!m)return'<div class="modCard none"><b>No modification</b></div>';const G=GRADES[m.g],note=modNote(k,m);
   return'<div class="modCard '+cls+'" style="--g:'+G.c+';--gl:'+G.l+'"><small>'+G.n+'</small><b>'+m.n+'</b><span>'+modText(k,m)+'</span>'+(note?'<small>'+note+'</small>':'')+'</div>'};
 function rollMod(of){

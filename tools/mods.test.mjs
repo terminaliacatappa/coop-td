@@ -29,8 +29,8 @@ test('rolls cost, wait for a choice, follow the odds and are Perfect in time',()
   G.dry=c.SURE-1;assert.equal(c.MODS[c.rollMod('sap')].g,3);assert.equal(G.dry,0)
 });
 test('modifications survive a page that does not know them, and nonsense does not',()=>{
-  const n=x=>Math.max(0,Math.floor(+x)||0),now=a=>a;c.save.mods={on:{a_tiger:3,a_x:4,a_y:5,a_z:6,a_w:7},dry:12,amber:9,offer:[]};c.save.codes=['abc'];c.noteMods();c.noteMods();assert.equal(c.save.codes.length,4);
+  const n=x=>Math.max(0,Math.floor(+x)||0),now=a=>a;c.save.mods={on:{a_tiger:3,a_x:4,a_y:5,a_z:6,a_w:7},dry:12,amber:9,offer:['a_x',8]};c.save.codes=['abc'];c.noteMods();c.noteMods();assert.equal(c.save.codes.length,4);
   for(const x of c.save.codes)assert.match(x,/^[^<>&"]{1,170}$/);
-  const back=c.mendMods(undefined,c.save.codes,n,now);assert.deepEqual({...back.on},c.save.mods.on);assert.equal(back.dry,12);assert.equal(back.amber,9);
+  const back=c.mendMods(undefined,c.save.codes,n,now);assert.deepEqual({...back.on},c.save.mods.on);assert.equal(back.dry,12);assert.equal(back.amber,9);assert.deepEqual([...back.offer],['a_x',8]);
   const bad=c.mendMods({on:{__proto__:3,'<b>':2,a_ok:99,a_q:'2'},dry:'x',offer:['a_q',77]},[],n,now);assert.deepEqual({...bad.on},{a_q:2});assert.equal(bad.dry,0);assert.equal(bad.offer.length,0)
 });

@@ -217,14 +217,14 @@ const bucketAt=(x,y,slop=0)=>(M.buckets||[]).findIndex(([a,b])=>Math.hypot(a-x,b
 function groundTick(){
   if(M.coral){
     S.reef||=M.coral.map(()=>1);
-    const keep=S.towers.filter(t=>PLANT[t.k].keeper),tended=M.coral.map(c=>keep.some(t=>onGround(c,t.x,t.y,reach(t))));   // the urchin's gardens
+    const keep=S.towers.filter(t=>PLANT[t.k].keeper),tended=M.coral.map(c=>Math.min(1,...keep.filter(t=>onGround(c,t.x,t.y,reach(t))).map(t=>row(t).keeper)));   // the urchin's gardens
     for(const e of S.en){
       const went=e.d-(e.was??e.d);e.was=e.d;
       if(went<=0||e.hp<=0||e.aloft)continue;
       M.coral.forEach((c,i)=>{
         if(!onGround(c,...e.at,LANE))return;
         const had=(e.cor||=M.coral.map(()=>0))[i],n=Math.min(went/c[2],1-had);if(!(n>0))return;
-        e.cor[i]=had+n;const hurt=n*bleaches(e)/(REEF.wear*waveSize(e.w))*(tended[i]?.5:1),was=S.reef[i];
+        e.cor[i]=had+n;const hurt=n*bleaches(e)/(REEF.wear*waveSize(e.w))*tended[i],was=S.reef[i];
         bleach(i,hurt);if(e.k===kind.collector)(e.took||=M.coral.map(()=>0))[i]+=was-S.reef[i]
       })
     }
@@ -238,7 +238,7 @@ function groundTick(){
     S.pit||=M.buckets.map(()=>({f:0,w:0}));
     const rats=S.towers.filter(t=>PLANT[t.k].fills);
     M.buckets.forEach((q,i)=>{const w=S.pit[i],[x,y]=[q[0],q[1]/K];
-      const rat=w.f<1&&S.wave&&rats.find(t=>Math.hypot(t.x-x,t.y-y)<=reach(t));if(rat&&(w.f+=TICK/PLANT[rat.k].fills)>=1-1e-9)w.f=1;   // the hornet hoverfly's
+      const rat=w.f<1&&S.wave&&rats.find(t=>Math.hypot(t.x-x,t.y-y)<=reach(t));if(rat&&(w.f+=TICK/row(rat).fills)>=1-1e-9)w.f=1;   // the hornet hoverfly's
       if(w.f<1&&w.w!==S.wave&&misty(x,y)&&(w.f+=TICK/PIT.fill)>=1-1e-9){w.f=1;w.w=S.wave}   // once each time the mist comes by
       if(w.f===1&&S.en.some(e=>e.k===kind.watergun&&e.hp>0&&!e.aloft&&Math.hypot(e.at[0]-x,e.at[1]-y)<=Math.max(75,q[2]*.4))){w.f=0;S.shots.push([0,-71,Math.round(x),Math.round(y),i])}
     })
