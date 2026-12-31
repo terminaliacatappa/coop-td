@@ -410,8 +410,8 @@ function runOver(v){
   show('over','<h1>Washed out</h1><div class="card"><p id="msg"></p><div class="haul">'+gainRow(n+(n===1?' wave':' waves')+' cleared',n?R.w:0,0)+(g.amber?'<div><span>Amber</span><b>'+amberPic+'+'+g.amber+'</b></div>':'')+
     g.miles.map(i=>gainRow('Milestone: '+MILES[i][0]+' waves',MILES[i][1],MILES[i][2])).join('')+g.missions.map(id=>gainRow('Mission: '+MISSIONS[id].n,...MISSION)).join('')+'</div>'+
     '<details><summary>Your boons</summary>'+boonList()+'</details><button class="pickb" id="recap">Battle stats</button></div>'+
-    (mode==='solo'?'<button class="main" id="mA">New run</button>':own?'<button class="main" id="mC">Return to lobby</button>':'')+
-    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Monsoon</button><button class="small" id="mB">Hub</button></div>':'<button class="small" id="mB">'+(own?'Hub':'Leave')+'</button>'));
+    (mode==='solo'?'<button class="main" id="mA">New run</button>':own?'<button class="main" id="mC">Return to hub</button>':'')+
+    (mode==='solo'?'<div class="row2"><button class="small" id="mC">Monsoon</button><button class="small" id="mB">Hub</button></div>':'<button class="small" id="mB">Leave room</button>'));
   $('msg').textContent='You reached wave '+v.wave+' of '+M.n+'. Your best there is '+(G.top[M.n]|0)+' waves cleared.';if(!G.top[M.n])$('msg').textContent='You reached wave '+v.wave+' of '+M.n+'.';
   $('recap').onclick=()=>battleReport(v);if($('mA'))$('mA').onclick=restart;if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=hub
 }
@@ -425,9 +425,9 @@ function monsoon(){
     '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]+' waves':'Not played yet')+'</small></span></button>').join('')+'</div>'+
     '<h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
     '<h3>Milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
-    '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div><div class="row2"><button class="main" id="mS">Solo</button><button id="mH">Host</button></div><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+    '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div><button class="main" id="mS">Start</button><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
   $('veil').firstChild.classList.add('wide');
   $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;runMap=+b.dataset.m;for(const o of $('maps').children)o.setAttribute('aria-pressed',o===b)};
   const go=f=>()=>{want=RUN0+runMap;f()};
-  $('mS').onclick=go(soloGo);$('mH').onclick=()=>newest('host',go(host));$('mT').onclick=()=>choose(monsoon);$('mB').onclick=fight
+  $('mS').onclick=go(soloGo);$('mT').onclick=()=>choose(monsoon);$('mB').onclick=fight
 }

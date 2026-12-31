@@ -29,10 +29,11 @@ function room(){
       V:{reset:noop},$,put:(id,text)=>$(id).textContent=text,show:(is,markup)=>{$('veil').dataset.is=is;ctx.markup=markup},
       close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
       fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
-      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop,hub:()=>ctx.lobby(),hubBehind:noop,hubRoom:noop,leaveRoom:noop};
+      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop,hub:()=>ctx.lobby(),hubBehind:noop,hubRoom:noop,leaveRoom:noop,hubHear:noop,syncTeam:noop,hubHome:()=>ctx.home=true,gateCount:go=>ctx.go=!!go,hubGate:noop,playMenu:noop,coop:noop,
+      pals:[],palOK:()=>true,myPal:()=>me?'a_oyen':'a_tiger',PAL0:'a_kampung',stop:noop};
     for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
       'flush','rememberPlayers','shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
-    runInNewContext(handlers+';this.canLaunch=canLaunch',ctx);
+    runInNewContext(handlers+';this.canLaunch=canLaunch;this.isReady=isReady;this.stand=(yes=true)=>{if(mode==="guest")send(links[0],{k:"vote",yes,round:lobbyRound});else{gateHost=yes;tellVotes()}}',ctx);
     return ctx
   }
   const host=client(0);
@@ -46,46 +47,52 @@ function room(){
   }
   return {host,join,flush}
 }
-test('all guests must confirm, and can withdraw before launch',()=>{
+test('a battle needs every player at the gate, the host too',()=>{
   const {host,join,flush}=room(),a=join(1),b=join(2),c=join(3);
-  const start=host.$('mP');
-  assert.ok(start.disabled);host.startGame();assert.equal(host.S,null);
-  for(const g of [a,b,c])g.$('readyUp').onclick();
-  assert.ok(start.disabled);flush();assert.equal(start.disabled,false);
-  assert.equal(a.$('readyUp').textContent,'Unready');
-  assert.match(c.$('who').innerHTML,/✓ Ready/);
-  b.toggleReady();flush();assert.ok(start.disabled);
-  b.toggleReady();flush();start.onclick();flush();
+  host.startGame();assert.equal(host.S,null);
+  for(const g of [a,b,c])g.stand();
+  flush();assert.equal(host.canLaunch(),false);
+  host.stand();flush();assert.ok(host.canLaunch());assert.ok(c.go);
+  assert.match(c.$('who').innerHTML,/✓ At the gate/);assert.match(a.$('msg').textContent,/^4 \/ 4 at the gate/);
+  b.stand(false);flush();assert.equal(host.canLaunch(),false);assert.ok(!a.go);
+  b.stand();flush();host.startGame();flush();
   for(const g of [host,a,b,c])assert.ok(g.on);
-  host.toLobby();flush();assert.ok(start.disabled);
-  assert.equal(a.$('readyUp').textContent,'Ready')
+  host.toLobby();flush();assert.equal(host.canLaunch(),false);
+  for(const g of [host,a,b,c]){assert.ok(!g.on);assert.ok(g.home);assert.ok(!g.isReady(g.me))}
 });
-test('stale confirmations cannot carry over to another stage or team',()=>{
+test('a saved avatar reaches everyone without being picked again, the host\'s too',()=>{
+  const {host,join}=room(),guest=join(1);
+  assert.equal(host.pals[0],'a_tiger');assert.equal(guest.pals[0],'a_tiger');assert.equal(guest.pals[1],'a_oyen')
+});
+test('a new stage asks again; pulls and team changes do not',()=>{
   const {host,join,flush}=room(),guest=join(1);
-  guest.toggleReady();host.want=2;host.shareLobby();flush();
-  assert.equal(host.canLaunch(),false);assert.equal(guest.$('readyUp').disabled,false);
-  guest.toggleReady();flush();assert.ok(host.canLaunch());
-  host.hear(host.links[0],{k:'team',t:[1]});flush();assert.equal(host.canLaunch(),false)
+  host.stand();guest.stand();host.want=2;host.shareLobby();flush();
+  assert.equal(host.canLaunch(),false);
+  host.stand();guest.stand();flush();assert.ok(host.canLaunch());
+  host.hear(host.links[0],{k:'team',t:[1]});flush();assert.ok(host.canLaunch());assert.deepEqual(host.crew[1],[1])
 });
-test('new seats wait, disconnected seats stop blocking, reconnects start unready',()=>{
+test('new players are waited for, those who left or fell silent are not, and nobody starts with no one else there',()=>{
   const {host,join,flush}=room(),a=join(1);
-  a.toggleReady();flush();assert.ok(host.canLaunch());
-  join(2);assert.equal(host.canLaunch(),false);
-  host.drop(host.links[1]);flush();assert.ok(host.canLaunch());
-  host.drop(host.links[0]);join(1);assert.equal(host.canLaunch(),false);
-  a.toggleReady();flush();assert.equal(host.canLaunch(),false)
+  host.stand();a.stand();flush();assert.ok(host.canLaunch());
+  const b=join(2);assert.equal(host.canLaunch(),false);
+  host.links[1].seen=host.now()-5e3;assert.equal(host.canLaunch(),false);
+  host.links[1].seen=host.now()-11e3;assert.ok(host.canLaunch());
+  host.links[1].seen=host.now();host.drop(host.links[1]);flush();assert.ok(host.canLaunch());
+  host.links[0].confirmed=false;host.links[0].seen=host.now()-11e3;assert.equal(host.canLaunch(),false);
+  host.drop(host.links[0]);assert.ok(host.canLaunch());   // alone in the room: the Start button
+  join(1);assert.equal(host.canLaunch(),false)
 });
 
-test('co-op results require fresh confirmation, while solo replay stays direct',()=>{
+test('after a co-op battle everyone gathers again, while solo replay stays direct',()=>{
   for(const won of [true,false]){
     const {host,join,flush}=room(),guest=join(1);
-    guest.toggleReady();flush();host.startGame();flush();
+    guest.stand();host.stand();flush();host.startGame();flush();assert.ok(host.on);
     host.S.over=true;host.S.won=won;
     host.over({won,wave:15});guest.over({won,wave:15});
-    assert.match(host.markup,/Return to lobby/);
+    assert.match(host.markup,/Return to hub/);
     assert.doesNotMatch(guest.markup,/Play again|Next stage/);
     host.hear(host.links[0],{k:'again'});assert.ok(host.S.over);
-    host.$('mC').onclick();flush();assert.ok(host.$('mP').disabled);
+    host.$('mC').onclick();flush();assert.ok(!host.on&&!host.canLaunch());
     const solo=room().host;solo.mode='solo';solo.over({won,wave:15});
     assert.match(solo.markup,won?/Next stage/:/Play again/)
   }
@@ -106,9 +113,9 @@ test('solo and co-op wait for wave 1, then advance on game time even with enemie
   }
 })
 
-test('Endless rewards survive co-op results and the next lobby requires readiness',()=>{
+test('Endless rewards survive co-op results and the next battle needs everyone at the gate',()=>{
   const {host,join,flush}=room(),guest=join(1);
-  guest.toggleReady();flush();host.startGame();flush();
+  guest.stand();host.stand();flush();host.startGame();flush();assert.ok(host.on);
   for(const c of [host,guest]){
     Object.assign(c,{save:{seeds:80,stats:{run:{},tens:{}}},PULL:100,seedPic:'',num:String,
       queueAuto:()=>{},gameNow:()=>({i:'run'})});
@@ -121,7 +128,7 @@ test('Endless rewards survive co-op results and the next lobby requires readines
     assert.match(c.markup,/Endless results.*Seeds earned.*Waves 16–30 cleared.*Milestones × 2.*2000.*Waves 20, 30.*Total.*2160/);
     assert.doesNotMatch(c.markup,/Play again/);
   }
-  host.S.over=true;host.$('mC').onclick();flush();assert.ok(host.$('mP').disabled)
+  host.S.over=true;host.$('mC').onclick();flush();assert.ok(!host.on&&!host.canLaunch())
 })
 
 function economy(mode,here){

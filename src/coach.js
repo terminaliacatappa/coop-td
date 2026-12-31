@@ -23,7 +23,8 @@ const onIt=t=>({x:t.x,y:t.y,r:PLANT[t.k].r+7});
 let step0=0;const seePlace=(id,el)=>({go:()=>stroll&&stroll.look(id),at:()=>[$(el)]});
 const TOURS={
   menu:[
-    {at:()=>[$('mPlay')],say:'<b>Welcome to Catappa</b>Tap Play to enter the hub.',done:inHub,open:1},
+    {at:()=>[$('mPlay')],say:'<b>Welcome to Catappa</b>Tap Play.',done:()=>$('veil').dataset.is!=='menu',open:1},
+    {at:()=>[$('mS')],wait:()=>!!$('mCo'),say:'<b>Solo or Co-op</b>Both lead to the hub. Tap Solo for now.',done:inHub,open:1},
     {wait:()=>!!$('hbTags')||!!$('hbPlain'),at:()=>$('hbPad')&&[$('hbPad')],say:()=>'<b>Hub</b>'+(touch?'Drag the stick to walk.':'Walk with the arrow keys or WASD.')+' Tap a place to go there.',btn:'Next',done:()=>!!stroll&&stroll.walked-step0>90,open:1,go:()=>{step0=stroll?stroll.walked:0}},
     {...seePlace('team','mT'),say:'<b>Team and Reserve</b>Team: up to '+TEAM+' units. Reserve: all units and their abilities.',btn:'Next'},
     {...seePlace('pods','mP'),say:()=>'<b>Seed Pods and Lures</b>Seed Pods give trees. Lures give animals. '+PULL+' Seeds per pull.',btn:'Next'},
@@ -51,9 +52,9 @@ function goodSpot(k){const P=mine(k),b=$('cSay').getBoundingClientRect(),o=cv.ge
     if(n>m){m=n;best={k,x,y}}}
   return best}
 /* Which tour belongs on the screen right now */
-function which(){if(!$('sheet').hidden)return'';const is=$('veil').dataset.is;if(is==='menu'||is==='hub'&&(!roomy()||tour==='menu')||tour==='menu'&&is==='fight')return due('menu')?'menu':'';
-  if(is==='fight')return due('fight')?'solo':'';return!is&&mode!=='menu'&&on&&stage===1&&cur&&!cur.over&&due('fight')?'fight':''}
-const PICK={at:()=>[$('mS')],say:'<b>Your first battle</b>Choose Solo, or play co-op with friends.',open:1};
+function which(){if(!$('sheet').hidden)return'';const is=$('veil').dataset.is;if(is==='menu'||is==='play'||is==='hub'&&(!roomy()||tour==='menu')||tour==='menu'&&is==='solo')return due('menu')?'menu':'';
+  if(is==='solo')return due('fight')&&stage===1?'solo':'';return!is&&mode!=='menu'&&on&&stage===1&&cur&&!cur.over&&due('fight')?'fight':''}
+const PICK={at:()=>[$('mP')],say:'<b>Your first battle</b>Tap Start.',open:1};
 let game4=null;
 function coach(){if(QUIET||!$('coach'))return;const w=which();if(!w){if(tour==='menu'&&$('sheet').hidden)endTour();if(tour==='fight'&&(mode==='menu'||cur&&cur.over))tour='';return quietly()}   // a battle left or lost starts its tutorial over
   if(w==='solo'){tour='';return present('solo',PICK)}
@@ -124,7 +125,7 @@ function pinGuide(then){if(tg){
       old?'Open Catappa from the new icon and choose <b>Load my save</b>.':'Open Catappa from the new icon and play there.']
     :offer?['Tap <b>Add it now</b> below, then <b>Install</b>.','Open Catappa from the new icon. Your progress comes along.']
     :['Tap <b>⋮</b> at the top of the browser.','Tap <b>Add to Home screen</b> or <b>Install app</b>, and confirm.','Open Catappa from the new icon. If you use the same browser, your progress comes along.'];
-  pop('<h2>Add to Home Screen</h2><div class="scroll">'+(IOS&&!old?'<p>The app and browser use separate saves.</p>':'')+li(steps)+(IOS?'<p><small>In the app, enter invite codes under Fight → Join code.</small></p>':'')+'</div>',
+  pop('<h2>Add to Home Screen</h2><div class="scroll">'+(IOS&&!old?'<p>The app and browser use separate saves.</p>':'')+li(steps)+(IOS?'<p><small>In the app, enter invite codes under Play → Co-op → Join code.</small></p>':'')+'</div>',
     [...(offer?[['Add it now',()=>{const o=offer;offer=null;o.prompt();then&&then()}]]:[]),[then?'Keep playing here':'Done',then]],'tall');
   if($('pCopy'))$('pCopy').onclick=async()=>{const t=packSave(),b=$('pCopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied ✓'}catch{const a=document.createElement('textarea');a.className='field';a.readOnly=true;a.rows=3;a.value=t;b.replaceWith(a);a.select()}}}
 /* What the menu opens with: for new players on a phone the home screen first, then the day's Seeds. The tour follows once these are closed. */

@@ -12,9 +12,19 @@
 #hbTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
 #hbTop button{pointer-events:auto;min-height:48px;font-size:18px;padding:4px 14px;box-shadow:0 4px 0 var(--ink)}
 #hbTop .purse{font-size:16px;flex-wrap:nowrap;white-space:nowrap}
-@media(max-width:359px){#hbTop .purse{font-size:13px;padding:6px 8px;gap:8px}#hbTop button{padding:4px 10px}}
-.panel #hbRoom{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:50%;transform:translateX(-50%);min-height:44px;padding:4px 14px;font-size:18px;white-space:nowrap;display:flex;align-items:center;gap:9px;background:var(--sun);box-shadow:0 4px 0 var(--ink)}
+@media(max-width:359px){#hbTop .purse{font-size:13px;padding:6px 8px;gap:8px}#hbTop button{padding:4px 10px}#hbTop #hbPal{width:44px}}
+#hbRooms{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:0;right:0;padding:0 10px;display:flex;justify-content:center;gap:8px;pointer-events:none}
+#hbRooms[hidden]{display:none}
+#hbRooms button{pointer-events:auto;min-height:44px;padding:4px 14px;font-size:18px;white-space:nowrap;box-shadow:0 4px 0 var(--ink)}
+#hbRooms button[hidden]{display:none}
+#hbRoom{flex:none;display:flex;align-items:center;gap:9px}
 #hbRoom small{font:800 14px/1 Nunito,sans-serif;padding:5px 8px;border-radius:12px;background:var(--ink);color:var(--paper)}
+#hbRooms #hbStage{min-width:0;background:var(--sun);overflow:hidden;text-overflow:ellipsis}
+#hbRooms #hbStage:disabled{opacity:1;background:var(--paper)}
+#hbCount{position:absolute;left:0;right:0;top:26%;text-align:center;font:400 96px/1 "Lilita One",Nunito,sans-serif;color:var(--sun);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none}
+#hbTop #hbPal{flex:none;width:52px;padding:2px;margin-left:auto;display:grid;place-items:center}
+#hbPal img{width:42px;height:38px;object-fit:contain}
+#hbRoom i{font-style:normal}
 #hbNames{position:absolute;inset:0;pointer-events:none}
 #hbNames span{position:absolute;left:0;top:0;padding:2px 8px;border-radius:8px;border:2px solid var(--c);background:rgba(43,34,51,.88);color:#fff;font:800 14px/1.25 Nunito,sans-serif;white-space:nowrap}
 #hbPad{position:absolute;left:var(--side);bottom:max(26px,calc(env(safe-area-inset-bottom) + 12px));width:var(--stick);height:var(--stick);border-radius:50%;display:grid;place-items:center;touch-action:none;cursor:pointer;background:rgba(43,34,51,.5);border:4px solid var(--paper);box-shadow:0 5px 0 rgba(43,34,51,.55)}
@@ -30,3 +40,5 @@
 #hbList button{min-height:52px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 7px}
 @media(max-height:480px){#veil[data-is=hub]:has(#hbGround)>.panel{--stick:112px}}
 #toast:has(~#veil[data-is=hub]){z-index:4;top:120px;bottom:auto}
+#veil[data-is=avatar] #tiles img{opacity:1}
+@media(max-width:359px){#hbRoom i{display:none}}

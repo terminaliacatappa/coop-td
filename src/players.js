@@ -70,7 +70,7 @@ function readRoster(list){
   if(!Array.isArray(list))return;
   roster=[];for(let i=0;i<MAX;i++)if(list[i])assignPlayer(i,list[i],list[i].badgePeer)
 }
-function profile(back=fight){
+function profile(back=coop){
   let chosen=preference.colour;
   pop('<h2>Your player</h2><label>Display name<input id="nickname" class="field" maxlength="16" placeholder="Use colour name" autocomplete="off"></label><div id="shades">'+shades.map((c,i)=>'<button aria-label="'+shadeNames[i]+'" style="background:'+c+'"></button>').join('')+'</div><small>Use letters, numbers, spaces, _ or -. Colour taken? This room assigns a free one.</small>',
     [['Save player',()=>{
@@ -190,7 +190,7 @@ async function fetchGames(){
 function browse(){
   show('browse','<div class="card"><h2>Public games</h2><div id="games" class="scroll" role="status"></div></div><div class="row2"><button class="small" id="refresh">Refresh</button><button class="small" id="backGames">Back</button></div>');
   const box=$('games'),button=$('refresh');
-  $('backGames').onclick=fight;
+  $('backGames').onclick=coop;
   function tick(){
     if(!button.isConnected)return;
     const n=remainingBrowse();

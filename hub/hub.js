@@ -1,77 +1,39 @@
-/* The walkable hub: steering, the cat and the camera, taken over from the park in Rootbound After (play/game.js there).
-   HubWalk(api) gives what src/hub.js needs. Everything is drawn at the screen's own sharpness, in
-   the look of the battle maps; only the cats keep their pixels. Coordinates are the ground's own, see hub/scene.js, and a place's x, y is where it touches the ground. */
+/* The walkable hub: steering, the animals' walk and the camera. HubWalk(api) gives what src/hub.js needs, and src/hub.js draws the animals.
+   Everything is drawn at the screen's own sharpness. Coordinates are the ground's own, see hub/scene.js, and a place's x, y is where it touches the ground. */
 window.HubWalk=api=>{
 'use strict';
-const {buffer,ids,actors,version}=api;
+const {ids,actors}=api;
 const pic=document.createElement('canvas'),g=pic.getContext('2d',{alpha:false});
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
-const WALK=84,RUN=156,REST_DELAY=8,HOP_DURATION=.32;
-const LOOK={pitch:31,scale:128,cx:0,cy:.65,headScale:1.34};
+const WALK=84,RUN=156,GAP=19;   // units a second, and between the animals of a herd
 const{W:GW,H:GH}=HubScene;
 let zoom=1,wide=1,high=1;   // CSS pixels per unit, and how many units fit on the screen
-let places=HubScene.open(ids),{x,y}=HubScene.spawn,cameraX=x,cameraY=y,viewW=0,viewH=0,dense=1,worker=null;
-const cats=new Map();   // by player number: this player's own cat and, in a room, everyone else's
-function noWorker(){worker?.terminate();worker=null;for(const c of cats.values())c.lost()}
-if(window.Worker&&window.OffscreenCanvas)try{
-  worker=new Worker('hub/worker.js?v='+version);
-  worker.onerror=worker.onmessageerror=noWorker;
-  worker.onmessage=({data})=>{const c=cats.get(data.id);if(c)c.got(data);else data.bitmap.close()};
-  worker.postMessage({buffer})
-}catch{noWorker()}
-/* A cat: how it moves its legs, and its latest picture. The worker draws them; without one the page does. */
-function makeCat(id,design){
-  let rig=null,sprite=null,busy=false,bitmap=null,shown=null,dressed=false,painted=-Infinity;
-  let yaw=-32,clip='Sit',time=0,from=null,blend=1,meow=-Infinity,idle=0,hop=1,runTime=0,runWeight=0,running=false,hasMoved=false,launch=0,heldFor=0,peak=0;
-  const o={id,x,y,design,
-    get yaw(){return yaw},set yaw(v){yaw=v},get run(){return runWeight},get meow(){return meow},set meow(t){meow=t},
-    got(d){bitmap?.close();bitmap=d.bitmap;shown=d.pose;busy=false},
-    lost(){bitmap?.close();bitmap=shown=null;busy=false;painted=-Infinity},
-    gone(){bitmap?.close();bitmap=null;worker?.postMessage({id,drop:1})},
-    turn(dx,dy,dt){const t=((-Math.atan2(dx,dy)*180/Math.PI-yaw+540)%360)-180;yaw=((yaw+clamp(t,-dt*950,dt*950)+540)%360)-180},
-    step(now,dt,speed,velocity,thumb){
-      const moving=speed>.001;
-      running=moving&&speed>=(running?.66:.74);
-      const rested=idle;idle=moving?0:idle+dt;
-      const next=moving?'Walk':idle>=REST_DELAY?'Rest':'Sit';
-      if(next!==clip){
-        from=shown;
-        if(moving){const settled=rested>.23||!hasMoved;hop=running&&settled?0:1;launch=settled&&!running&&thumb?.32:0;heldFor=peak=0;hasMoved=true;runTime=0}
-        else{launch=0;hop=1;runWeight=0}
-        clip=next;time=0;blend=from?0:1;painted=-Infinity
-      }
-      if(launch>0){
-        if(!thumb||speed<peak-.1)launch=0;
-        else if(running){hop=0;launch=0;painted=-Infinity}
-        else{if(speed>peak+.025){peak=speed;heldFor=0}heldFor+=dt;launch=heldFor>=.12?0:launch-dt}
-      }
-      blend=Math.min(1,blend+dt/(clip==='Rest'?.72:moving?.13:1/6));hop=Math.min(1,hop+dt/HOP_DURATION);
-      runWeight+=((moving?smooth((speed-.62)/.22):0)-runWeight)*(1-Math.exp(-dt*22));
-      time+=dt*(moving?Math.min(1.72,velocity/50):1);runTime+=dt*velocity/106;
-      const rate=id===own?30:18,period=1000/(hop<1||moving||blend<1||now-meow<500?rate:id===own?12:6);
-      if(busy||now-painted<period-.5)return;
-      const pose={...LOOK,clip,time,fromPose:blend<1?from:null,blend:clip==='Sit'?blend:smooth(blend),runWeight,runTime,hopWeight:smooth(hop*4)*smooth((1-hop)*3),hopTime:.28+.54*hop,
-        lift:.64*hop*(1-hop),yaw,headLift:16+Math.max(0,1-(now-meow)/370)*17};
-      if(worker){busy=true;worker.postMessage({id,pose,design:dressed?null:o.design});dressed=true}
-      else{if(!rig){sprite=document.createElement('canvas');sprite.width=sprite.height=120;rig=HubCat.rig(sprite,buffer);rig.update(o.design)}rig.draw(pose);shown=rig.pose}
-      painted=Number.isFinite(painted)&&now-painted<period*1.5?painted+period:now
-    },
-    draw(c,px,py,now){
-      const im=bitmap||sprite;if(im){c.imageSmoothingEnabled=false;c.drawImage(im,px-49,py-61,98,98);c.imageSmoothingEnabled=true}
-      const age=now-meow;if(age<520){const r=12+age*.065;c.lineWidth=1.5;c.strokeStyle='rgba(255,246,223,'+(1-age/520)+')';c.beginPath();c.ellipse(px,py,r,r*.61,0,0,7);c.stroke()}
-    }};
-  cats.set(id,o);return o
+let places=HubScene.open(ids),{x,y}=HubScene.spawn,cameraX=x,cameraY=y,viewW=0,viewH=0,dense=1;
+/* By player number: this player's own animals and, in a room, everyone else's. x, y is where the first one stands. */
+const pals=new Map();
+function makePal(id){
+  let m=1,meow=-Infinity,going=-Infinity,tail=[],arts='';
+  const o={id,x,y,get yaw(){return m*90},set yaw(v){if(Math.abs(v)>1)m=v<0?-1:1},get meow(){return meow},set meow(t){meow=t},
+    turn(dx){if(Math.abs(dx)>.12)m=dx<0?-1:1},
+    step(now,dt,speed){if(speed>.001)going=now;
+      const herd=api.herd(id);if(arts!==herd.join()){arts=herd.join();tail=herd.slice(1).map((_,i)=>({x:o.x-m*GAP*(i+1),y:o.y,m,going:0}))}
+      let a=o;for(const b of tail){const u=a.x-b.x,v=a.y-b.y,d=Math.hypot(u,v);if(d>400){b.x=a.x-m*GAP;b.y=a.y}else if(d>GAP+.2){b.x+=u*(1-GAP/d);b.y+=v*(1-GAP/d);b.going=now;if(Math.abs(u)>4)b.m=u<0?-1:1}a=b}},
+    /* Everything of theirs to draw, each with its own depth */
+    list(now){const herd=api.herd(id),one=(b,art,i)=>({x:b.x,y:b.y,cat:true,draw(c,px,py){
+      api.draw(c,id,{art,walk:now-(i?b.going:going)<110,m:i?b.m:m,j:id*1.7+i,first:!i},px,py,now);
+      const age=now-meow;if(!i&&age<520){const r=12+age*.065;c.lineWidth=1.5;c.strokeStyle='rgba(255,246,223,'+(1-age/520)+')';c.beginPath();c.ellipse(px,py,r,r*.42,0,0,7);c.stroke()}}});
+      return[one(o,herd[0],0),...tail.map((b,i)=>one(b,herd[i+1]||herd[0],i+1))]}};
+  pals.set(id,o);return o
 }
-let own=0,cat=makeCat(own,api.coat(own));
-/* Who is here. n is this player's number, list everyone else's. Each number has a coat of its own. */
+let own=0,pal=makePal(own);
+/* Who is here. n is this player's number, list everyone else's. */
 function crowd(n,list){
-  if(n!==own){for(const c of cats.values())c.gone();cats.clear();own=n;if(!walked)x=HubScene.spawn.x+[0,-24,24,48][n&3];cat=makeCat(own,api.coat(own))}
-  for(const[id,c]of cats)if(id!==own&&!list.includes(id)){c.gone();cats.delete(id)}
-  for(const id of list)if(id!==own&&!cats.has(id)){const c=makeCat(id,api.coat(id));c.x=c.tx=HubScene.spawn.x+[-42,42,-20,20][id&3];c.y=c.ty=HubScene.spawn.y+24}
+  if(n!==own){pals.clear();own=n;x=HubScene.spawn.x+[0,-24,24,48][n&3];y=HubScene.spawn.y;pal=makePal(own)}
+  for(const id of pals.keys())if(id!==own&&!list.includes(id))pals.delete(id);
+  for(const id of list)if(id!==own&&!pals.has(id)){const c=makePal(id);c.x=c.tx=HubScene.spawn.x+[-42,42,-20,20][id&3];c.y=c.ty=HubScene.spawn.y+24}
 }
 /* Where another player is by now, as they last said */
-function heard(id,u,v,yaw,meows,now){const c=cats.get(id);if(!c||id===own)return;c.tx=clamp(u,20,GW-20);c.ty=clamp(v,120,GH-90);c.look=yaw;if(c.meows!==undefined&&c.meows!==meows)c.meow=now;c.meows=meows}
+function heard(id,u,v,yaw,meows,now){const c=pals.get(id);if(!c||id===own)return;c.tx=clamp(u,20,GW-20);c.ty=clamp(v,120,GH-90);c.look=yaw;if(c.meows!==undefined&&c.meows!==meows){c.meow=now;if(api.live())api.called(id)}c.meows=meows}
 /* ---------- steering ---------- */
 const keys=new Set(),MOVES=['ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const down=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -100,7 +62,8 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 /* ---------- walking ---------- */
-const door=s=>[s.x,s.y+13];
+/* In front of a place. At the gate each player of a room has a spot of their own. */
+const door=s=>[s.x+(s.id==='fight'?[0,-26,26,-50][own&3]:0),s.y+13];
 const gap=s=>{const[a,b]=door(s);return Math.min(Math.hypot(x-a,y-b),Math.hypot(x-s.x,y-s.y))};
 function near(){let best=null,m=34;for(const s of places){const d=gap(s);if(d<m){m=d;best=s}}return best&&best.id}
 const placeOf=id=>places.find(s=>s.id===id);
@@ -116,15 +79,15 @@ function step(now,dt){
   }
   const velocity=boost*(speed<=.68?WALK*speed/.68:WALK+(RUN-WALK)*(speed-.68)/.32);
   if(speed>.001){
-    dx/=mag;dy/=mag;const d=Math.min(dt*velocity,trip?mag:1e9),was=[x,y];({x,y}=HubScene.move(x,y,dx*d,dy*d));walked+=Math.hypot(x-was[0],y-was[1]);cat.turn(dx,dy,dt)
+    dx/=mag;dy/=mag;const d=Math.min(dt*velocity,trip?mag:1e9),was=[x,y];({x,y}=HubScene.move(x,y,dx*d,dy*d));walked+=Math.hypot(x-was[0],y-was[1]);pal.turn(dx)
   }
-  cat.x=x;cat.y=y;cat.step(now,dt,speed,velocity,pointer!==null);
+  pal.x=x;pal.y=y;pal.step(now,dt,speed);
   /* The others glide to where they were last heard of */
-  for(const c of cats.values())if(c!==cat){
+  for(const c of pals.values())if(c!==pal){
     const u=c.tx-c.x,v=c.ty-c.y,d=Math.hypot(u,v);let sp=0;
-    if(d>150){c.x=c.tx;c.y=c.ty}else if(d>1.2){sp=Math.min(230,Math.max(40,d/.16));const k=Math.min(1,sp*dt/d);c.x+=u*k;c.y+=v*k;c.turn(u,v,dt)}else if(Number.isFinite(c.look))c.yaw=c.look;
-    c.step(now,dt,sp?clamp(sp<=WALK?.68*sp/WALK:.68+.32*(sp-WALK)/(RUN-WALK),.1):0,sp,false)}
-  const to=eye||[x,y],ease=1-Math.exp(-dt*(4.6+cat.run*2));
+    if(d>150){c.x=c.tx;c.y=c.ty}else if(d>1.2){sp=Math.min(230,Math.max(40,d/.16));const k=Math.min(1,sp*dt/d);c.x+=u*k;c.y+=v*k;if(Math.abs(u)>1)c.turn(u)}else if(Number.isFinite(c.look))c.yaw=c.look;
+    c.step(now,dt,sp)}
+  const to=eye||[x,y],ease=1-Math.exp(-dt*5.4);
   cameraX+=(to[0]-cameraX)*ease;cameraY+=(to[1]-cameraY)*ease;
   return arrived
 }
@@ -139,30 +102,31 @@ function fit(w,h,d){
 }
 function paint(now){
   const[left,top]=corner(),k=zoom*dense,list=actors(now);
-  for(const c of cats.values())list.push({x:c.x,y:c.y,cat:true,draw(q,px,py){c.draw(q,px,py,now)}});
+  for(const c of pals.values())list.push(...c.list(now));
   g.setTransform(k,0,0,k,-left*k,-top*k);g.imageSmoothingEnabled=true;g.lineCap=g.lineJoin='round';
   HubScene.draw(g,left,top,wide,high,now*.001,list)
 }
-/* Where the name of each place goes, in screen pixels: over its roof, or as high as the buttons at the top allow */
+/* Where the name of each place goes, in screen pixels: over it, or as high as the buttons at the top allow */
 function tags(){
   const[left,top]=corner();
   return places.map(s=>{const px=s.x-left,py=s.y-top-s.height-4,out=px<8||px>wide-8||(s.y-top)*zoom<104||py>high*.86;
     return{id:s.id,x:out?0:px*zoom,y:out?0:Math.max(96,py*zoom),out}})
 }
-/* The place whose building is under a spot on the screen */
+/* The place whose drawing is under a spot on the screen */
 function at(px,py){const[left,top]=corner(),u=left+px/zoom,v=top+py/zoom;
   const s=places.filter(s=>Math.abs(u-s.x)<s.rx+6&&v>s.y-s.height-4&&v<s.y+10).sort((a,b)=>b.y-a.y)[0];return s&&s.id}
 /* The same for the players' names */
 function names(){const[left,top]=corner();
-  return[...cats.values()].map(c=>{const px=c.x-left,py=c.y-top+9;return{id:c.id,x:px*zoom,y:py*zoom,out:px<0||px>wide||py<0||py>high*.86}})}
+  return[...pals.values()].map(c=>{const px=c.x-left,py=c.y-top+9;return{id:c.id,x:px*zoom,y:py*zoom,out:px<0||px>wide||py<0||py>high*.86}})}
 return{
   pic,fit,paint,step,tags,names,at,near,go,wire,letGo,crowd,heard,
   get walked(){return walked},
-  get where(){return[Math.round(x*10)/10,Math.round(y*10)/10,Math.round(cat.yaw)]},
+  get where(){return[Math.round(x*10)/10,Math.round(y*10)/10,pal.yaw]},
   open(list){places=HubScene.open(list)},
-  meow(now){cat.meow=now},
-  /* Turns the view to a place, or back to the cat */
+  meow(now){pal.meow=now},
+  /* Turns the view to a place, or back to the player */
   look(id){const s=id&&placeOf(id);eye=s?[s.x,s.y+30]:null},
+  home(){x=HubScene.spawn.x+[0,-24,24,48][own&3];y=HubScene.spawn.y;cameraX=x;cameraY=y;trip=eye=null;pal.x=x;pal.y=y},
   /* Straight there, from the list of places or with less motion */
   jump(id){const s=placeOf(id);if(s){[x,y]=door(s);cameraX=x;cameraY=y;trip=null}}
 }};
