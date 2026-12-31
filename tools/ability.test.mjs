@@ -24,24 +24,24 @@ function stageOf(q){const n=STAGES.length+0;STAGES[0]={...STAGES[0],world:7,hp:1
   lane:[[-40,600],[900,600],[900,1400]],cast:['resortguest','lugeracer'],minis:['director','buggyboss'],branches:undefined,...q};layout(1);S=newGame();S.gold[0]=S.gold[1]=1e6;S.next=null}
 const man=(k,d,o={})=>{const e={id:nid++,k:kind[k],w:S.wave,d,hp:1e6,max:1e6,at:at(d),...o};S.en.push(e);return e};
 const run=secs=>{for(let i=0;i<Math.round(secs/TICK);i++)step()};
-const put=(a,x,y,p=0)=>{const k=kOf(a);if(!crew[p])crew[p]=[];if(!crew[p].includes(k))crew[p].push(k);const r=place(p,x,y,k);assert.ok(r.t,a+' '+r.no);return r.t};
+const put=(a,x,y,p=0)=>{const k=kOf(a);if(!crew[p])crew[p]=[];if(!crew[p].includes(k))crew[p].push(k);const r=place(p,x,y,k);assert.ok(r.t,a+' '+r.no);if(wet)assert.ok(isWet(r.t),a+' stands on water');return r.t};
 const wash=()=>thaw(JSON.parse(JSON.stringify(freeze(S,1))));
 `+body,c)
 }
 
-const MOD=`MODS.push({n:'Test',g:0,w:0,fx:.5});const BUFF=MODS.length-1<<3;`;
+const MOD=`MODS.push({n:'Test',g:0,w:0,fx:.5},{n:'Least',g:0,w:0,fx:.08});const BUFF=MODS.length-2<<3,LEAST=MODS.length-1<<3;`;
 /* The same battle with the same luck: whatever differs at its end comes from the ability */
 const battle=`${MOD}
 const rnd=()=>{let x=7;Math.random=()=>(x=(x*16807)%2147483647)/2147483647};
-function fight(a,q,world){
-  rnd();stageOf({world,coral:world===6?[[300,600,150]]:undefined,mist:world===7?[[[200,600,250]]]:undefined,buckets:world===7?[[330,500,90]]:undefined});nid=1;
+function fight(a,q,world,waves=2,wet=0){
+  rnd();stageOf({world,off:wet?[['pond',250,470,350,592]]:[],coral:world===6?[[300,600,150]]:undefined,mist:world===7?[[[200,600,250]]]:undefined,buckets:world===7?[[330,500,90]]:undefined});nid=1;
   const k=kOf(a);crew=[[k],[]];pots=[{[k]:q},{}];S.wave=1;S.lives=1e6;S.hard=1;
-  const y=600/K,r=place(0,300,y-85,k);assert.ok(r.t,a+' '+r.no);
+  const y=600/K,r=place(0,300,y-85,k);assert.ok(r.t,a+' '+r.no);if(wet)assert.ok(isWet(r.t),a+' stands on water');
   for(const[b,x,v]of[['t_saga',370,y-85],['t_bungor',230,y-85],['a_kampung',440,y-85],['a_swiftlet',270,y-150]])if(b!==a||b==='a_swiftlet'){crew[0].push(kOf(b));const o=place(0,x,v,kOf(b));if(o.t)o.t.l=2}
   if(P0(a).autumn)redden(80);
   const log=[];
-  for(let w=0;w<2;w++){S.wave++;S.open.push(S.wave);
-    for(let i=0;i<14;i++)man(i===5?(world===7?'director':'foreman'):'jogger',60+i*24,{hp:i%4?1e5:2e4,max:1e5});
+  for(let w=0;w<waves;w++){S.wave++;S.open.push(S.wave);
+    for(let i=0;i<14;i++)man(i===5?(world===7?'director':'foreman'):'jogger',60+i*24,{hp:i%4?1e5:2e4,max:i===5?1.2e5:1e5});
     for(let i=0;i<8;i++)man('jogger',40+i*30,{hp:20,max:900});
     for(let i=0;i<Math.round(14/TICK);i++){step();if(i%15===0)log.push(S.en.reduce((t,e)=>t+e.hp+e.d,0),S.gold[0],S.reef?.[0],S.pit?.[0].f,S.leaf[0]?.k)}
     for(const e of S.en)e.hp=0;step()}
@@ -49,15 +49,17 @@ function fight(a,q,world){
 const P0=a=>PLANT[kOf(a)];`;
 test('a modified ability is felt in battle by every unit that has one, and by no other',()=>simulate(battle+`
   const bad=[];
-  for(const P of PLANT){const w=P.keeper?6:P.fills||P.drinks?7:1,same=fight(P.a,0,w)===fight(P.a,BUFF,w);
-    if(same===hasAbility(P))bad.push(P.a+(same?' feels nothing':' has none, yet changes'))}
+  /* Fresh, at full potential, and on water, where a slow may already be at its cap. A second wave only where the first shows nothing */
+  for(const P of PLANT)for(const[q,wet]of[[0],[7],...(P.swims?[[7,1]]:[])]){const w=P.keeper?6:P.fills||P.drinks?7:1,same=[1,2].every(n=>fight(P.a,q,w,n,wet)===fight(P.a,BUFF|q,w,n,wet));
+    if(same===hasAbility(P))bad.push(P.a+' P'+q+(wet?' on water':'')+(same?' feels nothing':' has none, yet changes'))}
   assert.deepEqual(bad.join(),'')
 `));
 test('the Reserve shows the modified numbers, and every unit a basic attack',()=>simulate(MOD+`
   const bad=[];
-  for(let k=0;k<PLANT.length;k++){const P=PLANT[k],a=ruleText(grown(k,0)),b=ruleText(grown(k,BUFF))+(P.luck?'luck':'');
+  /* With the smallest buff there is, so that none is lost in rounding or to a cap */
+  for(let k=0;k<PLANT.length;k++)for(const[q,f]of[[0,grown],[7,grown],...(PLANT[k].swims?[[0,soaked],[7,soaked]]:[])]){const P=PLANT[k],luck=R=>P.luck?JSON.stringify(R.luck):'',A=f(k,q),B=f(k,LEAST|q),a=ruleText(A)+luck(A),b=ruleText(B)+luck(B);
     if(/undefined|NaN|\\{/.test(a+b)||!a.startsWith('<h3>Basic attack'))bad.push(P.a+' '+a);
-    if((a!==b)!==hasAbility(P))bad.push(P.a+' shows the same');
+    if((a!==b)!==hasAbility(P))bad.push(P.a+' P'+q+' shows the same');
     if(/<h3>Abilit/.test(a)!==hasAbility(P))bad.push(P.a+' lists the wrong thing')}
   assert.equal(bad.join(),'')
 `));

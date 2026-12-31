@@ -207,7 +207,7 @@ test('Apotheotic damage doubles independently of Mythic trees',()=>simulate(`
   const P=PLANT[kOf('a_theket')];
   assert.equal(P.dmg,448);assert.equal(P.might,4);assert.equal(P.stun,4);
   assert.deepEqual(P.burn,[4.8,32,1e9]);assert.deepEqual(P.fall.most,[80,100,120]);
-  assert.equal(PLANT[kOf('t_camphor')].dmg,161);
+  assert.equal(PLANT[kOf('t_camphor')].dmg,152);
 `));
 test('summons pay each player once on defeat, never on escape',()=>simulate(`
   for(mode of ['solo','host']){

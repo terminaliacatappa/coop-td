@@ -710,7 +710,7 @@ const HIT={one:'Single',burst:'Splash',column:'Column',cone:'Cone',around:'Aura'
 const typeOf=P=>P.many?MULTI[P.hit]:HIT[P.hit];
 const CALM=2.5,TOUGH={stun:.4,slow:.5,share:.125};
 const MERCHANT_CAP=4,isMerchant=P=>P.loot||P.gifts||P.rent;
-const CLASS=[['Merchant',isMerchant],['Charmer',P=>P.charm],['Stunner',P=>P.stun&&!P.charm],['Slower',P=>P.slow],['Booster',P=>P.boost||P.haste||P.pride||P.grove],['Hexer',P=>P.hex],['Hunter',P=>P.aim==='Toughest'],['Aquatic',P=>P.swims]];
+const CLASS=[['Merchant',isMerchant],['Charmer',P=>P.charm],['Stunner',P=>(P.stun||P.knack?.stun)&&!P.charm],['Slower',P=>P.slow||P.knack?.slow],['Booster',P=>P.boost||P.haste||P.pride||P.grove],['Hexer',P=>P.hex||P.knack?.hex],['Hunter',P=>P.aim==='Toughest'],['Aquatic',P=>P.swims]];
 const life=e=>e.hp-(e.due||0);
 const AIM=[{n:'First',say:'closest to exit',by:()=>0},{n:'Last',say:'farthest from exit',by:(a,b)=>togo(b.d)-togo(a.d)},
   {n:'Toughest',say:'highest max HP',by:(a,b)=>b.max-a.max},{n:'Weakest',say:'lowest HP after incoming hits',by:(a,b)=>life(a)-life(b)},
@@ -721,31 +721,31 @@ const classOf=P=>CLASS.filter(([,f])=>f(P)).map(([n])=>n);
 const TIERS={rare:{n:'Rare',c:'#4f9a3f',l:'#e1f1d2',glow:'#7ed957'},epic:{n:'Epic',c:'#8a4fc4',l:'#ece0f8',glow:'#b98cf0'},mythic:{n:'Mythic',c:'#d9a21f',l:'#fbefc4',glow:'#ffd447'},
   secret:{n:'Secret',c:'#c43a2a',l:'#f8d8d0',glow:'#ff6a4a'},infernal:{n:'Infernal',c:'#1f5fd0',l:'#dbe7ff',glow:'#4aa0ff'},apo:{n:'Apotheotic',c:'#9a8438',l:'#fffdf2',glow:'#ffffff'}};
 const PLANT=[
-  {n:'Tembusu',a:'t_tembusu',tier:'rare',cost:150,r:18,up:480,dmg:45,cd:1.5,v:620,hit:'one',c:'#f28a22',d:"Strike — Hit one enemy."},
-  {n:'Rambutan',a:'t_rambutan',tier:'rare',cost:180,r:19,up:340,dmg:25,cd:1.3,v:700,hit:'one',many:3,c:'#e0342e',d:"Volley — Hit up to 3 enemies."},
-  {n:'Mangosteen',a:'t_mangosteen',tier:'rare',cost:200,r:18,up:360,dmg:47,cd:1.6,v:650,hit:'burst',aim:'Crowd',blast:58,c:'#7b2f5e',d:"Splash — Hit all enemies at impact."},
-  {n:'Coconut',a:'t_coconut',tier:'rare',cost:240,r:16,up:620,dmg:172,cd:2.6,v:1000,hit:'one',aim:'Toughest',c:'#8a5a34',d:"Strike — Hit one enemy."},
-  {n:'Angsana',a:'t_angsana',tier:'rare',cost:270,r:24,up:420,dmg:53,cd:1.7,v:650,hit:'column',aim:'Crowd',wide:54,c:'#d8c46a',d:"Pierce — Hit each enemy in a line."},
+  {n:'Tembusu',a:'t_tembusu',tier:'rare',cost:150,r:18,up:480,dmg:39,cd:1.5,v:620,hit:'one',c:'#f28a22',knack:{nth:[4,2]},d:"Strike — Hit one enemy.|Heavy shot — Every 4th attack deals {knack}× damage."},
+  {n:'Rambutan',a:'t_rambutan',tier:'rare',cost:180,r:19,up:340,dmg:23,cd:1.3,v:700,hit:'one',many:3,c:'#e0342e',knack:{slow:[12,1]},d:"Volley — Hit up to 3 enemies.|Slow — Hits slow by {knack}% for 1s."},
+  {n:'Mangosteen',a:'t_mangosteen',tier:'rare',cost:200,r:18,up:360,dmg:40,cd:1.6,v:650,hit:'burst',aim:'Crowd',blast:58,c:'#7b2f5e',knack:{hex:[10,2]},d:"Splash — Hit all enemies at impact.|Stain — Hits add +{knack}% damage taken for 2s."},
+  {n:'Coconut',a:'t_coconut',tier:'rare',cost:240,r:16,up:620,dmg:182,cd:2.6,v:1000,hit:'one',aim:'Toughest',c:'#8a5a34',knack:{stun:.5},d:"Strike — Hit one enemy.|Concussion — Hits stun for {knack}s."},
+  {n:'Angsana',a:'t_angsana',tier:'rare',cost:270,r:24,up:420,dmg:42,cd:1.7,v:650,hit:'column',aim:'Crowd',wide:54,c:'#d8c46a',knack:{slow:[15,1.2]},d:"Pierce — Hit each enemy in a line.|Resin — Hits slow by {knack}% for 1.2s."},
   {n:'Bungor',a:'t_bungor',tier:'rare',cost:300,r:20,up:270,dmg:26,cd:2,v:420,hit:'around',boost:[22,35,48],c:'#b77be0',d:"Pulse — Hit all enemies in range.|Boost — Other allies in range deal {boost}% more damage."},
-  {n:'Durian',a:'t_durian',tier:'epic',cost:320,r:25,up:400,dmg:111,cd:2.6,v:560,hit:'burst',aim:'Crowd',blast:88,c:'#8a9a3a',d:"Splash — Hit all enemies at impact."},
-  {n:'Ramin',a:'t_ramin',tier:'epic',cost:300,r:30,up:280,dmg:32,cd:1.5,v:520,hit:'around',c:'#8a6a4c',d:"Pulse — Hit all enemies in range."},
-  {n:'Cempedak',a:'t_cempedak',tier:'mythic',cost:280,r:27,up:420,dmg:99,cd:2.7,v:560,hit:'burst',aim:'Crowd',many:3,blast:54,c:'#d9b83a',d:"Volley — Splash up to 3 separate groups."},
+  {n:'Durian',a:'t_durian',tier:'epic',cost:320,r:25,up:400,dmg:93,cd:2.6,v:560,hit:'burst',aim:'Crowd',blast:88,c:'#8a9a3a',knack:{stink:[.15,3]},d:"Splash — Hit all enemies at impact.|Thorns — Hits deal {knack}% of attack damage per second for 3s."},
+  {n:'Ramin',a:'t_ramin',tier:'epic',cost:300,r:30,up:280,dmg:30,cd:1.5,v:520,hit:'around',c:'#8a6a4c',knack:{stink:[.1,3]},d:"Pulse — Hit all enemies in range.|Irritant — Hits deal {knack}% of attack damage per second for 3s."},
+  {n:'Cempedak',a:'t_cempedak',tier:'mythic',cost:280,r:27,up:420,dmg:82,cd:2.7,v:560,hit:'burst',aim:'Crowd',many:3,blast:54,c:'#d9b83a',knack:{slow:[20,1.5]},d:"Volley — Splash up to 3 separate groups.|Sticky latex — Hits slow by {knack}% for 1.5s."},
   {n:'Sea Poison Tree',a:'t_seapoison',tier:'epic',cost:420,r:27,up:440,dmg:151,cd:3.8,v:440,hit:'column',aim:'Crowd',wide:60,stun:1.2,c:'#7f9a4a',d:"Pierce — Hit each enemy in a line.|Stun — Hits stun for {stun}s."},
   {n:'Seraya',a:'t_seraya',tier:'mythic',cost:330,r:26,up:640,dmg:150,cd:3.2,v:620,hit:'burst',aim:'Crowd',blast:84,pct:1,c:'#c8a24a',d:"Splash — Hit all enemies at impact.|Crush — Hits deal {pct}% of maximum HP as bonus damage."},
-  {n:'Camphor',a:'t_camphor',tier:'mythic',cost:340,r:24,up:720,dmg:161,cd:2.8,v:900,hit:'column',aim:'Crowd',wide:48,c:'#e8a070',d:"Pierce — Hit each enemy in a line."},
+  {n:'Camphor',a:'t_camphor',tier:'mythic',cost:340,r:24,up:720,dmg:152,cd:2.8,v:900,hit:'column',aim:'Crowd',wide:48,c:'#e8a070',knack:{hex:[12,2]},d:"Pierce — Hit each enemy in a line.|Vapour — Hits add +{knack}% damage taken for 2s."},
   {n:'Tualang',a:'t_tualang',tier:'mythic',cost:390,r:34,up:520,dmg:97,cd:1.5,v:480,hit:'one',many:4,c:'#f2b52a',slow:[25,2],d:"Volley — Hit up to 4 enemies.|Slow — Hits slow by {slow}% for 2s."},
   {n:'Pulai',a:'t_pulai',tier:'epic',cost:250,r:22,up:400,dmg:25,cd:2.2,v:560,hit:'burst',aim:'Crowd',blast:74,hex:[30,4],c:'#fffaf0',d:"Splash — Hit all enemies at impact.|Hex — Hits add +{hex}% damage taken for 4s."},
-  {n:'Kapok',a:'t_kapok',tier:'epic',cost:350,r:33,up:370,dmg:80,cd:2.1,v:460,hit:'cone',aim:'Crowd',arc:56,c:'#fff6df',d:"Cone — Hit each enemy in a 56° arc."},
+  {n:'Kapok',a:'t_kapok',tier:'epic',cost:350,r:33,up:370,dmg:64,cd:2.1,v:460,hit:'cone',aim:'Crowd',arc:56,c:'#fff6df',knack:{slow:[20,1.5]},d:"Cone — Hit each enemy in a 56° arc.|Floss — Hits slow by {knack}% for 1.5s."},
   {n:'Gaharu',a:'t_gaharu',tier:'mythic',cost:300,r:22,up:260,dmg:18,cd:2.2,v:150,hit:'around',limit:2,rent:[[40,10],[65,17],[100,26]],c:'#cdb4dc',d:"Pulse — Hit all enemies in range.|Merchant — After each full wave, gain {rent} gold. Payout grows by {raise} gold per wave."},
-  {n:'Kampung Cat',a:'a_kampung',tier:'rare',cost:50,r:16,up:110,dmg:11,cd:.45,hit:'one',stubborn:1,pet:'chase',run:210,awake:6,nap:2.5,c:'#fff6df',d:"Pursuit — Chase and strike one enemy. Rest 2.5s after 6s."},
-  {n:'Singapura',a:'a_singapura',tier:'rare',cost:120,r:15,up:140,dmg:38,cd:.12,hit:'one',many:5,stubborn:1,pet:'dart',run:330,nap:1.1,c:'#fff6df',d:"Dash — Strike up to {many} different enemies, then return home."},
+  {n:'Kampung Cat',a:'a_kampung',tier:'rare',cost:50,r:16,up:110,dmg:9.5,cd:.45,hit:'one',stubborn:1,pet:'chase',run:210,awake:6,nap:2.5,c:'#fff6df',knack:{nth:[5,2]},d:"Pursuit — Chase and strike one enemy. Rest 2.5s after 6s.|Double scratch — Every 5th scratch deals {knack}× damage."},
+  {n:'Singapura',a:'a_singapura',tier:'rare',cost:120,r:15,up:140,dmg:32,cd:.12,hit:'one',many:5,stubborn:1,pet:'dart',run:330,nap:1.1,c:'#fff6df',knack:{open:25},d:"Dash — Strike up to {many} different enemies, then return home.|Ambush — +{knack}% damage to enemies above 50% HP."},
   {n:'Oyen',a:'a_oyen',tier:'epic',cost:140,r:19,up:120,dmg:72,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,c:'#ffb35c',d:"Sprawl — Lie on the path and hit nearby enemies.|Charm — Hits stun for {stun}s."},
-  {n:'Leopard Cat',a:'a_leopard',tier:'epic',cost:210,r:18,up:165,dmg:156,cd:1.3,hit:'one',aim:'Toughest',stubborn:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',d:"Pounce — Leap to one enemy. Prioritize the highest maximum HP."},
+  {n:'Leopard Cat',a:'a_leopard',tier:'epic',cost:210,r:18,up:165,dmg:137,cd:1.3,hit:'one',aim:'Toughest',stubborn:1,pet:'leap',run:170,air:.42,arch:46,c:'#ffd27a',cull:.5,d:"Pounce — Leap to one enemy. Prioritize the highest maximum HP.|Execute — Up to +{cull}% damage as the target loses HP."},
   {n:'Long-tailed Macaque',a:'a_macaque',tier:'rare',cost:80,limit:4,r:16,up:130,dmg:22,cd:.5,hit:'one',loot:[3,6,10],pet:'rob',run:200,c:'#ffe14d',d:"Pursuit — Strike one enemy, then return home.|Merchant — The first hit on each enemy steals {loot} gold."},
-  {n:'Banded Langur',a:'a_langur',tier:'rare',cost:120,r:16,up:130,dmg:26,cd:.9,v:520,hit:'one',aim:'Weakest',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',d:"Volley — Throw fruit at up to 2 enemies. Can attack from a nearby tree."},
-  {n:'Pig-tailed Macaque',a:'a_pigtail',tier:'rare',cost:180,r:18,up:165,dmg:74,cd:.7,hit:'column',aim:'Crowd',wide:50,pet:'charge',run:330,c:'#e3c48a',d:"Charge — Hit each enemy in a line, then walk home."},
-  {n:'Proboscis Monkey',a:'a_proboscis',tier:'epic',cost:260,r:21,up:150,dmg:115,cd:1,hit:'burst',aim:'Crowd',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',d:"Pounce — Leap to a group and hit all enemies at the landing point."},
-  {n:'Silvered Langur',a:'a_silver',tier:'rare',cost:110,r:17,up:140,dmg:35,cd:1.5,v:240,hit:'cone',aim:'Crowd',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',d:"Cone — Hit each enemy in a 70° arc."},
+  {n:'Banded Langur',a:'a_langur',tier:'rare',cost:120,r:16,up:130,dmg:23,cd:.9,v:520,hit:'one',aim:'Weakest',many:2,pet:'swing',run:150,air:.45,arch:34,c:'#9bd05a',knack:{slow:[15,1]},d:"Volley — Throw fruit at up to 2 enemies. Can attack from a nearby tree.|Sticky fruit — Hits slow by {knack}% for 1s."},
+  {n:'Pig-tailed Macaque',a:'a_pigtail',tier:'rare',cost:180,r:18,up:165,dmg:72,cd:.7,hit:'column',aim:'Crowd',wide:50,pet:'charge',run:330,c:'#e3c48a',knack:{gust:[.4,200]},d:"Charge — Hit each enemy in a line, then walk home.|Shove — Hits force a retreat for {knack}s, once per enemy."},
+  {n:'Proboscis Monkey',a:'a_proboscis',tier:'epic',cost:260,r:21,up:150,dmg:109,cd:1,hit:'burst',aim:'Crowd',blast:68,pet:'flop',run:110,air:.6,arch:70,c:'#e2a56c',knack:{stun:.4},d:"Pounce — Leap to a group and hit all enemies at the landing point.|Belly flop — Hits stun for {knack}s."},
+  {n:'Silvered Langur',a:'a_silver',tier:'rare',cost:110,r:17,up:140,dmg:36,cd:1.5,v:240,hit:'cone',aim:'Crowd',arc:70,long:115,pet:'gas',run:165,c:'#b9d95a',knack:{hex:[10,2]},d:"Cone — Hit each enemy in a 70° arc.|Stench — Hits add +{knack}% damage taken for 2s."},
   {n:'Calico',a:'a_calico',tier:'epic',cost:110,limit:4,r:16,up:115,dmg:10,cd:.45,hit:'one',stubborn:1,pet:'fetch',run:200,awake:5,nap:2,gifts:3,
     luck:[[.4,.1,6,10,40],[.3,.14,10,18,60],[.2,.18,16,26,90]],c:'#fff6df',d:"Pursuit — Strike one enemy at a time. Rest 2s after 5s.|Merchant — Fetch up to 3 gifts per wave. Each yields gold, a jackpot or nothing."},
   {n:'Black Cat',a:'a_black',tier:'epic',cost:130,r:16,up:140,dmg:29,cd:1.6,hit:'burst',blast:42,hex:[25,4],stubborn:1,pet:'cross',run:150,omen:4,c:'#b79be8',d:"Trap — Curse a spot on the path for 4s. Hit enemies that cross it.|Hex — Hits add +{hex}% damage taken for 4s."},
@@ -756,44 +756,44 @@ const PLANT=[
     c:'#fff3c0',d:"Volley — Throw almonds that hit all enemies at impact.|Burn — Almonds burn for {flame} damage plus {burn}% of maximum HP per second.|Slam — Strike a group and stun enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Twin stars — With two on the map, they circle its centre for 45s after every minute of battle. Every 2s a pulse takes 10% of maximum HP from every enemy, bosses included. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then both crash home."},
   {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:33,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[18,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc.|Hex — Hits add +{hex}% damage taken for 3s."},
   {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[30,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once.|Slow — The puddle slows by {slow}%, and for 0.6s after."},
-  {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:21,cd:1.5,v:560,hit:'around',c:'#e3222e',d:"Pulse — Hit all enemies in range."},
-  {n:'Slow Loris',a:'a_loris',tier:'epic',cost:190,r:15,up:140,dmg:59,cd:.6,hit:'one',slow:[60,.4],stubborn:1,pet:'cling',run:60,hold:6,c:'#e8932e',d:"Latch — Hold the nearby enemy with the most HP for up to 6s, biting it.|Slow — The held enemy is slowed by {slow}%."},
-  {n:'Clouded Leopard',a:'a_clouded',tier:'mythic',cost:260,r:20,up:180,dmg:230,cd:1.5,hit:'one',aim:'Toughest',many:4,stubborn:1,pet:'spree',run:230,air:.3,arch:42,c:'#ffd9a0',d:"Pounce — Leap between up to 4 enemies, striking each once."},
+  {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:18,cd:1.5,v:560,hit:'around',c:'#e3222e',knack:{nth:[5,2]},d:"Pulse — Hit all enemies in range.|Seed burst — Every 5th attack deals {knack}× damage."},
+  {n:'Slow Loris',a:'a_loris',tier:'epic',cost:190,r:15,up:140,dmg:59,cd:.6,hit:'one',slow:[60,.4],stubborn:1,pet:'cling',run:60,hold:6,c:'#e8932e',d:"Latch — Hold the nearby enemy with the most HP for up to {hold}s, biting it.|Slow — The held enemy is slowed by {slow}%."},
+  {n:'Clouded Leopard',a:'a_clouded',tier:'mythic',cost:260,r:20,up:180,dmg:191,cd:1.5,hit:'one',aim:'Toughest',many:4,stubborn:1,pet:'spree',run:230,air:.3,arch:42,c:'#ffd9a0',knack:{stink:[.15,3]},d:"Pounce — Leap between up to 4 enemies, striking each once.|Long fangs — Hits deal {knack}% of attack damage per second for 3s."},
   {n:'Orangutan',a:'a_orang',tier:'mythic',cost:300,r:24,up:160,dmg:230,cd:1.9,v:560,hit:'cone',aim:'Crowd',arc:140,long:115,stun:.7,pet:'gas',front:1,run:120,c:'#e08a3c',d:"Cone — Hit each enemy in a 140° arc.|Stun — Hits stun for {stun}s."},
-  {n:'Small-clawed Otter',a:'a_smallclaw',tier:'rare',cost:70,r:14,up:135,dmg:25,cd:1,v:430,hit:'one',kin:'Otters',pet:'pelt',long:85,run:170,c:'#a9adb3',d:"Strike — Approach one enemy and throw a pebble at it."},
-  {n:'Smooth-coated Otters',a:'a_otter',tier:'rare',cost:170,r:18,up:170,dmg:65,cd:1.2,hit:'column',aim:'Crowd',wide:52,long:260,kin:'Otters',pet:'stream',run:250,c:'#8fd0e6',d:"Charge — Move against the flow of the path. Hit each enemy crossed."},
-  {n:'Pied Hornbill',a:'a_pied',tier:'epic',cost:200,r:16,up:175,dmg:56,cd:2,v:200,hit:'burst',aim:'Crowd',blast:56,drops:3,kin:'Hornbills',pet:'bomb',run:220,c:'#f4dfa4',d:"Bombard — Drop 3 figs in succession. Each deals splash damage."},
+  {n:'Small-clawed Otter',a:'a_smallclaw',tier:'rare',cost:70,r:14,up:135,dmg:21,cd:1,v:430,hit:'one',kin:'Otters',pet:'pelt',long:85,run:170,c:'#a9adb3',knack:{nth:[4,2]},d:"Strike — Approach one enemy and throw a pebble at it.|Big pebble — Every 4th pebble deals {knack}× damage."},
+  {n:'Smooth-coated Otters',a:'a_otter',tier:'rare',cost:170,r:18,up:170,dmg:60,cd:1.2,hit:'column',aim:'Crowd',wide:52,long:260,kin:'Otters',pet:'stream',run:250,c:'#8fd0e6',knack:{gust:[.5,200]},d:"Charge — Move against the flow of the path. Hit each enemy crossed.|Current — Hits force a retreat for {knack}s, once per enemy."},
+  {n:'Pied Hornbill',a:'a_pied',tier:'epic',cost:200,r:16,up:175,dmg:46,cd:2,v:200,hit:'burst',aim:'Crowd',blast:56,drops:3,kin:'Hornbills',pet:'bomb',run:220,c:'#f4dfa4',knack:{slow:[20,1.5]},d:"Bombard — Drop 3 figs in succession. Each deals splash damage.|Fig pulp — Hits slow by {knack}% for 1.5s."},
   {n:'White-handed Gibbon',a:'a_gibbon',tier:'epic',cost:220,r:17,up:165,dmg:30,cd:2.4,v:300,hit:'around',blast:125,haste:[15,22,30],pet:'sing',run:170,air:.5,arch:44,c:'#ffe08a',d:"Pulse — Attack from a perch, hitting nearby enemies.|Haste — Other allies in range attack {haste}% faster."},
-  {n:'Rhinoceros Hornbill',a:'a_rhino',tier:'mythic',cost:280,r:22,up:180,dmg:170,cd:1.6,hit:'column',aim:'Crowd',wide:74,kin:'Hornbills',pet:'swoop',run:330,c:'#ff9d3c',d:"Swoop — Hit each enemy in a line, on the way out and back."},
+  {n:'Rhinoceros Hornbill',a:'a_rhino',tier:'mythic',cost:280,r:22,up:180,dmg:163,cd:1.6,hit:'column',aim:'Crowd',wide:74,kin:'Hornbills',pet:'swoop',run:330,c:'#ff9d3c',knack:{stun:.4},d:"Swoop — Hit each enemy in a line, on the way out and back.|Casque — Hits stun for {knack}s."},
   {n:'Berembang',a:'t_berembang',tier:'mythic',cost:320,r:32,up:300,dmg:46,cd:2,v:260,hit:'around',stun:1.4,every:7,charm:1,c:'#eaff7a',d:"Pulse — Hit all enemies in range.|Charm — Once every 7s, the attack stuns for {stun}s."},
   {n:'Sunda Pangolin',a:'a_pangolin',tier:'rare',cost:140,r:16,up:150,dmg:38,cd:1.3,v:520,hit:'column',aim:'Crowd',wide:36,long:130,slow:[25,1.2],kin:'Pangolins',pet:'gas',front:1,run:150,c:'#f08aa0',d:"Pierce — Hit each enemy in a line.|Slow — Hits slow by {slow}% for 1.2s."},
   {n:'Fishing Cat',a:'a_fishing',tier:'epic',cost:240,r:18,up:160,dmg:72,cd:.9,hit:'burst',aim:'Crowd',blast:64,slow:[30,1.8],stubborn:1,pet:'flop',run:190,air:.5,arch:52,c:'#8fd0e6',d:"Pounce — Hit all enemies at the landing point.|Slow — Hits slow by {slow}% for 1.8s."},
   {n:'Malayan Tiger',a:'a_tiger',tier:'mythic',cost:430,r:27,up:180,dmg:660,cd:1.6,hit:'one',aim:'Toughest',blast:130,stun:1.5,every:9,stubborn:1,pet:'stalk',run:150,air:.36,arch:40,c:'#ff9d3c',d:"Pounce — Leap at one enemy. Prioritize the highest maximum HP.|Roar — Every 9s, stun nearby enemies for {stun}s."},
   {n:'Petai',a:'t_petai',tier:'epic',cost:380,r:25,up:340,dmg:62,cd:2,v:480,hit:'cone',aim:'Crowd',arc:50,stink:[.22,3],c:'#a5d95a',d:"Cone — Hit each enemy in a 50° arc.|Poison — Hits deal {stink}% of attack damage per second for 3s."},
   {n:'Flame of the Forest',a:'t_flame',tier:'epic',cost:280,r:29,up:380,dmg:44,cd:2.4,v:420,hit:'burst',aim:'Crowd',blast:64,gum:3,scorch:[.3,2.5],c:'#ff6a2e',d:"Trap — Leave petals for 3s. Hit enemies on contact.|Burn — Hits deal {scorch}% of attack damage per second for 2.5s."},
-  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:460,r:36,up:3000,dmg:1500,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',d:"Strike — Hit one enemy anywhere on the map."},
+  {n:'Chengal',a:'t_chengal',tier:'mythic',cost:460,r:36,up:3000,dmg:1408,cd:5,v:1100,hit:'one',aim:'Toughest',c:'#d9a765',knack:{boss:35},d:"Strike — Hit one enemy anywhere on the map.|Heartwood — +{knack}% damage to bosses and minibosses."},
   {n:'The Clowder',a:'a_clowder',tier:'secret',cost:800,r:34,up:450,dmg:65,cd:1,hit:'one',many:9,stubborn:1,pet:'clowder',gang:9,run:420,pride:[10,20,30,40],nine:9,tough:3,c:'#fff6df',
     d:"Pack — Deploy 9 cats. Each uses its own attacks and effects.|Pride — Your other cats attack {bench}% faster while this unit is on your team, {pride}% while deployed.|Nine Lives — Spend 1 life to return an escaping enemy to the start. Bosses and minibosses cost 3 lives. You have 9 lives per battle."},
-  {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:49,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',d:"Cone — Hit each enemy in a 46° arc."},
+  {n:'Rubber Tree',a:'t_rubber',world:1,tier:'rare',cost:220,r:21,up:330,dmg:39,cd:1.9,v:620,hit:'cone',aim:'Crowd',arc:46,c:'#e9dcc0',knack:{slow:[18,1.5]},d:"Cone — Hit each enemy in a 46° arc.|Latex — Hits slow by {knack}% for 1.5s."},
   {n:'Chinese Banyan',a:'t_banyan',world:1,tier:'epic',cost:290,r:26,up:360,dmg:84,cd:2.6,v:520,hit:'one',many:3,stun:1.1,c:'#a98d6c',d:"Volley — Hit up to 3 enemies.|Stun — Hits stun for {stun}s."},
   {n:'Brazil Nut Tree',a:'t_brazil',world:1,tier:'epic',cost:400,r:28,up:470,dmg:112,cd:2.8,v:600,hit:'burst',aim:'Crowd',blast:58,split:[125,.45],c:'#a5673a',d:"Splash — Hit all enemies at impact.|Burst — After 0.3s, hit a wider area for {split}% damage."},
   {n:'Plantain Squirrel',a:'a_squirrel',world:1,tier:'rare',cost:60,r:14,up:140,dmg:10,cd:1.1,hit:'burst',blast:30,stun:.6,stubborn:1,kin:'Squirrels',pet:'cross',run:230,omen:5,c:'#c98a5a',d:"Trap — Place nuts on the path for 5s. Hit enemies that cross them.|Stun — Hits stun for {stun}s."},
-  {n:'Red Junglefowl',a:'a_fowl',world:1,tier:'rare',cost:90,r:16,up:135,dmg:28,cd:.55,hit:'one',aim:'First',kin:'Fowl',pet:'stalk',run:170,air:.3,arch:24,c:'#f5bf4a',d:"Pounce — Leap at one enemy at a time until none remain."},
-  {n:'Oriental Whip Snake',a:'a_whip',world:1,tier:'rare',cost:110,r:14,up:155,dmg:29,cd:.5,hit:'one',aim:'First',kin:'Snakes',pet:'lurk',long:85,run:140,c:'#8fdc5a',d:"Ambush — Wait beside the path and strike one enemy within reach."},
+  {n:'Red Junglefowl',a:'a_fowl',world:1,tier:'rare',cost:90,r:16,up:135,dmg:25,cd:.55,hit:'one',aim:'First',kin:'Fowl',pet:'stalk',run:170,air:.3,arch:24,c:'#f5bf4a',cull:.4,d:"Pounce — Leap at one enemy at a time until none remain.|Spurs — Up to +{cull}% damage as the target loses HP."},
+  {n:'Oriental Whip Snake',a:'a_whip',world:1,tier:'rare',cost:110,r:14,up:155,dmg:24,cd:.5,hit:'one',aim:'First',kin:'Snakes',pet:'lurk',long:85,run:140,c:'#8fdc5a',knack:{stink:[.2,2]},d:"Ambush — Wait beside the path and strike one enemy within reach.|Mild venom — Hits deal {knack}% of attack damage per second for 2s."},
   {n:'Changeable Lizard',a:'a_calotes',world:1,tier:'rare',cost:130,r:15,up:130,dmg:12,cd:.45,hit:'one',rage:[.15,12],kin:'Lizards',pet:'chase',run:200,awake:1e9,nap:0,c:'#ff7a45',d:"Pursuit — Bite one enemy at a time.|Rage — Each bite adds +{rage}% damage, up to 12 times. Resets at home."},
   {n:'Olive-backed Sunbird',a:'a_sunbird',world:1,tier:'rare',cost:160,r:14,up:165,dmg:15,cd:.4,hit:'one',haste:[10,15,20],kin:'Sunbirds',pet:'flit',fly:16,run:260,c:'#ffcf2e',d:"Flurry — Jab one enemy up to 4 times before seeking another.|Haste — Other allies in range attack {haste}% faster."},
   {n:'Scops Owl',a:'a_owl',world:1,tier:'rare',cost:180,r:16,up:175,dmg:74,cd:1.1,hit:'one',aim:'Weakest',cull:1.5,kin:'Owls',pet:'leap',fly:20,run:210,air:.4,arch:34,c:'#e0a060',d:"Pounce — Strike one enemy.|Execute — Up to +{cull}% damage as the target loses HP."},
   {n:'Palm Civet',a:'a_civet',world:1,tier:'rare',cost:190,limit:4,r:17,up:150,dmg:34,cd:.5,hit:'one',stubborn:1,gifts:3,beans:[8,14,22],kin:'Civets',pet:'fetch',run:200,awake:6,nap:2,c:'#c9a27a',d:"Pursuit — Strike one enemy at a time. Rest 2s after 6s.|Merchant — Fetch up to 3 loads per wave. Each earns {beans} gold plus 2 per different tree type in range."},
   {n:'White-throated Kingfisher',a:'a_kingfisher',world:1,tier:'epic',cost:180,r:16,up:180,dmg:100,cd:1.2,hit:'one',aim:'Toughest',pct:2,kin:'Kingfishers',pet:'leap',fly:22,run:260,air:.5,arch:74,c:'#22a8d8',d:"Pounce — Strike one enemy.|Crush — Hits deal {pct}% of maximum HP as bonus damage."},
-  {n:'Water Monitor',a:'a_monitor',world:1,tier:'epic',cost:260,r:22,up:165,dmg:58,cd:1,hit:'around',blast:74,kin:'Lizards',pet:'sweep',run:120,c:'#f0cf5a',d:"Sweep — Move into a group and hit all nearby enemies."},
+  {n:'Water Monitor',a:'a_monitor',world:1,tier:'epic',cost:260,r:22,up:165,dmg:47,cd:1,hit:'around',blast:74,kin:'Lizards',pet:'sweep',run:120,c:'#f0cf5a',knack:{stink:[.2,3]},d:"Sweep — Move into a group and hit all nearby enemies.|Venom — Hits deal {knack}% of attack damage per second for 3s."},
   {n:'Sunda Colugo',a:'a_colugo',world:1,tier:'epic',cost:310,r:18,up:180,dmg:92,cd:1.5,hit:'column',aim:'Crowd',wide:72,stun:1,kin:'Colugos',pet:'swoop',run:210,c:'#d9a88c',d:"Swoop — Hit each enemy in a line, on the way out and back.|Stun — Hits stun for {stun}s."},
   {n:'Mute Swan',a:'a_swan',world:1,tier:'epic',cost:350,r:21,up:175,dmg:185,cd:1.8,hit:'column',aim:'Crowd',wide:96,long:230,stun:1.4,charm:1,brood:['d_cygnet',2],kin:'Swans',pet:'stream',run:105,c:'#ffffff',d:"Charge — Move along the path. Hit each enemy crossed.|Charm — Hits stun for {stun}s."},
   {n:'Reticulated Python',a:'a_python',world:1,tier:'mythic',cost:450,r:27,up:100,dmg:400,cd:.45,hit:'one',aim:'Toughest',stubborn:1,gulp:.3,feast:[.03,30],digest:6,long:54,kin:'Snakes',pet:'gulp',run:150,c:'#e8bb3c',d:"Patrol — Roam the entire path and bite nearby enemies. At forks, follow the road with more enemies ahead.|Devour — Swallow an enemy at 30% HP or less, then digest for {digest}s. Each meal adds +{feast}% damage, up to 30 meals."},
   {n:'Neem',a:'t_neem',world:2,tier:'rare',cost:240,r:20,up:310,dmg:35,cd:2.1,v:520,hit:'cone',aim:'Crowd',arc:52,hex:[20,3],c:'#a9cf5a',d:"Cone — Hit each enemy in a 52° arc.|Hex — Hits add +{hex}% damage taken for 3s."},
   {n:'Keruing',a:'t_keruing',world:2,tier:'epic',cost:330,r:25,up:430,dmg:24,cd:2.6,v:460,hit:'burst',aim:'Crowd',many:2,blast:54,whirl:[4,.28,1],c:'#e0b869',d:"Splash — Hit up to 2 groups.|Whirl — Each impact hits 3 more times for {whirl}% damage, 0.28s apart."},
   {n:'Belian',a:'t_belian',world:2,tier:'epic',cost:450,r:30,up:560,dmg:420,cd:3.6,v:760,hit:'burst',aim:'Toughest',blast:40,stun:1.5,firm:1,c:'#a8765a',d:"Splash — Hit all enemies at impact.|Stun — Hits stun for {stun}s, bosses and minibosses included."},
-  {n:'White-breasted Waterhen',a:'a_waterhen',world:2,tier:'rare',cost:50,r:14,up:135,dmg:24,cd:.7,hit:'column',aim:'Crowd',wide:34,kin:'Waterhens',pet:'charge',run:290,c:'#d7e07a',d:"Charge — Hit each enemy in a line."},
-  {n:'Javan Myna',a:'a_myna',world:2,tier:'rare',cost:80,r:14,up:140,dmg:14,cd:.3,hit:'one',kin:'Mynas',pet:'chase',fly:14,run:230,awake:7,nap:1.4,c:'#f0b428',d:"Pursuit — Peck one enemy at a time. Rest 1.4s after 7s."},
+  {n:'White-breasted Waterhen',a:'a_waterhen',world:2,tier:'rare',cost:50,r:14,up:135,dmg:20,cd:.7,hit:'column',aim:'Crowd',wide:34,kin:'Waterhens',pet:'charge',run:290,c:'#d7e07a',knack:{slow:[15,1]},d:"Charge — Hit each enemy in a line.|Mud — Hits slow by {knack}% for 1s."},
+  {n:'Javan Myna',a:'a_myna',world:2,tier:'rare',cost:80,r:14,up:140,dmg:13,cd:.3,hit:'one',kin:'Mynas',pet:'chase',fly:14,run:230,awake:7,nap:1.4,c:'#f0b428',grudge:[.08,5],d:"Pursuit — Peck one enemy at a time. Rest 1.4s after 7s.|Mobbing — +{grudge}% damage per previous peck on the same enemy, up to 5."},
   {n:'Asian Toad',a:'a_toad',world:2,tier:'rare',cost:100,r:16,up:145,dmg:29,cd:1.1,hit:'burst',aim:'Crowd',blast:58,stink:[.2,3],kin:'Toads',pet:'flop',run:110,air:.46,arch:44,c:'#c9a35c',d:"Pounce — Hit all enemies at the landing point.|Poison — Hits deal {stink}% of attack damage per second for 3s."},
   {n:'Golden Orb-weaver',a:'a_spider',world:2,tier:'rare',cost:120,r:14,up:145,dmg:14,cd:1.6,hit:'burst',blast:46,slow:[40,1],stubborn:1,kin:'Spiders',pet:'cross',run:150,omen:5,c:'#f2d98a',d:"Trap — Leave a web for {web}s. Hit enemies that cross it.|Slow — The web slows by {slow}%, and for 1s after."},
   {n:'Softshell Turtle',a:'a_softshell',world:2,tier:'rare',cost:140,r:17,up:165,dmg:118,cd:1.7,hit:'one',aim:'Toughest',bite:.8,kin:'Turtles',pet:'lurk',long:84,run:70,c:'#b9c08a',d:"Ambush — Bite one enemy within reach.|Stun — Bites stun for {bite}s."},
@@ -812,8 +812,8 @@ const PLANT=[
   {n:'Mudskipper',a:'a_mudskipper',world:3,tier:'rare',cost:110,r:15,up:150,dmg:21,cd:1,hit:'burst',aim:'Crowd',blast:52,slow:[30,1.5],kin:'Mudskippers',pet:'flop',run:150,air:.4,arch:34,c:'#a8926a',d:"Pounce — Hit all enemies at the landing point.|Slow — Hits slow by {slow}% for 1.5s."},
   {n:'House Crow',a:'a_crow',world:3,tier:'rare',cost:130,r:15,up:165,dmg:21,cd:.45,hit:'one',aim:'Toughest',grudge:[.25,8],kin:'Crows',pet:'chase',fly:18,run:250,awake:10,nap:1.4,c:'#8f94b8',d:"Pursuit — Peck one enemy at a time. Rest 1.4s after 10s.|Grudge — +{grudge}% damage per previous peck on the same enemy, up to 8."},
   {n:'Sandfish',a:'a_cucumber',world:3,tier:'rare',cost:150,r:15,up:150,dmg:36,cd:1.9,v:380,hit:'cone',aim:'Crowd',arc:46,long:130,slow:[45,2],front:1,kin:'Sea cucumbers',pet:'gas',run:70,c:'#fff6e0',d:"Cone — Hit each enemy in a 46° arc.|Slow — Hits slow by {slow}% for 2s."},
-  {n:'Horseshoe Crab',a:'a_horseshoe',world:3,tier:'rare',cost:170,r:16,up:160,dmg:100,cd:1.4,hit:'column',aim:'Crowd',wide:44,kin:'Horseshoe crabs',pet:'charge',run:250,c:'#d6a860',d:"Charge — Hit each enemy in a line."},
-  {n:'Porcupinefish',a:'a_puffer',world:3,tier:'rare',cost:200,r:16,up:160,dmg:48,cd:1.3,hit:'around',blast:62,kin:'Porcupinefish',pet:'sweep',run:130,c:'#f3dba6',d:"Sweep — Move into a group and hit all nearby enemies."},
+  {n:'Horseshoe Crab',a:'a_horseshoe',world:3,tier:'rare',cost:170,r:16,up:160,dmg:100,cd:1.4,hit:'column',aim:'Crowd',wide:44,kin:'Horseshoe crabs',pet:'charge',run:250,c:'#d6a860',knack:{boss:30},d:"Charge — Hit each enemy in a line.|Tail spine — +{knack}% damage to bosses and minibosses."},
+  {n:'Porcupinefish',a:'a_puffer',world:3,tier:'rare',cost:200,r:16,up:160,dmg:53,cd:1.3,hit:'around',blast:62,kin:'Porcupinefish',pet:'sweep',run:130,c:'#f3dba6',knack:{hex:[10,2]},d:"Sweep — Move into a group and hit all nearby enemies.|Toxin — Hits add +{knack}% damage taken for 2s."},
   {n:'Blue-spotted Ray',a:'a_ray',world:3,tier:'epic',cost:190,r:18,up:170,dmg:66,cd:.35,hit:'one',aim:'Toughest',many:3,sting:[.3,3],hex:[25,3],nap:2.2,kin:'Rays',pet:'dart',run:300,c:'#58b4f5',d:"Dash — Sting up to 3 different enemies.|Venom — Stings deal {sting}% of attack damage per second and add +{hex}% damage taken for 3s."},
   {n:'Hawksbill Turtle',a:'a_hawksbill',world:3,tier:'epic',cost:260,r:22,up:155,dmg:86,cd:1,hit:'one',aim:'Toughest',pct:4,kin:'Sea turtles',pet:'chase',run:85,awake:1e9,nap:0,c:'#e8a850',d:"Pursuit — Bite one enemy at a time.|Crush — Bites deal {pct}% of maximum HP as bonus damage."},
   {n:'Day Octopus',a:'a_octopus',world:3,tier:'epic',cost:320,r:20,up:165,dmg:82,cd:1.5,hit:'one',many:8,blast:88,stun:.5,stubborn:1,kin:'Octopuses',pet:'sweep',run:130,c:'#e07a56',d:"Sweep — Hit up to 8 nearby enemies.|Stun — Hits stun for {stun}s."},
@@ -825,14 +825,14 @@ const PLANT=[
     flip:{cd:3.5,light:[160,.4],heavy:[.19,6,420,45,1],huge:[.01,20],anchor:[1800,2,40],bomb:[1500,2.5,95]},
     d:"Scratch — Strike one enemy at a time.|Flip — Every 3.5s, throw an object. Light: {light} damage, 0.4s stun. Heavy: {heavy} splash damage, 1s stun.|Anchor — {anchor} splash damage around the enemy with the most HP. 2s stun.|Bomb — After 2.5s, {bomb} damage in a large area.|Odds — Light 80%, heavy 19%, anchor or bomb 1%. Heavy guaranteed by the 6th flip, anchor or bomb by the 20th."},
   {n:'Void Deck Cat',a:'a_void',world:3,tier:'secret',cost:100,r:22,up:220,dmg:28,cd:.4,hit:'one',stubborn:1,pet:'chase',run:240,awake:1e9,nap:0,c:'#8995a2',deck:true,guard:[4,3],
-    d:"Pursuit — Strike one enemy at a time. Cannot upgrade.|Protective Instinct — Your team shares 9 lives. When an enemy enters the last 20% of its path, spend 1 life to hit it for {guard}× damage and stun it for {hold}s. Once per enemy.|Foster — When a wave starts, replace your foster with a random non-Secret cat (Lv. 1, P0).|Temperamental — +20% attack speed per life spent.|Feeding Time — At 0 lives, stop attacking and fostering. Animals based in range skip naps. In Endless, Foster stays active."}];
+    d:"Pursuit — Strike one enemy at a time. Cannot upgrade.|Protective Instinct — Your team shares 9 lives. When an enemy enters the last 20% of its path, spend 1 life to hit it for {guard}× damage and stun it for {held}s. Once per enemy.|Foster — When a wave starts, replace your foster with a random non-Secret cat (Lv. 1, P0).|Temperamental — +20% attack speed per life spent.|Feeding Time — At 0 lives, stop attacking and fostering. Animals based in range skip naps. In Endless, Foster stays active."}];
 PLANT.push(
-  {n:"Nipah Palm",a:"t_nipah",world:4,tier:"rare",cost:160,r:18,up:310,dmg:25,cd:1.1,hit:"one",v:660,many:2,c:"#b9e08f",d:"Volley — Hit up to {many} enemies."},
+  {n:"Nipah Palm",a:"t_nipah",world:4,tier:"rare",cost:160,r:18,up:310,dmg:21,cd:1.1,hit:"one",v:660,many:2,c:"#b9e08f",knack:{slow:[15,1.5]},d:"Volley — Hit up to {many} enemies.|Toddy — Hits slow by {knack}% for 1.5s."},
   {n:"Sea Hibiscus",a:"t_hibiscus",world:4,tier:"rare",cost:205,r:18,up:335,dmg:33,cd:1.45,hit:"burst",v:660,aim:'Crowd',blast:52,hex:[12,2],c:"#ffd558",d:"Splash — Hit all enemies at impact.|Hex — Hits add +{hex}% damage taken for 2s."},
   {n:"Bakau Minyak",a:"t_bakau",world:4,tier:"rare",cost:235,r:18,up:370,dmg:78,cd:1.6,hit:"one",v:660,slow:[40,2],c:"#c46c49",d:"Strike — Hit one enemy.|Slow — Hits slow by {slow}% for 2s."},
   {n:"Blind-your-eye",a:"t_blind",world:4,tier:"epic",cost:315,r:22,up:355,dmg:56,cd:2,hit:"burst",v:660,aim:'Crowd',blast:64,stink:[.35,3],c:"#e89362",d:"Splash — Hit all enemies at impact.|Poison — Hits deal {stink}% of attack damage per second for 3s."},
   {n:"Cannonball Mangrove",a:"t_cannon",world:4,tier:"epic",cost:405,r:22,up:440,dmg:83,cd:2.6,hit:"burst",v:660,aim:'Crowd',blast:73,split:[105,.55],c:"#a47849",d:"Splash — Hit all enemies at impact.|Burst — After 0.3s, hit a wider area for {split}% damage."},
-  {n:"Common Sandpiper",a:"a_sandpiper",world:4,tier:"rare",cost:65,r:15,up:130,dmg:12,cd:.35,hit:"one",kin:'Shorebirds',pet:'chase',fly:10,run:255,awake:5,nap:1,c:"#ba9066",d:"Pursuit — Peck one enemy at a time. Rest 1s after 5s."},
+  {n:"Common Sandpiper",a:"a_sandpiper",world:4,tier:"rare",cost:65,r:15,up:130,dmg:11,cd:.35,hit:"one",kin:'Shorebirds',pet:'chase',fly:10,run:255,awake:5,nap:1,c:"#ba9066",cull:.3,d:"Pursuit — Peck one enemy at a time. Rest 1s after 5s.|Execute — Up to +{cull}% damage as the target loses HP."},
   {n:"Giant Mud Crab",a:"a_mudcrab",world:4,tier:"rare",cost:105,r:15,up:145,dmg:67,cd:1.45,hit:"one",kin:'Crabs',pet:'lurk',run:90,long:76,bite:.6,c:"#627754",d:"Ambush — Pinch one enemy within reach.|Stun — Pinches stun for {bite}s."},
   {n:"Banded Archerfish",a:"a_archer",world:4,tier:"rare",cost:145,r:15,up:175,dmg:38,cd:.6,hit:"one",kin:'Fish',pet:'lurk',run:140,long:145,grudge:[.12,4],c:"#9acada",d:"Water jet — Hit one enemy within reach.|Focus — +{grudge}% damage per previous hit on the same enemy, up to 4."},
   {n:"Mangrove Frog",a:"a_jumper",world:4,tier:"rare",cost:125,r:15,up:160,dmg:32,cd:1.5,hit:"burst",kin:'Frogs',pet:'flop',aim:'Crowd',run:150,air:.33,arch:44,blast:55,slow:[30,1.2],c:"#91ad64",d:"Pounce — Hit all enemies at the landing point.|Slow — Hits slow by {slow}% for 1.2s."},
@@ -842,16 +842,16 @@ PLANT.push(
   {n:"Baya Weaver",a:"a_weaver",world:4,tier:"epic",cost:270,r:19,up:185,dmg:33,cd:.37,hit:"one",kin:'Weavers',pet:'chase',fly:15,run:270,awake:12,nap:1,sting:[.5,2],hex:[18,2],c:"#ffcf38",d:"Pursuit — Peck one enemy at a time. Rest 1s after 12s.|Venom — Pecks deal {sting}% of attack damage per second and add +{hex}% damage taken for 2s."},
   {n:"Giant Trevally",a:"a_skipjack",world:4,tier:"epic",cost:345,r:19,up:175,dmg:85,cd:1.9,hit:"burst",kin:'Fish',pet:'flop',aim:'Crowd',run:180,air:.42,arch:52,blast:71,hops:2,stun:.45,c:"#7198ab",d:"Pounce — Leap twice. Each landing hits nearby enemies.|Stun — Hits stun for {stun}s."},
   {n:"Lesser Adjutant",a:"a_adjutant",world:4,tier:"mythic",cost:490,r:25,up:215,dmg:225,cd:.86,hit:"one",kin:'Storks',pet:'lurk',fly:23,run:220,long:145,aim:'Toughest',cull:1.2,harvest:3,reap:.6,c:"#374353",d:"Ambush — Strike one enemy within reach.|Execute — Up to +{cull}% damage as the target loses HP.|Scavenge — Every third strike hits up to 4 enemies near the target for {reap}% damage."},
-  {n:"Red Meranti",a:"t_meranti",world:5,tier:"rare",cost:175,r:18,up:390,dmg:65,cd:1.4,hit:"one",v:660,aim:'Toughest',c:"#cf7251",d:"Strike — Hit one enemy. Prioritize the highest maximum HP."},
+  {n:"Red Meranti",a:"t_meranti",world:5,tier:"rare",cost:175,r:18,up:390,dmg:58,cd:1.4,hit:"one",v:660,aim:'Toughest',c:"#cf7251",knack:{open:25},d:"Strike — Hit one enemy. Prioritize the highest maximum HP.|Opening shot — +{knack}% damage to enemies above 50% HP."},
   {n:"Rattan",a:"t_rattan",world:5,tier:"rare",cost:195,r:18,up:325,dmg:23,cd:1.5,hit:"burst",v:660,aim:'Crowd',blast:50,slow:[30,1.8],c:"#c8db61",d:"Splash — Hit all enemies at impact.|Slow — Hits slow by {slow}% for 1.8s."},
   {n:"Simpoh Air",a:"t_dillenia",world:5,tier:"rare",cost:220,r:18,up:350,dmg:35,cd:1.3,hit:"one",v:660,many:3,hex:[10,2],c:"#ffd84c",d:"Volley — Hit up to {many} enemies.|Hex — Hits add +{hex}% damage taken for 2s."},
   {n:"Strangler Fig",a:"t_strangler",world:5,tier:"epic",cost:335,r:22,up:380,dmg:51,cd:2.1,hit:"burst",v:660,aim:'Crowd',blast:58,gum:2,slow:[45,2],c:"#d45258",d:"Trap — Leave a snare for 2s. Hit each enemy once.|Slow — The snare slows by {slow}%, and for 2s after."},
   {n:"Jelawai",a:"t_jelawai",world:5,tier:"epic",cost:425,r:22,up:400,dmg:94,cd:1.65,hit:"one",v:660,many:3,stun:.35,c:"#e0a449",d:"Volley — Hit up to 3 enemies.|Stun — Hits stun for {stun}s."},
-  {n:"Common Treeshrew",a:"a_shrew",world:5,tier:"rare",cost:75,r:15,up:135,dmg:15,cd:.32,hit:"one",kin:'Treeshrews',pet:'chase',run:260,awake:4,nap:1.5,c:"#a06540",d:"Pursuit — Bite one enemy at a time. Rest 1.5s after 4s."},
+  {n:"Common Treeshrew",a:"a_shrew",world:5,tier:"rare",cost:75,r:15,up:135,dmg:12,cd:.32,hit:"one",kin:'Treeshrews',pet:'chase',run:260,awake:4,nap:1.5,c:"#a06540",grudge:[.1,5],d:"Pursuit — Bite one enemy at a time. Rest 1.5s after 4s.|Frenzy — +{grudge}% damage per previous bite on the same enemy, up to 5."},
   {n:"Forest Snail",a:"a_snail",world:5,tier:"rare",cost:95,r:15,up:135,dmg:54,cd:1.4,hit:"one",kin:'Snails',pet:'lurk',run:60,long:75,sting:[.4,3],hex:[8,3],c:"#bb7039",d:"Ambush — Hit one enemy within reach.|Venom — Hits deal {sting}% of attack damage per second and add +{hex}% damage taken for 3s."},
   {n:"Pink-necked Green Pigeon",a:"a_pigeon",world:5,tier:"rare",cost:150,r:15,up:175,dmg:54,cd:1.65,hit:"around",kin:'Pigeons',pet:'sing',fly:15,run:215,air:.4,arch:42,blast:108,stun:.35,v:335,c:"#8ab851",d:"Pulse — Call from a perch, hitting nearby enemies.|Stun — Hits stun for {stun}s."},
   {n:"Giant Stick Insect",a:"a_stick",world:5,tier:"rare",cost:135,r:15,up:155,dmg:93,cd:1.6,hit:"one",kin:'Insects',pet:'lurk',run:90,long:102,still:[.4,3],c:"#918651",d:"Ambush — Strike one enemy within reach.|Patience — +{still}% damage per second since the last strike, up to 3s. +50% against boosted enemies."},
-  {n:"Lesser Mousedeer",a:"a_mouse",world:5,tier:"rare",cost:165,r:15,up:160,dmg:76,cd:1.2,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:300,wide:46,c:"#ac7146",d:"Charge — Hit each enemy in a line."},
+  {n:"Lesser Mousedeer",a:"a_mouse",world:5,tier:"rare",cost:165,r:15,up:160,dmg:71,cd:1.2,hit:"column",kin:'Deer',pet:'charge',aim:'Crowd',run:300,wide:46,c:"#ac7146",knack:{stun:.3},d:"Charge — Hit each enemy in a line.|Hooves — Hits stun for {knack}s."},
   {n:"Straw-headed Bulbul",a:"a_bulbul",world:5,tier:"rare",cost:185,r:15,up:170,dmg:32,cd:.48,hit:"one",kin:'Bulbuls',pet:'chase',fly:14,run:245,awake:8,nap:1,bite:.25,c:"#d0aa5d",d:"Pursuit — Peck one enemy at a time. Rest 1s after 8s.|Stun — Pecks stun for {bite}s."},
   {n:"Malayan Porcupine",a:"a_porcupine",world:5,tier:"epic",cost:250,r:19,up:160,dmg:65,cd:1.35,hit:"one",kin:'Porcupines',pet:'sweep',run:145,blast:82,many:5,stun:.45,c:"#564754",d:"Sweep — Hit up to 5 nearby enemies.|Stun — Hits stun for {stun}s."},
   {n:"Greater Racket-tailed Drongo",a:"a_drongo",world:5,tier:"epic",cost:295,r:19,up:200,dmg:69,cd:1.7,hit:"column",kin:'Drongos',pet:'swoop',aim:'Crowd',run:420,wide:74,slow:[35,2],c:"#344460",d:"Swoop — Hit each enemy in a line, on the way out and back.|Slow — Hits slow by {slow}% for 2s."},
@@ -861,17 +861,17 @@ PLANT.push(
   {n:"Pong Pong Tree",a:"t_pongpong",world:6,tier:"rare",cost:160,r:18,up:350,dmg:42,cd:1.5,hit:"one",v:640,stink:[.5,5],c:"#9fcf62",d:"Strike — Hit one enemy.|Poison — Hits deal {stink}% of attack damage per second for 5s."},
   {n:"Noni",a:"t_noni",world:6,tier:"rare",cost:215,r:19,up:265,dmg:15,cd:1.8,hit:"around",v:420,hex:[12,2.5],c:"#dfe3a0",d:"Pulse — Hit all enemies in range.|Hex — Hits add +{hex}% damage taken for 2.5s."},
   {n:"Penaga Laut",a:"t_penaga",world:6,tier:"epic",cost:365,r:30,up:290,dmg:31,cd:1.9,hit:"around",v:380,slow:[12,2],c:"#4f9a5f",d:"Pulse — Hit all enemies in range.|Slow — Hits slow by {slow}% for 2s."},
-  {n:"Long-spined Urchin",a:"a_urchin",world:6,tier:"rare",cost:55,r:14,up:115,dmg:28,cd:.6,hit:"around",blast:36,stubborn:1,swims:1,kin:'Urchins',pet:'lure',run:45,c:"#3a3350",d:"Sprawl — Sit on the path and hit nearby enemies.|Reef keeper — Coral gardens in range take {keeper}% of the usual bleaching."},
-  {n:"False Clownfish",a:"a_clownfish",world:6,tier:"rare",cost:75,r:14,up:95,dmg:17,cd:.35,hit:"one",swims:1,kin:'Fish',pet:'chase',run:210,awake:9,nap:.8,c:"#ff8a2e",d:"Pursuit — Bite one enemy at a time. Rest 0.8s after 9s."},
-  {n:"Spider Conch",a:"a_conch",world:6,tier:"rare",cost:95,r:15,up:145,dmg:26,cd:1.5,hit:"burst",aim:'Crowd',blast:42,hops:3,swims:1,kin:'Conches',pet:'flop',run:75,air:.38,arch:24,c:"#e3b58c",d:"Pounce — Hop 3 times. Each landing hits nearby enemies."},
-  {n:"Tiger-tail Seahorse",a:"a_seahorse",world:6,tier:"rare",cost:115,r:14,up:140,dmg:36,cd:.6,hit:"one",slow:[40,.4],stubborn:1,swims:1,kin:'Seahorses',pet:'cling',run:75,hold:8,c:"#f2c94a",d:"Latch — Hold one enemy for up to 8s, hitting it.|Slow — The held enemy is slowed by {slow}%."},
+  {n:"Long-spined Urchin",a:"a_urchin",world:6,tier:"rare",cost:55,r:14,up:115,dmg:25,cd:.6,hit:"around",blast:36,stubborn:1,swims:1,kin:'Urchins',pet:'lure',run:45,c:"#3a3350",knack:{stink:[.15,2]},d:"Sprawl — Sit on the path and hit nearby enemies.|Venomous spines — Hits deal {knack}% of attack damage per second for 2s.|Reef keeper — Coral gardens in range take {keeper}% of the usual bleaching."},
+  {n:"False Clownfish",a:"a_clownfish",world:6,tier:"rare",cost:75,r:14,up:95,dmg:14.5,cd:.35,hit:"one",swims:1,kin:'Fish',pet:'chase',run:210,awake:9,nap:.8,c:"#ff8a2e",grudge:[.1,6],d:"Pursuit — Bite one enemy at a time. Rest 0.8s after 9s.|Territorial — +{grudge}% damage per previous bite on the same enemy, up to 6."},
+  {n:"Spider Conch",a:"a_conch",world:6,tier:"rare",cost:95,r:15,up:145,dmg:22,cd:1.5,hit:"burst",aim:'Crowd',blast:42,hops:3,swims:1,kin:'Conches',pet:'flop',run:75,air:.38,arch:24,c:"#e3b58c",knack:{slow:[12,1]},d:"Pounce — Hop 3 times. Each landing hits nearby enemies.|Loose sand — Hits slow by {knack}% for 1s."},
+  {n:"Tiger-tail Seahorse",a:"a_seahorse",world:6,tier:"rare",cost:115,r:14,up:140,dmg:36,cd:.6,hit:"one",slow:[40,.4],stubborn:1,swims:1,kin:'Seahorses',pet:'cling',run:75,hold:8,c:"#f2c94a",d:"Latch — Hold one enemy for up to {hold}s, hitting it.|Slow — The held enemy is slowed by {slow}%."},
   {n:"Snapping Shrimp",a:"a_snapper",world:6,tier:"rare",cost:130,r:14,up:150,dmg:45,cd:1.6,hit:"column",v:900,aim:'Crowd',wide:32,long:135,stun:.4,front:1,swims:1,kin:'Shrimps',pet:'gas',run:120,c:"#ffb04a",d:"Pierce — Hit each enemy in a line.|Stun — Hits stun for {stun}s."},
   {n:"Cleaner Wrasse",a:"a_wrasse",world:6,tier:"rare",cost:145,r:14,up:155,dmg:18,cd:.4,hit:"one",haste:[9,13,17],swims:1,kin:'Fish',pet:'flit',run:240,c:"#4aa8ff",d:"Flurry — Jab one enemy up to 4 times before seeking another.|Cleaning station — The strongest ally in range attacks {groom}% faster."},
   {n:"Bamboo Shark",a:"a_bambooshark",world:6,tier:"rare",cost:180,r:17,up:160,dmg:52,cd:1.4,hit:"around",blast:62,slow:[10,1.5],swims:1,kin:'Sharks',pet:'sweep',run:120,c:"#b59a7a",d:"Sweep — Move into a group and hit all nearby enemies.|Slow — Hits slow by {slow}% for 1.5s."},
   {n:"Reef Stonefish",a:"a_stonefish",world:6,tier:"epic",cost:205,r:18,up:150,dmg:275,cd:3.6,hit:"one",aim:'Toughest',sting:[.12,6],bite:1.2,swims:1,kin:'Fish',pet:'lurk',long:74,run:55,c:"#8d6f5c",d:"Ambush — Sting one enemy within reach.|Stun — Stings stun for {bite}s.|Poison — Stings deal {sting}% of attack damage per second for 6s."},
   {n:"Fluted Giant Clam",a:"a_clam",world:6,tier:"epic",cost:225,limit:2,r:21,up:130,dmg:120,cd:2.2,hit:"one",bite:1,rent:[[20,5],[32,9],[50,14]],stubborn:1,swims:1,kin:'Clams',pet:'lurk',long:60,run:20,c:"#48b8b0",d:"Ambush — Clamp one enemy within reach.|Stun — Clamps stun for {bite}s.|Merchant — After each full wave, every player gains {rent} gold. Payout grows by {raise} gold per wave."},
   {n:"Broadclub Cuttlefish",a:"a_cuttlefish",world:6,tier:"epic",cost:275,r:19,up:170,dmg:130,cd:4.2,hit:"burst",aim:'Crowd',blast:88,stun:1.4,charm:1,swims:1,kin:'Cuttlefish',pet:'show',run:170,c:"#c86bd6",d:"Performance — Approach a group and hit nearby enemies.|Mesmerise — Enemies hit walk backwards for {stun}s."},
-  {n:"White-bellied Sea Eagle",a:"a_seaeagle",world:6,tier:"epic",cost:320,r:20,up:180,dmg:162,cd:1.4,hit:"one",aim:'Toughest',many:3,kin:'Eagles',pet:'spree',fly:22,run:270,air:.28,arch:40,c:"#e9eef2",d:"Pounce — Strike up to 3 different enemies in one flight."},
+  {n:"White-bellied Sea Eagle",a:"a_seaeagle",world:6,tier:"epic",cost:320,r:20,up:180,dmg:137,cd:1.4,hit:"one",aim:'Toughest',many:3,kin:'Eagles',pet:'spree',fly:22,run:270,air:.28,arch:40,c:"#e9eef2",knack:{open:30},d:"Pounce — Strike up to 3 different enemies in one flight.|Talons — +{knack}% damage to enemies above 50% HP."},
   {n:"Blacktip Reef Shark",a:"a_blacktip",world:6,tier:"mythic",cost:500,r:26,up:180,dmg:310,cd:.9,hit:"column",aim:'Crowd',wide:72,long:300,swims:1,kin:'Sharks',pet:'stream',run:300,c:"#7f8fa3",d:"Charge — Swim up the path. Hit each enemy crossed.|Feeding frenzy — Each enemy defeated in range adds +{frenzy}% speed, up to 12. Ends after 5s without a kill."});
 const WAKE6={
   t_pongpong:{n:"Heart-stopper",d:"Deal +30% damage per previous hit on the same enemy, up to 6 stacks.",dmg:.1,itch:[.3,6]},
@@ -884,19 +884,19 @@ const WAKE6={
   a_wrasse:{n:"Busy station",d:"Clean the two strongest allies in range.",dmg:.25},
   a_bambooshark:{n:"Hungry night",d:"Deal 2.5× damage during the first 12s of each wave.",dmg:.1,dawn:[12,2.5]}};
 PLANT.push(
-  {n:"Tiup Tiup",a:"t_tiup",world:7,tier:"rare",cost:200,r:18,up:330,dmg:31,cd:.5,hit:"one",v:760,aim:'Weakest',c:"#b7c96a",d:"Strike — Hit one enemy. Prioritize the lowest HP."},
+  {n:"Tiup Tiup",a:"t_tiup",world:7,tier:"rare",cost:200,r:18,up:330,dmg:28,cd:.5,hit:"one",v:760,aim:'Weakest',c:"#b7c96a",knack:{end:40},d:"Strike — Hit one enemy. Prioritize the lowest HP.|Execute — Up to +{knack}% damage as the target loses HP."},
   {n:"Leban",a:"t_leban",world:7,tier:"rare",cost:235,r:19,up:285,dmg:34,cd:1.9,hit:"cone",v:460,aim:'Crowd',arc:95,slow:[15,1.6],c:"#8fcf6a",d:"Cone — Hit each enemy in a 95° arc.|Slow — Hits slow by {slow}% for 1.6s."},
   {n:"Wild Cinnamon",a:"t_cinnamon",world:7,tier:"epic",cost:345,r:22,up:265,dmg:26,cd:1.7,hit:"around",v:360,stink:[.3,3],c:"#e39a6a",d:"Pulse — Hit all enemies in range.|Poison — Hits deal {stink}% of attack damage per second for 3s.|Mist drinker — Attack {drinks}% faster in mist."},
   {n:"Nyatoh Puteh",a:"t_nyatoh",world:7,tier:"epic",cost:425,r:26,up:620,dmg:410,cd:2.8,hit:"one",v:950,aim:'Toughest',hex:[28,4],c:"#d9a15c",d:"Strike — Hit one enemy.|Hex — Hits add +{hex}% damage taken for 4s."},
-  {n:"Common Tailorbird",a:"a_tailorbird",world:7,tier:"rare",cost:60,r:14,up:130,dmg:11,cd:.35,hit:"one",kin:'Tailorbirds',pet:'flit',fly:8,run:220,c:"#b8c45a",d:"Flurry — Peck one enemy up to 4 times before seeking another."},
-  {n:"Hornet Hoverfly",a:"a_hoverfly",world:7,tier:"rare",cost:85,r:14,up:140,dmg:36,cd:.14,hit:"one",many:4,kin:'Hoverflies',pet:'dart',fly:10,run:280,nap:1.4,c:"#f0a02e",d:"Dash — Bump up to {many} different enemies, then return home.|Bucket keeper — Buckets in range fill in {fills}s, even without mist."},
+  {n:"Common Tailorbird",a:"a_tailorbird",world:7,tier:"rare",cost:60,r:14,up:130,dmg:9.5,cd:.35,hit:"one",kin:'Tailorbirds',pet:'flit',fly:8,run:220,c:"#b8c45a",knack:{slow:[10,.8]},d:"Flurry — Peck one enemy up to 4 times before seeking another.|Stitch — Hits slow by {knack}% for 0.8s."},
+  {n:"Hornet Hoverfly",a:"a_hoverfly",world:7,tier:"rare",cost:85,r:14,up:140,dmg:36,cd:.14,hit:"one",many:4,kin:'Hoverflies',pet:'dart',fly:10,run:280,nap:1.4,c:"#f0a02e",knack:{gust:[.3,200]},d:"Dash — Bump up to {many} different enemies, then return home.|Startle — Hits force a retreat for {knack}s, once per enemy.|Bucket keeper — Buckets in range fill in {fills}s, even without mist."},
   {n:"Black-nest Swiftlet",a:"a_swiftlet",world:7,tier:"rare",cost:105,r:14,up:150,dmg:18,cd:.4,hit:"one",kin:'Swiftlets',pet:'chase',fly:12,run:235,awake:9,nap:1,c:"#6f6a78",d:"Pursuit — Swoop at one enemy at a time. Rest 1s after 9s.|Band — +{band}% damage per other Black-nest Swiftlet in range, up to 5. Counts teammates' too."},
-  {n:"Paradise Tree Snake",a:"a_treesnake",world:7,tier:"rare",cost:130,r:15,up:155,dmg:88,cd:1.2,hit:"column",aim:'Crowd',wide:40,long:150,kin:'Snakes',pet:'stream',run:95,c:"#4fae5e",d:"Charge — Slide up the path. Hit each enemy crossed."},
+  {n:"Paradise Tree Snake",a:"a_treesnake",world:7,tier:"rare",cost:130,r:15,up:155,dmg:70,cd:1.2,hit:"column",aim:'Crowd',wide:40,long:150,kin:'Snakes',pet:'stream',run:95,c:"#4fae5e",knack:{stink:[.15,3]},d:"Charge — Slide up the path. Hit each enemy crossed.|Mild venom — Hits deal {knack}% of attack damage per second for 3s."},
   {n:"Mantis Shrimp",a:"a_mantis",world:7,tier:"rare",cost:150,r:15,up:150,dmg:48,cd:1.2,hit:"one",aim:'Toughest',pct:1.2,swims:1,kin:'Mantis shrimps',pet:'lurk',long:82,run:75,c:"#7fd6a0",d:"Ambush — Punch one enemy within reach.|Crush — Punches deal {pct}% of maximum HP as bonus damage."},
   {n:"Blue-tailed Bee-eater",a:"a_beeeater",world:7,tier:"rare",cost:175,r:15,up:175,dmg:69,cd:1.3,hit:"one",aim:'First',still:[.35,3],kin:'Bee-eaters',pet:'leap',fly:18,run:240,air:.4,arch:36,c:"#3fa7d6",d:"Pounce — Strike one enemy.|Patience — +{still}% damage per second since the last strike, up to 3s."},
   {n:"Lineated Barbet",a:"a_lineated",world:7,tier:"rare",cost:190,r:15,up:175,dmg:90,cd:2,v:330,hit:"around",blast:115,hex:[14,2.5],kin:'Barbets',pet:'sing',fly:15,run:200,air:.42,arch:40,c:"#7fae4a",d:"Pulse — Call from a perch, hitting nearby enemies.|Hex — Hits add +{hex}% damage taken for 2.5s."},
   {n:"Banded Swallowtail",a:"a_swallowtail",world:7,tier:"epic",cost:245,r:18,up:175,dmg:57,cd:.55,hit:"one",bite:.8,charm:1,kin:'Butterflies',pet:'flit',fly:26,run:230,c:"#d8e39a",d:"Flurry — Hit one enemy up to 4 times before seeking another.|Charm — Hits stun for {bite}s."},
-  {n:"Hanging Parrot",a:"a_parrot",world:7,tier:"epic",cost:270,r:18,up:175,dmg:48,cd:.9,v:560,hit:"one",many:3,kin:'Parrots',pet:'swing',fly:18,run:190,air:.42,arch:44,c:"#3fc05a",d:"Volley — Throw fruit at up to 3 enemies. Can attack from a nearby tree."},
+  {n:"Hanging Parrot",a:"a_parrot",world:7,tier:"epic",cost:270,r:18,up:175,dmg:51,cd:.9,v:560,hit:"one",many:3,kin:'Parrots',pet:'swing',fly:18,run:190,air:.42,arch:44,c:"#3fc05a",knack:{hex:[10,2]},d:"Volley — Throw fruit at up to 3 enemies. Can attack from a nearby tree.|Sweet juice — Hits add +{knack}% damage taken for 2s."},
   {n:"Brahminy Kite",a:"a_kite",world:7,tier:"epic",cost:310,r:18,up:165,dmg:122,cd:2,v:360,hit:"cone",aim:'Crowd',arc:75,long:130,stun:.8,pet:'gas',fly:22,kin:'Kites',run:150,c:"#c4683a",d:"Cone — Hit each enemy in a 75° arc.|Stun — Hits stun for {stun}s."},
   {n:"Peafowl",a:"a_peafowl",world:7,tier:"mythic",cost:510,r:28,up:175,dmg:138,cd:.7,hit:"around",blast:74,stubborn:1,kin:'Peafowl',pet:'lure',run:130,c:"#1f8fb8",d:"Sprawl — Stand on the path and hit nearby enemies.|Tail fan — Block the path for {block}s, then rest for 5s."});
 const WAKE7={
@@ -925,7 +925,7 @@ const TRIO=[{n:'Fatty',a:'a_tortie',tier:'secret',dmg:40,cd:.25,hit:'one',stubbo
   {n:'Fred',a:'a_freddie',tier:'secret',dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,poop:[5,2,40,5,10],up:[15,110,2.6,52],c:'#c9ab7e'}];
 const TRIOAT=[[-30,4,1],[2,-7,-1],[33,3,-1]];
 const isTrio=k=>PLANT[k]?.a==='a_trio',clanOf=k=>isTrio(k)?TRIO:CLAN,gangOf=k=>isTrio(k)?TRIOAT:GANG,palArt=(k,i)=>isTrio(k)?TRIO[i-1].a:'a_clan'+i;
-const CLAN=['a_oyen','a_kampung','a_black','a_siamese','a_clouded','a_leopard','a_singapura','a_fishing','a_calico'].map(a=>{const P=PLANT.find(P=>P.a===a);return{...P,run:Math.max(P.run,PLANT.find(P=>P.gang).run),gifts:0}});
+const CLAN=['a_oyen','a_kampung','a_black','a_siamese','a_clouded','a_leopard','a_singapura','a_fishing','a_calico'].map(a=>{const P=PLANT.find(P=>P.a===a);const dmg={a_kampung:11,a_singapura:38,a_leopard:156,a_clouded:230}[a]||P.dmg;return{...P,dmg,cull:0,run:Math.max(P.run,PLANT.find(P=>P.gang).run),gifts:0}});
 const WAKE={
   t_nipah:{n:"Fruit cluster",d:"Hit up to 4 enemies.",dmg:.1,many:4},
   t_hibiscus:{n:"Drifting seeds",d:"Roll 145 units back along the path for 60% damage.",dmg:.1,roll:[145,270,.6]},
@@ -1290,19 +1290,23 @@ const above=P=>['secret','infernal','apo'].includes(P.tier);
 const limitOf=(k,q)=>PLANT[k].limit?PLANT[k].limit+(modOf(q)?.twin&&above(PLANT[k])?1:0):0;
 const reachesAll=P=>P.up>=H||P.pet==='gulp';
 const POWER={pct:0,bite:0,cull:0,reap:0,drinks:0,drag:0,gust:[0],stink:[0],scorch:[0],sting:[0],rage:[0],grudge:[0],still:[0],feast:[0],band:[0],frenzy:[0],block:[0],guard:[0,1],burn:[0,1],split:[1],bark:[2],mew:[1],whirl:[2],groom:[0,1,2],poop:[1,2],grab:[3]},
-  hasAbility=P=>hasEffect(P)||!!(P.flip||P.autumn||P.gang||P.keeper||P.fills)||Object.keys(POWER).some(e=>P[e]);
+  hasAbility=P=>hasEffect(P)||!!(P.flip||P.autumn||P.gang||P.keeper||P.fills||P.knack)||Object.keys(POWER).some(e=>P[e]);
+function honed(K,x,wet){const g=(v,m=1e9)=>Math.min(m,Math.round(v*x*100)/100),o={...K};for(const e in K){const v=K[e];if(wet&&!['slow','hex','stun','gust'].includes(e))continue;
+  o[e]=e==='nth'?[v[0],Math.round((1+(v[1]-1)*x)*100)/100]:Array.isArray(v)?[g(v[0],e==='slow'?wet?90:80:1e9),v[1]]:g(v)}return o}
 function empower(R,x){const g=n=>Math.round(n*x*1000)/1000,at=(a,...on)=>a.map((n,i)=>on.includes(i)?g(n):n);
   for(const e in POWER)if(R[e])R[e]=POWER[e]?at(R[e],...POWER[e]):g(R[e]);
   for(const e of['digest','keeper','fills'])if(R[e])R[e]=Math.round(R[e]/x*100)/100;
+  if(R.knack)R.knack=honed(R.knack,x);
   if(R.flip){const F=R.flip;R.flip={...F,light:at(F.light,0),heavy:at(F.heavy,2),anchor:at(F.anchor,0),bomb:at(F.bomb,0)}}
   if(R.autumn)R.autumn={...R.autumn,shed:at(R.autumn.shed,0),nuts:at(R.autumn.nuts,3)};
   if(R.a==='a_trio')R.clan=TRIO.map(C=>empower({...C,...(C.stun?{stun:g(C.stun)}:{})},x));return R}
+function linger(R,P,n,most,m){const x=Math.max(1,Math.min(1+(m?.fx||0),n/most)),f=v=>Math.round(v*x*100)/100;R.slow=[Math.min(most,n),f(P.slow[1])];if(P.hold)R.hold=f(P.hold)}
 const ROWS=new Map();
 function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*256+q,m=modOf(q);let R=ROWS.get(id);if(R)return R;q&=7;
   let dmg=1,up=1,cd=1,cost=1,fx=1;for(const L of levelsOf(P).slice(0,q)){dmg+=(L.dmg||0)+(L.fx&&!hasEffect(P)?L.or:0);up+=L.up||0;cd*=L.cd||1;cost*=L.cost||1;fx=L.fx||fx}
   if(m){const far=reachesAll(P);dmg*=1+(m.dmg||0)+(far?(m.up||0)/2:0);if(!far)up*=1+(m.up||0);cd/=1+(m.rate||0);cost*=1+(m.cost||0);fx*=1+(m.fx||0)}
-  const n=x=>Math.round(x*fx),f=x=>Math.round(x*fx*100)/100;R={...P,dmg:P.dmg*dmg,up:Math.round(P.up*up),cd:P.cd*cd,cost:Math.round(P.cost*cost/5)*5};
-  if(P.slow)R.slow=[Math.min(80,n(P.slow[0])),P.slow[1]];if(P.stun)R.stun=f(P.stun);if(P.boost)R.boost=P.boost.map(n);if(P.haste)R.haste=P.haste.map(n);if(P.pride)R.pride=P.pride.map(n);if(P.grove)R.grove=P.grove.map(f);if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];
+  const T=m?.fx?10:1,n=x=>Math.round(x*fx*T)/T,f=x=>Math.round(x*fx*100)/100;R={...P,dmg:P.dmg*dmg,up:Math.round(P.up*up),cd:P.cd*cd,cost:Math.round(P.cost*cost/5)*5};
+  if(P.slow)linger(R,P,n(P.slow[0]),80,m);if(P.stun)R.stun=f(P.stun);if(P.boost)R.boost=P.boost.map(n);if(P.haste)R.haste=P.haste.map(n);if(P.pride)R.pride=P.pride.map(n);if(P.grove)R.grove=P.grove.map(f);if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];
   if(P.loot)R.loot=P.loot.map(n);if(P.beans)R.beans=P.beans.map(n);if(P.rent)R.rent=P.rent.map(a=>a.map(n));if(P.luck)R.luck=P.luck.map(([rat,jack,...g])=>[rat,jack,...g.map(n)]);
   if(P.tier!=='rare'){
     const path=levelsOf(P);
@@ -1316,8 +1320,8 @@ function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*256+q,m=modOf(q);
 const WET=1e5;
 function soaked(k,q){const id=WET+k*256+q;let R=ROWS.get(id);if(R)return R;
   const P=grown(k,q),n=x=>Math.round(x*SOAK*100)/100;R={...P,dmg:P.dmg*SPLASH,up:P.up*SOAK};
-  if(P.slow)R.slow=[Math.min(90,n(P.slow[0])),P.slow[1]];if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];if(P.rent)R.rent=P.rent.map(a=>a.map(n));
-  for(const e of['stun','bite','drag'])if(P[e])R[e]=n(P[e]);if(P.pct)R.pct=P.pct*SPLASH;
+  if(P.slow)linger(R,PLANT[k],n(P.slow[0]),90,modOf(q));if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];if(P.rent)R.rent=P.rent.map(a=>a.map(n));
+  for(const e of['stun','bite','drag'])if(P[e])R[e]=n(P[e]);if(P.pct)R.pct=P.pct*SPLASH;if(P.knack)R.knack=honed(P.knack,SOAK,1);
   const T=P.trick;if(T&&(T.mob||T.slip)){R.trick={...T};if(T.mob)R.trick.mob=[n(T.mob[0]),T.mob[1]];if(T.slip)R.trick.slip=n(T.slip)}
   ROWS.set(id,R);return R}
 const GIANT=2e5,isGiant=t=>{const m=(t.q&7)===COPIES-1&&PLANT[t.k].wake?.moult;return!!m&&(t.n|0)>=m[0]};
@@ -1530,6 +1534,9 @@ function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)ret
   return''}
 // Keep the attacker's immutable row on delayed hits. freeze() already knows these rows.
 function tagHits(start,P,t){
+  const N=P.knack;if(N){const own=S.hits.slice(start).filter(h=>h.dmg>0);
+    if(N.nth&&own.length&&(t.beat=(t.beat||0)+1)%N.nth[0]===0)for(const h of own){if(h.due)for(const e of h.on)e.due+=h.dmg*(N.nth[1]-1);h.dmg*=N.nth[1]}
+    for(const h of own){for(const e of['slow','hex','stun','gust'])if(N[e])h[e]||=N[e];if(N.stink&&!h.stink){h.stink=[h.dmg*N.stink[0],N.stink[1],0];h.faint=1}}}
   for(let i=start;i<S.hits.length;i++){S.hits[i].credit=t.k*4+t.p;if(S.hits[i].dmg>0)S.hits[i].source=P;if(M.mist&&!P.pet)S.hits[i].eye=[t.x,t.y]}
 }
 function hitBonus(P,e){
@@ -1539,10 +1546,11 @@ function hitBonus(P,e){
   else if(P.skill==='hunt'&&f>.5||P.skill==='surge'&&f>=.25&&f<=.75||
     P.skill==='control'&&(e.slowT>S.t||e.stunT>S.t||e.hexT>S.t))pc+=P.pc;
   if(P.slay&&KIND[e.k].boss)pc+=P.slay;
+  const N=P.knack;if(N)pc+=(f>.5&&N.open||0)+(N.end||0)*(1-Math.max(0,f))+(N.boss&&KIND[e.k].boss?N.boss:0);
   return pc/100
 }
 function struck(e,h){let T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:1,slow:1,share:1};const worn=S.run?runShare(e.w):1;if(worn<1)T={...T,share:T.share*worn};if(h.sour){e.sour=h.sour;e.sourKey=h.credit};let n=h.dmg+(h.pct||0)/100*e.max*(h.whole?worn:T.share);if(h.floor&&T.share===1)n=Math.max(n,h.floor);
-  if(h.source&&(h.source.phase||h.source.skill||h.source.slay))n+=h.dmg*hitBonus(h.source,e);
+  if(h.source&&(h.source.phase||h.source.skill||h.source.slay||h.source.knack))n+=h.dmg*hitBonus(h.source,e);
   if(h.most){const[had,pc]=h.most,got=had.get(e.id)||0;n=Math.max(0,Math.min(n,pc/100*e.max*T.share-got));had.set(e.id,got+n)}
   if(h.itch){n*=1+h.itch[0]*Math.min(e.itch||0,h.itch[1]);e.itch=Math.min((e.itch||0)+1,h.itch[1])}
   if(FIELD[M.world])n=worldHit(e,h,n);n*=S.t<(e.hexT||0)?1+e.hex/100:1;if(S.run&&h.credit!==undefined&&n)n=runHit(e,h,n);const had=Math.max(0,e.hp);
@@ -1552,7 +1560,7 @@ function struck(e,h){let T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:
   if(h.ko&&e.hp>0&&e.hp<e.max*h.ko*T.share){e.hp=0;S.shots.push([h.by,-5,Math.round(e.at[0]),Math.round(e.at[1])])}
   damageLog(e,had,h.credit);
   const log=had>0&&S.report?.[h.credit];
-  if(h.stink){reek(e,h.stink);e.stinkKey=h.credit}
+  if(h.stink&&!(h.faint&&S.t<(e.stinkT||0)&&e.stink[0]>h.stink[0])){reek(e,h.stink);e.stinkKey=h.credit}
   if(h.gust&&!e.gusted&&S.t>=(e.calm||0)){e.gusted=true;h={...h,back:h.gust}}
   if(h.mew&&S.t>=(e.hush||0)){e.hush=S.t+h.mew[3];e.stunT=0;e.back=h.mew[2];e.backT=S.t+h.mew[1]*T.stun;e.calm=Math.max(e.calm||0,e.backT)}
   if(h.back&&S.t>=(e.calm||0)){e.back=h.back[1];e.backT=S.t+h.back[0]*T.stun;e.calm=e.backT+CALM}
@@ -1561,7 +1569,8 @@ function struck(e,h){let T=KIND[e.k].tough?h.firm?{...TOUGH,stun:1}:TOUGH:{stun:
   if(h.hex&&(S.t>=(e.hexT||0)||h.hex[0]>=e.hex)){if(log)log.hex++;e.hex=h.hex[0];e.hexT=S.t+h.hex[1]}
   if(h.stun&&(h.hard||S.t>=(e.calm||0))){if(log)log.stun++;e.stunT=Math.max(e.stunT||0,S.t+h.stun*T.stun);e.calm=e.stunT+CALM}}
 const reek=(e,q)=>{e.stink=q;e.stinkT=S.t+q[1]};
-const called=(t,e)=>e&&hexed(e)&&!PLANT[t.k].hex&&ordersOf(PLANT[t.k]).length?1:0;
+const hexes=P=>P.hex||P.knack?.hex;
+const called=(t,e)=>e&&hexed(e)&&!hexes(PLANT[t.k])&&ordersOf(PLANT[t.k]).length?1:0;
 // Index current positions lazily for crowded ticks. Buckets store array indices,
 // so exact ties, infection spread and hit resolution retain simulation order.
 // Avoid square roots except at the boundary, where the previous distance
@@ -3252,8 +3261,8 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-82-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='0087',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-83-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='a3ea',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -6155,7 +6164,7 @@ function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)detail(+b.dataset.k)}}
 // Resolve rule values from the same potential-adjusted row used in combat.
 function ruleText(R){
-  const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],hold:()=>R.guard[1],
+  const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={knack:()=>{const[e,v]=Object.entries(R.knack)[0];return e==='stink'?pc(v[0]):e==='nth'?v[1]:v[0]??v},burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],held:()=>R.guard[1],
     pin:()=>num(C[1].grab[3]),mess:()=>C[2].poop[1],muck:()=>C[2].poop[2],light:()=>F.light[0],heavy:()=>F.heavy[2],anchor:()=>num(F.anchor[0]),bomb:()=>num(F.bomb[0]),shed:()=>A.shed[0],nuts:()=>A.nuts[3]},pc=x=>+(x*100).toFixed(1);
   for(const e of['stink','scorch','sting','rage','grudge','still','feast','band','frenzy'])own[e]=()=>pc(R[e][0]);for(const e of['cull','reap','drinks','keeper'])own[e]=()=>pc(R[e]);
   const value=key=>{
@@ -6170,7 +6179,7 @@ function ruleText(R){
     return Array.isArray(R[key])?R[key].join('/'):R[key]
   };
   const fill=(n,l)=>l.length?'<h3>'+n+'</h3>'+l.map(line=>{const [keyword,text]=line.replace(/\{(\w+)\}/g,(_,key)=>value(key)).split(' — ');return '<p><b>'+keyword+'</b> — '+text+'</p>'}).join(''):'';
-  const [basic,...more]=R.d.split('|'),traits=[locals[R.a],R.swims&&'Aquatic — Can be placed on water. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.'].filter(Boolean);
+  const [basic,...more]=(R.slow?R.d.replace(/(\{slow\}%.*? for )[\d.]+/,'$1'+R.slow[1]):R.d).split('|'),traits=[locals[R.a],R.swims&&'Aquatic — Can be placed on water. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.'].filter(Boolean);
   return fill('Basic attack',[basic])+fill(more.length>1?'Abilities':'Ability',more)+fill(traits.length>1?'Traits':'Trait',traits)
 }
 function reminders(P,R,as){
@@ -6180,11 +6189,11 @@ function reminders(P,R,as){
   if(isMerchant(P))notes.push('Co-op · Up to '+MERCHANT_CAP+' Merchants per player. Keep all earnings. Teammates split a 25% bonus.');
   if(P.pride||P.grove||P.rent||P.haste||P.boost||P.beans||P.loot)notes.push('Values separated by / apply at levels 1, 2 and 3.');
   if(P.boost||P.haste)notes.push('Only the strongest bonus of this type applies.');
-  if(P.hex)notes.push('Units that follow orders prioritize Hexed enemies unless they apply Hex.');
-  if(P.slow)notes.push('Slow reduces movement speed. Bosses and minibosses halve the reduction.');
-  if(P.stun&&!P.firm)notes.push('Stuns last 40% as long against bosses and minibosses.');
+  const N=P.knack||{};if(P.hex||N.hex)notes.push('Units that follow orders prioritize Hexed enemies unless they apply Hex.');
+  if(P.slow||N.slow)notes.push('Slow reduces movement speed. Bosses and minibosses halve the reduction.');
+  if((P.stun||N.stun)&&!P.firm)notes.push('Stuns last 40% as long against bosses and minibosses.');
   if(P.pct||P.pet==='god')notes.push('Bosses and minibosses take ⅛ of the damage based on max HP.');
-  if(P.stun)notes.push('Stun stops movement. Most stuns cannot apply again for '+CALM+'s after it ends.');
+  if(P.stun||N.stun)notes.push('Stun stops movement. Most stuns cannot apply again for '+CALM+'s after it ends.');
   return '<p>'+(as.length?'Default target · '+AIM[instinct(P)].n+' ('+AIM[instinct(P)].say+')':'Automatic targeting')+(P.limit?' · Limit '+limitOf(kOf(P.a),qOf(kOf(P.a)))+' per player':'')+'</p>'+notes.map(n=>'<p><small>'+n+'</small></p>').join('')
 }
 function detail(k){const P=PLANT[k],T=TIERS[P.tier];if(!owned(k))return pop('<h2>Not pulled yet</h2><p>'+(P.tier==='secret'?(!reached(P.world)?'Clear 2-8 to add Void Deck Cat to Seed Pods and Lures.':'Secrets can appear in Seed Pods and Lures.'):!reached(P.world)?'This '+T.n+' '+SIDE[sideOf(P)].it+' lives in '+WORLDS[P.world-1].n+'. It joins the '+SIDE[sideOf(P)].n+' when you reach World '+P.world+'.':sideOf(P)==='lures'?'This '+T.n+' animal is still out there. A Lure may bring it in.':'This '+T.n+' tree is still inside a Seed Pod.')+'</p>',[['Close']]);

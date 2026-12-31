@@ -55,6 +55,7 @@ test('phase and mastery exclude percent damage and respect target conditions',()
 // Sample flat hits at each integer HP percentage. This isolates Potential from
 // cooldowns, overkill, enemy defences, damage over time and path geometry.
 test('flat hit averages stay within -10% to +15% of the original paths',()=>{
+  // The unit's own small ability is not part of its Potential.
   const c=simulation();
   for(const [k,P] of c.PLANT.entries()){
     if(P.tier==='rare')continue;
@@ -68,7 +69,7 @@ test('flat hit averages stay within -10% to +15% of the original paths',()=>{
       for(const combo of [false,true]){
         let damage=0;
         for(let hp=1;hp<=100;hp++){
-          const hit=R.dmg*(1+c.hitBonus(R,{hp,max:100,slowT:combo?2:0}));
+          const hit=R.dmg*(1+c.hitBonus({...R,knack:0},{hp,max:100,slowT:combo?2:0}));
           damage+=hit
         }
         const ratio=damage/(100*base*P.dmg);
