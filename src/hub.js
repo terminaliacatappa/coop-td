@@ -82,7 +82,8 @@ const backHTML=()=>{const c=lastRoom();return c?'<button class="main" id="mBack"
 const stageSay=()=>M.hunt?'Boss Hunt':M.run?'Monsoon':'Stage '+M.tag;
 function roomNews(old,who,names){if(on)return;
   const came=here.filter(p=>p!==me&&!who.includes(p)).map(playerLabel),left=names.filter((_,i)=>who[i]!==me&&!here.includes(who[i])),at=stage===old?'':stageSay(),one=came.length?list(came)+' joined':left.length?list(left)+' left':'';
-  if(one)toast(one+(at?': '+at:left.length&&here.length>1&&here.every(isReady)?'. Waiting 10 s':''),4000);else if(at&&mode==='guest')toast(at,2500)}
+  const wait=!at&&left.length&&here.length>1&&here.every(isReady);
+  if(one)toast(one+(at?': '+at:wait?'. Waiting 10 s':''),wait?GATE_HOLD:4000);else if(at&&mode==='guest')toast(at,2500)}
 const spotHTML=s=>{const l=s.lock&&s.lock(),n=l||s.note&&s.note();return s.n+(n?'<small>'+n+'</small>':'')};
 const PAW='<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="6" cy="16" rx="4" ry="5" transform="rotate(-20 6 16)"/><ellipse cx="15" cy="7" rx="4.2" ry="6"/><ellipse cx="25" cy="7" rx="4.2" ry="6"/><ellipse cx="34" cy="16" rx="4" ry="5" transform="rotate(20 34 16)"/><ellipse cx="20" cy="25" rx="11" ry="9"/></svg>';
 function hubUI(){
@@ -112,7 +113,7 @@ function gateTick(t){const yes=atGate(),b=hubBusy();if(b!==busyTold&&(mode==='ho
   if(mode==='guest'){if(links[0]&&lobbyRound&&yes!==isReady(me)&&t-gateAsked>300){gateAsked=t;send(links[0],{k:'vote',yes,round:lobbyRound})}}
   else{if(yes!==gateHost){gateHost=yes;tellVotes()}
     const go=links.length>0&&gateOpen();if(go!==!!gateGo){gateCount(go);tellVotes()}if(gateGo&&t>=gateGo)return startGame()}
-  const n=gateGo?Math.max(1,Math.ceil((gateGo-t)/1000))+'':'';if(n&&roomCard())put('mP','Starts in '+n);
+  const n=gateGo?Math.max(1,Math.min(GATE/1000,Math.ceil((gateGo-t)/1000)))+'':'';if(n&&roomCard())put('mP','Starts in '+n);
   const c=$('hbCount');if(c){if(c.textContent!==n){c.textContent=n;if(n)sound('call '+PAL0,0,.25)}}}
 /* Starts or stops the countdown */
 function gateCount(go){if(!!go!==!!gateGo)gateGo=go?now()+GATE:0}

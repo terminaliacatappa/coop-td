@@ -43,5 +43,7 @@
 #hbList button{min-height:52px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 7px}
 @media(max-height:480px){#veil[data-is=hub]:has(#hbGround)>.panel{--stick:112px}}
 #toast:has(~#veil[data-is=hub]){z-index:4;top:120px;bottom:auto}
+/* Above the room's other screens too: who left, and why the countdown waits */
+#toast:has(~#veil:is([data-is=lobby],[data-is=hunt],[data-is=stage])){z-index:4;top:max(10px,env(safe-area-inset-top));bottom:auto}
 #veil[data-is=avatar] #tiles img{opacity:1}
 @media(max-width:359px){#hbRoom i{display:none}}
