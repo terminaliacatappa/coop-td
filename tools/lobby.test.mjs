@@ -29,11 +29,11 @@ function room(){
       V:{reset:noop},$,put:(id,text)=>$(id).textContent=text,show:(is,markup)=>{$('veil').dataset.is=is;ctx.markup=markup},
       close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
       fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
-      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop,hub:()=>ctx.lobby(),hubBehind:noop,hubRoom:noop,leaveRoom:noop,hubHear:noop,syncTeam:noop,hubHome:()=>ctx.home=true,gateCount:go=>ctx.go=!!go,hubGate:noop,playMenu:noop,coop:noop,
+      clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop,hub:()=>ctx.lobby(),hubBehind:noop,hubRoom:noop,leaveRoom:noop,hubHear:noop,syncTeam:noop,hubHome:()=>ctx.home=true,gateCount:go=>ctx.go=!!go,hubGate:noop,askLeave:noop,HOST_WAIT:'',backHTML:()=>'',backWire:noop,hubBusy:()=>0,roomNews:noop,roomKept:noop,roomGone:noop,busyTold:-1,BUSY:['Not at the gate','In a menu','Pulling'],announceJoin:noop,playMenu:noop,coop:noop,
       pals:[],palOK:()=>true,myPal:()=>me?'a_oyen':'a_tiger',PAL0:'a_kampung',stop:noop};
     for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
       'flush','rememberPlayers','shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
-    runInNewContext(handlers+';this.canLaunch=canLaunch;this.isReady=isReady;this.stand=(yes=true)=>{if(mode==="guest")send(links[0],{k:"vote",yes,round:lobbyRound});else{gateHost=yes;tellVotes()}}',ctx);
+    runInNewContext(handlers+';this.canLaunch=canLaunch;this.gateOpen=gateOpen;this.isReady=isReady;this.stand=(yes=true)=>{if(mode==="guest")send(links[0],{k:"vote",yes,round:lobbyRound});else{gateHost=yes;tellVotes()}}',ctx);
     return ctx
   }
   const host=client(0);
@@ -246,4 +246,17 @@ test('repeat guest request cannot buy a second level even at the same total pric
   submit();
   assert.equal(S.gold[1],480);
   assert.equal(S.towers[1].l,2);
+});
+
+test('after someone leaves, the countdown waits ten seconds, or until they are back',()=>{
+  const {host,join,flush}=room(),a=join(1),b=join(2);let skip=0;host.now=()=>Date.now()+skip;
+  host.stand();a.stand();flush();assert.equal(host.gateOpen(),false);
+  host.drop(host.links[1]);flush();assert.ok(host.canLaunch());assert.equal(host.gateOpen(),false);
+  skip=9e3;assert.equal(host.gateOpen(),false);skip=10100;assert.ok(host.gateOpen())
+});
+test('the room screen says what keeps someone from the gate',()=>{
+  const {host,join,flush}=room(),a=join(1),b=join(2);
+  a.links[0].deliver&&a.send(a.links[0],{k:'busy',n:2});flush();
+  assert.match(host.$('who').innerHTML,/>Pulling</);assert.match(b.$('who').innerHTML,/>Pulling</);assert.ok(!/>Pulling</.test(a.$('who').innerHTML));
+  a.stand();flush();assert.match(b.$('who').innerHTML,/✓ At the gate/)
 });

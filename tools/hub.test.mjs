@@ -83,3 +83,8 @@ test('leaving a battle takes everything of it off the screen',()=>{
   const bars=new Function('$','let sel=5,mode="menu";const focusPlayer=()=>{},supports=()=>false,hurt=()=>{},resize=()=>{},lagUI=()=>{},emoAsks=new Map(),cur=null;let emoAskNext=0;'+signals.slice(signals.indexOf('function emoTray('),signals.indexOf("$('emoB').onclick"))+signals.slice(signals.indexOf('function emoBars('),signals.indexOf('/* How many players'))+page.slice(page.indexOf('function panel('),page.indexOf('\n',page.indexOf('return}',page.indexOf('function panel(')))).split('return}')[0]+'return}}'+line('bars')+';return bars')($);
   bars(false);for(const id of [...ids,'huntB','sel','bot','info','players'])assert.equal(els[id]?.hidden,true,id)
 });
+test('no function of the page is declared twice at the top level',()=>{
+  const js=built.slice(built.indexOf('const $=i=>')),seen=new Set(),twice=[];
+  for(const[,n]of js.matchAll(/^(?:async )?function (\w+)\(/gm))seen.has(n)?twice.push(n):seen.add(n);
+  assert.ok(seen.size>300);assert.deepEqual(twice.filter(n=>n==='rejoin'||/^(room|hub|gate|ask|back)/.test(n)),[]);
+});

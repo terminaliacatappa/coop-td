@@ -50,7 +50,7 @@ function battleReport(v){
     const rows=Object.values(data).filter(a=>a?.p===p&&Number.isInteger(a.k)&&PLANT[a.k]).sort((a,b)=>b.damage-a.damage);
     if(!rows.length)continue;
     const sum=k=>num(rows.reduce((n,a)=>n+(+a[k]||0),0));
-    html+='<details '+(p===me?'open':'')+'><summary><b>'+(p===me?'You':playerName(NAME[p])||'Player '+(p+1))+'</b> · '+sum('damage')+' damage · '+sum('kills')+' kills · '+sum('income')+' gold earned</summary>';
+    html+='<details '+(p===me?'open':'')+'><summary><span><b>'+(p===me?'You':playerName(NAME[p])||'Player '+(p+1))+'</b> · '+sum('damage')+' damage · '+sum('kills')+' kills'+(sum('income')!=='0'?' · '+sum('income')+' gold earned':'')+'</span></summary>';
     for(const a of rows){
       html+='<p><b>'+PLANT[a.k].n+'</b> · '+num(a.damage)+' damage · '+num(a.kills)+' kills<br>'+num(a.spent)+' gold spent · '+(+a.spent>0?(a.damage/a.spent).toFixed(1):'—')+' damage/gold'+
         (a.income?'<br>Gold earned · '+num(a.income):'')+

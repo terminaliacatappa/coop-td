@@ -27,7 +27,8 @@ const spots=()=>SPOTS.filter(s=>!s.on||s.on());
    Everyone walks as an animal unit they own, picked in palMenu() and kept in save.pal. pals[p] is player p's, as the host has them, by picture name. */
 const PAL0='a_kampung',palOK=a=>typeof a==='string'&&sideOf(PLANT[kOf(a)]||{})==='lures',myPal=()=>palOK(save.pal)&&owned(kOf(save.pal))?save.pal:PAL0;
 let pals=[PAL0,PAL0,PAL0,PAL0];
-const palAt=p=>p===me?myPal():pals[p]||PAL0;
+/* Alone in the hub there is only this player, whatever seat they had in the last room */
+const palAt=p=>p===me||!on&&!roomy()?myPal():pals[p]||PAL0;
 /* A unit of several animals walks as all of them, one behind the other */
 const herdOf=a=>{const k=kOf(a);return PLANT[k].gang?gangOf(k).map((_,i)=>palArt(k,i+1)):[a]};
 /* One animal at x, y. s: art, walk, m which way it faces, j its own rhythm, first of its herd */
@@ -68,31 +69,51 @@ function hub(){
   if(stroll)hubUI();else hubLoad().then(()=>{if(inHub())hubUI()},()=>{if(inHub())hubPlain()});
   if(gift)gift()}
 /* Out of a room, back to the hub alone */
-function leaveRoom(){stop();mode='menu';hub()}
+function leaveRoom(){if(mode==='guest')roomKept();stop();mode='menu';hub()}
+function askLeave(){stroll?.letGo();pop('<h2>Leave room '+code+'?</h2>'+(mode==='host'&&links.length?'<p>This closes the room.</p>':''),[['Stay'],['Leave',leaveRoom]])}
+/* The last room this player was in as a guest, so they can go back without its code. Forgotten once it turns out to be closed, or after ROOM_KEEP. */
+const ROOM_KEY='catappaRoom',ROOM_KEEP=2*36e5;
+function roomKept(){try{localStorage[ROOM_KEY]=JSON.stringify([code,Date.now()])}catch{}}
+function roomGone(c=code){try{if(lastRoom()===c)localStorage.removeItem(ROOM_KEY)}catch{}}
+function lastRoom(){try{const[c,t]=JSON.parse(localStorage[ROOM_KEY]),d=Date.now()-t;return /^[A-Z]{4}$/.test(c)&&d>=0&&d<ROOM_KEEP?c:''}catch{return''}}
+function backIn(){const c=lastRoom();if(c)newest(c,()=>join(c))}
+const backHTML=()=>{const c=lastRoom();return c?'<button class="main" id="mBack">Rejoin '+c+'</button>':''},backWire=()=>{if($('mBack'))$('mBack').onclick=backIn};
+/* Who came or went, and the stage if that changed it. The host's own pick is only news to the others. who, names, old: the players, what they were called and the stage before */
+const stageSay=()=>M.hunt?'Boss Hunt':M.run?'Monsoon':'Stage '+M.tag;
+function roomNews(old,who,names){if(on)return;
+  const came=here.filter(p=>p!==me&&!who.includes(p)).map(playerLabel),left=names.filter((_,i)=>who[i]!==me&&!here.includes(who[i])),at=stage===old?'':stageSay(),one=came.length?list(came)+' joined':left.length?list(left)+' left':'';
+  if(one)toast(one+(at?': '+at:left.length&&here.length>1&&here.every(isReady)?'. Waiting 10 s':''),4000);else if(at&&mode==='guest')toast(at,2500)}
 const spotHTML=s=>{const l=s.lock&&s.lock(),n=l||s.note&&s.note();return s.n+(n?'<small>'+n+'</small>':'')};
 const PAW='<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="6" cy="16" rx="4" ry="5" transform="rotate(-20 6 16)"/><ellipse cx="15" cy="7" rx="4.2" ry="6"/><ellipse cx="25" cy="7" rx="4.2" ry="6"/><ellipse cx="34" cy="16" rx="4" ry="5" transform="rotate(20 34 16)"/><ellipse cx="20" cy="25" rx="11" ry="9"/></svg>';
 function hubUI(){
   const all=spots();stroll.open(all.map(s=>s.id));stroll.look();
   $('veil').firstChild.innerHTML='<div id="hbGround"></div><div id="hbTags">'+all.map(s=>'<button id="'+s.el+'" data-id="'+s.id+'" hidden>'+spotHTML(s)+'</button>').join('')+'</div><div id="hbNames"></div>'+
-    '<div id="hbTop">'+purse()+'<button id="hbPal" aria-label="Avatar">'+img(kOf(myPal()))+'</button><button id="hbAll">Places</button></div><div id="hbRooms" hidden><button id="hbRoom"></button><button id="hbStage"></button></div><div id="hbCount" aria-live="assertive"></div>'+
+    '<div id="hbTop">'+purse()+'<button id="hbPal" aria-label="Avatar">'+img(kOf(myPal()))+'</button><button id="hbAll">Places</button></div><div id="hbRooms" hidden><button id="hbRoom"></button><button id="hbStage"></button></div><button id="hbArrow" aria-label="To the gate" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h7V2l8 8-8 8v-5H3z"/></svg>Gate</button><div id="hbCount" aria-live="assertive"></div>'+
     '<div id="hbPad" role="group" aria-label="Walk"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 12L50 5L56 12ZM44 88L50 95L56 88ZM12 44L5 50L12 56ZM88 44L95 50L88 56Z"/></svg><div id="hbKnob"></div></div><button id="hbMenu">'+(roomy()?'Leave':'Menu')+'</button><button id="hbPaw">'+PAW+'<span>Call</span></button>';
-  $('hbAll').onclick=hubList;$('hbMenu').onclick=()=>roomy()?leaveRoom():menu();$('hbPaw').onclick=hubAct;$('hbRoom').onclick=()=>lobby();$('hbStage').onclick=()=>stages(hub);$('hbPal').onclick=palMenu;
+  $('hbAll').onclick=hubList;$('hbArrow').onclick=()=>hubGo('fight');$('hbMenu').onclick=()=>roomy()?askLeave():menu();$('hbPaw').onclick=hubAct;$('hbRoom').onclick=()=>roomy()?lobby():backIn();$('hbStage').onclick=()=>mode==='host'?stages(hub):toast('The host picks',1800);$('hbPal').onclick=palMenu;
   $('hbTags').onclick=e=>{const b=e.target.closest('button');if(b)hubGo(b.dataset.id)};
   $('hbGround').onclick=e=>{const b=$('hbGround').getBoundingClientRect(),id=stroll.at(e.clientX-b.left,e.clientY-b.top);if(id)hubGo(id)};
   stroll.wire($('hbPad'),$('hbKnob'));tripBadge();pkBadge();hubRoom()}
 /* The room's code, how many are at the gate and the stage, over the hub. drawLobby() calls this whenever something about the room changes. */
-function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;b.parentNode.hidden=!roomy();if(!roomy())return;
-  b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';const s=$('hbStage');s.textContent=M.hunt?'Boss Hunt':M.run?'Monsoon':'Stage '+M.tag;s.disabled=mode!=='host'}
+function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;const s=$('hbStage');s.hidden=!roomy();
+  if(!roomy()){const c=lastRoom();b.parentNode.hidden=!c;if(c)b.textContent='Rejoin '+c;return}b.parentNode.hidden=false;
+  b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host')}
 /* ---------- the gate ----------
    A room's battle starts once every player stands at the gate for GATE ms, with no menu open. Each page watches its own player; the host counts and starts. */
 const GATE=3000,gateSay=()=>here.filter(isReady).length+' / '+here.length+' at the gate';
 let gateAsked=0,gateGo=0,gatePlain=false;   // gateGo: when the countdown under way ends. gatePlain: at the gate, where there is no hub to walk in
-const atGate=()=>hubLive()&&!document.hidden&&(stroll&&$('hbGround')?HubScene.gate(...stroll.where):gatePlain);
-function gateTick(t){const yes=atGate();
+/* The room's own screen doesn't take anyone away from the gate, any other does */
+const roomCard=()=>$('veil').dataset.is==='lobby',atGate=()=>(hubLive()||roomCard()&&$('sheet').hidden)&&!document.hidden&&(stroll&&(roomCard()||$('hbGround'))?HubScene.gate(...stroll.where):gatePlain);
+/* Why someone isn't at the gate. Only the number travels: a guest tells the host {k:'busy',n}, who passes on everyone's with the votes. */
+const BUSY=['Not at the gate','In a menu','Pulling','Editing team','Away'];let busyTold=-1;
+const hubBusy=()=>{const is=$('veil').dataset.is;return document.hidden?4:is==='pods'?2:is==='team'?3:hubLive()||roomCard()?0:1};
+document.addEventListener('visibilitychange',()=>{if(roomy())gateTick(now())});
+function gateTick(t){const yes=atGate(),b=hubBusy();if(b!==busyTold&&(mode==='host'||links[0])){busyTold=b;if(mode==='host')tellVotes();else send(links[0],{k:'busy',n:b})}
   if(mode==='guest'){if(links[0]&&lobbyRound&&yes!==isReady(me)&&t-gateAsked>300){gateAsked=t;send(links[0],{k:'vote',yes,round:lobbyRound})}}
   else{if(yes!==gateHost){gateHost=yes;tellVotes()}
-    const go=links.length>0&&canLaunch();if(go!==!!gateGo){gateCount(go);tellVotes()}if(gateGo&&t>=gateGo)return startGame()}
-  const c=$('hbCount');if(c){const n=gateGo?Math.max(1,Math.ceil((gateGo-t)/1000))+'':'';if(c.textContent!==n){c.textContent=n;if(n)sound('call '+PAL0,0,.25)}}}
+    const go=links.length>0&&gateOpen();if(go!==!!gateGo){gateCount(go);tellVotes()}if(gateGo&&t>=gateGo)return startGame()}
+  const n=gateGo?Math.max(1,Math.ceil((gateGo-t)/1000))+'':'';if(n&&roomCard())put('mP','Starts in '+n);
+  const c=$('hbCount');if(c){if(c.textContent!==n){c.textContent=n;if(n)sound('call '+PAL0,0,.25)}}}
 /* Starts or stops the countdown */
 function gateCount(go){if(!!go!==!!gateGo)gateGo=go?now()+GATE:0}
 /* Back in the middle, so that nobody still stands at the gate from the battle before */
@@ -101,7 +122,7 @@ function hubHome(){gatePlain=false;gateGo=0;stroll?.home()}
 function hubGate(){hub();if(stroll&&$('hbGround'))hubGo('fight');else gatePlain=true}
 /* Without the hub's files every place is still a tap away */
 function hubPlain(){show('hub','<h1>Places</h1><div id="hbPlain" class="card">'+spots().map(s=>'<button class="pickb" id="'+s.el+'" data-id="'+s.id+'">'+spotHTML(s)+'</button>').join('')+'</div>'+purse()+'<button class="small" id="mB">'+(roomy()?'Leave':'Menu')+'</button>');
-  $('hbPlain').onclick=e=>{const b=e.target.closest('button');if(b)hubOpen(b.dataset.id)};$('mB').onclick=()=>roomy()?leaveRoom():menu();tripBadge();pkBadge()}
+  $('hbPlain').onclick=e=>{const b=e.target.closest('button');if(b)hubOpen(b.dataset.id)};$('mB').onclick=()=>roomy()?askLeave():menu();tripBadge();pkBadge()}
 function hubOpen(id){const s=SPOTS.find(s=>s.id===id),l=s.lock&&s.lock();if(l)return toast(l,1800);stroll?.letGo();s.run()}
 function hubGo(id){if(calm()){stroll.jump(id);return hubOpen(id)}stroll.go(id,()=>hubOpen(id))}
 /* The place within reach. In a room with others, standing at the gate is all there is to do there. */
@@ -141,6 +162,9 @@ function hubDraw(t){
     const id=hubNear(),verb=$('hbPaw').lastChild,n=id?SPOTS.find(s=>s.id===id).n:'Call',put=(el,o)=>{if(el.hidden!==o.out)el.hidden=o.out;if(!o.out)el.style.transform='translate('+Math.round(el.dataset.id?Math.max(el.textContent.length*4.7+18,Math.min(vw-el.textContent.length*4.7-18,o.x)):o.x)+'px,'+Math.round(o.y)+'px) translate(-50%,'+(el.dataset.id?'-100%':'0')+')'};
     if(verb.textContent!==n){verb.textContent=n;$('hbPaw').classList.toggle('near',!!id)}
     for(const o of stroll.tags()){const el=$(SPOTS.find(s=>s.id===o.id).el);if(el){put(el,o);el.classList.toggle('near',o.id===id)}}
+    /* Points to the gate from the edge of the screen while a room's gate is out of sight */
+    const ar=$('hbArrow'),q=shared&&here.length>1&&stroll.spot('fight'),far=!!q&&(q.x<10||q.x>vw-10||q.y<120||q.y>vh*.8);if(ar.hidden===far)ar.hidden=!far;
+    if(far){const u=Math.max(56,Math.min(vw-56,q.x)),v=Math.max(150,Math.min(vh-230,q.y));ar.style.transform='translate('+Math.round(u)+'px,'+Math.round(v)+'px) translate(-50%,-50%)';ar.firstChild.style.transform='rotate('+Math.round(Math.atan2(q.y-v,q.x-u)*180/Math.PI)+'deg)'}
     const box=$('hbNames'),all=shared?stroll.names():[],key=all.map(o=>o.id+NAME[o.id]+COL[o.id]).join();
     if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=all.map(o=>'<span style="--c:'+COL[o.id]+'">'+playerHTML(o.id)+'</span>').join('')}
     all.forEach((o,i)=>put(box.children[i],o))}

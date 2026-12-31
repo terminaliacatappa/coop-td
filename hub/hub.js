@@ -125,11 +125,13 @@ function tags(){
 /* The place whose drawing is under a spot on the screen */
 function at(px,py){const[left,top]=corner(),u=left+px/zoom,v=top+py/zoom;
   const s=places.filter(s=>Math.abs(u-s.x)<s.rx+6&&v>s.y-s.height-4&&v<s.y+10).sort((a,b)=>b.y-a.y)[0];return s&&s.id}
+/* Where a place is, in screen pixels, on the screen or off it */
+function spot(id){const s=placeOf(id),[left,top]=corner();return s&&{x:(s.x-left)*zoom,y:(s.y-20-top)*zoom}}
 /* The same for the players' names */
 function names(){const[left,top]=corner();
   return[...pals.values()].map(c=>{const px=c.x-left,py=c.y-top+9;return{id:c.id,x:px*zoom,y:py*zoom,out:px<0||px>wide||py<0||py>high*.86}})}
 return{
-  pic,fit,paint,step,tags,names,at,near,go,wire,letGo,crowd,heard,
+  pic,fit,paint,step,tags,names,at,spot,near,go,wire,letGo,crowd,heard,
   get walked(){return walked},
   get where(){return[Math.round(x*10)/10,Math.round(y*10)/10,pal.yaw]},
   open(list){places=HubScene.open(list)},
