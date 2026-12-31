@@ -280,7 +280,7 @@ function pkGround(g,list,t){for(const f in LAND){const at=list.filter(q=>q[0]===
     if(f==='pond'||f==='beach')for(const[,x,y]of at)pkGlint(g,x,y-4,t)}}
 function pkGlint(g,x,y,t){g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2.2;g.lineCap='round';g.beginPath();for(const[a,b,l]of[[-26,-7,10],[18,4,13]]){const o=Math.sin(t/900+a+x)*3;g.moveTo(x+a-l+o,y+b);g.quadraticCurveTo(x+a+o,y+b-3.5,x+a+l+o,y+b)}g.stroke()}
 /* How big a picture is drawn: trees fit 190 units high, animals stay readable but within 80 wide */
-const pkTreeZ=a=>{const q=ART[a][0];return Math.min(1,380/q[3],320/q[2])},pkZ=a=>{const q=ART[a][0];return Math.min(1,160/q[2],140/q[3])};
+const pkTreeZ=a=>{const q=ART[a][0];return Math.min(1,380/q[3],320/q[2])},pkZ=a=>{const q=ART[a][0];return Math.max(.1,Math.min(1,160/q[2],140/q[3]))};
 const dropAt=(x,y,k)=>[x+PLANT[k].r*1.3+14,y+9];
 
 /* The animals on screen, each wandering about its place */
@@ -320,13 +320,14 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   const due=pkBuild?[]:paying();godMove(dt);
   if(pkSel&&mine.includes(pkSel)){const f=Object.hasOwn(FEATS,pkSel[0]);g.setLineDash([9,7]);g.lineDashOffset=-t/40;g.lineWidth=4;g.strokeStyle='#ffc93c';g.beginPath();g.ellipse(pkSel[1],pkSel[2],f?90:44,f?46:23,0,0,7);g.stroke();g.setLineDash([])}
   const items=[],tree=(q,k,a=1)=>{const[n,x,y]=q;g.globalAlpha=a;pkOval(g,'rgba(40,40,10,.25)',x,y,PLANT[k].r*1.5,PLANT[k].r*.7);pkPic(g,n,x,y,0,1,pkTreeZ(n),calmP()?0:Math.sin(t/620+x)*.016);g.globalAlpha=1};
-  for(const q of mine){const k=treeAt(q[0]);if(k>=0&&seen(q[1],q[2],130))items.push([q[2],()=>tree(q,k)])}
-  for(const[w,n,x,y]of SIGHTS)if(reached(w)&&seen(x,y,130))items.push([y,()=>{if(PKB[n]){g.save();g.translate(x,y);PKB[n](g);g.restore()}else pkPic(g,n,x,y,0,1,n.startsWith('d_')?1.5:1)}]);
+  for(const q of mine){const k=treeAt(q[0]);if(k>=0&&seen(q[1],q[2],130))items.push([q[2],()=>tree(q,k),q[0]])}
+  for(const[w,n,x,y]of SIGHTS)if(reached(w)&&seen(x,y,130))items.push([y,()=>{if(PKB[n]){g.save();g.translate(x,y);PKB[n](g);g.restore()}else pkPic(g,n,x,y,0,1,n.startsWith('d_')?1.5:1)},n]);
   for(const o of pkActors){pkMove(o,dt);if(!seen(o.x,o.y,70)){o.top=undefined;continue}items.push([o.y,()=>{const P=PLANT[o.k],walk=o.wait<=0,up=P.fly&&walk?P.fly*.9+Math.sin(t/160+o.j)*2:0,z=pkZ(o.a),f=walk?(P.fly?7:2+Math.floor(t/85+o.j*3)%4):Math.sin(t/700+o.j*2)>.55?1:0,bob=o.swim?Math.sin(t/500+o.j)*1.2:0;
     if(o.swim){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(o.x,o.y+1,(20+Math.sin(t/400+o.j)*3)*z,7*z,0,0,7);g.stroke()}else pkOval(g,'rgba(40,40,10,'+(o.ghost?.12:.25)+')',o.x,o.y,13*z,6*z);
-    if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up+bob,f,o.m,z,0,o.swim?.14:0);o.top=o.y-up-ART[o.a][0][5]/2*z}])}
-  if(pkGod)items.push([pkGod.y,()=>godDraw(g,t)]);
-  items.sort((a,b)=>a[0]-b[0]);for(const[,f]of items)f();
+    if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up+bob,f,o.m,z,0,o.swim?.14:0);o.top=o.y-up-ART[o.a][0][5]/2*z},o.a])}
+  if(pkGod)items.push([pkGod.y,()=>godDraw(g,t),PLANT[pkGod.k].a]);
+  /* One thing that can't be drawn is left out and named once. It must not take everything after it along: that left an island without animals or clouds. */
+  items.sort((a,b)=>a[0]-b[0]);for(const[,f,n]of items){if(pkBad.has(n))continue;try{f()}catch(e){pkBad.add(n);console.warn(n,e);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);g.globalAlpha=1;g.globalCompositeOperation='source-over';toast((PLANT[kOf(n)]?.n||'Something')+' can\'t be drawn right now ('+(e.name||'error')+').',4000)}}
   /* On top of everything, so nothing hides them: what can be collected */
   if(!pkBuild){for(const q of due){const[x,y]=dropAt(q[1],q[2],treeAt(q[0]));pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}
     if(pkGod&&godDue())pkPic(g,'d_gift',pkGod.x,pkGod.top-4+Math.sin(t/300)*4,0,1,Math.max(2.2,1.1/s));
@@ -418,10 +419,11 @@ function pkShelf(){const el=$('pkShelf');if(!el)return;el.hidden=!pkBuild;$('pkB
 function pkFind(a){const k=kOf(a),o=PLANT[k].pet==='god'?pkGod:pkActors.find(o=>o.a===a&&!o.ghost);if(!o)return toast(PLANT[k].n+(tripOf(a)?' is out on an errand.':' is not about right now.'),2600);
   pkGo(o.x,o.y-(PLANT[k].pet?90:20),Math.max(pkCam.z,.9));pkMark={o,n:PLANT[k].n,t:now()}}
 let pkMark=null;
+const pkBad=new Set();   // what couldn't be drawn since the park was opened
 let pkEat=0;   // when a drag out of the row ended, so that the click it leaves behind does nothing
 /* What the player placed before the island's own things moved, and now stands on one of them, moves to the nearest free ground */
 function pkTidy(){let n=0;for(const q of placed())if(!pkFree(q[0],q[1],q[2],q)){const to=pkFit(q[0],q[1],q[2],q,260);if(to){q[1]=to[0];q[2]=to[1];n++}}if(n)keep()}
-function park(){pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
+function park(){pkBad.clear();pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
   show('park','<div class="card parkc" id="team"><h2><span>Park</span></h2>'+purse()+'<div id="pkBox"><canvas id="pk" aria-label="The park: an island with your trees and animals"></canvas><button id="pkZ">Whole island</button></div><p id="pkMsg" role="status"></p><div id="pkShelf" hidden></div></div><div class="row3"><button class="small" id="pkAll">Collect all</button><button class="small" id="pkFill" hidden></button><button class="small" id="pkB">Build</button><button class="small" id="mK">Done</button></div>');
   $('veil').firstChild.classList.add('wide','parkp');const c=$('pk');c.onpointerdown=pkDown;c.onpointermove=pkDrag;c.onpointerup=c.onpointercancel=pkUp;c.onwheel=pkWheel;
   $('mK').onclick=menu;$('pkAll').onclick=pkAll;$('pkB').onclick=()=>{pkBuild=!pkBuild;pkBack=null;pkShelf()};

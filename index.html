@@ -2761,7 +2761,7 @@ async function roomSeat(roomCode){
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-78-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='b17e',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='6821',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
   const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3426,16 +3426,16 @@ function Freddie(canvas,glb){
     gl.viewport(0,0,lw*px,lh*px);gl.useProgram(up.p);gl.bindTexture(gl.TEXTURE_2D,low.t);gl.uniform3fv(up.u('ink'),rgb[0]);gl.uniform1f(up.u('line'),o.line===false?0:1);gl.uniform2f(up.u('S'),lw,lh);gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   return{draw,clips,tris:all.length/3,bones:joints.length}}
   const ART3=24,UNIT=44,W=92,HT=74,TILT=26,CY=.55,FOOT=Math.round(HT/2+CY*Math.cos(TILT*Math.PI/180)*ART3),CLIP=['Sit','Walk','Swat','Rest','Pounce','Walk','Sit'],seen=new Map();
-  const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false;
+  const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false,done=false;
   const wrap=a=>((a%360)+540)%360-180;
   function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34+.2*(o.mew||0),headLift:20+24*(o.mew||0),headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
   function stills(){const X=4,g=still.getContext('2d',{willReadFrequently:true}),L=[['Sit',0],['Sit',.45],['Walk',0],['Walk',.25],['Walk',.5],['Walk',.75],['Swat',.45],['Pounce',.55],['Rest',.4]];
     still.width=W*X*L.length;still.height=HT*X;still.complete=true;still.naturalWidth=still.width;still.naturalHeight=still.height;g.imageSmoothingEnabled=false;
-    ART.a_fred3d=L.map(([n,u],i)=>{paint({clip:n,time:u*F.clips[n].dur,yaw:-55});const x=i*W*X;g.drawImage(c,x,0,W*X,HT*X);const d=g.getImageData(x,0,W*X,HT*X).data;let x0=1e9,y0=1e9,x1=0,y1=0;
+    const got=L.map(([n,u],i)=>{paint({clip:n,time:u*F.clips[n].dur,yaw:-55});const x=i*W*X;g.drawImage(c,x,0,W*X,HT*X);const d=g.getImageData(x,0,W*X,HT*X).data;let x0=1e9,y0=1e9,x1=0,y1=0;
       for(let q=0;q<HT*X;q+=X)for(let p=0;p<W*X;p+=X)if(d[(q*W*X+p)*4+3]){x0=Math.min(x0,p);x1=Math.max(x1,p+X);y0=Math.min(y0,q);y1=Math.max(y1,q+X)}
-      return[x+x0,y0,x1-x0,y1-y0,W*X/2-x0,FOOT*X-y0]})}
-  function wake(){if(asked)return;asked=true;fetch('src/freddie.glb?v=de54d1acc2a1').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{F=Freddie(c,b);stills();const k=kOf('a_fred3d');if(mug.length){mug[k]=portrait(PLANT[k]);$('pal').dataset.t='';bar()}})
-    .catch(e=>{F=null;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
+      return[x+x0,y0,x1-x0,y1-y0,W*X/2-x0,FOOT*X-y0]});if(got.some(q=>!(q[2]>0&&q[3]>0)))return false;ART.a_fred3d=got;return true}
+  function wake(){if(asked)return;asked=true;fetch('src/freddie.glb?v=de54d1acc2a1').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async b=>{for(let i=0;;i++){F=Freddie(c,b);if(stills())break;if(i>3)throw Error('his pictures stay empty');await new Promise(r=>setTimeout(r,400))}done=true;const k=kOf('a_fred3d');if(mug.length){mug[k]=portrait(PLANT[k]);$('pal').dataset.t='';bar()}})
+    .catch(e=>{F=null;done=false;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
   function beat(id,t,ms){const s=seen.get(id);if(!s)return;const d=t-s.beatAt;s.per=d>60&&d<ms*1.6?d:ms;s.beats++;s.beatAt=t}
   function mew(id,t,v){const s=seen.get(id);if(s){s.mewAt=t;s.mewMs=620/v}}
   function draw(t,p,y,m,z,time,speed,ms){wake();if(!F)return false;
@@ -3451,8 +3451,8 @@ function Freddie(canvas,glb){
     if(key!==s.key){s.key=key;paint(o);s.g.clearRect(0,0,W,HT);s.g.drawImage(c,0,0)}
     const u=UNIT/ART3*z,was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cx.drawImage(s.v,p.x-W/2*u,y-FOOT*u,W*u,HT*u);cx.imageSmoothingEnabled=was;return true}
   function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
-  async function wait(){wake();for(let i=0;i<50&&!F;i++)await new Promise(r=>setTimeout(r,100))}
-  return{draw,beat,mew,show,wake,wait,still,get ready(){return!!F}}})();
+  async function wait(){wake();for(let i=0;i<50&&!done;i++)await new Promise(r=>setTimeout(r,100))}
+  return{draw,beat,mew,show,wake,wait,still,get ready(){return done}}})();
 ART.a_fred3d=ART.a_freddie;
 
 // Bake the resident once at startup with the same paper cat renderer as the animal atlas.
@@ -5559,7 +5559,7 @@ function pkGround(g,list,t){for(const f in LAND){const at=list.filter(q=>q[0]===
     for(const[,x,y]of at)g.drawImage(pkTop(f,(x*7+y)%3),x-100,y-80,200,130);
     if(f==='pond'||f==='beach')for(const[,x,y]of at)pkGlint(g,x,y-4,t)}}
 function pkGlint(g,x,y,t){g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2.2;g.lineCap='round';g.beginPath();for(const[a,b,l]of[[-26,-7,10],[18,4,13]]){const o=Math.sin(t/900+a+x)*3;g.moveTo(x+a-l+o,y+b);g.quadraticCurveTo(x+a+o,y+b-3.5,x+a+l+o,y+b)}g.stroke()}
-const pkTreeZ=a=>{const q=ART[a][0];return Math.min(1,380/q[3],320/q[2])},pkZ=a=>{const q=ART[a][0];return Math.min(1,160/q[2],140/q[3])};
+const pkTreeZ=a=>{const q=ART[a][0];return Math.min(1,380/q[3],320/q[2])},pkZ=a=>{const q=ART[a][0];return Math.max(.1,Math.min(1,160/q[2],140/q[3]))};
 const dropAt=(x,y,k)=>[x+PLANT[k].r*1.3+14,y+9];
 let pkActors=[],pkFloats=[],pkT=0,pkRaf=0,pkGlints=null,pkFoam=null;
 const pkCam={x:REGIONS[0].at[0]+40,y:REGIONS[0].at[1]+40,z:0,fit:.2,w:0,h:0,s:1,to:null},pkV=new Map();
@@ -5594,13 +5594,13 @@ function pkDraw(){const c=$('pk');if(!c)return;const box0=c.parentNode,W0=box0.c
   const due=pkBuild?[]:paying();godMove(dt);
   if(pkSel&&mine.includes(pkSel)){const f=Object.hasOwn(FEATS,pkSel[0]);g.setLineDash([9,7]);g.lineDashOffset=-t/40;g.lineWidth=4;g.strokeStyle='#ffc93c';g.beginPath();g.ellipse(pkSel[1],pkSel[2],f?90:44,f?46:23,0,0,7);g.stroke();g.setLineDash([])}
   const items=[],tree=(q,k,a=1)=>{const[n,x,y]=q;g.globalAlpha=a;pkOval(g,'rgba(40,40,10,.25)',x,y,PLANT[k].r*1.5,PLANT[k].r*.7);pkPic(g,n,x,y,0,1,pkTreeZ(n),calmP()?0:Math.sin(t/620+x)*.016);g.globalAlpha=1};
-  for(const q of mine){const k=treeAt(q[0]);if(k>=0&&seen(q[1],q[2],130))items.push([q[2],()=>tree(q,k)])}
-  for(const[w,n,x,y]of SIGHTS)if(reached(w)&&seen(x,y,130))items.push([y,()=>{if(PKB[n]){g.save();g.translate(x,y);PKB[n](g);g.restore()}else pkPic(g,n,x,y,0,1,n.startsWith('d_')?1.5:1)}]);
+  for(const q of mine){const k=treeAt(q[0]);if(k>=0&&seen(q[1],q[2],130))items.push([q[2],()=>tree(q,k),q[0]])}
+  for(const[w,n,x,y]of SIGHTS)if(reached(w)&&seen(x,y,130))items.push([y,()=>{if(PKB[n]){g.save();g.translate(x,y);PKB[n](g);g.restore()}else pkPic(g,n,x,y,0,1,n.startsWith('d_')?1.5:1)},n]);
   for(const o of pkActors){pkMove(o,dt);if(!seen(o.x,o.y,70)){o.top=undefined;continue}items.push([o.y,()=>{const P=PLANT[o.k],walk=o.wait<=0,up=P.fly&&walk?P.fly*.9+Math.sin(t/160+o.j)*2:0,z=pkZ(o.a),f=walk?(P.fly?7:2+Math.floor(t/85+o.j*3)%4):Math.sin(t/700+o.j*2)>.55?1:0,bob=o.swim?Math.sin(t/500+o.j)*1.2:0;
     if(o.swim){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(o.x,o.y+1,(20+Math.sin(t/400+o.j)*3)*z,7*z,0,0,7);g.stroke()}else pkOval(g,'rgba(40,40,10,'+(o.ghost?.12:.25)+')',o.x,o.y,13*z,6*z);
-    if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up+bob,f,o.m,z,0,o.swim?.14:0);o.top=o.y-up-ART[o.a][0][5]/2*z}])}
-  if(pkGod)items.push([pkGod.y,()=>godDraw(g,t)]);
-  items.sort((a,b)=>a[0]-b[0]);for(const[,f]of items)f();
+    if(o.ghost)pkDark(g,o.a,o.x,o.y-up,f,o.m,z);else pkPic(g,o.a,o.x,o.y-up+bob,f,o.m,z,0,o.swim?.14:0);o.top=o.y-up-ART[o.a][0][5]/2*z},o.a])}
+  if(pkGod)items.push([pkGod.y,()=>godDraw(g,t),PLANT[pkGod.k].a]);
+  items.sort((a,b)=>a[0]-b[0]);for(const[,f,n]of items){if(pkBad.has(n))continue;try{f()}catch(e){pkBad.add(n);console.warn(n,e);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);g.globalAlpha=1;g.globalCompositeOperation='source-over';toast((PLANT[kOf(n)]?.n||'Something')+' can\'t be drawn right now ('+(e.name||'error')+').',4000)}}
   if(!pkBuild){for(const q of due){const[x,y]=dropAt(q[1],q[2],treeAt(q[0]));pkSeed(g,x,y+Math.sin(t/400+x)*2,Math.max(1.3,.62/s))}
     if(pkGod&&godDue())pkPic(g,'d_gift',pkGod.x,pkGod.top-4+Math.sin(t/300)*4,0,1,Math.max(2.2,1.1/s));
     for(const o of pkActors)if(!o.ghost&&!o.home&&G.vis[o.j]&&!G.vis[o.j][3]&&o.top!==undefined)pkPic(g,'d_gift',o.x,o.top-6+Math.sin(t/300+o.j)*3,0,1,Math.max(1.3,.75/s))}
@@ -5681,9 +5681,10 @@ function pkShelf(){const el=$('pkShelf');if(!el)return;el.hidden=!pkBuild;$('pkB
 function pkFind(a){const k=kOf(a),o=PLANT[k].pet==='god'?pkGod:pkActors.find(o=>o.a===a&&!o.ghost);if(!o)return toast(PLANT[k].n+(tripOf(a)?' is out on an errand.':' is not about right now.'),2600);
   pkGo(o.x,o.y-(PLANT[k].pet?90:20),Math.max(pkCam.z,.9));pkMark={o,n:PLANT[k].n,t:now()}}
 let pkMark=null;
+const pkBad=new Set();
 let pkEat=0;
 function pkTidy(){let n=0;for(const q of placed())if(!pkFree(q[0],q[1],q[2],q)){const to=pkFit(q[0],q[1],q[2],q,260);if(to){q[1]=to[0];q[2]=to[1];n++}}if(n)keep()}
-function park(){pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
+function park(){pkBad.clear();pkTidy();parkDay();pkBuild=false;pkSel=pkCarry=pkBack=null;pkV.clear();const G=save.park,n=parks().length;
   show('park','<div class="card parkc" id="team"><h2><span>Park</span></h2>'+purse()+'<div id="pkBox"><canvas id="pk" aria-label="The park: an island with your trees and animals"></canvas><button id="pkZ">Whole island</button></div><p id="pkMsg" role="status"></p><div id="pkShelf" hidden></div></div><div class="row3"><button class="small" id="pkAll">Collect all</button><button class="small" id="pkFill" hidden></button><button class="small" id="pkB">Build</button><button class="small" id="mK">Done</button></div>');
   $('veil').firstChild.classList.add('wide','parkp');const c=$('pk');c.onpointerdown=pkDown;c.onpointermove=pkDrag;c.onpointerup=c.onpointercancel=pkUp;c.onwheel=pkWheel;
   $('mK').onclick=menu;$('pkAll').onclick=pkAll;$('pkB').onclick=()=>{pkBuild=!pkBuild;pkBack=null;pkShelf()};

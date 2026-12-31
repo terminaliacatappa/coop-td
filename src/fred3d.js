@@ -62,17 +62,18 @@ function Freddie(canvas,glb){
   return{draw,clips,tris:all.length/3,bones:joints.length}}
   /* ART: picture pixels per model unit. UNIT: map units per model unit. W, HT: the picture. TILT: how far the camera looks down. */
   const ART3=24,UNIT=44,W=92,HT=74,TILT=26,CY=.55,FOOT=Math.round(HT/2+CY*Math.cos(TILT*Math.PI/180)*ART3),CLIP=['Sit','Walk','Swat','Rest','Pounce','Walk','Sit'],seen=new Map();
-  const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false;
+  const c=document.createElement('canvas');c.width=W;c.height=HT;const still=document.createElement('canvas');let F=null,asked=false,done=false;
   const wrap=a=>((a%360)+540)%360-180;
   function paint(o){const y=wrap(o.yaw);F.draw({...o,yaw:y,pitch:TILT,scale:ART3,pixel:1,cx:0,cy:CY,headScale:1.34+.2*(o.mew||0),headLift:20+24*(o.mew||0),headTurn:Math.max(-32,Math.min(32,y))*Math.max(0,Math.min(1,(150-Math.abs(y))/40))})}
   /* The frames every animal has, for cards, the shop and the Park: sit, sit, four of the walk, swat, pounce, rest. 4 px per picture pixel. */
+  /* A phone can hand back an empty picture, for instance while the page is in the background. An empty one has no size to draw at, so then there are none. */
   function stills(){const X=4,g=still.getContext('2d',{willReadFrequently:true}),L=[['Sit',0],['Sit',.45],['Walk',0],['Walk',.25],['Walk',.5],['Walk',.75],['Swat',.45],['Pounce',.55],['Rest',.4]];
     still.width=W*X*L.length;still.height=HT*X;still.complete=true;still.naturalWidth=still.width;still.naturalHeight=still.height;g.imageSmoothingEnabled=false;
-    ART.a_fred3d=L.map(([n,u],i)=>{paint({clip:n,time:u*F.clips[n].dur,yaw:-55});const x=i*W*X;g.drawImage(c,x,0,W*X,HT*X);const d=g.getImageData(x,0,W*X,HT*X).data;let x0=1e9,y0=1e9,x1=0,y1=0;
+    const got=L.map(([n,u],i)=>{paint({clip:n,time:u*F.clips[n].dur,yaw:-55});const x=i*W*X;g.drawImage(c,x,0,W*X,HT*X);const d=g.getImageData(x,0,W*X,HT*X).data;let x0=1e9,y0=1e9,x1=0,y1=0;
       for(let q=0;q<HT*X;q+=X)for(let p=0;p<W*X;p+=X)if(d[(q*W*X+p)*4+3]){x0=Math.min(x0,p);x1=Math.max(x1,p+X);y0=Math.min(y0,q);y1=Math.max(y1,q+X)}
-      return[x+x0,y0,x1-x0,y1-y0,W*X/2-x0,FOOT*X-y0]})}
-  function wake(){if(asked)return;asked=true;fetch('/*FREDDIE*/').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{F=Freddie(c,b);stills();const k=kOf('a_fred3d');if(mug.length){mug[k]=portrait(PLANT[k]);$('pal').dataset.t='';bar()}})
-    .catch(e=>{F=null;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
+      return[x+x0,y0,x1-x0,y1-y0,W*X/2-x0,FOOT*X-y0]});if(got.some(q=>!(q[2]>0&&q[3]>0)))return false;ART.a_fred3d=got;return true}
+  function wake(){if(asked)return;asked=true;fetch('/*FREDDIE*/').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async b=>{for(let i=0;;i++){F=Freddie(c,b);if(stills())break;if(i>3)throw Error('his pictures stay empty');await new Promise(r=>setTimeout(r,400))}done=true;const k=kOf('a_fred3d');if(mug.length){mug[k]=portrait(PLANT[k]);$('pal').dataset.t='';bar()}})
+    .catch(e=>{F=null;done=false;console.warn('Freddie stays flat:',e.message);setTimeout(()=>asked=false,15000)})}
   /* A paw came down: unit id, at t. The walk is timed by these, so every step lands with its shockwave, on guests' screens too. */
   function beat(id,t,ms){const s=seen.get(id);if(!s)return;const d=t-s.beatAt;s.per=d>60&&d<ms*1.6?d:ms;s.beats++;s.beatAt=t}
   /* He throws his head up and meows */
@@ -94,6 +95,6 @@ function Freddie(canvas,glb){
   /* Walking up to the player, for the reveal */
   function show(to,sec){wake();if(!F)return false;paint({clip:'Walk',time:Math.round(sec*.55*16)/16,yaw:-38});if(to.width!==W*6){to.width=W*6;to.height=HT*6}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,to.width,to.height);g.drawImage(c,0,0,to.width,to.height);return true}
   /* Until his picture is in, or 5 seconds at most */
-  async function wait(){wake();for(let i=0;i<50&&!F;i++)await new Promise(r=>setTimeout(r,100))}
-  return{draw,beat,mew,show,wake,wait,still,get ready(){return!!F}}})();
+  async function wait(){wake();for(let i=0;i<50&&!done;i++)await new Promise(r=>setTimeout(r,100))}
+  return{draw,beat,mew,show,wake,wait,still,get ready(){return done}}})();
 ART.a_fred3d=ART.a_freddie;
