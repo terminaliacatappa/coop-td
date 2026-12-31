@@ -39,7 +39,7 @@ function palDraw(g,p,s,x,y,t){
   if(swim){pkOval(g,'#3f8fb0',x,y,r+7,(r+7)*.36);pkOval(g,'#7fd0e4',x,y+.6,r+5,(r+5)*.33);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.4;g.beginPath();g.ellipse(x,y+.6,r*.72+Math.sin(t/400+s.j)*2,r*.2,0,0,7);g.stroke()}
   else pkOval(g,'rgba(40,40,10,.25)',x,y,Math.max(9,r*.8),Math.max(4,r*.32));
   pkPic(g,s.art,x,y-up+(swim?Math.sin(t/500+s.j)*1.2:0),f,s.m,z,0,swim?.14:0)}
-function palCall(p,g=.5){const a=herdOf(palAt(p))[0];sound('call '+(CALLS[a]?a:CALLS[palAt(p)]?palAt(p):PAL0),0,g)}
+function palCall(p,g=.5,after=0,rate=1){const a=herdOf(palAt(p))[0];sound('call '+(CALLS[a]?a:CALLS[palAt(p)]?palAt(p):PAL0),after,g,rate)}
 function palMenu(){
   stroll?.letGo();show('avatar','<div class="card" id="team"><h2><span>Avatar</span><span id="palN"></span></h2><div id="tiles"></div></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=hub;
@@ -57,7 +57,7 @@ function hubLoad(){return hubGet||=(async()=>{
   const v='?v=/*HUBV*/',add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=()=>{e.remove();no(Error('Hub file missing'))};document.head.appendChild(e)});
   await Promise.all([add('link',{rel:'stylesheet',href:'hub/hub.css'+v}),add('script',{src:'hub/scene.js'+v}).then(()=>add('script',{src:'hub/hub.js'+v}))]);
   if(typeof HubScene==='function')HubScene=HubScene({box,rim,pkOval,pkPic,pkGlint,dice,trace,away,SOFT,PKB,pod,LURE});
-  stroll=HubWalk({ids:spots().map(s=>s.id),live:hubLive,act:hubAct,actors:hubCast,herd:p=>herdOf(palAt(p)),draw:palDraw,called:palCall})})().catch(e=>{hubGet=null;console.warn('Hub unavailable',e);throw e})}
+  stroll=HubWalk({ids:spots().map(s=>s.id),live:hubLive,act:hubAct,actors:hubCast,herd:p=>herdOf(palAt(p)),draw:palDraw,called:palHeard,calm,tint:p=>roomy()?COL[p]:'#fff6df'})})().catch(e=>{hubGet=null;console.warn('Hub unavailable',e);throw e})}
 /* The hub as the backdrop of a room's own screen */
 function hubBehind(){ascMenu.release();hubOn=true;hubLoad().catch(()=>{})}
 function hub(){
@@ -107,7 +107,7 @@ function hubGo(id){if(calm()){stroll.jump(id);return hubOpen(id)}stroll.go(id,()
 /* The place within reach. In a room with others, standing at the gate is all there is to do there. */
 const hubNear=()=>{const id=stroll.near();return id==='fight'&&roomy()&&here.length>1?null:id};
 /* The paw button, E, Space or Enter */
-function hubAct(){if(!stroll)return;const id=hubNear();if(id)return hubOpen(id);hubMeows++;stroll.meow(now());palCall(me,1)}
+function hubAct(){if(!stroll)return;const id=hubNear();if(id)return hubOpen(id);if(!emoTurn($('hbPaw')))return;hubMeows++;stroll.meow(now());palCall(me,1)}
 function hubList(){stroll.letGo();pop('<h2>Places</h2><div class="row2" id="hbList">'+spots().map(s=>'<button class="pickb" data-id="'+s.id+'">'+$(s.el).innerHTML+'</button>').join('')+'</div>',[['Close']]);
   $('hbList').onclick=e=>{const b=e.target.closest('button');if(b){shut();stroll.jump(b.dataset.id);hubOpen(b.dataset.id)}}}
 /* Who else is about: animals from the team, in front of its den */

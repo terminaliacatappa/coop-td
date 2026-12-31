@@ -332,6 +332,19 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 #shades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px}
 #shades button{height:40px;min-width:0;padding:0;color:white;text-shadow:0 1px 3px black}
 #shades [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+/* Calls and emotes */
+#emoB{padding:8px 10px;display:grid;place-items:center}#emoB.wait,#hbPaw.wait:not(.near){background:linear-gradient(var(--paper),var(--paper)) 0 100%/100% 0 no-repeat #a99fae;animation:emoFill 2s linear}@keyframes emoFill{to{background-size:100% 100%}}
+#emoT{position:absolute;left:8px;z-index:2;display:grid;grid-template-columns:repeat(3,76px);gap:6px;padding:8px;border-radius:14px;background:rgba(43,34,51,.94)}
+#emoT button{min-height:62px;padding:5px 2px;display:grid;justify-items:center;align-content:center;gap:2px;font:800 14px/1 Nunito,sans-serif}#emoT svg{width:40px;height:36px}
+#emoT .fast{grid-column:1/-1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--sun);font:400 20px/1 "Lilita One",Nunito,sans-serif}#emoT .fast svg{height:26px;width:30px}
+#emoF{position:absolute;left:0;right:0;top:calc(max(env(safe-area-inset-top),0px) + 6px);z-index:6;display:grid;justify-items:center;gap:5px;pointer-events:none}
+#emoF>div{display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);height:46px;padding:0 14px 0 5px;border:3px solid var(--c);border-radius:23px;background:rgba(43,34,51,.95);color:var(--paper);animation:emoIn 2.6s both}
+#emoF b{font:800 16px/1.1 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#emoF strong{font:400 20px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap}
+#emoF svg{flex:none;width:36px;height:32px}#emoF .emoA{flex:none;width:34px;height:34px;border-radius:50%;background:var(--paper);display:grid;place-items:center;overflow:hidden}.emoA img{width:30px;height:30px;object-fit:contain}
+#emoF .fast{background:var(--sun);color:var(--ink)}#emoF .call{color:var(--paper)}#emoF .call svg{color:var(--sun);height:26px;width:28px}#emoF .call path{animation:emoWave .7s 3 both}#emoF .w2{animation-delay:.12s!important}#emoF .w3{animation-delay:.24s!important}
+@keyframes emoIn{0%{opacity:0;transform:translateY(-14px) scale(.8)}7%{opacity:1;transform:scale(1.06)}12%,88%{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}@keyframes emoWave{0%{opacity:.15}40%{opacity:1}to{opacity:.35}}
+#spd[data-ask]{position:relative;animation:emoAsk .6s ease-in-out infinite alternate}#spd[data-ask]::after{content:attr(data-ask);position:absolute;right:-7px;bottom:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d8392b;color:#fff;font:800 14px/22px Nunito,sans-serif}@keyframes emoAsk{to{box-shadow:0 0 0 5px var(--paper),0 0 16px 8px var(--sun)}}
+@media(prefers-reduced-motion:reduce){#emoF *,#emoF>div,#emoB.wait,#hbPaw.wait:not(.near){animation:none}#spd[data-ask]{animation:none;box-shadow:0 0 0 5px var(--paper)}}
 #players{font-size:14px;padding:8px;max-width:132px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #games{max-height:55vh}
 button.roomEntry,button.owner{white-space:pre-line;text-align:left;font:800 16px/1.4 Nunito,sans-serif;padding:10px;background:#fff3d4;color:var(--ink)}
@@ -399,9 +412,10 @@ const catappaBoot=(()=>{
 </script>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
-    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
+    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="boonB" hidden></button><button id="swap" hidden>Change team</button>
+    <div id="emoT" hidden role="group" aria-label="Emotes"></div>
     <div id="aims" hidden><div id="symRead" hidden></div><p id="aimT" role="status"></p><div id="aimB" role="group" aria-label="Who it aims for"></div></div>
     <div id="toast" role="status"></div>
     <div id="veil"></div>
@@ -409,6 +423,7 @@ const catappaBoot=(()=>{
   </div>
   <div class="bar" id="bot" hidden><span id="merchantCount" hidden></span><div id="pal"></div><div id="sel" hidden><span id="sName"></span><button id="sUp"></button><button id="sSell"></button></div><button id="go">Wave 1</button></div>
   <div id="info" hidden><span class="num"><small>Lives</small><span id="lives"></span></span><span class="num"><small>Gold</small><span id="gold"></span></span><span class="num"><small>Wave</small><span id="wave"></span></span><span class="num" id="next"></span></div>
+  <div id="emoF" role="status"></div>
   <div id="coach" hidden><div id="cRing"></div><div id="cSpot" hidden></div><div id="cGo" hidden></div><div id="cSay"><p id="cText" role="status"></p><div id="cRow"></div></div></div>
 </div>
 <script>/*PEERJS*/</script>
@@ -2486,7 +2501,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-88-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-89-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2547,6 +2562,7 @@ function tellVotes(){readyMask=voteMask();for(const l of links)send(l,{k:'votes'
 function fromGuest(l,m){
   if(m.k==='vote')return receiveVote(l,m);
   if(m.k==='walk')return hubHear(l,m);
+  if(m.k==='say')return emoHear(l,m);
   if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
   if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
   if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
@@ -2639,6 +2655,7 @@ async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.r
 function fromHost(l,m){
   if(m.k==='report'){guestReport=m;return}
   if(m.k==='walkers')return hubHear(l,m);
+  if(m.k==='say')return emoHear(l,m);
   if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();on=!!m.on;if(on){
       V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
     }else{hubHome();hub()}}
@@ -3726,8 +3743,8 @@ const owed=()=>[...V.pend.values()].reduce((n,p)=>n+mine(p.k).cost,0);
 const why=v=>(M.world===4&&!PLANT[pick].swims&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||ruleBlock(pick,v.towers)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<price(mine(pick))?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 /* Only the host (or a solo player) can change speed. Guests see it when it is not normal. */
-function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a}
-$('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to};
+function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a;emoWaiting(v.speed>=SPEEDS.at(-1))}
+$('spd').onclick=()=>{if(mode==='guest'||!S)return;const i=SPEEDS.indexOf(S.speed),to=SPEEDS[(i+1)%SPEEDS.length];acc*=to/S.speed;S.speed=to;emoAsks.clear()};
 let told=false;
 /* A red glow at the screen's edges when humans get through, stronger for more lives lost, and a slow pulse once 5 or fewer are left. */
 let livesWas=null,hurtT=0;
@@ -3965,7 +3982,7 @@ function lagUI(){const el=$('lag');el.hidden=!save.set.lag||mode==='solo'||mode=
 let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
-function bars(on){focusPlayer(-1);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on){hurt(null);panel(null);for(const id of['spd','swap','mini','boonB','huntB'])$(id).hidden=true}$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
+function bars(on){focusPlayer(-1);emoBars(on);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on){hurt(null);panel(null);for(const id of['spd','swap','mini','boonB','huntB'])$(id).hidden=true}$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
 function play(){ascMenu.release();hubOn=false;if(stroll)HubScene.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
@@ -4485,6 +4502,7 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
   $('mG').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('mB').onclick=menu;i.focus()}
 
 /*HUB*/
+/*SIGNALS*/
 /*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';

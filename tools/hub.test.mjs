@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const page=read('src/index.src.html'),hub=read('src/hub.js'),scene=read('hub/scene.js'),built=read('index.html');
+const page=read('src/index.src.html'),hub=read('src/hub.js'),scene=read('hub/scene.js'),signals=read('src/signals.js'),built=read('index.html');
 const spots=[...hub.matchAll(/\{id:'(\w+)',el:'(\w+)',n:'([^']+)'/g)].map(m=>({id:m[1],el:m[2],n:m[3]}));
 const plots=Object.fromEntries([...scene.matchAll(/^  (\w+):\{x:(\d+),y:(\d+),rx:(\d+),ry:(\d+),height:(\d+)\}/gm)].map(m=>[m[1],m.slice(2).map(Number)]));
 test('main menu: Play, Settings, Redeem code',()=>{
@@ -57,7 +57,7 @@ async function battle(fate){
   const run=new Function('fate','done','scene',`
     let HubScene,HubWalk;const brush=()=>{},save={set:{}},M={n:'Park',tag:'1-1',waves:15},stage=1;
     const box=brush,rim=brush,pkOval=brush,pkPic=brush,pkGlint=brush,dice=brush,trace=brush,away=brush,SOFT=p=>p,PKB={},LAY={},FRONT={},pod=brush,LURE={};
-    const $=()=>({dataset:{is:'hub'},hidden:true}),console={warn(){}},hubAct=brush,hubCast=brush,herdOf=brush,palAt=brush,palDraw=brush,palCall=brush,sideOf=brush,owned=brush,PLANT=[],kOf=()=>-1,spots=()=>[{id:'fight'}],due=()=>true,toast=brush,on=true,mode='solo';
+    const $=()=>({dataset:{is:'hub'},hidden:true}),console={warn(){}},hubAct=brush,hubCast=brush,herdOf=brush,palAt=brush,palDraw=brush,palCall=brush,palHeard=brush,calm=brush,sideOf=brush,owned=brush,PLANT=[],kOf=()=>-1,spots=()=>[{id:'fight'}],due=()=>true,toast=brush,on=true,mode='solo';
     const ascMenu={release(){}},rememberPlayers=brush,bar=()=>done.push('bar'),bars=v=>done.push('bars '+v),opening=()=>done.push('opening'),awake=brush;
     const document={createElement:()=>({remove(){}}),head:{appendChild(e){const f=e.src||e.href;Promise.resolve().then(()=>{if(/scene/.test(f)){const w={};new Function('window',scene)(w);HubScene=w.HubScene}if(/hub\\.js/.test(f))HubWalk=()=>({});fate.slow?0:fate.fail&&f.includes(fate.fail)?e.onerror():e.onload()})}}};
     ${load}
@@ -77,9 +77,9 @@ test('the hub hides the battle, in a room as well as alone',()=>{
     assert.deepEqual(seen,[false],'room '+room)}
 });
 test('leaving a battle takes everything of it off the screen',()=>{
-  const line=n=>{const i=page.indexOf('function '+n+'(');return page.slice(i,page.indexOf('\n',i))},els={},$=id=>els[id]??={hidden:false};
+  const line=n=>{const i=page.indexOf('function '+n+'(');return page.slice(i,page.indexOf('\n',i))},els={},$=id=>els[id]??={hidden:false,setAttribute(){}};
   const stage=page.slice(page.indexOf('<div id="stage">'),page.indexOf('<div id="toast"')),ids=[...stage.replace(/<div id="tools"[^]*?<\/div>/,'<i id="tools">').matchAll(/<(?:canvas|button|i|div) id="(\w+)"/g)].map(m=>m[1]).filter(id=>!['stage','cv','hurt','symRead','aimT','aimB'].includes(id));
   assert.ok(ids.includes('mini')&&ids.includes('aims')&&ids.includes('boonB'));
-  const bars=new Function('$','let sel=5,mode="menu";const focusPlayer=()=>{},supports=()=>false,hurt=()=>{},resize=()=>{},lagUI=()=>{};'+page.slice(page.indexOf('function panel('),page.indexOf('\n',page.indexOf('return}',page.indexOf('function panel(')))).split('return}')[0]+'return}}'+line('bars')+';return bars')($);
+  const bars=new Function('$','let sel=5,mode="menu";const focusPlayer=()=>{},supports=()=>false,hurt=()=>{},resize=()=>{},lagUI=()=>{},emoAsks=new Map(),cur=null;let emoAskNext=0;'+signals.slice(signals.indexOf('function emoTray('),signals.indexOf("$('emoB').onclick"))+signals.slice(signals.indexOf('function emoBars('),signals.indexOf('/* How many players'))+page.slice(page.indexOf('function panel('),page.indexOf('\n',page.indexOf('return}',page.indexOf('function panel(')))).split('return}')[0]+'return}}'+line('bars')+';return bars')($);
   bars(false);for(const id of [...ids,'huntB','sel','bot','info','players'])assert.equal(els[id]?.hidden,true,id)
 });

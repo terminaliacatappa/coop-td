@@ -9,6 +9,16 @@ const WALK=84,RUN=156,GAP=19;   // units a second, and between the animals of a 
 const{W:GW,H:GH}=HubScene;
 let zoom=1,wide=1,high=1;   // CSS pixels per unit, and how many units fit on the screen
 let places=HubScene.open(ids),{x,y}=HubScene.spawn,cameraX=x,cameraY=y,viewW=0,viewH=0,dense=1;
+/* A call: rings in the player's colour over the ground and notes rising from the animal */
+const CALL=1300;
+function callArt(c,x,y,age,tint){
+  c.save();const still=api.calm();
+  for(let i=0;i<3;i++){const t=still?.35+i*.25:(age-i*170)/900;if(t<=0||t>=1)continue;const r=14+t*62;c.globalAlpha=1-t;
+    c.beginPath();c.ellipse(x,y,r,r*.42,0,0,7);c.strokeStyle='#2b2233';c.lineWidth=5*(1-t)+1.4;c.stroke();c.strokeStyle=tint;c.lineWidth=3.4*(1-t)+.8;c.stroke()}
+  for(let i=0;i<3;i++){const t=still?.4:(age-i*150)/1000;if(t<=0||t>=1)continue;
+    const u=x+(i-1)*17+(still?0:Math.sin(t*6+i)*3),v=y-38-t*30-(i===1?9:0);c.globalAlpha=Math.min(1,t*6,(1-t)*2.5);
+    for(const[col,w]of[['#2b2233',5],[tint,2.2]]){c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(u+2.6,v);c.lineTo(u+2.6,v-10);c.lineTo(u+7,v-7.5);c.stroke();c.beginPath();c.ellipse(u,v,w>3?4.6:3.2,w>3?3.8:2.4,-.4,0,7);c.fill()}}
+  c.restore()}
 /* By player number: this player's own animals and, in a room, everyone else's. x, y is where the first one stands. */
 const pals=new Map();
 function makePal(id){
@@ -21,7 +31,7 @@ function makePal(id){
     /* Everything of theirs to draw, each with its own depth */
     list(now){const herd=api.herd(id),one=(b,art,i)=>({x:b.x,y:b.y,cat:true,draw(c,px,py){
       api.draw(c,id,{art,walk:now-(i?b.going:going)<110,m:i?b.m:m,j:id*1.7+i,first:!i},px,py,now);
-      const age=now-meow;if(!i&&age<520){const r=12+age*.065;c.lineWidth=1.5;c.strokeStyle='rgba(255,246,223,'+(1-age/520)+')';c.beginPath();c.ellipse(px,py,r,r*.42,0,0,7);c.stroke()}}});
+      if(!i&&now-meow<CALL)callArt(c,px,py,now-meow,api.tint(id))}});
       return[one(o,herd[0],0),...tail.map((b,i)=>one(b,herd[i+1]||herd[0],i+1))]}};
   pals.set(id,o);return o
 }
@@ -33,7 +43,7 @@ function crowd(n,list){
   for(const id of list)if(id!==own&&!pals.has(id)){const c=makePal(id);c.x=c.tx=HubScene.spawn.x+[-42,42,-20,20][id&3];c.y=c.ty=HubScene.spawn.y+24}
 }
 /* Where another player is by now, as they last said */
-function heard(id,u,v,yaw,meows,now){const c=pals.get(id);if(!c||id===own)return;c.tx=clamp(u,20,GW-20);c.ty=clamp(v,120,GH-90);c.look=yaw;if(c.meows!==undefined&&c.meows!==meows){c.meow=now;if(api.live())api.called(id)}c.meows=meows}
+function heard(id,u,v,yaw,meows,now){const c=pals.get(id);if(!c||id===own)return;c.tx=clamp(u,20,GW-20);c.ty=clamp(v,120,GH-90);c.look=yaw;if(c.meows!==undefined&&c.meows!==meows){if(api.called(id))c.meow=now}c.meows=meows}
 /* ---------- steering ---------- */
 const keys=new Set(),MOVES=['ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const down=(a,b)=>Number(keys.has(a)||keys.has(b));
