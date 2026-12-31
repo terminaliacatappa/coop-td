@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 const read=n=>readFileSync(new URL('../src/'+n,import.meta.url),'utf8'),html=read('index.src.html');
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i,a);return html.slice(i,j)};
 /* The real park and the real save code, with a small made-up roster. World n is reached while n <= open. */
-function game(open=5){
+function game(open=7){
   const c=createContext({console,Math,Date,Path2D:class{},MOVED:{},STARTERS:['t_a'],TRIPS:[],ERRANDS:[],CREW:4,TEAM:8,LOADS:3,KEY:'k',localStorage:{},COPIES:8,TRY:false,text:0});
-  runInContext(`let open=${open};const WORLDS=Array.from({length:5},()=>({n:'',all:{ground:[]}})),reached=w=>!w||w<=open,day=()=>'2026-1-1',keep=()=>{},potOf=()=>0,tripOf=()=>0,any=a=>a[Math.floor(Math.random()*a.length)];
-    const PLANT=[...Array.from({length:45},(_,i)=>({a:'t_'+(i?i:'a'),tier:'rare'})),{a:'a_otter',kin:'Otters'},{a:'a_ray',kin:'Rays'},{a:'a_swan',kin:'Swans'},{a:'a_cat'},{a:'a_boar',kin:'Boars'},{a:'t_god',tier:'apo',pet:'god'}].map(P=>({tier:'rare',...P})),kOf=a=>PLANT.findIndex(P=>P.a===a),owned=()=>true,sideOf=P=>P.a[0]==='t'?'pods':'lures',groupOf=()=>'Cats',PULL=100;let week=10;const weekNo=()=>week,queueAuto=()=>{},num=String;`+
+  runInContext(`let open=${open};const WORLDS=Array.from({length:7},()=>({n:'',all:{ground:[]}})),reached=w=>!w||w<=open,day=()=>'2026-1-1',keep=()=>{},potOf=()=>0,tripOf=()=>0,any=a=>a[Math.floor(Math.random()*a.length)];
+    const PLANT=[...Array.from({length:45},(_,i)=>({a:'t_'+(i?i:'a'),tier:'rare'})),{a:'a_otter',kin:'Otters'},{a:'a_ray',kin:'Rays'},{a:'a_clam',kin:'Clams'},{a:'a_swan',kin:'Swans'},{a:'a_cat'},{a:'a_boar',kin:'Boars'},{a:'t_god',tier:'apo',pet:'god'}].map(P=>({tier:'rare',...P})),kOf=a=>PLANT.findIndex(P=>P.a===a),owned=()=>true,sideOf=P=>P.a[0]==='t'?'pods':'lures',groupOf=()=>'Cats',PULL=100;let week=10;const weekNo=()=>week,queueAuto=()=>{},num=String;`+
     cut("const FEATS={","const EARLY=")+cut('const EARLY=','let save;')+'let save=mend({});'+read('park.js'),c);
   return s=>runInContext(s,c)}
 const json=x=>JSON.parse(JSON.stringify(x));
@@ -25,7 +25,7 @@ test('every old park lands on the island with nothing lost, on free ground in it
 test('a save from anyone is made safe',()=>{
   const g=game();g(`save=mend({park:{put:[['t_1','<b>',-5],['t_1',3,3],['<img>',1,1],null,['pond',1e99,NaN]],vis:[['a_cat','x',{}]],ghost:['a_cat']}})`);
   const P=json(g('save.park'));assert.equal(P.put.length,2);
-  for(const q of [...P.put,...P.vis,P.ghost])assert.ok(q[1]>=0&&q[1]<=1560&&q[2]>=0&&q[2]<=1900);
+  for(const q of [...P.put,...P.vis,P.ghost])assert.ok(q[1]>=0&&q[1]<=1560&&q[2]>=0&&q[2]<=2720);
 });
 test('things only go on open, dry, free ground, and the limits grow with the island',()=>{
   const g=game(1);assert.equal(g('payers()'),8);
@@ -33,11 +33,11 @@ test('things only go on open, dry, free ground, and the limits grow with the isl
   const at=json(g("pkFit('t_1',420,1050)"));assert.ok(g(`regionAt(${at})===1&&!wetAt(${at})`));
   g(`pkGo=sound=pkCast=pkShelf=toast=()=>{};pkFill()`);
   assert.equal(g('used(false)'),45);assert.ok(g('save.park.put.every(q=>regionAt(q[1],q[2])===1&&pkFree(q[0],q[1],q[2],q))'));
-  g(`open=5;save.park.put=[];pkFill()`);assert.equal(g('used(false)'),45);assert.ok(g('save.park.put.every(q=>pkFree(q[0],q[1],q[2],q))'));
+  g(`open=7;save.park.put=[];pkFill()`);assert.equal(g('used(false)'),45);assert.ok(g('save.park.put.every(q=>pkFree(q[0],q[1],q[2],q))'));
 });
 test('animals belong where they are: swimmers in water, the rest on land, all in open parts',()=>{
-  for(const n of [1,3,5]){const g=game(n);g('parkDay()');
-    for(let i=0;i<300;i++)assert.ok(g(`(()=>{const P=PLANT[45+${i%5}],at=offers(),q=placeFor(P,at);return!q?!habOf(P).some(h=>at[h].length):openAt(...q)&&wetAt(...q)===SWIM.has(famOf(P))})()`),n+' '+i%5);
+  for(const n of [1,3,5,7]){const g=game(n);g('parkDay()');
+    for(let i=0;i<300;i++)assert.ok(g(`(()=>{const P=PLANT[45+${i%6}],at=offers(),q=placeFor(P,at);return!q?!habOf(P).some(h=>at[h].length):openAt(...q)&&wetAt(...q)===SWIM.has(famOf(P))})()`),n+' '+i%5);
     assert.ok(g('pkFolk().every(v=>openAt(v[1],v[2]))'));assert.deepEqual(json(g('pkFolk()')),json(g('pkFolk()')));
     assert.ok(g('save.park.vis.every(v=>openAt(v[1],v[2]))'))}
 });
@@ -45,7 +45,7 @@ test('an island survives an older page, which drops put and rebuilds the rest',(
   /* What the page before the island did to the fields that matter here */
   const older=s=>{const o=JSON.parse(JSON.stringify(s)),seen=new Set();o.park={day:o.park.day,fell:o.park.fell,vis:[],ghost:[],spots:Array.from({length:5},(_,w)=>Array.from({length:6},(_,i)=>{const x=o.park.spots?.[w]?.[i];if(['pond','rocks','beach'].includes(x))return x;if(!/^\w{1,40}$/.test(x)||seen.has(x))return'';seen.add(x);return x}))};return o};
   const g=game();g(`localStorage={};pkGo=sound=pkCast=pkShelf=toast=()=>{};save.codes=['abc'];pkFill();notePark()`);
-  const was=json(g('save')),old=older(was);assert.equal(was.park.put.length,51);assert.ok(old.park.spots.flat().filter(x=>x.startsWith('t_')).length>20);
+  const was=json(g('save')),old=older(was);assert.equal(was.park.put.length,52);assert.ok(old.park.spots.flat().filter(x=>x.startsWith('t_')).length>20);
   g(`save=mend(${JSON.stringify(old)})`);assert.deepEqual(json(g('save.park.put')),was.park.put);
   const free=json(g("save.park.put.find(q=>q[0].startsWith('t_'))"))[0];old.park.spots[0][5]='t_44';g(`save=mend(${JSON.stringify(old)})`);assert.ok(g("save.park.put.some(q=>q[0]==='t_44')"),free);
   g('notePark();notePark()');assert.equal(g("save.codes.filter(c=>c==='abc').length"),1);assert.equal(g("parkRead(save.codes).length"),g('save.park.put.length'));
@@ -78,4 +78,12 @@ test('The Ketapang is never planted, stays over open parts, and gives its pulls 
   g('week=11');assert.equal(g('godTake()'),1000);assert.equal(g("save.codes.filter(c=>c.startsWith('ketapang')).length"),1);
   g('week=9');assert.equal(g('godTake()'),0);
 });
-test('every animal is about, each in the open',()=>{for(const n of [1,5]){const g=game(n);g('pkGo=sound=pkCast=pkShelf=toast=()=>{};pkFill();parkDay()');assert.equal(g('pkFolk().length+save.park.vis.length'),5);assert.ok(g('pkFolk().every(v=>openAt(v[1],v[2]))'))}});
+test('every animal is about, each in the open',()=>{for(const n of [1,5,7]){const g=game(n);g('pkGo=sound=pkCast=pkShelf=toast=()=>{};pkFill();parkDay()');assert.equal(g('pkFolk().length+save.park.vis.length'),6);assert.ok(g('pkFolk().every(v=>openAt(v[1],v[2]))'))}});
+test('a page from before Worlds 6 and 7 can not lose what stands there',()=>{
+  const g=game();g(`save.park.put=[['t_1',420,2300],['t_2',1230,2540],['reef',500,2560]];pkTidy()`);const was=json(g('save.park.put'));assert.deepEqual(was.map(q=>g(`regionAt(${q[1]},${q[2]})`)),[7,6,7]);
+  g(`save.park.put.forEach(q=>q[2]=Math.min(1900,q[2]));save=mend(JSON.parse(JSON.stringify(save)));pkTidy()`);
+  assert.equal(g('placed().length'),3);assert.ok(g('save.park.put.every(q=>q[2]>1950&&pkFree(...q,q))'));
+});
+test('the whole map can be reached by The Ketapang, over the sea as well',()=>{
+  const g=game();g('var seen=new Set();for(let i=0;i<90000;i++){godMove(1/30);seen.add(regionAt(pkGod.x,pkGod.y))}');assert.equal(g('seen.size'),7);
+});

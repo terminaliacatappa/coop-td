@@ -456,4 +456,4 @@ function mist(g,i=0,t=0){
 function mistNext(g,i){
   if(!M.mist)return;const to=stepOf(i+1);g.save();g.setLineDash([4,14]);g.lineCap='round';for(const[c,w]of[['rgba(40,60,80,.35)',7],['rgba(255,255,255,.95)',4]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();if(M.mist.bands){for(const y of to){g.moveTo(0,y);for(let x=0;x<=W;x+=12)g.lineTo(x,y+Math.sin(x/62)*7)}}else g.ellipse(to[0],to[1],to[2],to[2]*K,0,0,7);g.stroke()}g.restore()
 }
-return{reef:paintReef,isle:paintIsle,mist,mistNext,bleached,water,tipping,splash,pours:POUR}})();
+return{reef:paintReef,isle:paintIsle,mist,mistNext,bleached,water,tipping,splash,pours:POUR,props:PROP,craft:CRAFT,coral:coralPiece,corals:CORALS,fish:reefFish}})();   // the last five also for the Park
