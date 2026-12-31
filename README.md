@@ -4,6 +4,8 @@ A co-op tower defense for the browser.
 
 Serve `index.html` alongside the six WebP sheets in `src/`, the `menu-ascension/` scripts and the `music/` folder. Edit `src/index.src.html`, then run `python3 build.py` with ImageMagick and WebP support installed.
 
+The built page has to stay under 1.6 MB (`tools/startup.test.mjs`); it's 1.46 MB since version 83. To add a source file, put a `/*NAME*/` marker in `src/index.src.html` and a `page.replace` with `bare()` in `build.py`, as for `src/monsoon.js`. The build drops line indentation, so text in backquotes over several lines loses it too. The blurry stand-ins shown until the artwork arrives are built in at 12% size and take up 433 KB.
+
 - The main menu uses Rootbound’s Ascension scene with responsive placement. The scene and sprite painters in `menu-ascension/` are served directly. Keep them together so the worker can load its imports. The menu can also draw a single tree without worker support. Battle entry releases the menu sprites.
 - Plants, humans and buildings are baked from [Rootbound](https://github.com/terminaliacatappa/rootbound)'s own battle drawing code into `src/sprites.webp`, with `src/sprites.json` listing each frame as x, y, width, height, anchor x, anchor y at 2 px per map unit.
 - The map is measured as flat ground and drawn squashed by `K` to look angled. Only plant bases collide.

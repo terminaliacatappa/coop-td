@@ -6,7 +6,6 @@ r = Path(__file__).parent
 # A source file without its comments: tools/startup.test.mjs keeps the page under 1.6 MB
 bare = lambda name: re.sub(r"(?m)^ */\*.*?\*/\n|   // [^\n]*", "", (r / "src" / name).read_text(), flags=re.S).replace("\n\n", "\n")
 page = (r / "src/index.src.html").read_text()
-page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])
 page = page.replace("/*KETAPANG*/", bare("theket.js"))
 page = page.replace("/*FRED3D*/", (r / "src/fred3d.js").read_text().replace("/*FREDDIE*/", "src/freddie.glb?v=" + hashlib.sha256((r / "src/freddie.glb").read_bytes()).hexdigest()[:12]))
 page = page.replace("/*WORLDS*/", bare("worlds.js"))
@@ -47,11 +46,14 @@ for key, name in [('THEKET','theket'), ('KETA','ketapang'), ('GROVES','grove'), 
     version = hashlib.sha256((r / path).read_bytes()).hexdigest()[:12]
     page = page.replace(f'/*{key}*/', f'{path}?v={version}')
     size = subprocess.check_output([magick, str(r/path), '-format', '%w %h', 'info:']).split()
-    preview = subprocess.check_output([magick, str(r/path), '-resize', '14%', '-quality', '60', '-define', 'webp:lossless=false', '-define', 'webp:alpha-quality=40', '-define', 'webp:method=6', 'webp:-'])
+    preview = subprocess.check_output([magick, str(r/path), '-resize', '12%', '-strip', '-quality', '60', '-define', 'webp:lossless=false', '-define', 'webp:alpha-quality=40', '-define', 'webp:method=6', 'webp:-'])
     previews.append([f'{path}?v={version}', *map(int, size), base64.b64encode(preview).decode()])
 page = page.replace('/*PREVIEWS*/', json.dumps(previews, separators=(',', ':')))
 # Without the comments that stand on lines of their own or after three spaces: tools/startup.test.mjs keeps the page under 1.6 MB
 page = re.sub(r"(?m)^ */\*(?:[^*]|\*(?!/))*\*/ *\n|   // [^\n]*", "", page)
+# Nor the spaces that indent a line. A `text` in backquotes that runs over several lines loses them too.
+page = re.sub(r"(?m)^ +", "", page)
+page = page.replace("/*PEERJS*/", (r / "src/peerjs.min.js").read_text().split("//# sourceMappingURL")[0])   # goes in last, untouched
 # Shown under the menu after the room number, so players can compare: the same four signs mean the same build
 page = page.replace("/*BUILD*/", hashlib.sha256(page.encode()).hexdigest()[:4])
 (r / "index.html").write_text(page)
