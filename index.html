@@ -147,7 +147,16 @@ button:disabled{opacity:.5;cursor:default}
 .bondN{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font:700 13px/1.2 Nunito,sans-serif}.bondN span{padding:3px 6px;border-radius:9px;background:rgba(43,34,51,.08)}.bondN .on{background:var(--sun)}
 .bondU{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 8px}.bondU img{width:34px;height:34px;object-fit:contain}.bondU span{border-radius:9px;border:2px solid transparent}.bondU .on{border-color:var(--ink);background:var(--sun)}
 #tiles button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
-#tiles button[aria-pressed=true] img{opacity:1}
+#tiles button[aria-pressed=true] img,#tiles .inn img{opacity:1}#tiles .inn{border-color:var(--ink);outline:3px solid var(--sun)}
+#team h2:has(#lo){align-items:center;justify-content:flex-start;gap:12px}#lo .loads{width:150px}#tn{margin-left:auto;white-space:nowrap}@media(max-width:350px){#team h2:has(#lo){gap:6px}#tn{font-size:20px}}#tl #bondB{margin-top:0}
+@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/5/3}}
+#slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+#slots button,#slots i{position:relative;min-width:0;min-height:58px;padding:3px 0;border:2px solid var(--t);border-radius:10px;background:var(--l);box-shadow:none}
+#slots button{display:grid;justify-items:center;align-content:center;gap:1px;touch-action:manipulation}#slots button:active{transform:none}#slots i{border:2px dashed rgba(43,34,51,.3);background:none}
+#slots img{width:100%;height:34px;object-fit:contain;pointer-events:none}#slots small{font:800 12px/1 Nunito,sans-serif}
+#slots.ask button{border-color:var(--ink);background:var(--sun)}
+#slots [aria-pressed=true]{border-color:var(--ink);background:var(--sun);outline:2px solid var(--ink)}
+#slots [aria-pressed=true]::after{content:"×";position:absolute;right:-5px;top:-7px;width:20px;height:20px;border-radius:50%;background:#b8402c;color:#fff;font:800 16px/20px Nunito,sans-serif}
 #tiles button[aria-pressed=true]::before{content:"✓";position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);font:800 13px/20px Nunito,sans-serif}
 .dots{position:absolute;right:6px;top:7px;display:grid;gap:3px}
 .dots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);background:var(--c)}
@@ -240,7 +249,7 @@ button:disabled{opacity:.5;cursor:default}
 .chips{display:flex;gap:5px}.card .chips.two button{flex:1 1 0;min-height:50px;font:400 20px/1 "Lilita One",Nunito,sans-serif}.chips.two button:nth-child(n+3),.card .chips.two:has(button:nth-child(3)) button{font-size:17px;padding:4px 3px}.chips.two small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
 .card .loads button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 .panel.wide .card#team:has(.chips),.panel.wide .card#team:has(>.purse){grid-template-rows:auto auto minmax(0,1fr)}
-.panel.wide .card#team:has(#tl){grid-template-rows:auto auto minmax(0,1fr) auto}
+.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto minmax(0,1fr) auto}
 .panel.wide .card#team:has(>h2+.scroll){grid-template-rows:auto minmax(0,1fr)}
 .pips{display:flex;justify-content:center;gap:2px;margin-top:2px}.pips i{width:8px;height:5px;border-radius:5px 0;background:rgba(43,34,51,.2)}.pips i.on{background:#3f8a2f}
 #tiles button{border-color:var(--t)}
@@ -3468,7 +3477,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-90-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='5755',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='af8f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -6077,30 +6086,41 @@ const slots=()=>Math.min(TEAM,PLANT.length);
 const pips=(q,k)=>'<span class="pips'+(PLANT[k]?.wake&&q>=COPIES-1?' woke':'')+'" role="img" aria-label="'+(PLANT[k]?.wake&&q>=COPIES-1?'Awakened':'Potential '+q+' of '+(COPIES-1))+'">'+Array.from({length:COPIES-1},(_,i)=>'<i'+(i<q?' class="on"':'')+'></i>').join('')+'</span>';
 const tint=P=>'style="--t:'+TIERS[P.tier].c+';--l:'+TIERS[P.tier].l+'"';
 const loads=few=>'<span class="loads'+(few?' few':'')+'" role="group" aria-label="Loadout">'+save.loads.map((_,i)=>'<button data-l="'+i+'" aria-pressed="'+(i===save.load)+'" aria-label="Team '+(i+1)+'">'+(few?'':'Team ')+(i+1)+'</button>').join('')+'</span>';
-function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{const o=e.target.closest('button');if(!o||fixed())return;save.load=+o.dataset.l;keep();team=loadout(save.load);tellTeam();
+function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{const o=e.target.closest('button');if(!o||fixed())return;save.load=+o.dataset.l;out=inn=-1;keep();team=loadout(save.load);tellTeam();
 if($('veil').dataset.is==='team')hint()}}
 function tellTeam(){if(mode!=='menu'){crew[me]=team;pots[me]=potsOf(team)}bar();if(mode==='host')shareLobby();else if(mode==='guest')send(links[0],{k:'team',t:team,q:potsOf(team)});drawLobby();drawMine();drawTeam()}
-const hint=()=>put('msg',team.length>=TEAM?'Team full. Tap a unit to remove it.':'Tap to add or remove units.');
-function choose(back){show('team','<div class="card" id="team"><h2><span>Your team</span><span id="tn"></span></h2><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
+let out=-1,inn=-1;
+const hint=()=>put('msg',out>=0?'Pick a replacement, or tap '+PLANT[out].n+' again to remove.':inn>=0?'Replace which unit with '+PLANT[inn].n+'?':team.length>=TEAM?'Team full. Tap a unit to swap it.':'Tap to add or remove units.');
+function teamTap(k,top,back){if(fixed())return back();const has=team.includes(k);
+const set=(t,m)=>{out=inn=-1;team=byCost(t);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
+put('msg',team.every(o=>grown(o,qOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':m)};
+const swap=(a,b)=>set([...team.filter(o=>o!==a),b],PLANT[b].n+' replaced '+PLANT[a].n+'.');
+if(has&&inn>=0)return swap(k,inn);
+if(!has&&out>=0)return swap(out,k);
+if(!has&&team.length<TEAM)return set([...team,k],PLANT[k].n+' added.');
+if(has&&(!top||out===k)&&team.length>1)return set(team.filter(o=>o!==k),PLANT[k].n+' removed.');
+const last=has&&(!top||out===k);
+if(has)out=last?-1:k;else inn=inn===k?-1:k;
+drawTeam();if(last)put('msg','Keep at least one.');else hint()}
+function choose(back){out=inn=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
 $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
 const all=PLANT.map((_,k)=>k).filter(owned),groups=GROUPS;
 $('tiles').innerHTML=groups.map(g=>{const a=byCost(all.filter(k=>groupOf(PLANT[k])===g));return a.length?'<h3>'+g+'</h3>'+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(BONDOF[k]<0?'':'<small class="bd">'+BONDS[BONDOF[k]].n+'</small>')+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):''}).join('');
 let timer=0,long=false;const tile=e=>e.target.closest('button');
-$('tiles').onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
-$('tiles').onpointerup=$('tiles').onpointercancel=$('tiles').onpointerleave=$('tiles').onscroll=()=>clearTimeout(timer);$('tiles').oncontextmenu=e=>e.preventDefault();
-$('tiles').onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);const k=+b.dataset.k,has=team.includes(k);
-if(has&&team.length===1)return put('msg','Keep at least one.');
-if(!has&&team.length>=TEAM)return put('msg','Team full. Remove a unit first.');
-if(fixed())return back();
-team=has?team.filter(o=>o!==k):byCost([...team,k]);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
-put('msg',team.every(o=>grown(o,qOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':PLANT[k].n+(has?' removed.':' added.'))};
+for(const el of[$('slots'),$('tiles')]){
+el.onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
+el.onpointerup=el.onpointercancel=el.onpointerleave=el.onscroll=()=>clearTimeout(timer);el.oncontextmenu=e=>e.preventDefault();
+el.onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);teamTap(+b.dataset.k,el.id==='slots',back)}}
 hint();drawTeam()}
 const bondRow=T=>{const n=bondCount(T);return'<button id="bondB"><b>Bonds</b>'+BONDS.map((B,i)=>[B,n[i],bondStep(n[i])]).filter(q=>q[2]>=0).sort((a,b)=>b[1]-a[1]).map(([B,c,s])=>'<span>'+B.n+' '+c+(BONDAT[s+1]?'/'+BONDAT[s+1]:'')+' · '+bondText(B,s)+'</span>').join('')+'<i>›</i></button>'};
 function bondBook(){const n=bondCount(team),see=reserveKeys();pop('<h2>Bonds</h2><div class="scroll"><p>Different units in your team</p>'+BONDS.map((B,i)=>{const s=bondStep(n[i]);
 return'<h3>'+B.n+' · '+n[i]+'</h3><div class="bondN">'+BONDAT.map((m,j)=>'<span class="'+(j===s?'on':'')+'"><b>'+m+'</b> · +'+BONDUP[B.up][j]+'%</span>').join('')+'<small>'+BONDSAY[B.up]+'</small></div><div class="bondU">'+byCost(see.filter(k=>BONDOF[k]===i&&owned(k))).map(k=>'<span class="'+(team.includes(k)?'on':'')+'">'+img(k)+'</span>').join('')+'</div>'}).join('')+'</div>',[['Close']],'tall')}
-function drawTeam(){if($('veil').dataset.is!=='team')return;put('tn',team.length+' / '+slots());$('tl').innerHTML=loads()+bondRow(team)+merchantNote();wireLoads($('tl'));$('bondB').onclick=bondBook;
+function drawTeam(){if($('veil').dataset.is!=='team')return;if(!team.includes(out))out=-1;if(team.includes(inn)||team.length<TEAM)inn=-1;
+const bar=$('slots'),now=team.map(k=>'<button data-k="'+k+'" aria-label="'+PLANT[k].n+'" '+tint(PLANT[k])+'>'+img(k)+'<small>'+grown(k,qOf(k)).cost+'</small></button>').join('')+'<i></i>'.repeat(slots()-team.length);
+if(bar.now!==now){bar.now=now;bar.innerHTML=now}bar.classList.toggle('ask',inn>=0);for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.k===out);
+put('tn',team.length+' / '+slots());$('lo').innerHTML=loads(1);wireLoads($('lo'));$('tl').innerHTML=bondRow(team)+merchantNote();$('bondB').onclick=bondBook;
 const mates=mode==='host'||mode==='guest'?here.filter(p=>p!==me&&crew[p]):[];
-for(const b of $('tiles').querySelectorAll('button')){const k=+b.dataset.k,who=mates.filter(p=>crew[p].includes(k));b.setAttribute('aria-pressed',team.includes(k));
+for(const b of $('tiles').querySelectorAll('button')){const k=+b.dataset.k,who=mates.filter(p=>crew[p].includes(k));b.setAttribute('aria-pressed',team.includes(k));b.classList.toggle('inn',k===inn);
 b.lastChild.innerHTML=who.map(p=>'<i style="--c:'+COL[p]+'" role="img" aria-label="'+NAME[p]+' has it"></i>').join('')}}
 $('swap').onclick=()=>{if(!$('veil').dataset.is&&!fixed())choose(close)};
 const seedPic='<svg class="cur" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5C16 5 17.5 12 10 18.5 2.5 12 4 5 10 1.5z" fill="#a63a56" stroke="#2b2233" stroke-width="1.6"/><path d="M10 1.5C14 4 15.4 7 15 9.2 11.5 7.6 8.5 7.6 5 9.2 4.6 7 6 4 10 1.5z" fill="#9cba44"/><path d="M12.6 6c1 2.6.7 5.2-.8 8" fill="none" stroke="#fff6df" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg>';
