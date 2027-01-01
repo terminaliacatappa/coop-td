@@ -9071,10 +9071,7 @@ try{if(localStorage[CAMPAIGN]!==undefined)return location.reload()}catch{}
 storeCampaign();verifySession()
 }]],"campaign");
 else verifySession();
-window.TD={VER,hunt,HUNTS,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,RUNS,BOONS,get run(){return gameRun()},get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
-catappaBoot.ready()
-}).catch(catappaBoot.failed);
-</script><script>
+
 (()=>{const q=new URLSearchParams(location.search);if(!q.has('demo'))return;const tag=q.get('demo')||'2-7',fol=+(q.get('follow')||0),zoom=+(q.get('z')||2.2),lv=+(q.get('lv')||1);
 let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()}if(!mug.length)return setTimeout(go,300);try{
   const iso=kOf('a_isopod'),trees=['t_seraya','t_camphor','t_tualang','t_cempedak','t_durian','t_kapok'].map(kOf).filter(k=>k>=0);
@@ -9089,5 +9086,8 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
   const follow=()=>{const t=isos()[fol];if(t){cam.z=zoom*zFit;cam.x=t.px;cam.y=t.py*K;look()}requestAnimationFrame(follow)};follow();
   window.__iso={isos,S:()=>S};
 }catch(e){document.title='demo failed: '+e.message;console.error(e)}};setTimeout(go,1500)})();
-</script>
-</body></html>
+
+window.TD={VER,hunt,HUNTS,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,RUNS,BOONS,get run(){return gameRun()},get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
+catappaBoot.ready()
+}).catch(catappaBoot.failed);
+</script></body></html>
