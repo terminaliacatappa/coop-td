@@ -2116,7 +2116,8 @@ function burrow(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft&&e.at[
   let h=t.hunt,e=h?.id&&live.find(e=>e.id===h.id);
   if(!h||S.t>=h.until||h.id&&!e){if(Math.random()<DRIFT){const[x,y]=any(entrances(M)),a=Math.random()*7,d=40+Math.random()*140;h={id:0,x:x+Math.cos(a)*d,y:y/K+Math.sin(a)*d}}
     else{e=whim(live,60);h={id:e.id,a:Math.random()*7,d:45+Math.random()*75}}h.until=S.t+4+Math.random()*5;t.hunt=h}
-  const[x,y]=h.id?[e.at[0]+Math.cos(h.a)*h.d,e.at[1]+Math.sin(h.a)*h.d]:[h.x,h.y];
+  let[x,y]=h.id?[e.at[0]+Math.cos(h.a)*h.d,e.at[1]+Math.sin(h.a)*h.d]:[h.x,h.y];
+  for(const o of S.towers)if(o!==t&&o.k===t.k&&!o.ball){const dx=t.px-o.px,dy=t.py-o.py,d=Math.hypot(dx,dy);if(d<70){x+=dx/(d||1)*90;y+=dy/(d||1)*90}}   // isopods don't walk as one
   if(walk(t,Math.max(40,Math.min(W-40,x)),Math.max(70,Math.min(H-40,y)),P.run*quick)){if(h.id)h.a+=1.5+Math.random()*3;else t.pose=POSE.sit}}
 /* ---------- the Siamang's great call ----------
    Every Siamang on the field sings at once, whoever owns it and wherever it sits, as soon as one of them has made `song[0]` calls. So another one never slows it down.

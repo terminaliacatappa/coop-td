@@ -1833,7 +1833,8 @@ S.shots.push([t.id,-80,Math.round(t.px),Math.round(t.py),n]);t.busy=S.t+.8;t.pos
 let h=t.hunt,e=h?.id&&live.find(e=>e.id===h.id);
 if(!h||S.t>=h.until||h.id&&!e){if(Math.random()<DRIFT){const[x,y]=any(entrances(M)),a=Math.random()*7,d=40+Math.random()*140;h={id:0,x:x+Math.cos(a)*d,y:y/K+Math.sin(a)*d}}
 else{e=whim(live,60);h={id:e.id,a:Math.random()*7,d:45+Math.random()*75}}h.until=S.t+4+Math.random()*5;t.hunt=h}
-const[x,y]=h.id?[e.at[0]+Math.cos(h.a)*h.d,e.at[1]+Math.sin(h.a)*h.d]:[h.x,h.y];
+let[x,y]=h.id?[e.at[0]+Math.cos(h.a)*h.d,e.at[1]+Math.sin(h.a)*h.d]:[h.x,h.y];
+for(const o of S.towers)if(o!==t&&o.k===t.k&&!o.ball){const dx=t.px-o.px,dy=t.py-o.py,d=Math.hypot(dx,dy);if(d<70){x+=dx/(d||1)*90;y+=dy/(d||1)*90}}
 if(walk(t,Math.max(40,Math.min(W-40,x)),Math.max(70,Math.min(H-40,y)),P.run*quick)){if(h.id)h.a+=1.5+Math.random()*3;else t.pose=POSE.sit}}
 const singers=(t,list)=>list.filter(o=>o.k===t.k&&o.status!==2),
 chorus=(P,n)=>n<2?0:n<4?P.joint[n-2]:P.joint[1]+(n-3)*P.joint[2];
@@ -3547,7 +3548,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-98-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='e593',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='da97',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
