@@ -345,9 +345,9 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 @keyframes emoIn{0%{opacity:0;transform:translateY(-14px) scale(.8)}7%{opacity:1;transform:scale(1.06)}12%,88%{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}@keyframes emoWave{0%{opacity:.15}40%{opacity:1}to{opacity:.35}}
 #spd[data-ask]{position:relative;animation:emoAsk .6s ease-in-out infinite alternate}#spd[data-ask]::after{content:attr(data-ask);position:absolute;right:-7px;bottom:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d8392b;color:#fff;font:800 14px/22px Nunito,sans-serif}@keyframes emoAsk{to{box-shadow:0 0 0 5px var(--paper),0 0 16px 8px var(--sun)}}
 #emoF>.chatLine{height:auto;min-height:46px;padding:6px 14px;border-radius:16px;animation-duration:5s}#emoF .chatLine b{flex:none;max-width:40%}.chatLine span{min-width:0;font:700 16px/1.25 Nunito,sans-serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-#sheet.chat{top:var(--top,0);bottom:auto;height:var(--high,100%);padding:12px;background:rgba(43,34,51,.5)}#sheet.chat .panel{margin:auto auto 0;width:min(420px,100%);height:min(460px,100%);grid-template-rows:minmax(0,1fr) auto;gap:10px}#sheet.chat .card{min-height:0;padding:12px;grid-template-rows:auto minmax(0,1fr) auto;text-align:left}
+#sheet.chat{top:var(--top,0);bottom:auto;height:var(--high,100%);padding:12px;background:rgba(43,34,51,.5)}#sheet.chat .panel{margin:auto auto 0;width:min(420px,100%);height:min(460px,100%);grid-template-rows:minmax(0,1fr) auto;gap:10px}#sheet.chat .card{min-height:0;padding:12px;grid-template-rows:auto minmax(0,1fr) auto;text-align:left}#sheet.chat:has(.low){background:rgba(43,34,51,.15)}#sheet.chat .low{height:min(300px,100%)}.low h2{display:none}#sheet.chat .low .card{grid-template-rows:minmax(0,1fr) auto}
 #chatL{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}#chatL div{flex:none;padding:1px 0 1px 9px;border-left:5px solid var(--c);overflow-wrap:anywhere}#chatL b{display:block;font:800 13px/1.2 Nunito,sans-serif}#chatF{display:flex;gap:8px}#chatF .field{min-width:0;flex:1}#chatF button{flex:none;min-height:50px;padding:4px 16px;font-size:19px;background:var(--sun)}#chatS:disabled{opacity:.5}
-#hbChat,#mChat{position:relative}:is(#hbChat,#mChat):not([data-n=""])::after{content:attr(data-n);position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#c2371d;color:#fff;font:800 14px/24px Nunito,sans-serif;text-align:center}
+#hbChat,#mChat,#emoB{position:relative}:is(#hbChat,#mChat,#emoB)[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#c2371d;color:#fff;font:800 14px/24px Nunito,sans-serif;text-align:center}#emoB::after{top:auto!important;bottom:-7px}
 @media(prefers-reduced-motion:reduce){#emoF *,#emoF>div,#emoB.wait,#hbPaw.wait:not(.near){animation:none}#spd[data-ask]{animation:none;box-shadow:0 0 0 5px var(--paper)}}
 #players{font-size:14px;padding:8px;max-width:132px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #games{max-height:55vh}
@@ -415,7 +415,7 @@ return {sdk,ready,failed,stage(text){label.textContent=text}}
 </script>
 <div id="app">
 <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
-<div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
+<div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Chat and emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
 <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
 <button id="boonB" hidden></button><button id="swap" hidden>Change team</button>
 <div id="emoT" hidden role="group" aria-label="Emotes"></div>
@@ -3521,8 +3521,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-95-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='baf7',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-96-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='6777',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -8187,19 +8187,19 @@ if(mode==='guest'){if(links[0])send(links[0],{k:'say',n})}else for(const l of li
 emoPlay(me,n)}
 function emoTray(open){const T=$('emoT'),B=$('emoB');T.hidden=!open;B.setAttribute('aria-expanded',!!open);if(!open)return emoPlace();
 const top=(cur?.speed||1)>=SPEEDS.at(-1),soon=now()<emoAskNext;
-T.innerHTML=EMOS.map((e,n)=>!n||n===EMO_FAST&&mode!=='guest'?'':'<button data-n="'+n+'"'+(n===EMO_FAST?' class="fast"'+(top||soon?' disabled':''):'')+'>'+e[1]+'<span>'+(n===EMO_FAST&&top?'Top speed':n===EMO_FAST&&soon?'Asked':e[0])+'</span></button>').join('');
-T.style.top=$('tools').offsetTop+$('tools').offsetHeight+6+'px';emoPlace()}
+T.innerHTML='<button id="emoC" class="fast"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M5 5h30v20H21l-8 7v-7H5Z" fill="#fff6df" stroke="#2b2233" stroke-width="3" stroke-linejoin="round"/></svg><span></span></button>'+EMOS.map((e,n)=>!n||n===EMO_FAST&&mode!=='guest'?'':'<button data-n="'+n+'"'+(n===EMO_FAST?' class="fast"'+(top||soon?' disabled':''):'')+'>'+e[1]+'<span>'+(n===EMO_FAST&&top?'Top speed':n===EMO_FAST&&soon?'Asked':e[0])+'</span></button>').join('');
+T.style.top=$('tools').offsetTop+$('tools').offsetHeight+6+'px';chatBadge();emoPlace()}
 $('emoB').onclick=()=>emoTray($('emoT').hidden);
-$('emoT').onclick=e=>{const b=e.target.closest('button');if(b)emoSay(+b.dataset.n)};
+$('emoT').onclick=e=>{const b=e.target.closest('button');if(b?.id==='emoC'){emoTray(false);chat()}else if(b)emoSay(+b.dataset.n)};
 addEventListener('pointerdown',e=>{if(!$('emoT').hidden&&!e.target.closest?.('#emoT,#emoB'))emoTray(false)},true);
-function emoBars(on){$('emoB').hidden=!on||mode==='solo';$('emoT').hidden=true;emoAsks.clear();$('emoF').innerHTML='';emoAskNext=0}
+function emoBars(on){$('emoB').hidden=!on||mode==='solo';$('emoT').hidden=true;emoAsks.clear();$('emoF').innerHTML='';emoAskNext=0;if(on)chatBadge()}
 function emoWaiting(top){if(top)emoAsks.clear();const t=now();for(const[p,till]of emoAsks)if(t>till||!here.includes(p))emoAsks.delete(p);
 const b=$('spd'),n=emoAsks.size?String(emoAsks.size):'';if((b.dataset.ask||'')!==n){if(n)b.dataset.ask=n;else delete b.dataset.ask}}
 
 const CHAT_MAX=120,CHAT_KEEP=60,CHAT_GAP=1000,CHAT_BURST=5,CHAT_SHOWN=5000;
 let chatLog=[],chatRoom='',chatNew=0,chatDraft='';
 const chatText=s=>{if(typeof s!=='string')return'';s=Array.from(s.slice(0,CHAT_MAX*4).replace(/[\p{Cc}\s\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu,' ').trim()).slice(0,CHAT_MAX).join('').trim();return/[^\p{Cc}\p{Cf}\p{Z}\p{M}]/u.test(s)?s:''};
-const chatOpen=()=>$('sheet').className==='chat',chatTo=()=>roomy()&&links.some(l=>l.conn.open);
+const inRoom=()=>mode==='host'||mode==='guest',chatOpen=()=>$('sheet').className==='chat',chatTo=()=>inRoom()&&links.some(l=>l.conn.open);
 function chatFresh(){if(chatRoom!==code){chatRoom=code;chatLog=[];chatNew=0;chatDraft=''}}
 function chatHear(l,m){const p=mode==='host'?l.pid:m.p,s=chatText(m.s);
 if(!s||!Number.isInteger(p)||p===me||!here.includes(p)||!emoOK('chat'+p,CHAT_GAP*.8,CHAT_BURST+1))return;
@@ -8210,18 +8210,19 @@ if(mode==='guest')send(links[0],{k:'chat',s});else for(const l of links)send(l,{
 chatAdd(me,s);return true}
 function chatAdd(p,s){chatFresh();const o={n:playerHTML(p),c:COL[p],s};chatLog.push(o);if(chatLog.length>CHAT_KEEP)chatLog.shift();
 if(chatOpen()){const box=$('chatL'),low=p===me||box.scrollHeight-box.scrollTop-box.clientHeight<40;if(chatLog.length===1)box.textContent='';box.append(chatRow(o));while(box.children.length>CHAT_KEEP)box.firstChild.remove();if(low)box.scrollTop=box.scrollHeight}
-else if(p!==me){chatNew++;if(!on&&!document.hidden)chatShow(p,o)}
-if(p!==me&&!on&&!document.hidden)palCall(p,.25);
+else if(p!==me){chatNew++;if(!document.hidden)chatShow(p,o)}
+if(p!==me&&!document.hidden)palCall(p,.25);
 chatBadge()}
 function chatRow(o){const d=document.createElement('div'),t=document.createElement('span');d.style.setProperty('--c',o.c);d.innerHTML='<b>'+o.n+'</b>';t.textContent=o.s;t.dir='auto';d.append(t);return d}
 function chatShow(p,o){const box=$('emoF');box.querySelector('[data-p="'+p+'"]')?.remove();while(box.children.length>2)box.firstChild.remove();emoPlace();
 const d=chatRow(o);d.dataset.p=p;d.className='chatLine';box.append(d);setTimeout(()=>d.remove(),CHAT_SHOWN)}
 function chatBadge(){chatFresh();const some=roomy()&&(here.length>1||chatLog.length>0);
 for(const id of['hbChat','mChat']){const b=$(id);if(!b)continue;b.hidden=!some;b.dataset.n=chatNew>9?'9+':chatNew||'';b.setAttribute('aria-label','Chat'+(chatNew?', '+chatNew+' new':''));if(id==='mChat')b.parentNode.className=some?'row2':'row3'}
+$('emoB').dataset.n=on&&chatNew?chatNew>9?'9+':chatNew:'';$('emoB').setAttribute('aria-label','Chat and emotes'+(on&&chatNew?', '+chatNew+' new':''));if($('emoC'))$('emoC').lastChild.textContent=chatNew?'Chat · '+chatNew:'Chat';
 if(chatOpen())$('chatS').disabled=!chatTo()}
-function chat(){if(!roomy())return;chatFresh();stroll?.letGo();chatNew=0;$('emoF').innerHTML='';
+function chat(){if(!inRoom())return;chatFresh();stroll?.letGo();chatNew=0;$('emoF').innerHTML='';
 pop('<h2>Chat</h2><div id="chatL" role="log"></div><div id="chatF"><input id="chatI" class="field" maxlength="'+CHAT_MAX+'" aria-label="Message" placeholder="Message" autocomplete="off" enterkeyhint="send"><button id="chatS">Send</button></div>',[['Close']],'chat');
-$('sheet').querySelector('.main').className='small';
+$('sheet').querySelector('.main').className='small';$('sheet').firstChild.classList.toggle('low',on);
 const L=$('chatL'),I=$('chatI'),go=()=>{if(chatSay(I.value))I.value=chatDraft='';I.focus({preventScroll:true})};
 if(chatLog.length)L.append(...chatLog.map(chatRow));else L.textContent='No messages';
 I.value=chatDraft;I.oninput=()=>chatDraft=I.value;
@@ -8229,6 +8230,7 @@ I.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'){e.p
 $('chatS').onpointerdown=e=>e.preventDefault();
 $('chatS').onclick=go;chatBadge();chatFit();I.focus({preventScroll:true});L.scrollTop=L.scrollHeight}
 function chatFit(){const v=window.visualViewport,s=$('sheet');if(!v||!chatOpen())return;s.style.setProperty('--top',Math.max(0,v.offsetTop)+'px');s.style.setProperty('--high',v.height+'px');const L=$('chatL');L.scrollTop=L.scrollHeight}
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet')&&chatOpen())shut()});
 window.visualViewport?.addEventListener('resize',chatFit);window.visualViewport?.addEventListener('scroll',chatFit);
 
 const QUIET=Q.get('tour')==='off',due=n=>!QUIET&&(save.tut[n]===2||!save.tut[n]&&!done);

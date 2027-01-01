@@ -46,13 +46,13 @@ function emoSay(n){const t=now();if(!on||mode==='solo'||n===EMO_FAST&&(mode!=='g
 /* The choices under the speech bubble */
 function emoTray(open){const T=$('emoT'),B=$('emoB');T.hidden=!open;B.setAttribute('aria-expanded',!!open);if(!open)return emoPlace();
   const top=(cur?.speed||1)>=SPEEDS.at(-1),soon=now()<emoAskNext;
-  T.innerHTML=EMOS.map((e,n)=>!n||n===EMO_FAST&&mode!=='guest'?'':'<button data-n="'+n+'"'+(n===EMO_FAST?' class="fast"'+(top||soon?' disabled':''):'')+'>'+e[1]+'<span>'+(n===EMO_FAST&&top?'Top speed':n===EMO_FAST&&soon?'Asked':e[0])+'</span></button>').join('');
-  T.style.top=$('tools').offsetTop+$('tools').offsetHeight+6+'px';emoPlace()}
+  T.innerHTML='<button id="emoC" class="fast"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M5 5h30v20H21l-8 7v-7H5Z" fill="#fff6df" stroke="#2b2233" stroke-width="3" stroke-linejoin="round"/></svg><span></span></button>'+EMOS.map((e,n)=>!n||n===EMO_FAST&&mode!=='guest'?'':'<button data-n="'+n+'"'+(n===EMO_FAST?' class="fast"'+(top||soon?' disabled':''):'')+'>'+e[1]+'<span>'+(n===EMO_FAST&&top?'Top speed':n===EMO_FAST&&soon?'Asked':e[0])+'</span></button>').join('');
+  T.style.top=$('tools').offsetTop+$('tools').offsetHeight+6+'px';chatBadge();emoPlace()}
 $('emoB').onclick=()=>emoTray($('emoT').hidden);
-$('emoT').onclick=e=>{const b=e.target.closest('button');if(b)emoSay(+b.dataset.n)};
+$('emoT').onclick=e=>{const b=e.target.closest('button');if(b?.id==='emoC'){emoTray(false);chat()}else if(b)emoSay(+b.dataset.n)};
 addEventListener('pointerdown',e=>{if(!$('emoT').hidden&&!e.target.closest?.('#emoT,#emoB'))emoTray(false)},true);
 /* A battle begins or ends */
-function emoBars(on){$('emoB').hidden=!on||mode==='solo';$('emoT').hidden=true;emoAsks.clear();$('emoF').innerHTML='';emoAskNext=0}
+function emoBars(on){$('emoB').hidden=!on||mode==='solo';$('emoT').hidden=true;emoAsks.clear();$('emoF').innerHTML='';emoAskNext=0;if(on)chatBadge()}
 /* How many players are asking, on the host's speed button */
 function emoWaiting(top){if(top)emoAsks.clear();const t=now();for(const[p,till]of emoAsks)if(t>till||!here.includes(p))emoAsks.delete(p);
   const b=$('spd'),n=emoAsks.size?String(emoAsks.size):'';if((b.dataset.ask||'')!==n){if(n)b.dataset.ask=n;else delete b.dataset.ask}}
