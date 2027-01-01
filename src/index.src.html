@@ -2101,7 +2101,7 @@ const DRIFT=.5;
 function aimRoll(live,b){const all=live.length>1?live.filter(e=>e.id!==b.last):live,fresh=all.filter(e=>!b.hit.has(e.id)),from=fresh.length?fresh:all;
   let best=null,m=-1;for(const e of from){const d=Math.hypot(e.at[0]-b.x,e.at[1]-b.y);if(d>m){m=d;best=e}}return best}
 function unroll(t,R){t.ball=null;t.rollT=S.t+R[4];t.busy=S.t+.45;t.pose=POSE.sit;t.hunt=null}
-function burrow(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft),R=P.roll,b=t.ball;
+function burrow(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft&&e.at[0]>=20&&e.at[0]<=W-20&&e.at[1]>=50&&e.at[1]<=H-20),R=P.roll,b=t.ball;   // only those already on the map
   if(b){t.pose=POSE.ball;if(S.t<b.go)return;
     let e=live.find(e=>e.id===b.on);if(!e&&!(e=aimRoll(live,b)))return unroll(t,R);b.on=e.id;
     if(!walk(t,e.at[0],e.at[1],R[3]*quick,POSE.ball))return;
