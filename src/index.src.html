@@ -959,9 +959,9 @@ PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:5
   d:"Shockwave — Walk slowly anywhere on the map. Every step hits all nearby enemies.|Stun — Steps stun for {stun}s.|Tiny meow — Every 8s, blow nearby enemies back for {mew}s, even if stunned. At most once per enemy every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
 /* Secret, a gibbon whose owner's others join in. Moves like the White-handed Gibbon.
    song    [every so many calls is a great call, times the damage, seconds humans walk back]. It hits everyone in range of its home.
-   joint   share more damage for a great call of [two, three] singers, and how wide the strip between two homes is. See greatCall(). */
-PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:200,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
-  d:"Call — Swing between trees. Each call hits nearby enemies.|Great call — Every 5th call hits all enemies in range for {great}× damage and forces a retreat for {flee}s.|Duet — With 2 deployed, great calls are sung together: +{duet}% damage, and enemies between the two are hit too.|Trio — With 3 deployed (Doppelgänger): +{trio}% damage, and enemies inside the triangle are hit too."});
+   joint   share more damage for a great call of [two, three] singers, for each one after that, and how wide the strip between two homes is. See greatCall(). */
+PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:270,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,.1,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
+  d:"Call — Swing between trees. Each call hits nearby enemies.|Great call — Every 5th call hits all enemies in range for {great}× damage and forces a retreat for {flee}s.|Joint call — All Siamangs on the field, teammates' included, sing the great call together. +{duet}% damage with 2, +{trio}% with 3, +{choir}% for each after that. Enemies between them are hit too."});
 for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 /* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */
 const SOAK=3,SPLASH=1.5;
@@ -1817,7 +1817,7 @@ function tagHits(start,P,t){
   const N=P.knack;if(N){const own=S.hits.slice(start).filter(h=>h.dmg>0);
     if(N.nth&&own.length&&(t.beat=(t.beat||0)+1)%N.nth[0]===0)for(const h of own){if(h.due)for(const e of h.on)e.due+=h.dmg*(N.nth[1]-1);h.dmg*=N.nth[1]}
     for(const h of own){for(const e of['slow','hex','stun','gust'])if(N[e])h[e]||=N[e];if(N.stink&&!h.stink){h.stink=[h.dmg*N.stink[0],N.stink[1],0];h.faint=1}}}
-  for(let i=start;i<S.hits.length;i++){S.hits[i].credit=t.k*4+t.p;if(S.hits[i].dmg>0){S.hits[i].source=P;if(slay)S.hits[i].slay=slay}if(M.mist&&!P.pet)S.hits[i].eye=[t.x,t.y]}
+  for(let i=start;i<S.hits.length;i++){if(S.hits[i].sung)continue;S.hits[i].credit=t.k*4+t.p;if(S.hits[i].dmg>0){S.hits[i].source=P;if(slay)S.hits[i].slay=slay}if(M.mist&&!P.pet)S.hits[i].eye=[t.x,t.y]}
 }
 function hitBonus(P,e){
   const f=e.hp/e.max;
@@ -2076,19 +2076,25 @@ function stomp(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!li
   t.stride=(t.stride||0)+TICK*quick;if(t.stride<P.cd)return;t.stride-=P.cd;
   S.hits.push({t:S.t,dmg,stun:P.stun,P:{hit:'around',v:P.v},r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-50,Math.round(t.px),Math.round(t.py)])}
 /* ---------- the Siamang's great call ----------
-   A player's Siamangs count their calls together, `song[0]` for each of them, and then all sing at once, wherever they sit and whoever made the last call.
-   Each hits everyone in range of its home, so where ranges overlap it hurts twice. Whoever is in no range but between the homes, on the strip that joins two of
-   them or inside the triangle of three, is hit once. Returns false while it isn't time yet. */
-const singers=(t,list)=>list.filter(o=>o.k===t.k&&o.p===t.p&&o.status!==2).slice(0,3);
-function inSong(H,wide,x,y){let side=0;const n=H.length;
-  for(let i=0;i<(n>2?n:n-1);i++){const a=H[i],b=H[(i+1)%n],dx=b.x-a.x,dy=b.y-a.y,u=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
-    if(Math.hypot(a.x+dx*u-x,a.y+dy*u-y)<=wide/2)return true;side+=Math.sign(dx*(y-a.y)-dy*(x-a.x))}
-  return n>2&&Math.abs(side)===3}
-function greatCall(t,P,dmg){t.calls=(t.calls||0)+1;const all=singers(t,S.towers),n=all.length;if(!all.includes(t)||all.reduce((m,o)=>m+(o.calls||0),0)<P.song[0]*n)return false;
-  const d=dmg*P.song[1]*(1+(n>1?P.joint[n-2]:0))/power(t.l),back=[P.song[2],200],left=new Set(S.en.filter(e=>e.hp>0&&!e.aloft));let top=0;
-  for(const o of all){const m=d*power(o.l),on=inRadius(o.x,o.y,reach(o)).filter(e=>e.hp>0);top=Math.max(top,m);for(const e of on)left.delete(e);o.calls=0;o.cd=P.cd;
-    if(on.length)S.hits.push({t:S.t+.3,dmg:m,back,on});if(!o.fly){o.busy=S.t+1.5;o.pose=POSE.roar}S.shots.push([o.id,-70,Math.round(o.px),Math.round(o.py),n])}
-  if(n>1){const on=[...left].filter(e=>inSong(all,P.joint[2],...e.at));if(on.length)S.hits.push({t:S.t+.3,dmg:top,back,on})}
+   Every Siamang on the field sings at once, whoever owns it and wherever it sits, as soon as one of them has made `song[0]` calls. So another one never slows it down.
+   Each hits everyone in range of its home with its own damage, so where ranges overlap it hurts more than once. Whoever is in no range but between the homes,
+   on the strip that joins two of them or inside the outline of three or more, is hit once, by the strongest. Returns false while it isn't time yet. */
+const singers=(t,list)=>list.filter(o=>o.k===t.k&&o.status!==2),
+  chorus=(P,n)=>n<2?0:n<4?P.joint[n-2]:P.joint[1]+(n-3)*P.joint[2];
+/* The outline around the homes, as [x, y] in order. Two stay a line. */
+function songShape(H){const A=H.map(o=>[o.x,o.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(A.length<3)return A;
+  const half=L=>{const q=[];for(const p of L){while(q.length>1){const[a,b]=q.slice(-2);if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>0)break;q.pop()}q.push(p)}q.pop();return q};return[...half(A),...half(A.reverse())]}
+function inSong(A,wide,x,y){let out=false;const n=A.length;
+  for(let i=0;i<(n>2?n:n-1);i++){const[a,b]=A[i],[c,d]=A[(i+1)%n],dx=c-a,dy=d-b,u=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));
+    if(Math.hypot(a+dx*u-x,b+dy*u-y)<=wide/2)return true;if(dx*(y-b)-dy*(x-a)<0)out=true}
+  return n>2&&!out}
+function greatCall(t,P){t.calls=(t.calls||0)+1;if(t.calls<P.song[0])return false;
+  const all=singers(t,S.towers),n=all.length,left=new Set(S.en.filter(e=>e.hp>0&&!e.aloft));let top=0,lead;
+  /* Everyone's hit counts as its own, with its owner's bonuses */
+  const hit=(o,R,dmg,on)=>{if(!on.length)return;const i=S.hits.length;S.hits.push({t:S.t+.3,dmg,back:[R.song[2],200],on});tagHits(i,R,o);S.hits[i].sung=1};
+  for(const o of all){const R=row(o),m=(o.voice??R.dmg*power(o.l))*R.song[1]*(1+chorus(R,n)),on=inRadius(o.x,o.y,reach(o)).filter(e=>e.hp>0);if(m>top){top=m;lead=o}for(const e of on)left.delete(e);o.calls=0;o.cd=R.cd;
+    hit(o,R,m,on);if(!o.fly){o.busy=S.t+1.5;o.pose=POSE.roar}S.shots.push([o.id,-70,Math.round(o.px),Math.round(o.py),n])}
+  if(n>1){const A=songShape(all);hit(lead,row(lead),top,[...left].filter(e=>inSong(A,P.joint[3],...e.at)))}
   return true}
 function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
@@ -2195,7 +2201,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
       if(c.back&&c.gone<=0){t.dash=null;t.px=t.x;t.py=t.y;t.z=0;t.cd=P.cd;idle()}return}
     if(!home){t.z=0;back(P.run);return}if(!near.length||t.cd>0)return idle();
     const meet=e=>at(e.d+speedOf(e.k,held(e))*away(e)/P.run),e=best(meet,(q,p)=>inside(P,r,t,...q,...p)),[x,y]=meet(e),l=Math.hypot(x-t.x,y-t.y)||1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,gone:0,hit:new Set()};return}
-  if(P.pet==='sing'){if(t.perch&&!S.towers.some(o=>o.id===t.perch)){t.perch=0;return spring(t,t.px,t.py,0,P,()=>{})}
+  if(P.pet==='sing'){t.voice=dmg;if(t.perch&&!S.towers.some(o=>o.id===t.perch)){t.perch=0;return spring(t,t.px,t.py,0,P,()=>{})}
     if(!t.perch&&!home&&!(P.song&&near.length)){if(back(P.run))idle();return}
     if(!near.length){t.quiet+=TICK;if(t.quiet>8)t.loud=0;if(t.perch&&t.quiet>3){t.perch=0;spring(t,t.x,t.y,0,P,()=>{});return}t.pose=!t.perch&&t.quiet>5?POSE.rest:POSE.sit;return}
     t.quiet=0;t.pose=POSE.sit;if(t.cd>0)return;const hear=(x,y)=>S.en.filter(e=>e.hp>0&&away(e,x,y)<=P.blast).length,here=hear(t.px,t.py);
@@ -2204,7 +2210,7 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(to){t.perch=to.id;spring(t,to.x,to.y+.5,crown(to),P,()=>{t.cd=.1});return}
     /* With no tree close enough, the Siamang comes down beside them */
     if(!here){if(P.song){const[x,y]=near[0].at,u=Math.max(0,1-60/(away(near[0])||1));t.perch=0;spring(t,t.px+(x-t.px)*u,t.py+(y-t.py)*u,0,P,()=>{t.cd=.1})}return}
-    if(P.song&&greatCall(t,P,dmg))return;
+    if(P.song&&greatCall(t,P))return;
     t.cd=P.cd;t.busy=S.t+.7;t.pose=POSE.hit;const L=T.loud?Math.min(T.loud[1],t.loud|0):0;if(T.loud){t.loud=L+1;if(L===T.loud[1]-1)S.shots.push([t.id,-31,Math.round(t.px),Math.round(t.py)])}
     S.hits.push({t:S.t+WIND,dmg:dmg*(1+(T.loud?.[0]||0)*L),stun:P.stun,hex:P.hex,P,r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-1,Math.round(t.px),Math.round(t.py)]);return}
   if(P.pet==='spree'){const next=()=>{const e=S.en.filter(e=>e.hp>0&&!t.met.includes(e.id)&&away(e,t.x,t.y)<=r).sort((a,b)=>t.met.length?away(a)-away(b):by(a,b))[0];
@@ -2568,7 +2574,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-90-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-91-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -3298,7 +3304,7 @@ let arrowPic=null;function arrow(x,y){if(!arrowPic){arrowPic=document.createElem
 function arrowOn(cx){const x=0,y=0,disc=(x,y,r,c)=>{cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=c;cx.fill()};disc(x,y,8,'#2b2233');disc(x,y,6.4,'#c98cf0');cx.beginPath();cx.moveTo(x-3.4,y+.6);cx.lineTo(x,y-3.4);cx.lineTo(x+3.4,y+.6);cx.moveTo(x,y-3);cx.lineTo(x,y+3.8);cx.strokeStyle='#2b2233';cx.lineWidth=1.9;cx.stroke()}
 const mark=o=>arrow(o.x+PLANT[o.k].r+3,o.y*K-3);
 /* While a boosting plant is placed or selected: a ring on every plant it reaches */
-function covers(P,r,o,list){if(P.joint){const k=kOf(P.a),p=o.p??me,all=list.filter(q=>q.k===k&&q.p===p&&q.status!==2&&q!==o).slice(0,2);if(all.length)songStrip([o,...all].map(q=>[q.x,q.y*K]),P.joint[2],'rgba(216,112,95,.3)','#ffe296')}
+function covers(P,r,o,list){if(P.joint){const all=singers({k:kOf(P.a)},list).filter(q=>q!==o);if(all.length)songStrip(songShape([o,...all]),P.joint[3],'rgba(216,112,95,.3)','#ffe296')}
   if(P.pet==='swing')for(const q of list)if(!PLANT[q.k].pet&&Math.hypot(q.x-o.x,q.y-o.y)<=r)oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(155,208,90,.5)','#fff6df',3);
   if(P.boost||P.haste)for(const q of list)if(q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<=r){oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(201,140,240,.55)','#fff6df',3);mark(q)}}
 function disc(x,y,r,c){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
@@ -3616,11 +3622,11 @@ function drawShots(E,t){
     else if(b.crack){cx.strokeStyle='rgba(90,60,25,.8)';cx.lineWidth=2.6;cx.lineCap='round';cx.beginPath();for(let i=0;i<7;i++){const a=i*.9+b.t%6,R=b.crack*(i%2?.7:1),q=(r,d)=>[b.x+Math.cos(a+d)*r*R,b.y+Math.sin(a+d)*r*R*K];cx.moveTo(...q(.15,0));cx.lineTo(...q(.45,.16));cx.lineTo(...q(.7,-.1));cx.lineTo(...q(1,.08))}cx.stroke()}
     else{const h=Math.max(0,b.h+b.vh*u-b.g*u*u/2);stamp(b.a,b.x+b.vx*u,b.y+b.vy*u-h,b.rot+b.spin*u,b.z*(b.swell?.35+.9*k:b.grow?.6+.5*Math.min(1,k*4):1))}
     cx.globalAlpha=1;return true})}
-/* The ground between two or three Siamangs, as greatCall() measures it: a strip along every side, and the inside of a triangle */
-function songStrip(at,wide,fill,line){cx.save();cx.scale(1,K);cx.lineCap=cx.lineJoin='round';const go=()=>{cx.beginPath();at.forEach(([x,y],i)=>cx[i?'lineTo':'moveTo'](x,y/K));if(at.length>2)cx.closePath()};
+/* The ground between Siamangs, as greatCall() measures it: a strip along every side, and the inside */
+function songStrip(at,wide,fill,line){cx.save();cx.scale(1,K);cx.lineCap=cx.lineJoin='round';const go=()=>{cx.beginPath();at.forEach(([x,y],i)=>cx[i?'lineTo':'moveTo'](x,y));if(at.length>2)cx.closePath()};
   go();cx.strokeStyle=cx.fillStyle=fill;cx.lineWidth=wide;cx.stroke();if(at.length>2)cx.fill();if(line){go();cx.strokeStyle=line;cx.lineWidth=3;cx.setLineDash([10,9]);cx.stroke()}cx.restore()}
-function choirs(t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.choir||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*6)*(1-k);songStrip(b.choir,b.wide,'#d8705f');
-    cx.globalAlpha=1-k;const n=b.choir.length;for(let i=0;i<(n>2?n:1);i++){const p=b.choir[i],q=b.choir[(i+1)%n];cx.strokeStyle='#ffe296';cx.lineWidth=3.5;cx.beginPath();for(let j=0;j<=40;j++){const u=j/40,w=Math.sin(u*26-t/45)*9*Math.sin(u*Math.PI),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;cx.lineTo(p[0]+(q[0]-p[0])*u-(q[1]-p[1])/l*w,p[1]+(q[1]-p[1])*u+(q[0]-p[0])/l*w)}cx.stroke()}}cx.globalAlpha=1}
+function choirs(t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.choir||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*6)*(1-k)*b.z;songStrip(b.choir,b.wide,'#d8705f');
+    cx.globalAlpha=1-k;const n=b.choir.length;for(let i=0;i<(n>2?n:1);i++){const[p,q]=[b.choir[i],b.choir[(i+1)%n]].map(a=>[a[0],a[1]*K]);cx.strokeStyle='#ffe296';cx.lineWidth=3.5;cx.beginPath();for(let j=0;j<=40;j++){const u=j/40,w=Math.sin(u*26-t/45)*9*Math.sin(u*Math.PI),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;cx.lineTo(p[0]+(q[0]-p[0])*u-(q[1]-p[1])/l*w,p[1]+(q[1]-p[1])*u+(q[0]-p[0])/l*w)}cx.stroke()}}cx.globalAlpha=1}
 /* The unlucky spots black cats leave on the path, the Jelutong's gum and the Flame of the Forest's petals, under everybody */
 function omens(t){choirs(t);for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*12)*Math.min(1,(1-k)*6);
   /* The anchor's shadow, growing as it comes down */
@@ -3695,10 +3701,10 @@ const TRICK={
   '-30'(o,P,x,y){wash(x,y,P.trick.pass[1],'169,207,90',{ms:460});spray('neemL',7,x,y-14,95,{h:10});spray('venom',4,x,y-14,70,{h:8})},   // the bitter taste passes on
   '-52'(o,P,x,y){wash(x,y,95,'141,146,207',{ms:700});spray('puff',12,x,y,120,{vh:16,g:0,spin:0,rot:0,z:1.3});bits.push({x:x-34,y:y-62,t:now(),ms:1600,z:1.3,say:'New shell!'})},   // the Hermit Crab becomes a giant
   '-31'(o,P,x,y){bits.push({x:x-34,y:y-spotOf(o).z-46,t:now(),ms:1100,z:1.3,say:'KOO-OOO!'})},   // as loud as it gets
-  '-70'(o,P,x,y,n,t,v){const r=reach(o),z=spotOf(o).z;pops.push({x:o.x,y:o.y*K,t:t+120/v,ms:620/v,r:30,to:r,c:'216,163,154',fill:1});for(let i=0;i<4;i++)pops.push({x,y,t:t+i*130/v,ms:760/v,r:20,to:r,c:i%2?'255,226,150':'196,58,42'});
-    bits.push({x:x-34,y:y-z-88,t,ms:1300,z:1.3,say:'WHOO-OOP!'});for(let i=0;i<8;i++){const a=i*.785;bit(i%2?'note':'note2',x,y,{t:t+(i%4)*120/v,ms:1100,h:z+40,vx:Math.cos(a)*95,vy:Math.sin(a)*95*K,vh:12,z:1.25})}
-    /* The first of them draws what lies between all of them */
-    const all=cur?singers(o,cur.towers):[];if(n>1&&all.length>1&&all[0].id===o.id)bits.push({x,y,t,ms:1100/v,z:1,choir:all.map(q=>[q.x,q.y*K]),wide:P.joint[2]})},   // a Siamang's great call, n of them together
+  '-70'(o,P,x,y,n,t,v){const r=reach(o),z=spotOf(o).z,few=n<4;pops.push({x:o.x,y:o.y*K,t:t+120/v,ms:620/v,r:30,to:r,c:'216,163,154',fill:few});for(let i=0;i<(few?4:2);i++)pops.push({x,y,t:t+i*130/v,ms:760/v,r:20,to:few?r:r*.6,c:i%2?'255,226,150':'196,58,42'});
+    if(few||o.p===me)bits.push({x:x-34,y:y-z-88,t,ms:1300,z:1.3,say:'WHOO-OOP!'});const m=few?8:3;for(let i=0;i<m;i++){const a=i*6.283/m+o.id;bit(i%2?'note':'note2',x,y,{t:t+(i%4)*120/v,ms:1100,h:z+40,vx:Math.cos(a)*95,vy:Math.sin(a)*95*K,vh:12,z:1.25})}
+    /* The first of them draws what lies between all of them, paler over a big part of the map */
+    const all=cur?singers(o,cur.towers):[];if(n>1&&all.length>1&&all[0].id===o.id)bits.push({x,y,t,ms:1100/v,z:few?1:.5,choir:songShape(all),wide:P.joint[3]})},   // a Siamang's great call, n of them together
   '-7'(o,P,x,y){wash(x,y,P.trick.bubble[1],'255,143,189',{ms:420});bit('gum',x,y-14,{ms:260,z:3.4,swell:1});spray('strand',9,x,y-10,130,{h:10})}};   // the bubble pops
 /* The Banded Langur throws what its tree throws, if that is something it can hold. */
 function borrowed(P,p,list){const o=P.trick?.host&&p.z&&list.find(o=>!PLANT[o.k].pet&&Math.hypot(o.x-p.x,o.y-p.y)<3);if(!o||!(LOOK[PLANT[o.k].a].a||LOOK[PLANT[o.k].a].fly))return P;return{...P,a:PLANT[o.k].a,blast:30}}
@@ -4298,7 +4304,7 @@ function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).
 /* One unit in full */
 // Resolve rule values from the same potential-adjusted row used in combat.
 function ruleText(R){
-  const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={knack:()=>{const[e,v]=Object.entries(R.knack)[0];return e==='stink'?pc(v[0]):e==='nth'?v[1]:v[0]??v},burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),great:()=>R.song[1],flee:()=>R.song[2],duet:()=>pc(R.joint[0]),trio:()=>pc(R.joint[1]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],held:()=>R.guard[1],
+  const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={knack:()=>{const[e,v]=Object.entries(R.knack)[0];return e==='stink'?pc(v[0]):e==='nth'?v[1]:v[0]??v},burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),great:()=>R.song[1],flee:()=>R.song[2],duet:()=>pc(R.joint[0]),trio:()=>pc(R.joint[1]),choir:()=>pc(R.joint[2]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],held:()=>R.guard[1],
     pin:()=>num(C[1].grab[3]),mess:()=>C[2].poop[1],muck:()=>C[2].poop[2],light:()=>F.light[0],heavy:()=>F.heavy[2],anchor:()=>num(F.anchor[0]),bomb:()=>num(F.bomb[0]),shed:()=>A.shed[0],nuts:()=>A.nuts[3]},pc=x=>+(x*100).toFixed(1);
   for(const e of['stink','scorch','sting','rage','grudge','still','feast','band','frenzy'])own[e]=()=>pc(R[e][0]);for(const e of['cull','reap','drinks','keeper'])own[e]=()=>pc(R[e]);
   const value=key=>{

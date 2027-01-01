@@ -35,26 +35,33 @@ test('alone, every fifth call is a great call that hits its whole range and turn
   assert.equal(at5,4);const hp=near.hp;near.slowT=0;run(Math.ceil(.35/TICK));assert.ok(Math.abs(hp-near.hp-row(t).dmg*3)<1e-6);assert.ok(held(near)>100,'walks back')
 `));
 test('two sing together at the same moment, hit what lies between them, and overlap hurts twice',()=>simulate(`
-  const P=PLANT[A],a=put(0,300,300),b=put(0,300,1100);layout(1);
-  const mid={id:1,k:kind.auntie,w:1,d:100,hp:1e9,max:1e9,at:[330,700]},off={...mid,id:2,at:[420,700]},by={...mid,id:3,at:[300,350]};
-  S.en=[mid,off,by];S.hits=[];S.shots=[];a.calls=6;b.calls=3;assert.ok(greatCall(a,P,P.dmg));
+  const P=PLANT[A],a=put(0,300,300),b=put(0,300,1300);layout(1);
+  const mid={id:1,k:kind.auntie,w:1,d:100,hp:1e9,max:1e9,at:[330,800]},off={...mid,id:2,at:[420,800]},by={...mid,id:3,at:[300,350]};
+  S.en=[mid,off,by];S.hits=[];S.shots=[];a.calls=3;b.calls=3;assert.ok(!greatCall(a,P));assert.ok(greatCall(a,P),'the fifth of one is enough');
   assert.deepEqual(sung().map(q=>[q[0],q[4]]),[[a.id,2],[b.id,2]]);
   const got=e=>S.hits.filter(h=>h.on.includes(e)).reduce((n,h)=>n+h.dmg,0),one=P.dmg*3*2;
   assert.equal(got(mid),one);assert.equal(got(off),0);assert.equal(got(by),one);assert.equal(a.calls+b.calls,0);
-  b.y=420;S.hits=[];a.calls=9;greatCall(a,P,P.dmg);assert.equal(got(by),2*one)
+  b.y=420;S.hits=[];a.calls=4;greatCall(a,P);assert.equal(got(by),2*one)
 `));
 test('three hit everything inside their triangle, whichever way round they stand',()=>simulate(`
-  const P=PLANT[A];for(const at of [[[150,300],[750,300],[450,1300]],[[450,1300],[750,300],[150,300]]]){
+  const P=PLANT[A];for(const at of [[[100,200],[800,200],[450,1400]],[[450,1400],[800,200],[100,200]]]){
     S.towers=[];S.hits=[];S.shots=[];const T=at.map(([x,y])=>put(0,x,y));
-    const e=(id,x,y)=>({id,k:kind.auntie,w:1,d:100,hp:1e9,max:1e9,at:[x,y]}),inner=e(1,450,750),outer=e(2,800,900);S.en=[inner,outer];
-    T[1].calls=14;assert.ok(greatCall(T[1],P,P.dmg));assert.equal(sung().length,3);
+    const e=(id,x,y)=>({id,k:kind.auntie,w:1,d:100,hp:1e9,max:1e9,at:[x,y]}),inner=e(1,450,750),outer=e(2,850,900);S.en=[inner,outer];
+    T[1].calls=4;assert.ok(greatCall(T[1],P));assert.equal(sung().length,3);
     const got=e=>S.hits.filter(h=>h.on.includes(e)).reduce((n,h)=>n+h.dmg,0);assert.equal(got(inner),P.dmg*3*3);assert.equal(got(outer),0)}
 `));
-test('a teammate sings alone, a stunned one sits it out, and a sold one leaves the count right',()=>simulate(`
-  const P=PLANT[A],a=put(0,300,300),b=put(0,300,600),c=put(1,500,300);
-  a.calls=4;assert.ok(!greatCall(a,P,P.dmg));c.calls=4;S.shots=[];assert.ok(greatCall(c,P,P.dmg));assert.equal(sung().length,1);
-  b.status=2;a.calls=4;S.shots=[];assert.ok(greatCall(a,P,P.dmg));assert.deepEqual(sung().map(q=>[q[0],q[4]]),[[a.id,1]]);
-  b.status=0;a.calls=4;S.towers=S.towers.filter(t=>t!==b);assert.ok(greatCall(a,P,P.dmg))
+test('teammates join in, each with its own strength and credit, and a stunned one sits it out',()=>simulate(`
+  const P=PLANT[A],a=put(0,300,300),b=put(1,300,500),e={id:1,k:kind.auntie,w:1,d:100,hp:1e9,max:1e9,at:[300,400]};S.en=[e];
+  a.voice=50;b.voice=80;a.calls=4;const i=S.hits.length;assert.ok(greatCall(a,P));tagHits(i,P,a);
+  assert.deepEqual(S.hits.slice(i).map(h=>[h.dmg,h.credit]),[[300,A*4],[480,A*4+1]]);
+  b.status=2;a.calls=4;S.shots=[];assert.ok(greatCall(a,P));assert.deepEqual(sung().map(q=>[q[0],q[4]]),[[a.id,1]]);assert.equal(b.calls,0)
+`));
+test('up to 12: the bonus grows by a little each, and the outline holds them all',()=>simulate(`
+  const P=PLANT[A];[1,2,3,4,8,12].forEach((n,i)=>assert.ok(Math.abs(chorus(P,n)-[0,1,2,2.1,2.5,2.9][i])<1e-9));
+  for(let round=0;round<200;round++){const H=Array.from({length:12},()=>({x:Math.random()*900,y:Math.random()*1500})),L=songShape(H);for(const o of H)assert.ok(inSong(L,90,o.x,o.y));
+    const m=H.reduce((a,o)=>[a[0]+o.x/12,a[1]+o.y/12],[0,0]);assert.ok(inSong(L,0,...m));assert.ok(!inSong(L,90,-60,1560))}
+  assert.equal(songShape([0,1,2,3].map(i=>({x:i*100,y:50}))).length,2);assert.ok(inSong(songShape([0,1,2,3].map(i=>({x:i*100,y:50}))),90,150,90));
+  const all=Array.from({length:12},(_,i)=>put(i%4,100+i*60,300+i%3*200));S.shots=[];all[5].calls=4;assert.ok(greatCall(all[5],P));assert.equal(sung().length,12);assert.ok(sung().every(q=>q[4]===12))
 `));
 test('without a tree it comes down beside a human at the rim of its range, and goes home after',()=>simulate(`
   const [x,y]=at(500);let t;for(const[u,v]of[[170,0],[-170,0],[0,170],[0,-170]]){const q=put(0,x+u,y+v);t=q;break}
