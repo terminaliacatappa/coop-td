@@ -9086,7 +9086,7 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
   let c=0;for(const[x,y]of spots.reverse()){if(c>=3)break;const r=place(0,x,y,iso);if(r.t){r.t.l=lv;c++}else why[r.no]=1}bar();
   sendWave();S.speed=+(q.get('speed')||2);
   const isos=()=>S.towers.filter(t=>t.k===iso);
-  const follow=()=>{const t=isos()[fol];if(t){cam.z=zoom*zFit;cam.x=t.px;cam.y=t.py*K;look()}requestAnimationFrame(follow)};follow();
+  const follow=()=>{const t=isos().find(t=>t.ball)||isos()[fol];if(t){cam.z=zoom*zFit;cam.x=t.px;cam.y=t.py*K;look()}requestAnimationFrame(follow)};follow();
   window.__iso={isos,S:()=>S};if(q.has('freeze')){let held=0;setInterval(()=>{if(!held&&isos().some(t=>t.ball&&t.ball.n>=+q.get('freeze'))){held=1;const v=S.speed;S.speed=.04;setTimeout(()=>{S.speed=v;held=0},15000)}},50)}setInterval(()=>{document.title='T'+S.towers.length+' i'+isos().length+' team'+team.length+' m'+mode+' spots'+spots.length+' w'+S.wave+' '+Object.keys(why).join('|')},1000);
 }catch(e){document.title='demo failed: '+e.message;console.error(e)}};setTimeout(go,1500)})();
 
