@@ -412,7 +412,7 @@ $('boonB').onclick=()=>{
 const gainRow=(what,seeds,sap)=>'<div><span>'+what+'</span><b>'+seedPic+'+'+seeds+(sap?' '+sapPic+'+'+sap:'')+'</b></div>';
 /* One row each, or one that opens, so the results fit a phone */
 const gainRows=(what,a)=>a.length<2?a.map(([n,seeds,sap])=>gainRow(n,num(seeds),sap)).join(''):
-  '<details class="ten"><summary>'+what+' × '+a.length+'<b>'+seedPic+'+'+num(a.reduce((t,q)=>t+q[1],0))+(a.some(q=>q[2])?' '+sapPic+'+'+a.reduce((t,q)=>t+q[2],0):'')+'</b></summary><small>'+a.map(q=>q[0].replace(/^(Milestone|Mission): /,'')).join(', ')+'</small></details>';
+  '<details class="fold"><summary>'+what+' × '+a.length+'<b>'+seedPic+'+'+num(a.reduce((t,q)=>t+q[1],0))+(a.some(q=>q[2])?' '+sapPic+'+'+a.reduce((t,q)=>t+q[2],0):'')+'</b></summary><small>'+a.map(q=>q[0].replace(/^(Milestone|Mission): /,'')).join(', ')+'</small></details>';
 function runOver(v){
   const own=mode!=='guest',s=gameNow(),R=save.stats.run,g=gainsOf(s?.i||''),G=save.monsoon,n=R.id===s?.i&&R.a?R.e-R.a:0;
   hushed=now()+2600;sound('lost');queueAuto(true);
