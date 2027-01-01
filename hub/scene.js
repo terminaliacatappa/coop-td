@@ -20,6 +20,7 @@ const PLOTS={
   hunt:{x:498,y:452,rx:33,ry:10,height:60},
   pin:{x:214,y:478,rx:15,ry:7,height:43},
   monsoon:{x:388,y:286,rx:27,ry:10,height:66},
+  weekly:{x:212,y:286,rx:20,ry:9,height:64},
   fight:{x:300,y:462,rx:42,ry:10,height:82}
 };
 const CLEARING=[300,286,74,40],POND=[118,566,84,33],BANYAN=[300,196];
@@ -196,6 +197,14 @@ const PLACES={
     for(const[x,y,u,v,z,a]of[[-25,-4,-31,-30,13,-.25],[26,-4,32,-26,12,.25],[-18,-8,-18,-20,8,-.1]]){limb(g,'M'+x+' '+y+'Q'+(x+u)/2+' '+(v-2)+' '+u+' '+v,[2.6,'#3f7a3a'],[1.2,'#6fb257']);g.save();g.translate(u,v);g.rotate(a);g.scale(z/10,z/10);blob(g,'#2f6f3c','M0 11C-9 7 -13 0 -9 -6C-6 -9 -2 -8 0 -5C2 -8 6 -9 9 -6C13 0 9 7 0 11Z');blob(g,'#4fa04e','M0 8.6C-7 5 -10.6 0 -7.6 -4.6C-5 -7 -2 -6 0 -3C2 -6 5 -7 7.6 -4.6C10.6 0 7 5 0 8.6Z');limb(g,'M0 -3V7M0 -1L-6 -3M0 -1L6 -3M0 2L-5 2.5M0 2L5 2.5',[1,'rgba(220,245,190,.6)']);g.restore()}
     for(const[c,o,k]of[['#3a4660',0,1],['#566684',-2.4,.9],['#8494b0',-6,.58]])for(const[x,y,a,b]of[[-20,-62,14,9],[-7,-70,15,13],[10,-68,16,12],[23,-61,12,8],[1,-60,25,8]])pkOval(g,c,x-(1-k)*5,y+o,a*k,b*k);
     poly(g,'#c98a18',[5,-55],[-4,-40],[2,-40],[-3,-27],[11,-44],[5,-44],[11,-55]);poly(g,'#ffd447',[5,-54],[-2,-41],[3.4,-41],[0,-32],[9,-43],[3.6,-43],[9,-54])},
+  /* A tall flower with seven petals, one for each day of the week */
+  weekly(g){shade(g,32,9);
+    for(const[a,l]of[[-2.75,30],[-.4,30],[-2.35,25],[-.8,25]])leaf(g,0,-2,l,8,a,a<-1.5?'#2f6f3c':'#3f8a3c');
+    limb(g,'M0 2Q-5 -18 0 -44',[6.5,'#2f6f3c'],[3,'#6fb257',-.6]);leaf(g,-2,-16,17,5.5,-2.7,'#63ad4d');leaf(g,-2,-22,17,5.5,-.45,'#63ad4d');
+    g.save();g.translate(0,-54);
+    for(const[c,l,w]of[['#4b3a8c',28,10.5],['#7d68d0',25.5,8.4],['#a897ee',17,4.6]])for(let i=0;i<7;i++){g.save();g.rotate(-Math.PI/2+i*Math.PI*2/7);blob(g,c,'M4 0C'+l*.4+' '+-w*1.15+' '+l*.85+' '+-w+' '+l+' 0C'+l*.85+' '+w+' '+l*.4+' '+w*1.15+' 4 0Z');g.restore()}
+    pkOval(g,'#a8631a',0,.8,10,9.6);pkOval(g,'#ffc93d',0,-.4,8.6,8.2);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;pkOval(g,'#c98a18',Math.cos(a)*5.2,-.4+Math.sin(a)*5,1.3,1.3)}pkOval(g,'#fff0a8',-2,-2.6,2.6,1.9);g.restore();
+    grass(g,[-24,3,.6],[24,3,.6])},
   /* A hollow in an old trunk, with someone's store of nuts */
   account(g){shade(g,20,6);
     blob(g,'#54361f','M-21 3Q-13 -2 -13 -18L-14 -44L-7 -39L-2 -48L4 -41L12 -46L12 -16Q13 -2 22 3Q10 0 4 4Q-8 0 -21 3Z');blob(g,'#7a5233','M-14 0Q-10 -6 -10 -18L-11 -38L-6 -35L-2 -43L3 -37L8 -40L8 -14Q9 -4 13 0Q0 -3 -14 0Z');

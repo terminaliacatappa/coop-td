@@ -87,19 +87,22 @@ function claimWeekly(){
   T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;S.prize=true;keep();queueAuto()
 }
 const prize=c=>c.seeds+' Seeds · '+c.sap+' Sap';
+/* The weekly challenges' screen, a place in the hub. Solo only, its row in SPOTS keeps rooms out */
 function weekly(){
-  const list=thisWeek(Date.now());
-  pop('<h2>Weekly challenges</h2><div class="scroll"><small>Solo · Resets Monday at midnight. One reward per challenge.</small><button class="pickb" id="weeklyTeam">Edit team</button>'+
-    list.map((c,i)=>'<div><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Stage locked':claimed(c)?'>Replay · Claimed':'>Play · '+prize(c))+'</button></div>').join('')+'</div>',[['Back']],'tall');
-  $('weeklyTeam').onclick=()=>{shut();choose(()=>{fight();weekly()})};
-  for(const b of $('sheet').querySelectorAll('[data-week]'))b.onclick=()=>{
+  activeChallenge=null;stop();mode='menu';bars(false);
+  const now=Date.now(),list=thisWeek(now),days=Math.max(1,Math.ceil((tripReset({weekly:true},now)-now)/864e5));
+  show('weekly','<div class="card" id="team"><h2><span>Weekly challenges</span><span>'+days+(days===1?' day':' days')+'</span></h2><div class="scroll">'+
+    list.map((c,i)=>'<div class="trip"><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+prize(c)+(claimed(c)?' · Claimed':'')+'</small><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Clear stage '+STAGES[c.stage-2].tag:claimed(c)?'>Replay':'>Play')+'</button></div>').join('')+
+    '<small>Solo. One reward per challenge. New ones on Monday at midnight.</small></div></div><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+  $('veil').firstChild.classList.add('wide');$('mT').onclick=()=>choose(weekly);$('mB').onclick=hub;
+  for(const b of $('veil').querySelectorAll('[data-week]'))b.onclick=()=>{
     const c=list[b.dataset.week];
     if(thisWeek(Date.now())[0].week!==c.week)return weekly();
     activeChallenge=c;
     if(!team.some(k=>!ruleBlock(k,[])&&mineWeeklyCost(k)<=START)){
       activeChallenge=null;return toast('Edit your team to include an eligible starting unit.')
     }
-    shut();want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
+    want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
   }
 }
 function mineWeeklyCost(k){return grown(k,qOf(k)).cost}
@@ -107,7 +110,7 @@ function weeklyResult(v){
   const c=S.challenge;
   show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?S.prize?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button><button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>');
   $('recap').onclick=()=>battleReport(v);$('retryWeekly').onclick=restart;
-  $('backWeekly').onclick=()=>{fight();weekly()}
+  $('backWeekly').onclick=weekly
 }
 
 // Only friend codes and display names are kept on this device. No background polling.

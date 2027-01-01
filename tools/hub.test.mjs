@@ -29,6 +29,11 @@ test('Monsoon and Boss Hunt are places of their own: locked until stage 1-5, the
     assert.match(f,/mode==='guest'\?'<p class="hostWait">The host picks<\/p>':/);assert.match(f,/Choose for the room/);assert.match(f,/\$\('mB'\)\.onclick=hub/)
   }
 });
+test('Weekly challenges are a place of their own, closed in a room, and not a button under Fight',()=>{
+  assert.match(hub,/\{id:'weekly',[^\n]*run:\(\)=>weekly\(\),lock:\(\)=>roomy\(\)\?'Solo only':''\}/);
+  const fight=page.split('\n').find(l=>l.startsWith('function solo(){'));assert.ok(fight&&!/weekly/i.test(fight));
+  const s=read('src/extras.js');assert.match(s.slice(s.indexOf('function weekly(){')),/\$\('mB'\)\.onclick=hub/)
+});
 test('the gate has room for four, and the start is not in it',()=>{
   const S=new Function('window',scene+';return window.HubScene')({})({SOFT:p=>p});S.open(spots.map(s=>s.id));
   for(const d of [0,-26,26,-50])assert.ok(S.gate(plots.fight[0]+d,plots.fight[1]+13));

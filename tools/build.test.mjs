@@ -14,8 +14,8 @@ const html=read('index.src.html'),extras=read('extras.js');
 test('three weekly maps rotate, launch the chosen stage and pay only once',()=>{
   const ctx={tripReset:null,assert,Date,save:{stats:{},seeds:0,sap:0},queueAuto(){},keep(){},S:{},activeChallenge:null,
     STAGES:Array.from({length:7},(_,i)=>({tag:i+1})),team:[0],done:7,opens:n=>n+1,START:300,ruleBlock:()=>'',potOf:()=>0,qOf:()=>0,grown:()=>({cost:80}),
-    pop(){},shut(){},toast(){},want:99,stage:99,setStage:n=>ctx.stage=n,soloGo:()=>ctx.stage=ctx.want,bar(){}};
-  const btn={dataset:{week:1}};ctx.$=()=>({querySelectorAll:()=>[btn]});
+    pop(){},show(){},stop(){},bars(){},choose(){},hub(){},mode:'menu',toast(){},want:99,stage:99,setStage:n=>ctx.stage=n,soloGo:()=>ctx.stage=ctx.want,bar(){}};
+  const btn={dataset:{week:1}};ctx.$=()=>({querySelectorAll:()=>[btn],firstChild:{classList:{add(){}}}});
   runInNewContext(html.slice(html.indexOf('function tripReset('),html.indexOf('// A weekly team'))+extras,ctx);
   const a=ctx.thisWeek(Date.now()),b=ctx.thisWeek(Date.now()+7*86400000);
   assert.equal(new Set(a.map(c=>c.stage)).size,3);

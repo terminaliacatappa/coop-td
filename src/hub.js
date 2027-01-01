@@ -21,6 +21,7 @@ const SPOTS=[
   {id:'guide',el:'mGuide',n:'Field Guide',on:()=>typeof guide==='function',run:()=>guide(),note:()=>typeof badgeCount==='function'?badgeCount().join(' / '):''},
   {id:'hunt',el:'mHunt',n:'Boss Hunt',on:()=>typeof hunt==='function',run:()=>hunt(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
   {id:'monsoon',el:'mMonsoon',n:'Monsoon',run:()=>monsoon(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
+  {id:'weekly',el:'mWeekly',n:'Weekly',run:()=>weekly(),lock:()=>roomy()?'Solo only':''},
   {id:'account',el:'mAccount',n:'Account',on:()=>!TRY,run:()=>accountMenu()},
   {id:'pin',el:'mI',n:'Home screen',on:()=>canPin(),run:()=>pinGuide()}];
 const spots=()=>SPOTS.filter(s=>!s.on||s.on());
@@ -99,7 +100,9 @@ function hubUI(){
 /* The room's code, how many are at the gate and the stage, over the hub. drawLobby() calls this whenever something about the room changes. */
 function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;const s=$('hbStage');s.hidden=!roomy();
   if(!roomy()){const c=lastRoom();b.parentNode.hidden=!c;if(c)b.textContent='Rejoin '+c;return}b.parentNode.hidden=false;
-  b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host')}
+  b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host');
+  /* Too little room for both: the count goes without its words, so that the stage's name stays whole */
+  b.classList.remove('short');b.classList.toggle('short',s.scrollWidth>s.clientWidth)}
 /* ---------- the gate ----------
    A room's battle starts once every player stands at the gate for GATE ms, with no menu open. Each page watches its own player; the host counts and starts. */
 const GATE=3000,gateSay=()=>here.filter(isReady).length+' / '+here.length+' at the gate';

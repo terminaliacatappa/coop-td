@@ -3507,7 +3507,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-92-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='9694',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='f703',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -6088,7 +6088,7 @@ function bars(on){focusPlayer(-1);emoBars(on);$('players').hidden=!on||mode==='s
 function play(){ascMenu.release();hubOn=false;if(stroll)HubScene.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
-function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><div class="row2"><button class="small" id="weekly">Weekly</button><button class="small" id="mB">Back</button></div>');drawMine();drawStage();$('mB').onclick=hub;$('weekly').onclick=weekly;
+function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=hub;
 $('mP').onclick=soloGo}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
@@ -6251,18 +6251,20 @@ T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;S.prize=true;keep();queueAut
 }
 const prize=c=>c.seeds+' Seeds · '+c.sap+' Sap';
 function weekly(){
-const list=thisWeek(Date.now());
-pop('<h2>Weekly challenges</h2><div class="scroll"><small>Solo · Resets Monday at midnight. One reward per challenge.</small><button class="pickb" id="weeklyTeam">Edit team</button>'+
-list.map((c,i)=>'<div><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Stage locked':claimed(c)?'>Replay · Claimed':'>Play · '+prize(c))+'</button></div>').join('')+'</div>',[['Back']],'tall');
-$('weeklyTeam').onclick=()=>{shut();choose(()=>{fight();weekly()})};
-for(const b of $('sheet').querySelectorAll('[data-week]'))b.onclick=()=>{
+activeChallenge=null;stop();mode='menu';bars(false);
+const now=Date.now(),list=thisWeek(now),days=Math.max(1,Math.ceil((tripReset({weekly:true},now)-now)/864e5));
+show('weekly','<div class="card" id="team"><h2><span>Weekly challenges</span><span>'+days+(days===1?' day':' days')+'</span></h2><div class="scroll">'+
+list.map((c,i)=>'<div class="trip"><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+prize(c)+(claimed(c)?' · Claimed':'')+'</small><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Clear stage '+STAGES[c.stage-2].tag:claimed(c)?'>Replay':'>Play')+'</button></div>').join('')+
+'<small>Solo. One reward per challenge. New ones on Monday at midnight.</small></div></div><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+$('veil').firstChild.classList.add('wide');$('mT').onclick=()=>choose(weekly);$('mB').onclick=hub;
+for(const b of $('veil').querySelectorAll('[data-week]'))b.onclick=()=>{
 const c=list[b.dataset.week];
 if(thisWeek(Date.now())[0].week!==c.week)return weekly();
 activeChallenge=c;
 if(!team.some(k=>!ruleBlock(k,[])&&mineWeeklyCost(k)<=START)){
 activeChallenge=null;return toast('Edit your team to include an eligible starting unit.')
 }
-shut();want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
+want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
 }
 }
 function mineWeeklyCost(k){return grown(k,qOf(k)).cost}
@@ -6270,7 +6272,7 @@ function weeklyResult(v){
 const c=S.challenge;
 show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?S.prize?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button><button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>');
 $('recap').onclick=()=>battleReport(v);$('retryWeekly').onclick=restart;
-$('backWeekly').onclick=()=>{fight();weekly()}
+$('backWeekly').onclick=weekly
 }
 // Only friend codes and display names are kept on this device. No background polling.
 function recentPlayers(){
@@ -7990,6 +7992,7 @@ const SPOTS=[
 {id:'guide',el:'mGuide',n:'Field Guide',on:()=>typeof guide==='function',run:()=>guide(),note:()=>typeof badgeCount==='function'?badgeCount().join(' / '):''},
 {id:'hunt',el:'mHunt',n:'Boss Hunt',on:()=>typeof hunt==='function',run:()=>hunt(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
 {id:'monsoon',el:'mMonsoon',n:'Monsoon',run:()=>monsoon(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
+{id:'weekly',el:'mWeekly',n:'Weekly',run:()=>weekly(),lock:()=>roomy()?'Solo only':''},
 {id:'account',el:'mAccount',n:'Account',on:()=>!TRY,run:()=>accountMenu()},
 {id:'pin',el:'mI',n:'Home screen',on:()=>canPin(),run:()=>pinGuide()}];
 const spots=()=>SPOTS.filter(s=>!s.on||s.on());
@@ -8017,7 +8020,7 @@ let hubOn=false,stroll=null,hubGet=null,hubT=0,hubSent=0,hubLast='',hubMeows=0,h
 const hubAt=new Map();
 const roomy=()=>!on&&(mode==='host'||mode==='guest'),inHub=()=>$('veil').dataset.is==='hub',hubLive=()=>inHub()&&$('sheet').hidden&&!$('veil').inert;
 function hubLoad(){return hubGet||=(async()=>{
-const v='?v=9480e7a2b93f',add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=()=>{e.remove();no(Error('Hub file missing'))};document.head.appendChild(e)});
+const v='?v=d04b3a47076a',add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=()=>{e.remove();no(Error('Hub file missing'))};document.head.appendChild(e)});
 await Promise.all([add('link',{rel:'stylesheet',href:'hub/hub.css'+v}),add('script',{src:'hub/scene.js'+v}).then(()=>add('script',{src:'hub/hub.js'+v}))]);
 if(typeof HubScene==='function')HubScene=HubScene({box,rim,pkOval,pkPic,pkGlint,dice,trace,away,SOFT,PKB,pod,LURE});
 stroll=HubWalk({ids:spots().map(s=>s.id),live:hubLive,act:hubAct,actors:hubCast,herd:p=>herdOf(palAt(p)),draw:palDraw,called:palHeard,calm,tint:p=>roomy()?COL[p]:'#fff6df'})})().catch(e=>{hubGet=null;console.warn('Hub unavailable',e);throw e})}
@@ -8055,7 +8058,8 @@ $('hbGround').onclick=e=>{const b=$('hbGround').getBoundingClientRect(),id=strol
 stroll.wire($('hbPad'),$('hbKnob'));tripBadge();pkBadge();hubRoom()}
 function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;const s=$('hbStage');s.hidden=!roomy();
 if(!roomy()){const c=lastRoom();b.parentNode.hidden=!c;if(c)b.textContent='Rejoin '+c;return}b.parentNode.hidden=false;
-b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host')}
+b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host');
+b.classList.remove('short');b.classList.toggle('short',s.scrollWidth>s.clientWidth)}
 const GATE=3000,gateSay=()=>here.filter(isReady).length+' / '+here.length+' at the gate';
 let gateAsked=0,gateGo=0,gatePlain=false;
 const roomCard=()=>$('veil').dataset.is==='lobby',atGate=()=>(hubLive()||roomCard()&&$('sheet').hidden)&&!document.hidden&&(stroll&&(roomCard()||$('hbGround'))?HubScene.gate(...stroll.where):gatePlain);
