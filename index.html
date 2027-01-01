@@ -3547,7 +3547,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-98-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='f651',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='baa3',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -4279,6 +4279,8 @@ else if(o<1)r=R.curl+3-Math.min(3,Math.floor(o*4));
 else if(p.pose===POSE.run)r=R.walk+Math.floor(s.far/WALK)%6;
 else if(p.pose===POSE.hit)r=R.dig+Math.floor(time/110)%4;
 else r=R.rest;
+const q=s.trail||=[];if(ball&&moved>.5)q.push([p.x,y,time]);while(q.length&&(time-q[0][2]>220||!ball))q.shift();
+if(q.length>1){cx.save();cx.lineCap='round';for(let i=1;i<q.length;i++){const k=1-(time-q[i][2])/220;cx.strokeStyle='rgba(242,196,208,'+(.55*k)+')';cx.lineWidth=14*z*k;cx.beginPath();cx.moveTo(q[i-1][0],q[i-1][1]-8*z);cx.lineTo(q[i][0],q[i][1]-8*z);cx.stroke()}cx.restore()}
 const u=UNIT/ART3*z,X=ox+p.x*sc,Y=oy+y*sc;if(X<-90*sc||X>vw+90*sc||Y<-40||Y>vh+90*sc)return true;
 const was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cell(cx,r,Math.round(s.yaw/15)*15,p.x,y,u);cx.imageSmoothingEnabled=was;return true}
 function show(to,sec){wake();if(!done)return false;const W=J.cw*6,H=J.ch*6;if(to.width!==W){to.width=W;to.height=H}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,W,H);

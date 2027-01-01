@@ -28,6 +28,9 @@ function draw(t,p,y,m,z,time){wake();if(!done)return false;
   else if(p.pose===POSE.run)r=R.walk+Math.floor(s.far/WALK)%6;
   else if(p.pose===POSE.hit)r=R.dig+Math.floor(time/110)%4;
   else r=R.rest;
+  /* A ball in a hurry leaves a streak */
+  const q=s.trail||=[];if(ball&&moved>.5)q.push([p.x,y,time]);while(q.length&&(time-q[0][2]>220||!ball))q.shift();
+  if(q.length>1){cx.save();cx.lineCap='round';for(let i=1;i<q.length;i++){const k=1-(time-q[i][2])/220;cx.strokeStyle='rgba(242,196,208,'+(.55*k)+')';cx.lineWidth=14*z*k;cx.beginPath();cx.moveTo(q[i-1][0],q[i-1][1]-8*z);cx.lineTo(q[i][0],q[i][1]-8*z);cx.stroke()}cx.restore()}
   const u=UNIT/ART3*z,X=ox+p.x*sc,Y=oy+y*sc;if(X<-90*sc||X>vw+90*sc||Y<-40||Y>vh+90*sc)return true;
   const was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cell(cx,r,Math.round(s.yaw/15)*15,p.x,y,u);cx.imageSmoothingEnabled=was;return true}
 /* Walking up to the player, for the reveal, and rolling up once it's there */

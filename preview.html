@@ -3547,7 +3547,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-98-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='f651',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='baa3',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -4279,6 +4279,8 @@ else if(o<1)r=R.curl+3-Math.min(3,Math.floor(o*4));
 else if(p.pose===POSE.run)r=R.walk+Math.floor(s.far/WALK)%6;
 else if(p.pose===POSE.hit)r=R.dig+Math.floor(time/110)%4;
 else r=R.rest;
+const q=s.trail||=[];if(ball&&moved>.5)q.push([p.x,y,time]);while(q.length&&(time-q[0][2]>220||!ball))q.shift();
+if(q.length>1){cx.save();cx.lineCap='round';for(let i=1;i<q.length;i++){const k=1-(time-q[i][2])/220;cx.strokeStyle='rgba(242,196,208,'+(.55*k)+')';cx.lineWidth=14*z*k;cx.beginPath();cx.moveTo(q[i-1][0],q[i-1][1]-8*z);cx.lineTo(q[i][0],q[i][1]-8*z);cx.stroke()}cx.restore()}
 const u=UNIT/ART3*z,X=ox+p.x*sc,Y=oy+y*sc;if(X<-90*sc||X>vw+90*sc||Y<-40||Y>vh+90*sc)return true;
 const was=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=u*sc*dpr<1.5;cell(cx,r,Math.round(s.yaw/15)*15,p.x,y,u);cx.imageSmoothingEnabled=was;return true}
 function show(to,sec){wake();if(!done)return false;const W=J.cw*6,H=J.ch*6;if(to.width!==W){to.width=W;to.height=H}const g=to.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,W,H);
@@ -9085,7 +9087,7 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
   sendWave();S.speed=+(q.get('speed')||2);
   const isos=()=>S.towers.filter(t=>t.k===iso);
   const follow=()=>{const t=isos()[fol];if(t){cam.z=zoom*zFit;cam.x=t.px;cam.y=t.py*K;look()}requestAnimationFrame(follow)};follow();
-  window.__iso={isos,S:()=>S};setInterval(()=>{document.title='T'+S.towers.length+' i'+isos().length+' team'+team.length+' m'+mode+' spots'+spots.length+' w'+S.wave+' '+Object.keys(why).join('|')},1000);
+  window.__iso={isos,S:()=>S};if(q.has('freeze')){let held=0;setInterval(()=>{if(!held&&isos().some(t=>t.ball&&t.ball.n>=+q.get('freeze'))){held=1;const v=S.speed;S.speed=.04;setTimeout(()=>{S.speed=v;held=0},15000)}},50)}setInterval(()=>{document.title='T'+S.towers.length+' i'+isos().length+' team'+team.length+' m'+mode+' spots'+spots.length+' w'+S.wave+' '+Object.keys(why).join('|')},1000);
 }catch(e){document.title='demo failed: '+e.message;console.error(e)}};setTimeout(go,1500)})();
 
 window.TD={VER,hunt,HUNTS,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,RUNS,BOONS,get run(){return gameRun()},get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
