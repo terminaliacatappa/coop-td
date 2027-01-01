@@ -21,6 +21,14 @@ test('Play asks Solo or Co-op, and hosting and joining are only under Co-op',()=
   for(const n of ['Host','Join code','Find games','Friends'])assert.ok(names(part('coop','fight')).includes(n),n);
   for(const f of ['src/monsoon.js','src/hunt-screens.js'])assert.ok(!/newest\('host'/.test(read(f)),f)
 });
+test('Monsoon and Boss Hunt are places of their own: locked until stage 1-5, the host picks for a room, guests only look',()=>{
+  for(const[id,file]of [['monsoon','src/monsoon.js'],['hunt','src/hunt-screens.js']]){
+    const row=hub.split('\n').find(l=>l.includes("{id:'"+id+"'")),s=read(file),f=s.slice(s.indexOf('function '+id+'(){'),s.indexOf('\n}',s.indexOf('function '+id+'(){')));
+    assert.match(row,/lock:\(\)=>mayRun\(done\)\?'':'Clear stage '/);
+    assert.match(f,/if\(!roomy\(\)\)\{[^}]*stop\(\)/);assert.equal(f.split('stop()').length,2);   // never leaves the room
+    assert.match(f,/mode==='guest'\?'<p class="hostWait">The host picks<\/p>':/);assert.match(f,/Choose for the room/);assert.match(f,/\$\('mB'\)\.onclick=hub/)
+  }
+});
 test('the gate has room for four, and the start is not in it',()=>{
   const S=new Function('window',scene+';return window.HubScene')({})({SOFT:p=>p});S.open(spots.map(s=>s.id));
   for(const d of [0,-26,26,-50])assert.ok(S.gate(plots.fight[0]+d,plots.fight[1]+13));

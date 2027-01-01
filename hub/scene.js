@@ -19,6 +19,7 @@ const PLOTS={
   errands:{x:106,y:452,rx:38,ry:12,height:54},
   hunt:{x:498,y:452,rx:33,ry:10,height:60},
   pin:{x:214,y:478,rx:15,ry:7,height:43},
+  monsoon:{x:388,y:286,rx:27,ry:10,height:66},
   fight:{x:300,y:462,rx:42,ry:10,height:82}
 };
 const CLEARING=[300,286,74,40],POND=[118,566,84,33],BANYAN=[300,196];
@@ -188,6 +189,13 @@ const PLACES={
     blob(g,'#4f4651','M-42 2C-50 -20 -42 -44 -27 -56C-16 -72 14 -76 28 -60C44 -48 50 -18 42 2Z');blob(g,'#7a6d78','M-38 -3C-44 -22 -37 -42 -24 -52C-13 -66 12 -69 24 -56C37 -44 42 -20 37 -3Z');blob(g,'#978995','M-33 -28C-30 -44 -22 -50 -17 -54C-8 -64 6 -65 14 -60C0 -54 -8 -46 -14 -34C-20 -30 -28 -28 -33 -28Z');limb(g,'M30 -40l-6 8l5 8M-34 -14l8 4l2 7',[1.8,'#4f4651']);
     for(const[i,x]of[[0,-15],[1,-3],[2,9]]){const y=-52+i*3;blob(g,'#3a2028','M'+(x+8)+' '+y+'C'+(x+5)+' '+(y+18)+' '+(x-2)+' '+(y+30)+' '+(x-7)+' '+(y+38)+'C'+(x-5)+' '+(y+26)+' '+x+' '+(y+12)+' '+(x+8)+' '+y+'Z');blob(g,'#e2523c','M'+(x+7)+' '+(y+3)+'C'+(x+4)+' '+(y+18)+' '+(x-1)+' '+(y+27)+' '+(x-5)+' '+(y+34)+'C'+(x-3)+' '+(y+24)+' '+(x+1)+' '+(y+12)+' '+(x+7)+' '+(y+3)+'Z')}
     for(const[x,y,z]of[[-37,1,9],[35,2,8],[24,4,5]]){pkOval(g,'#4f4651',x,y,z,z*.66);pkOval(g,'#978995',x-1,y-1.6,z*.76,z*.42)}limb(g,'M-46 3l-6 -18M-46 3l-13 -9M-46 3l1 -14M47 3l7 -15M47 3l13 -6',[2,'#6b5a3a'])},
+  /* Taro leaves round a pool, under a rain cloud of their own. rain() makes it fall */
+  monsoon(g){shade(g,40,11);
+    for(const[x,y,z]of[[-30,-3,7],[-22,3,6],[27,2,7],[33,-5,6],[4,5,5]]){pkOval(g,'#56525d',x,y,z,z*.62);pkOval(g,'#aaa6b1',x-1,y-1.5,z*.74,z*.4)}
+    pkOval(g,'#a5865a',0,-3,30,10);pkOval(g,'#3f8fb0',0,-3.4,27.5,8.4);pkOval(g,'#5fb2cf',0,-2.6,26,7);
+    for(const[x,y,u,v,z,a]of[[-25,-4,-31,-30,13,-.25],[26,-4,32,-26,12,.25],[-18,-8,-18,-20,8,-.1]]){limb(g,'M'+x+' '+y+'Q'+(x+u)/2+' '+(v-2)+' '+u+' '+v,[2.6,'#3f7a3a'],[1.2,'#6fb257']);g.save();g.translate(u,v);g.rotate(a);g.scale(z/10,z/10);blob(g,'#2f6f3c','M0 11C-9 7 -13 0 -9 -6C-6 -9 -2 -8 0 -5C2 -8 6 -9 9 -6C13 0 9 7 0 11Z');blob(g,'#4fa04e','M0 8.6C-7 5 -10.6 0 -7.6 -4.6C-5 -7 -2 -6 0 -3C2 -6 5 -7 7.6 -4.6C10.6 0 7 5 0 8.6Z');limb(g,'M0 -3V7M0 -1L-6 -3M0 -1L6 -3M0 2L-5 2.5M0 2L5 2.5',[1,'rgba(220,245,190,.6)']);g.restore()}
+    for(const[c,o,k]of[['#3a4660',0,1],['#566684',-2.4,.9],['#8494b0',-6,.58]])for(const[x,y,a,b]of[[-20,-62,14,9],[-7,-70,15,13],[10,-68,16,12],[23,-61,12,8],[1,-60,25,8]])pkOval(g,c,x-(1-k)*5,y+o,a*k,b*k);
+    poly(g,'#c98a18',[5,-55],[-4,-40],[2,-40],[-3,-27],[11,-44],[5,-44],[11,-55]);poly(g,'#ffd447',[5,-54],[-2,-41],[3.4,-41],[0,-32],[9,-43],[3.6,-43],[9,-54])},
   /* A hollow in an old trunk, with someone's store of nuts */
   account(g){shade(g,20,6);
     blob(g,'#54361f','M-21 3Q-13 -2 -13 -18L-14 -44L-7 -39L-2 -48L4 -41L12 -46L12 -16Q13 -2 22 3Q10 0 4 4Q-8 0 -21 3Z');blob(g,'#7a5233','M-14 0Q-10 -6 -10 -18L-11 -38L-6 -35L-2 -43L3 -37L8 -40L8 -14Q9 -4 13 0Q0 -3 -14 0Z');
@@ -210,6 +218,10 @@ function place(g,s){
   if(!c){c=document.createElement('canvas');c.width=TW*RES;c.height=TH*RES;const q=c.getContext('2d');q.scale(RES,RES);q.translate(TW/2,TY);q.scale(BZ,BZ);q.lineJoin=q.lineCap='round';PLACES[s.id](q);tiles.set(s.id,c)}
   g.drawImage(c,s.x-TW/2,s.y-TY,TW,TH)
 }
+/* The monsoon's rain, and its rings in the pool */
+function rain(g,s,t){g.save();g.translate(s.x,s.y);g.scale(BZ,BZ);g.strokeStyle='rgba(214,240,255,.9)';g.lineWidth=1.5;g.beginPath();
+  for(let i=0;i<9;i++){const k=(t*1.5+i*.37)%1,x=-20+i*5-k*5,y=-54+k*50;g.moveTo(x,y);g.lineTo(x-.9,y+7)}g.stroke();
+  for(let i=0;i<3;i++){const k=(t*.9+i*.33)%1;g.strokeStyle='rgba(255,255,255,'+.8*(1-k)+')';g.lineWidth=1.1;g.beginPath();g.ellipse(-14+i*13,-3+i%2*2,2+k*7,.7+k*2.2,0,0,7);g.stroke()}g.restore()}
 /* Little yellow butterflies over the beds */
 function flutter(g,t){for(const[x,y,k]of[[160,250,1],[440,140,2],[350,380,3],[60,500,4]]){const a=t*(.7+k*.06)+k*17,X=x+16*Math.cos(a)+4*Math.sin(3*a),Y=y+7*Math.sin(a*2),w=.6+2.6*Math.abs(Math.sin(t*11+k));pkOval(g,'rgba(40,50,20,.2)',X,Y+12,2.6,1.1);for(const m of[-1,1]){pkOval(g,k%2?'#ffd447':'#fff6e4',X+m*w*.9,Y-.9,w*.9,2.2,m*.5);pkOval(g,k%2?'#ff9a3c':'#f58fb0',X+m*w*.7,Y+1.3,w*.6,1.3,-m*.4)}pkOval(g,'#4a3428',X,Y,.5,2.2)}}
 /* Draws what lies in view. g is already scaled to hub units with the view's corner at x0, y0. Whoever is behind something tall can still be seen: it turns see-through. */
@@ -219,7 +231,7 @@ function draw(g,x0,y0,w,h,time,actors=[]){
   g.save();g.translate(POND[0],POND[1]);for(const[a,b]of[[-20,-14],[20,14],[-10,16],[40,-10]]){g.save();g.translate(a,b);g.scale(.5,.5);pkGlint(g,0,0,time*1000+a*90);g.restore()}g.restore();
   const hidden=(x,y,rx,tall)=>actors.some(a=>a.cat&&a.y<y-3&&a.y>y-tall&&Math.abs(a.x-x)<rx+8);
   const tall=(x,y,rx,high,f)=>({y,draw(){if(x+rx+30<x0||x-rx-30>x0+w||y+20<y0||y-high-20>y0+h)return;const veil=hidden(x,y,rx,high);if(veil)g.globalAlpha=.45;f();g.globalAlpha=1}});
-  const list=[...stations.map(s=>tall(s.x,s.y,s.rx,s.height*.8,()=>place(g,s))),
+  const list=[...stations.map(s=>tall(s.x,s.y,s.rx,s.height*.8,()=>{place(g,s);if(s.id==='monsoon')rain(g,s,time)})),
     tall(BANYAN[0],BANYAN[1],36,80,()=>{pkOval(g,'rgba(40,50,20,.26)',BANYAN[0]+4,BANYAN[1],40,11);pkPic(g,'b_plant',BANYAN[0],BANYAN[1],0,1,1.12)}),
     ...trees.map(([n,x,y,z],i)=>tall(x,y,n==='t_mangosteen'?18:44,78,()=>{pkOval(g,'rgba(40,50,20,.24)',x+3,y,24*z,7*z);pkPic(g,n,x,y,0,i%2?-1:1,z,Math.sin(time*.8+i*2)*.012)})),
     ...actors.map(a=>({y:a.y,draw(){if(a.x>x0-60&&a.x<x0+w+60&&a.y>y0-20&&a.y<y0+h+80)a.draw(g,a.x,a.y)}}))];

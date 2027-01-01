@@ -20,6 +20,7 @@ const SPOTS=[
   {id:'modify',el:'mMod',n:'Modification',run:()=>modify()},
   {id:'guide',el:'mGuide',n:'Field Guide',on:()=>typeof guide==='function',run:()=>guide(),note:()=>typeof badgeCount==='function'?badgeCount().join(' / '):''},
   {id:'hunt',el:'mHunt',n:'Boss Hunt',on:()=>typeof hunt==='function',run:()=>hunt(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
+  {id:'monsoon',el:'mMonsoon',n:'Monsoon',run:()=>monsoon(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
   {id:'account',el:'mAccount',n:'Account',on:()=>!TRY,run:()=>accountMenu()},
   {id:'pin',el:'mI',n:'Home screen',on:()=>canPin(),run:()=>pinGuide()}];
 const spots=()=>SPOTS.filter(s=>!s.on||s.on());

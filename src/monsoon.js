@@ -415,19 +415,20 @@ function runOver(v){
   $('msg').textContent='You reached wave '+v.wave+' of '+M.n+'. Your best there is '+(G.top[M.n]|0)+' waves cleared.';if(!G.top[M.n])$('msg').textContent='You reached wave '+v.wave+' of '+M.n+'.';
   $('recap').onclick=()=>battleReport(v);if($('mA'))$('mA').onclick=restart;if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=hub
 }
-/* The Monsoon screen under Fight: pick a map, see the week */
+/* The Monsoon screen, a place in the hub: pick a map, see the week */
 let runMap=1;
 function monsoon(){
-  activeChallenge=null;stop();mode='menu';bars(false);
+  if(!roomy()){activeChallenge=null;stop();mode='menu';bars(false)}
   const G=thisMonsoon(),ids=missionsOf(G.week),days=Math.max(1,Math.ceil((tripReset({weekly:true},Date.now())-Date.now())/864e5));
   const next=MILES.findIndex((_,i)=>!(G.miles&1<<i));
   show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll"><p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
     '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]+' waves':'Not played yet')+'</small></span></button>').join('')+'</div>'+
     '<h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
     '<h3>Milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
-    '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div><button class="main" id="mS">Start</button><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+    '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div>'+(mode==='guest'?'<p class="hostWait">The host picks</p>':'<button class="main" id="mS">'+(roomy()?'Choose for the room':'Start')+'</button>')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
   $('veil').firstChild.classList.add('wide');
   $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;runMap=+b.dataset.m;for(const o of $('maps').children)o.setAttribute('aria-pressed',o===b)};
   const go=f=>()=>{want=RUN0+runMap;f()};
-  $('mS').onclick=go(soloGo);$('mT').onclick=()=>choose(monsoon);$('mB').onclick=fight
+  /* In a room the host only picks the map: the run starts at the gate like a stage */
+  if($('mS'))$('mS').onclick=go(roomy()?()=>{shareLobby();hub();if(!M.run)toast(holdMsg(),4000)}:soloGo);$('mT').onclick=()=>choose(monsoon);$('mB').onclick=hub
 }

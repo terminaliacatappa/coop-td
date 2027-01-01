@@ -129,7 +129,7 @@ If the room disappears, players retain whatever their device last confirmed. A n
 
 `src/monsoon.js` holds all of it: maps (`RUNS`), crowds, weather, boons, waves, pay and screens. `build.py` puts it in after the worlds. A run has no last wave. Every fifth wave is led by minibosses or bosses and has to be cleared before the next, and then each player picks one of three boons for their own units. The weather turns every ten waves from wave 11, and maps open more roads at waves 11 and 21.
 
-- A map's stage number is 900 plus its place in `RUNS`, so the campaign's count is untouched. Monsoon opens after stage 1-5.
+- A map's stage number is 900 plus its place in `RUNS`, so the campaign's count is untouched. Monsoon opens after stage 1-5, at its rain cloud in the hub; in a room the host picks the map there and the run starts at the gate.
 - `RUN_HP` sets how fast health grows and `RUN_HARD` how much more there is with two, three and four players.
 - Waves pay 5 to 14 Seeds each, and every fifth one Amber (`amberPay()`), which only Modification takes. `MILES` (weekly milestones) and `MISSIONS` (four a week) pay once a week for each player, kept in `save.monsoon`.
 - Hooks in `src/index.src.html` start with `run` (`runDmg`, `runReach`, `runHit` and so on) and do nothing outside a run.
