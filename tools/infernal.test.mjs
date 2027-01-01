@@ -29,7 +29,7 @@ function simulate(body){
 
 test('Infernal is a tier of its own, pulled as rarely as Candy',()=>simulate(`
   const f=kOf('a_fred3d'),c=kOf('a_candy'),P=PLANT[f];
-  assert.equal(P.tier,'infernal');assert.equal(P.cost,500);assert.equal(P.limit,1);assert.equal(f,PLANT.length-2);
+  assert.equal(P.tier,'infernal');assert.equal(P.cost,500);assert.equal(P.limit,1);assert.equal(f,PLANT.length-3);
   assert.ok(ownRolls().includes(f)&&ownRolls().includes(c));assert.ok(!secrets().includes(f));
   for(const side of ['pods','lures'])for(const t of RANK)if(t!=='infernal')assert.ok(!pool(t,side).includes(f));
   /* the roll: past the Apotheotic one, then one chance of RATE.own per unit */

@@ -275,3 +275,5 @@ Object.assign(SFX,{a_candy:SFX.a_kampung,
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
 /* Freddie: a heavy paw and the rumble of its shockwave. His meow is the smallest of all the cats', and shorter */
 Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:[['v',1130,960,.19,.6,0,{mid:1360,m:MEW}]]});
+/* The isopod: a soft, low thump when its ball hits someone, and the same, smaller, when it digs */
+Object.assign(SFX,{a_isopod:[['s',170,80,.13,.7,0,{fall:12}],['n',650,180,.1,.3,0,{fall:14}]]});

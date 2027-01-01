@@ -8,6 +8,7 @@ bare = lambda name: re.sub(r"(?m)^ */\*.*?\*/\n|   // [^\n]*", "", (r / "src" / 
 page = (r / "src/index.src.html").read_text()
 page = page.replace("/*KETAPANG*/", bare("theket.js"))
 page = page.replace("/*FRED3D*/", (r / "src/fred3d.js").read_text().replace("/*FREDDIE*/", "src/freddie.glb?v=" + hashlib.sha256((r / "src/freddie.glb").read_bytes()).hexdigest()[:12]))
+page = page.replace("/*ISO3D*/", (r / "src/iso3d.js").read_text().replace("/*ISOJSON*/", (r / "src/isopod.json").read_text().strip()).replace("/*ISOSHEET*/", "src/isopod.webp?v=" + hashlib.sha256((r / "src/isopod.webp").read_bytes()).hexdigest()[:12]))
 page = page.replace("/*WORLDS*/", bare("worlds.js"))
 page = page.replace("/*SCAPES*/", bare("scapes.js"))
 page = page.replace("/*MAPS67*/", bare("maps67.js"))
