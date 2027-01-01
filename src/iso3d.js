@@ -3,7 +3,8 @@
    one, never before. The nine stills for cards, the shop and the Park are built in, small, and also stand in on the field until the sheet is in. */
 const ISO=(()=>{
 const J=/*ISOJSON*/,UNIT=44,ART3=24,WALK=14,SPIN=110,CURL=.4,still=document.createElement('canvas'),sheet=new Image(),seen=new Map();let asked=false,done=false;
-/* The stills, four times over like Freddie's, each trimmed to what it holds */
+/* The stills, four times over like Freddie's, each trimmed to what it holds. A canvas of no size can't be drawn from, so it starts at one pixel */
+still.width=still.height=1;
 {const im=new Image(),X=4;im.onload=()=>{const g=still.getContext('2d',{willReadFrequently:true}),n=im.width/J.cw;still.width=im.width*X;still.height=im.height*X;g.imageSmoothingEnabled=false;g.drawImage(im,0,0,still.width,still.height);
   const d=g.getImageData(0,0,still.width,still.height).data,got=[];for(let i=0;i<n;i++){let x0=1e9,y0=1e9,x1=0,y1=0;for(let y=0;y<still.height;y+=X)for(let x=i*J.cw*X;x<(i+1)*J.cw*X;x+=X)if(d[(y*still.width+x)*4+3]){x0=Math.min(x0,x);x1=Math.max(x1,x+X);y0=Math.min(y0,y);y1=Math.max(y1,y+X)}
     got.push([x0,y0,x1-x0,y1-y0,i*J.cw*X+J.fx*X-x0,J.fy*X-y0])}
