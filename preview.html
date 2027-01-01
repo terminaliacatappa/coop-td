@@ -6014,7 +6014,7 @@ const img=k=>mug[k]?'<img src="'+mug[k]+'" alt="">':'';
 function bar(){const now=team.map(k=>k+':'+price(mine(k))).join();if(!mug.length||$('pal').dataset.t===now)return;$('pal').dataset.t=now;
 $('pal').innerHTML=team.map(k=>{const P=mine(k),cost=price(P);return'<button aria-label="'+P.n+', '+spoken(P)+', '+cost+' gold">'+corner(P)+img(k)+cost+'</button>'}).join('')}
 const portrait=P=>{const c=document.createElement('canvas'),q=ART[P.a][P.face||0],f=118/Math.max(q[2],q[3]);c.width=c.height=120;
-drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);return c.toDataURL()};
+drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],60-q[2]*f/2,119-q[3]*f,q[2]*f,q[3]*f);try{return c.toDataURL()}catch{return c}};
 const drawn=()=>{if(owned(kOf('a_fred3d')))FRED.wake();if(owned(kOf('a_isopod')))ISO.wake();if(!HOLY.ready)HOLY.wake(availableArt(sky));mug=PLANT.map(portrait);
 bar();drawLobby();drawMine();redraw()};
 // Start independently of sign-in. Retry only missing sheets, never account actions.
