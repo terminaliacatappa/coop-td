@@ -17,10 +17,11 @@ function chatSay(raw){const s=chatText(raw);if(!s||!chatTo()||!emoOK('chatMe',CH
   if(mode==='guest')send(links[0],{k:'chat',s});else for(const l of links)send(l,{k:'chat',p:me,s});
   chatAdd(me,s);return true}
 /* The name and colour are kept as they were, since the player may leave */
-function chatAdd(p,s){chatFresh();const o={n:playerHTML(p),c:COL[p],s};chatLog.push(o);if(chatLog.length>CHAT_KEEP)chatLog.shift();
-  if(chatOpen()){const box=$('chatL'),low=p===me||box.scrollHeight-box.scrollTop-box.clientHeight<40;if(chatLog.length===1)box.textContent='';box.append(chatRow(o));while(box.children.length>CHAT_KEEP)box.firstChild.remove();if(low)box.scrollTop=box.scrollHeight}
-  else if(p!==me){chatNew++;if(!document.hidden)chatShow(p,o)}
-  if(p!==me&&!document.hidden)palCall(p,.25);
+function chatAdd(p,s){const o={n:playerHTML(p),c:COL[p],s};chatPut(o,p===me);if(p!==me&&!document.hidden){if(!chatOpen())chatShow(p,o);palCall(p,.25)}}
+/* One more line in the log. mine: this player's own, so never unread */
+function chatPut(o,mine){chatFresh();chatLog.push(o);if(chatLog.length>CHAT_KEEP)chatLog.shift();
+  if(chatOpen()){const box=$('chatL'),low=mine||box.scrollHeight-box.scrollTop-box.clientHeight<40;if(chatLog.length===1)box.textContent='';box.append(chatRow(o));while(box.children.length>CHAT_KEEP)box.firstChild.remove();if(low)box.scrollTop=box.scrollHeight}
+  else if(!mine)chatNew++;
   chatBadge()}
 function chatRow(o){const d=document.createElement('div'),t=document.createElement('span');d.style.setProperty('--c',o.c);d.innerHTML='<b>'+o.n+'</b>';t.textContent=o.s;t.dir='auto';d.append(t);return d}
 /* At the top of whatever screen is open, like a call (emoShow) */

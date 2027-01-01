@@ -3522,7 +3522,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-97-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='dc6b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='8d03',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -8210,10 +8210,10 @@ chatAdd(p,s)}
 function chatSay(raw){const s=chatText(raw);if(!s||!chatTo()||!emoOK('chatMe',CHAT_GAP,CHAT_BURST))return false;
 if(mode==='guest')send(links[0],{k:'chat',s});else for(const l of links)send(l,{k:'chat',p:me,s});
 chatAdd(me,s);return true}
-function chatAdd(p,s){chatFresh();const o={n:playerHTML(p),c:COL[p],s};chatLog.push(o);if(chatLog.length>CHAT_KEEP)chatLog.shift();
-if(chatOpen()){const box=$('chatL'),low=p===me||box.scrollHeight-box.scrollTop-box.clientHeight<40;if(chatLog.length===1)box.textContent='';box.append(chatRow(o));while(box.children.length>CHAT_KEEP)box.firstChild.remove();if(low)box.scrollTop=box.scrollHeight}
-else if(p!==me){chatNew++;if(!document.hidden)chatShow(p,o)}
-if(p!==me&&!document.hidden)palCall(p,.25);
+function chatAdd(p,s){const o={n:playerHTML(p),c:COL[p],s};chatPut(o,p===me);if(p!==me&&!document.hidden){if(!chatOpen())chatShow(p,o);palCall(p,.25)}}
+function chatPut(o,mine){chatFresh();chatLog.push(o);if(chatLog.length>CHAT_KEEP)chatLog.shift();
+if(chatOpen()){const box=$('chatL'),low=mine||box.scrollHeight-box.scrollTop-box.clientHeight<40;if(chatLog.length===1)box.textContent='';box.append(chatRow(o));while(box.children.length>CHAT_KEEP)box.firstChild.remove();if(low)box.scrollTop=box.scrollHeight}
+else if(!mine)chatNew++;
 chatBadge()}
 function chatRow(o){const d=document.createElement('div'),t=document.createElement('span');d.style.setProperty('--c',o.c);d.innerHTML='<b>'+o.n+'</b>';t.textContent=o.s;t.dir='auto';d.append(t);return d}
 function chatShow(p,o){const box=$('emoF');box.querySelector('[data-p="'+p+'"]')?.remove();while(box.children.length>2)box.firstChild.remove();emoPlace();
@@ -8242,16 +8242,19 @@ function giftNew(proof){const a=giftPaid();if(a.includes(proof))return false;try
 const mayGift=()=>isOwner()&&chatTo();
 async function giftSend(){if(giftBusy||!mayGift())return;giftBusy='Sending…';giftBadge();const g=gen,room=code;
 const r=await badgeRequest(badgeURL()+'&code='+room+'&peer='+GIFT_NOTE,{method:'POST',headers:{Authorization:'Bearer '+account.token}}),proof=badgeProof(r?.proof);
-if(proof&&g===gen&&chatTo()){giftSeen.add(proof);for(const l of links)send(l,{k:'gift',proof});giftPay(proof);giftBusy='Sent'}else giftBusy='Not sent. Try again.';
+if(proof&&g===gen&&chatTo()){giftSeen.add(proof);for(const l of links)send(l,{k:'gift',proof});giftPay(proof,room,true);giftBusy='Sent'}else giftBusy='Not sent. Try again.';
 giftBadge();setTimeout(()=>{giftBusy='';giftBadge()},2000)}
 async function giftHear(l,m){const proof=badgeProof(m.proof),room=code;if(!proof||giftSeen.has(proof)||giftPaid().includes(proof)||!emoOK('gift'+l.pid,1500,5))return;giftSeen.add(proof);
 for(let i=0;i<3;i++){if(i)await new Promise(r=>setTimeout(r,1500));const g=await badgeRequest(badgeURL()+'&proof='+proof);if(!g)continue;
 if(!giftOK(g,room))return;
 if(mode==='host'&&code===room)for(const o of links)if(o!==l)send(o,{k:'gift',proof});
-return giftPay(proof)}}
-function giftPay(proof){if(!giftNew(proof))return;save.seeds+=PULL*GIFT_PULLS;keep();sound('gift',0,.8);giftShow();
+return giftPay(proof,room)}}
+function giftPay(proof,room,mine=false){if(!giftNew(proof))return;save.seeds+=PULL*GIFT_PULLS;keep();sound('gift',0,.8);giftShow();if(inRoom()&&code===room)giftLog(mine);
 for(const p of $('veil').querySelectorAll('.purse'))if(p.textContent.includes(' Seeds'))p.outerHTML=purse();
 for(const b of $('veil').querySelectorAll('.pulls [data-n]:not([data-s])'))b.disabled=save.seeds<PULL*b.dataset.n}
+const giftText=n=>'Sent everyone '+GIFT_PULLS+' pulls'+(n>1?' × '+num(n):'')+' · +'+num(PULL*GIFT_PULLS*n)+' Seeds';
+function giftLog(mine){chatFresh();const o=chatLog.at(-1);if(!o?.gifts)return chatPut({n:badgeHTML,c:'#ffc93c',s:giftText(1),gifts:1},mine);
+o.s=giftText(++o.gifts);if(chatOpen())$('chatL').lastChild.replaceWith(chatRow(o))}
 function giftShow(){const box=$('emoF'),d=document.createElement('div');box.querySelector('.giftLine')?.remove();while(box.children.length>2)box.firstChild.remove();emoPlace();
 d.className='chatLine giftLine';d.style.setProperty('--c','#ffc93c');d.innerHTML=seedPic+'<strong style="font-size:17px">+'+num(PULL*GIFT_PULLS)+' Seeds from Catappa</strong>';box.append(d);setTimeout(()=>d.remove(),5000)}
 const giftButton=id=>'<button class="pickb" id="'+id+'" hidden></button>';
