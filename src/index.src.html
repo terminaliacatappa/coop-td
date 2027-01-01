@@ -946,7 +946,12 @@ PLANT.push({n:'Ketapang',a:'t_catappa',tier:'secret',cost:700,r:36,up:420,dmg:10
    mew = [seconds between meows, seconds humans are blown back, how fast (300 = three times their walk), seconds before any meow can move the same human again]. */
 PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,mew:[8,1.2,300,12],stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
   d:"Shockwave — Walk slowly anywhere on the map. Every step hits all nearby enemies.|Stun — Steps stun for {stun}s.|Tiny meow — Every 8s, blow nearby enemies back for {mew}s, even if stunned. At most once per enemy every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
-for(const P of PLANT)if(P.tier==='secret')P.limit=1;
+/* Secret, a gibbon whose owner's others join in. Moves like the White-handed Gibbon.
+   song    [every so many calls is a great call, times the damage, seconds humans walk back]. It hits everyone in range of its home.
+   joint   share more damage for a great call of [two, three] singers, and how wide the strip between two homes is. See greatCall(). */
+PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:200,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
+  d:"Call — Swing between trees. Each call hits nearby enemies.|Great call — Every 5th call hits all enemies in range for {great}× damage and forces a retreat for {flee}s.|Duet — With 2 deployed, great calls are sung together: +{duet}% damage, and enemies between the two are hit too.|Trio — With 3 deployed (Doppelgänger): +{trio}% damage, and enemies inside the triangle are hit too."});
+for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 /* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */
 const SOAK=3,SPLASH=1.5;
 for(const P of PLANT)if(['Otters','Swans','Turtles','Sea turtles','Snakeheads','Crabs','Mudskippers','Sea cucumbers','Horseshoe crabs','Porcupinefish','Rays','Octopuses','Dolphins','Crocodiles','Fish'].includes(P.kin))P.swims=1;
@@ -1078,7 +1083,7 @@ const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black',
    dmg, rate, up: percent more damage, attack speed or range. slay: percent more damage to bosses and minibosses. A new unit needs a place here. */
 const BONDUP={dmg:[5,12,20],rate:[5,12,20],up:[8,16,25],slay:[15,35,60]},BONDAT=[2,4,6],BONDSAY={dmg:'damage',rate:'attack speed',up:'range',slay:'boss damage'};
 const BONDS=[['Cats','rate',CATS],
-  ['Primates','dmg','a_macaque a_langur a_pigtail a_proboscis a_silver a_dusky a_loris a_gibbon a_orang'],
+  ['Primates','dmg','a_macaque a_langur a_pigtail a_proboscis a_silver a_dusky a_loris a_gibbon a_orang a_siamang'],
   ['Forest birds','rate','a_pied a_rhino a_sunbird a_owl a_fowl a_myna a_koel a_eagle a_crow a_weaver a_pigeon a_bulbul a_drongo a_tailorbird a_swiftlet a_beeeater a_lineated a_parrot a_peafowl'],
   ['Water birds','slay','a_kingfisher a_storkbill a_swan a_waterhen a_heron a_egret a_sandpiper a_tern a_adjutant a_seaeagle a_kite'],
   ['Forest mammals','dmg','a_pangolin a_squirrel a_civet a_colugo a_bat a_dog a_shrew a_mouse a_porcupine a_boar a_sambar'],
@@ -1474,7 +1479,7 @@ const limitOf=(k,q)=>PLANT[k].limit?PLANT[k].limit+(modOf(q)?.twin&&above(PLANT[
 /* A unit that reaches everything anyway has no use for range, so half of that share goes to its damage */
 const reachesAll=P=>P.up>=H||P.pet==='gulp';
 /* What else counts as an ability, besides EFFECT: only a modification changes these, potential doesn't. For a list, which of its numbers grow. */
-const POWER={pct:0,bite:0,cull:0,reap:0,drinks:0,drag:0,gust:[0],stink:[0],scorch:[0],sting:[0],rage:[0],grudge:[0],still:[0],feast:[0],band:[0],frenzy:[0],block:[0],guard:[0,1],burn:[0,1],split:[1],bark:[2],mew:[1],whirl:[2],groom:[0,1,2],poop:[1,2],grab:[3]},
+const POWER={pct:0,bite:0,cull:0,reap:0,drinks:0,drag:0,gust:[0],stink:[0],scorch:[0],sting:[0],rage:[0],grudge:[0],still:[0],feast:[0],band:[0],frenzy:[0],song:[1,2],block:[0],guard:[0,1],burn:[0,1],split:[1],bark:[2],mew:[1],whirl:[2],groom:[0,1,2],poop:[1,2],grab:[3]},
   hasAbility=P=>hasEffect(P)||!!(P.flip||P.autumn||P.gang||P.keeper||P.fills||P.knack)||Object.keys(POWER).some(e=>P[e]);
 /* `knack` on a row is a small ability that every damaging hit of the unit carries, see tagHits() and hitBonus(). One of:
    slow, hex   [percent, seconds]          stun   seconds                 stink  [share of the hit a second, seconds]
@@ -2027,6 +2032,21 @@ function stomp(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!li
   if(walk(t,X,Y,v))h.a+=1.5+Math.random()*3;t.pose=POSE.run;if(Math.hypot(t.px-x0,t.py-y0)<.01)return;
   t.stride=(t.stride||0)+TICK*quick;if(t.stride<P.cd)return;t.stride-=P.cd;
   S.hits.push({t:S.t,dmg,stun:P.stun,P:{hit:'around',v:P.v},r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-50,Math.round(t.px),Math.round(t.py)])}
+/* ---------- the Siamang's great call ----------
+   A player's Siamangs count their calls together, `song[0]` for each of them, and then all sing at once, wherever they sit and whoever made the last call.
+   Each hits everyone in range of its home, so where ranges overlap it hurts twice. Whoever is in no range but between the homes, on the strip that joins two of
+   them or inside the triangle of three, is hit once. Returns false while it isn't time yet. */
+const singers=(t,list)=>list.filter(o=>o.k===t.k&&o.p===t.p&&o.status!==2).slice(0,3);
+function inSong(H,wide,x,y){let side=0;const n=H.length;
+  for(let i=0;i<(n>2?n:n-1);i++){const a=H[i],b=H[(i+1)%n],dx=b.x-a.x,dy=b.y-a.y,u=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
+    if(Math.hypot(a.x+dx*u-x,a.y+dy*u-y)<=wide/2)return true;side+=Math.sign(dx*(y-a.y)-dy*(x-a.x))}
+  return n>2&&Math.abs(side)===3}
+function greatCall(t,P,dmg){t.calls=(t.calls||0)+1;const all=singers(t,S.towers),n=all.length;if(!all.includes(t)||all.reduce((m,o)=>m+(o.calls||0),0)<P.song[0]*n)return false;
+  const d=dmg*P.song[1]*(1+(n>1?P.joint[n-2]:0))/power(t.l),back=[P.song[2],200],left=new Set(S.en.filter(e=>e.hp>0&&!e.aloft));let top=0;
+  for(const o of all){const m=d*power(o.l),on=inRadius(o.x,o.y,reach(o)).filter(e=>e.hp>0);top=Math.max(top,m);for(const e of on)left.delete(e);o.calls=0;o.cd=P.cd;
+    if(on.length)S.hits.push({t:S.t+.3,dmg:m,back,on});if(!o.fly){o.busy=S.t+1.5;o.pose=POSE.roar}S.shots.push([o.id,-70,Math.round(o.px),Math.round(o.py),n])}
+  if(n>1){const on=[...left].filter(e=>inSong(all,P.joint[2],...e.at));if(on.length)S.hits.push({t:S.t+.3,dmg:top,back,on})}
+  return true}
 function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
   const away=(e,x=t.px,y=t.py)=>Math.hypot(e.at[0]-x,e.at[1]-y),home=Math.hypot(t.px-t.x,t.py-t.y)<1&&!t.z;
   const by=(a,b)=>called(t,b)-called(t,a)||AIM[t.o].by(a,b)||togo(a.d)-togo(b.d),near=inRadius(t.x,t.y,r).filter(e=>e.hp>0).sort(by);
@@ -2133,12 +2153,15 @@ function roam(t,P,r,dmg,quick=1){t.ox=t.px;t.oy=t.py;t.oz=t.z;
     if(!home){t.z=0;back(P.run);return}if(!near.length||t.cd>0)return idle();
     const meet=e=>at(e.d+speedOf(e.k,held(e))*away(e)/P.run),e=best(meet,(q,p)=>inside(P,r,t,...q,...p)),[x,y]=meet(e),l=Math.hypot(x-t.x,y-t.y)||1;t.dash={x:(x-t.x)/l,y:(y-t.y)/l,gone:0,hit:new Set()};return}
   if(P.pet==='sing'){if(t.perch&&!S.towers.some(o=>o.id===t.perch)){t.perch=0;return spring(t,t.px,t.py,0,P,()=>{})}
-    if(!t.perch&&!home){if(back(P.run))idle();return}
+    if(!t.perch&&!home&&!(P.song&&near.length)){if(back(P.run))idle();return}
     if(!near.length){t.quiet+=TICK;if(t.quiet>8)t.loud=0;if(t.perch&&t.quiet>3){t.perch=0;spring(t,t.x,t.y,0,P,()=>{});return}t.pose=!t.perch&&t.quiet>5?POSE.rest:POSE.sit;return}
     t.quiet=0;t.pose=POSE.sit;if(t.cd>0)return;const hear=(x,y)=>S.en.filter(e=>e.hp>0&&away(e,x,y)<=P.blast).length,here=hear(t.px,t.py);
     /* Moves to the tree with the most humans around it */
     let to=null,m=here;const taken=new Set(S.towers.map(o=>o!==t&&o.perch));for(const o of S.towers)if(!PLANT[o.k].pet&&o.id!==t.perch&&!taken.has(o.id)&&Math.hypot(o.x-t.x,o.y-t.y)<=r){const n=hear(o.x,o.y);if(n>m){m=n;to=o}}
-    if(to){t.perch=to.id;spring(t,to.x,to.y+.5,crown(to),P,()=>{t.cd=.1});return}if(!here)return;
+    if(to){t.perch=to.id;spring(t,to.x,to.y+.5,crown(to),P,()=>{t.cd=.1});return}
+    /* With no tree close enough, the Siamang comes down beside them */
+    if(!here){if(P.song){const[x,y]=near[0].at,u=Math.max(0,1-60/(away(near[0])||1));t.perch=0;spring(t,t.px+(x-t.px)*u,t.py+(y-t.py)*u,0,P,()=>{t.cd=.1})}return}
+    if(P.song&&greatCall(t,P,dmg))return;
     t.cd=P.cd;t.busy=S.t+.7;t.pose=POSE.hit;const L=T.loud?Math.min(T.loud[1],t.loud|0):0;if(T.loud){t.loud=L+1;if(L===T.loud[1]-1)S.shots.push([t.id,-31,Math.round(t.px),Math.round(t.py)])}
     S.hits.push({t:S.t+WIND,dmg:dmg*(1+(T.loud?.[0]||0)*L),stun:P.stun,hex:P.hex,P,r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-1,Math.round(t.px),Math.round(t.py)]);return}
   if(P.pet==='spree'){const next=()=>{const e=S.en.filter(e=>e.hp>0&&!t.met.includes(e.id)&&away(e,t.x,t.y)<=r).sort((a,b)=>t.met.length?away(a)-away(b):by(a,b))[0];
@@ -2502,7 +2525,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-89-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-90-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2970,11 +2993,12 @@ const HEAVEN=/*HEAVEN*/;for(const n in HEAVEN)ART[n]=HEAVEN[n];   // The Ketapan
 const LEAF=/*LEAF*/;for(const n in LEAF)ART[n]=LEAF[n];   // the Ketapang in every season, and the Seraya
 const ISLES=/*ISLES*/;for(const n in ISLES)ART[n]=ISLES[n];   // units, trees and homes of Worlds 6 and 7, drawn by tools/isles
 const ISLEFOLK=/*ISLEFOLK*/;for(const n in ISLEFOLK)ART[n]=ISLEFOLK[n];   // and their humans
+const SIAMANG=/*SIAMANG*/;for(const n in SIAMANG)ART[n]=SIAMANG[n];   // drawn by tools/siamang
 /*RESERVE_ART*/
 /*FRED3D*/
 /*VOID_SHEET*/
 const deckArt=new Set(['a_void','d_void','d_meal','d_resident']);
-const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),turn=new Image(),reef=new Image(),mob=new Image(),originalSheet=n=>HUNT_ART[n]?huntSheet(n):n==='a_fred3d'?(FRED.ready?FRED.still:zoo):reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:ISLES[n]?reef:ISLEFOLK[n]?mob:GROVE[n]?wood:LEAF[n]?turn:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'/*GROVES*/'],[folk,'/*HUMANS*/'],[im,'/*SPRITES*/'],[zoo,'/*ANIMALS*/'],[sky,'/*THEKET*/'],[turn,'/*KETA*/'],[reef,'/*ISLESHEET*/'],[mob,'/*FOLKSHEET*/']];
+const im=new Image(),zoo=new Image(),folk=new Image(),sky=new Image(),wood=new Image(),turn=new Image(),reef=new Image(),mob=new Image(),choir=new Image(),originalSheet=n=>n==='a_siamang'?choir:HUNT_ART[n]?huntSheet(n):n==='a_fred3d'?(FRED.ready?FRED.still:zoo):reserveArt.has(n)?reserveSheet:deckArt.has(n)?deckSheet:ISLES[n]?reef:ISLEFOLK[n]?mob:GROVE[n]?wood:LEAF[n]?turn:HEAVEN[n]?sky:FOLK[n]?folk:ZOO[n]?zoo:im;const artwork=[[wood,'/*GROVES*/'],[folk,'/*HUMANS*/'],[im,'/*SPRITES*/'],[zoo,'/*ANIMALS*/'],[sky,'/*THEKET*/'],[turn,'/*KETA*/'],[reef,'/*ISLESHEET*/'],[mob,'/*FOLKSHEET*/'],[choir,'/*SINGSHEET*/']];
 // Preserve full-size atlas coordinates for both versions of every frame.
 const previews=new Map(),sheet=n=>availableArt(originalSheet(n));
 function availableArt(full){return full.complete&&full.naturalWidth?full:previews.get(full)||full}
@@ -3231,7 +3255,8 @@ let arrowPic=null;function arrow(x,y){if(!arrowPic){arrowPic=document.createElem
 function arrowOn(cx){const x=0,y=0,disc=(x,y,r,c)=>{cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=c;cx.fill()};disc(x,y,8,'#2b2233');disc(x,y,6.4,'#c98cf0');cx.beginPath();cx.moveTo(x-3.4,y+.6);cx.lineTo(x,y-3.4);cx.lineTo(x+3.4,y+.6);cx.moveTo(x,y-3);cx.lineTo(x,y+3.8);cx.strokeStyle='#2b2233';cx.lineWidth=1.9;cx.stroke()}
 const mark=o=>arrow(o.x+PLANT[o.k].r+3,o.y*K-3);
 /* While a boosting plant is placed or selected: a ring on every plant it reaches */
-function covers(P,r,o,list){if(P.pet==='swing')for(const q of list)if(!PLANT[q.k].pet&&Math.hypot(q.x-o.x,q.y-o.y)<=r)oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(155,208,90,.5)','#fff6df',3);
+function covers(P,r,o,list){if(P.joint){const k=kOf(P.a),p=o.p??me,all=list.filter(q=>q.k===k&&q.p===p&&q.status!==2&&q!==o).slice(0,2);if(all.length)songStrip([o,...all].map(q=>[q.x,q.y*K]),P.joint[2],'rgba(216,112,95,.3)','#ffe296')}
+  if(P.pet==='swing')for(const q of list)if(!PLANT[q.k].pet&&Math.hypot(q.x-o.x,q.y-o.y)<=r)oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(155,208,90,.5)','#fff6df',3);
   if(P.boost||P.haste)for(const q of list)if(q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<=r){oval(q.x,q.y*K,PLANT[q.k].r+4,'rgba(201,140,240,.55)','#fff6df',3);mark(q)}}
 function disc(x,y,r,c){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
 /* Where a plant's picture is, in map units */
@@ -3440,6 +3465,7 @@ const LOOK={
   a_rhino:{hit(x,y,q){bit('bonk',x,y-24,{ms:300,z:1.25,grow:1,rot:rand(-.4,.4)});spray('feather',2,x,y-16,60,{vh:60,g:120,ms:800});spray('puff',3,x,y,90,{vh:8,g:0,spin:0,rot:0})}},
   a_gibbon:{go(o,P,r,x,y,t,v){const Y=o.y*K,T=r/P.v/v;for(let i=0;i<3;i++)pops.push({x:o.x,y:Y,t:t+i*130/v,ms:T*1000+160,r:12,to:r,c:i%2?'255,208,220':'255,224,138'});
     for(let i=0;i<12;i++){const d=i*Math.PI/6+rand(-.2,.2),q=r*rand(.7,.95);bit(i%2?'note':'note2',o.x,Y,{t:t+(i%3)*130/v,ms:T*1000+420,h:(o.z||0)+30,vx:Math.cos(d)*q/T,vy:Math.sin(d)*q*K/T,stop:T,vh:-(o.z||0)/T*.8+10,rot:rand(-.3,.3),z:rand(.9,1.25)})}}},
+  a_siamang:{go(o,P,r,x,y,t,v){const Y=o.y*K,T=r/P.v/v;for(let i=0;i<3;i++)pops.push({x:o.x,y:Y,t:t+i*110/v,ms:T*1000+220,r:16,to:r,c:i%2?'240,216,208':'168,112,106'})}},
   t_rubber:{go(o,P,r,x,y,t,v){const top=ART[P.a][0][5]/2*size(o)*.66;fan(o,P,r,x,y,t,v,['rubberS','rubberS','rubberP'],20,top,{spin:8});bit('bonk',o.x,o.y*K-top,{t,ms:200,z:.8,grow:1})}},
   t_banyan:{from:.55,fly(x,y,t,k,f){stamp('hangroot',f.bx,f.by-84+44*k*k,Math.sin(t/60)*.08,1.35)},hit(x,y,q){for(const s of[-1,0,1])bit('root',x+s*10,y+3+Math.abs(s)*-2,{ms:900,rise:1,rot:-s*.3,z:.72});spray('leafG',4,x,y-20,55,{h:18});spray('dirt',4,x,y,60,{h:3})}},
   t_brazil:{a:'nutpod',spin:.8,up:85,z:1.3,from:.7,hit(x,y,q){wash(x,y,q.P.blast,'200,140,80');bit('bonk',x,y-16,{ms:260,z:1.2,grow:1});spray('dirt',7,x,y,110,{h:4,z:1.3});for(const m of[-1,1])bit('half',x,y,{vx:m*62,vh:120,g:420,h:6,rot:m,spin:m*5,ms:620,z:1.25});
@@ -3523,7 +3549,7 @@ function drawShots(E,t){
     else h=f.h+(f.end-f.h)*k+(L.up||0)*4*k*(1-k)*Math.min(1.4,.4+d/260);
     if(!L.fly)oval(x,y,7*f.z,'rgba(43,34,51,.22)');
     if(L.fly)L.fly(x,y-h,t,k,f);else stamp(L.a,x,y-h,r,f.z);cx.globalAlpha=1;return true});
-  bits=bits.filter(b=>{const k=(t-b.t)/b.ms;if(k<0)return true;if(k>1)return false;if(b.rise||b.omen||b.roll)return true;
+  bits=bits.filter(b=>{const k=(t-b.t)/b.ms;if(k<0)return true;if(k>1)return false;if(b.rise||b.omen||b.roll||b.choir)return true;
     const s=(t-b.t)/1000,u=b.stop?Math.min(s,b.stop):s;cx.globalAlpha=Math.min(1,(1-k)*2.6);
     if(b.cord){cord(b,E,k);cx.globalAlpha=1;return true}
     if(b.line){const{n,long,w,c,m}=b.line,z=b.z,q=Math.min(1,k*3);cx.globalAlpha=1-k;cx.lineCap='round';for(const[W,C]of[[w+2.4,'#2b2233'],[w,c]])for(let i=0;i<n;i++){const X=b.x+(i-(n-1)/2)*6.5*z+long*.28*m*z,Y=b.y-long/2*z;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X-long*.56*m*z*q,Y+long*z*q);cx.lineWidth=W*z;cx.strokeStyle=C;cx.stroke()}}
@@ -3547,8 +3573,13 @@ function drawShots(E,t){
     else if(b.crack){cx.strokeStyle='rgba(90,60,25,.8)';cx.lineWidth=2.6;cx.lineCap='round';cx.beginPath();for(let i=0;i<7;i++){const a=i*.9+b.t%6,R=b.crack*(i%2?.7:1),q=(r,d)=>[b.x+Math.cos(a+d)*r*R,b.y+Math.sin(a+d)*r*R*K];cx.moveTo(...q(.15,0));cx.lineTo(...q(.45,.16));cx.lineTo(...q(.7,-.1));cx.lineTo(...q(1,.08))}cx.stroke()}
     else{const h=Math.max(0,b.h+b.vh*u-b.g*u*u/2);stamp(b.a,b.x+b.vx*u,b.y+b.vy*u-h,b.rot+b.spin*u,b.z*(b.swell?.35+.9*k:b.grow?.6+.5*Math.min(1,k*4):1))}
     cx.globalAlpha=1;return true})}
+/* The ground between two or three Siamangs, as greatCall() measures it: a strip along every side, and the inside of a triangle */
+function songStrip(at,wide,fill,line){cx.save();cx.scale(1,K);cx.lineCap=cx.lineJoin='round';const go=()=>{cx.beginPath();at.forEach(([x,y],i)=>cx[i?'lineTo':'moveTo'](x,y/K));if(at.length>2)cx.closePath()};
+  go();cx.strokeStyle=cx.fillStyle=fill;cx.lineWidth=wide;cx.stroke();if(at.length>2)cx.fill();if(line){go();cx.strokeStyle=line;cx.lineWidth=3;cx.setLineDash([10,9]);cx.stroke()}cx.restore()}
+function choirs(t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.choir||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*6)*(1-k);songStrip(b.choir,b.wide,'#d8705f');
+    cx.globalAlpha=1-k;const n=b.choir.length;for(let i=0;i<(n>2?n:1);i++){const p=b.choir[i],q=b.choir[(i+1)%n];cx.strokeStyle='#ffe296';cx.lineWidth=3.5;cx.beginPath();for(let j=0;j<=40;j++){const u=j/40,w=Math.sin(u*26-t/45)*9*Math.sin(u*Math.PI),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;cx.lineTo(p[0]+(q[0]-p[0])*u-(q[1]-p[1])/l*w,p[1]+(q[1]-p[1])*u+(q[0]-p[0])/l*w)}cx.stroke()}}cx.globalAlpha=1}
 /* The unlucky spots black cats leave on the path, the Jelutong's gum and the Flame of the Forest's petals, under everybody */
-function omens(t){for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*12)*Math.min(1,(1-k)*6);
+function omens(t){choirs(t);for(const b of bits){const k=(t-b.t)/b.ms,R=b.omen;if(!R||k<0||k>1)continue;cx.globalAlpha=Math.min(1,k*12)*Math.min(1,(1-k)*6);
   /* The anchor's shadow, growing as it comes down */
   if(b.shade){cx.globalAlpha=.25+.4*k;oval(b.x,b.y,R*(.3+.7*k),'#2b2233');cx.globalAlpha=1;continue}
   if(b.gum){const blob=(z,c,dy)=>{cx.beginPath();for(let i=0;i<=40;i++){const a=i*Math.PI/20,q=R*z*Math.min(1,.5+k*14)*(.93+.07*Math.sin(a*5+b.gum));cx.lineTo(b.x+Math.cos(a)*q,b.y+dy+Math.sin(a)*q*K)}cx.fillStyle=c;cx.fill()};
@@ -3621,6 +3652,10 @@ const TRICK={
   '-30'(o,P,x,y){wash(x,y,P.trick.pass[1],'169,207,90',{ms:460});spray('neemL',7,x,y-14,95,{h:10});spray('venom',4,x,y-14,70,{h:8})},   // the bitter taste passes on
   '-52'(o,P,x,y){wash(x,y,95,'141,146,207',{ms:700});spray('puff',12,x,y,120,{vh:16,g:0,spin:0,rot:0,z:1.3});bits.push({x:x-34,y:y-62,t:now(),ms:1600,z:1.3,say:'New shell!'})},   // the Hermit Crab becomes a giant
   '-31'(o,P,x,y){bits.push({x:x-34,y:y-spotOf(o).z-46,t:now(),ms:1100,z:1.3,say:'KOO-OOO!'})},   // as loud as it gets
+  '-70'(o,P,x,y,n,t,v){const r=reach(o),z=spotOf(o).z;pops.push({x:o.x,y:o.y*K,t:t+120/v,ms:620/v,r:30,to:r,c:'216,163,154',fill:1});for(let i=0;i<4;i++)pops.push({x,y,t:t+i*130/v,ms:760/v,r:20,to:r,c:i%2?'255,226,150':'196,58,42'});
+    bits.push({x:x-34,y:y-z-88,t,ms:1300,z:1.3,say:'WHOO-OOP!'});for(let i=0;i<8;i++){const a=i*.785;bit(i%2?'note':'note2',x,y,{t:t+(i%4)*120/v,ms:1100,h:z+40,vx:Math.cos(a)*95,vy:Math.sin(a)*95*K,vh:12,z:1.25})}
+    /* The first of them draws what lies between all of them */
+    const all=cur?singers(o,cur.towers):[];if(n>1&&all.length>1&&all[0].id===o.id)bits.push({x,y,t,ms:1100/v,z:1,choir:all.map(q=>[q.x,q.y*K]),wide:P.joint[2]})},   // a Siamang's great call, n of them together
   '-7'(o,P,x,y){wash(x,y,P.trick.bubble[1],'255,143,189',{ms:420});bit('gum',x,y-14,{ms:260,z:3.4,swell:1});spray('strand',9,x,y-10,130,{h:10})}};   // the bubble pops
 /* The Banded Langur throws what its tree throws, if that is something it can hold. */
 function borrowed(P,p,list){const o=P.trick?.host&&p.z&&list.find(o=>!PLANT[o.k].pet&&Math.hypot(o.x-p.x,o.y-p.y)<3);if(!o||!(LOOK[PLANT[o.k].a].a||LOOK[PLANT[o.k].a].fly))return P;return{...P,a:PLANT[o.k].a,blast:30}}
@@ -3685,7 +3720,7 @@ function frame(){requestAnimationFrame(frame);const t=now();jam();if(!bg)return;
   const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
   for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
   groundSigns(v);fieldEffects(v,t,T);
-  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){if(b===-60){pops.push({x,y:y*K,t,r:10,to:85,c:'255,150,60',fill:1,ms:320});continue}const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-51?(cry('a_fred3d',1),fray('a_fred3d',1,.1)):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
+  const cords=new Map();for(const[a,b,x,y,gold]of v.shots){if(b===-60){pops.push({x,y:y*K,t,r:10,to:85,c:'255,150,60',fill:1,ms:320});continue}const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-50?fray('a_fred3d'):b===-51?(cry('a_fred3d',1),fray('a_fred3d',1,.1)):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b===-70?fray('a_siamanggreat',1.5):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
     if(P.pet!=='god')strike(P);
     if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
     if(P.pet==='cross'){LOOK[P.a].omen(x,y*K,P.blast,P.omen*(P.trick?.webs||1)*1000/v.speed);continue}
@@ -4208,7 +4243,7 @@ function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).
 /* One unit in full */
 // Resolve rule values from the same potential-adjusted row used in combat.
 function ruleText(R){
-  const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={knack:()=>{const[e,v]=Object.entries(R.knack)[0];return e==='stink'?pc(v[0]):e==='nth'?v[1]:v[0]??v},burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],held:()=>R.guard[1],
+  const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={knack:()=>{const[e,v]=Object.entries(R.knack)[0];return e==='stink'?pc(v[0]):e==='nth'?v[1]:v[0]??v},burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),great:()=>R.song[1],flee:()=>R.song[2],duet:()=>pc(R.joint[0]),trio:()=>pc(R.joint[1]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],held:()=>R.guard[1],
     pin:()=>num(C[1].grab[3]),mess:()=>C[2].poop[1],muck:()=>C[2].poop[2],light:()=>F.light[0],heavy:()=>F.heavy[2],anchor:()=>num(F.anchor[0]),bomb:()=>num(F.bomb[0]),shed:()=>A.shed[0],nuts:()=>A.nuts[3]},pc=x=>+(x*100).toFixed(1);
   for(const e of['stink','scorch','sting','rage','grudge','still','feast','band','frenzy'])own[e]=()=>pc(R[e][0]);for(const e of['cull','reap','drinks','keeper'])own[e]=()=>pc(R[e]);
   const value=key=>{
@@ -4415,7 +4450,7 @@ function turning(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),F=ART[
     if(!calm())requestAnimationFrame(draw)};draw();
   const b=s.firstChild,end=()=>{if(b.isConnected){uncue();then()}};b.onclick=()=>{if(now()-t0>1200)end()};setTimeout(end,calm()?2500:7500)}
 /* Secret: nine pairs of eyes open in the dark, one after the other, then the lights go on. Tap to skip after a moment. */
-function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):(P.deck||P.a==='a_candy'||P.live)?[[0,0,1]]:GANG,eyes=P.live?['#4aa0ff']:(P.deck||P.a==='a_candy')?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue('luresecret',2.75);s.className='pull rise prowl'+(P.live?' infernal':'');
+function prowl(r,then){cues=[];const P=PLANT[r.k],s=$('sheet'),t0=now(),q=ART[P.a][0],G=P.gang?gangOf(r.k):(P.deck||P.a==='a_candy'||P.live||P.song)?[[0,0,1]]:GANG,eyes=P.live?['#4aa0ff']:P.song?['#b5642a']:(P.deck||P.a==='a_candy')?['#b0b947']:isTrio(r.k)?TRIO.map(C=>C.c&&{a_tortie:'#9fae3a',a_poppy:'#9cc26a',a_freddie:'#d9b13a'}[C.a]):['#7fae3a','#d9a02a','#ffd23f','#4f9fe0','#d9c23a','#9ad04a','#5fd8a8','#e6d23a','#b8d040'];for(let i=0;i<G.length;i++)cue('eyessecret',.35+i*.24,.5,1+i*.06);cue(P.song?'a_siamanggreat':'luresecret',2.75);s.className='pull rise prowl'+(P.live?' infernal':'');
   s.innerHTML='<button><span class="dark">'+G.map(([x,y],i)=>'<i style="left:'+(50+x*.75)+'%;top:'+(50+y*1.3)+'%;--c:'+eyes[i]+';--i:'+i+'"></i>').join('')+'</span><canvas></canvas><b>'+P.n+'</b><em>'+TIERS[P.tier].n+'</em></button>';
   const c=s.querySelector('canvas');c.width=q[2];c.height=q[3];drawFrame(c.getContext('2d'),sheet(P.a),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);
   if(P.live){const go=()=>{if(!c.isConnected)return;FRED.show(c,calm()?0:(now()-t0)/1000);requestAnimationFrame(go)};go()}

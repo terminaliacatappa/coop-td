@@ -183,16 +183,17 @@ test('spotlights preview every eligible unit before committing a choice',()=>sim
     assert.equal(saved,before+1);assert.equal(scroll.scrollTop,100)
   }
 `));
-test('each Secret allows one placement per player including pending orders',()=>simulate(`
+test('each Secret keeps to its limit per player including pending orders',()=>simulate(`
   for(const unit of PLANT.filter(P=>P.tier==='secret')){
     const id=kOf(unit.a);
     for(mode of ['solo','host','guest']){
       S=newGame();S.gold[0]=S.gold[1]=10000;crew[0]=crew[1]=[id];
       const add=p=>{for(const xy of spots){const r=place(p,...xy,id);if(r.t)return r.t}};
-      assert.match(enough(0,id,[{k:id}]),/Only 1/);
-      assert.ok(add(0));
-      assert.match(place(0,...spots[0],id).no,/Only 1/);
-      assert.ok(add(1));assert.match(place(1,...spots[0],id).no,/Only 1/);
+      const n=unit.limit,only=new RegExp('Only '+n);assert.equal(n,unit.a==='a_siamang'?2:1);
+      assert.match(enough(0,id,Array(n).fill({k:id})),only);
+      for(let i=0;i<n;i++)assert.ok(add(0));
+      assert.match(place(0,...spots[0],id).no,only);
+      for(let i=0;i<n;i++)assert.ok(add(1));assert.match(place(1,...spots[0],id).no,only);
     }
   }
 `));
