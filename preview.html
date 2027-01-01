@@ -6026,7 +6026,7 @@ if(!missing.length){
 clearTimeout(artTimer);
 try{drawn()}catch(err){
 console.error('Preparing artwork failed',err);
-show('art','<div class="card">Couldn’t prepare artwork.</div><button id="retryArt">Retry</button>');
+show('art','<div class="card">Couldn’t prepare artwork. '+String(err&&err.stack||err).slice(0,600)+'</div><button id="retryArt">Retry</button>');
 $('retryArt').onclick=artStatus;return
 }
 waitingForArt=false;enterGame();return
