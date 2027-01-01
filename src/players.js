@@ -7,6 +7,8 @@ try{preference=cleanPlayer(JSON.parse(localStorage.coopTdPlayer))}catch{}
 const badgeHTML='<span class="devBadge" aria-label="Catappa developer">[Catappa]</span>';
 const grants=new Map(),checking=new Map();
 const badgeProof=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v)?v:'';
+/* The signed-in account that is the game's owner, once roomPlayer() has looked. Only decides what is shown: the Worker checks the session. GIFT_NOTE: see src/gift.js */
+let ownerId='';const GIFT_NOTE='gift-10',isOwner=()=>!!ownerId&&account?.player?.id===ownerId;
 const badgeURL=()=>directory.replace('/rooms?', '/badge?');
 async function badgeRequest(url,options){
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),3500);
@@ -21,7 +23,8 @@ async function roomPlayer(peerId){
   if(user.player.friendCode)player.friendCode=user.player.friendCode;
   try{
     const idHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.player.id));
-    if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player
+    if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player;
+    ownerId=user.player.id
   }catch{return player}
   const result=await badgeRequest(badgeURL()+'&code='+room+'&peer='+encodeURIComponent(peerId),
     {method:'POST',headers:{Authorization:'Bearer '+user.token}});
@@ -34,7 +37,7 @@ async function roomPlayer(peerId){
 }
 function tagged(p){
   const o=roster[p],grant=grants.get(o?.proof);
-  return !!(grant&&grant.until>Date.now()&&grant.code===code&&grant.name===o.name&&grant.peer===o.badgePeer&&
+  return !!(grant&&grant.peer!==GIFT_NOTE&&grant.until>Date.now()&&grant.code===code&&grant.name===o.name&&grant.peer===o.badgePeer&&
     (grant.peer==='host')===(p===hostP)&&roster.findIndex(x=>x?.proof===o.proof)===p)
 }
 const playerHTML=p=>(tagged(p)?badgeHTML+' ':'')+NAME[p];

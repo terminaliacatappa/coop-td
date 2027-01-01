@@ -3521,8 +3521,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-96-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='6777',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-97-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='dc6b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3576,6 +3576,7 @@ if(m.k==='walk')return hubHear(l,m);
 if(m.k==='busy'){const n=m.n&7;if(n!==l.busy){l.busy=n;if(!on&&!S)tellVotes()}return}
 if(m.k==='say')return emoHear(l,m);
 if(m.k==='chat')return chatHear(l,m);
+if(m.k==='gift')return giftHear(l,m);
 if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
 if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
 if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
@@ -3664,6 +3665,7 @@ if(m.k==='report'){guestReport=m;return}
 if(m.k==='walkers')return hubHear(l,m);
 if(m.k==='say')return emoHear(l,m);
 if(m.k==='chat')return chatHear(l,m);
+if(m.k==='gift')return giftHear(l,m);
 if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);activeChallenge=weekFrom(m.week);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
 V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
 }else{hubHome();hub()}}
@@ -8219,9 +8221,9 @@ const d=chatRow(o);d.dataset.p=p;d.className='chatLine';box.append(d);setTimeout
 function chatBadge(){chatFresh();const some=roomy()&&(here.length>1||chatLog.length>0);
 for(const id of['hbChat','mChat']){const b=$(id);if(!b)continue;b.hidden=!some;b.dataset.n=chatNew>9?'9+':chatNew||'';b.setAttribute('aria-label','Chat'+(chatNew?', '+chatNew+' new':''));if(id==='mChat')b.parentNode.className=some?'row2':'row3'}
 $('emoB').dataset.n=on&&chatNew?chatNew>9?'9+':chatNew:'';$('emoB').setAttribute('aria-label','Chat and emotes'+(on&&chatNew?', '+chatNew+' new':''));if($('emoC'))$('emoC').lastChild.textContent=chatNew?'Chat · '+chatNew:'Chat';
-if(chatOpen())$('chatS').disabled=!chatTo()}
+if(chatOpen())$('chatS').disabled=!chatTo();giftBadge()}
 function chat(){if(!inRoom())return;chatFresh();stroll?.letGo();chatNew=0;$('emoF').innerHTML='';
-pop('<h2>Chat</h2><div id="chatL" role="log"></div><div id="chatF"><input id="chatI" class="field" maxlength="'+CHAT_MAX+'" aria-label="Message" placeholder="Message" autocomplete="off" enterkeyhint="send"><button id="chatS">Send</button></div>',[['Close']],'chat');
+pop('<h2>Chat</h2><div id="chatL" role="log"></div><div id="chatF"><input id="chatI" class="field" maxlength="'+CHAT_MAX+'" aria-label="Message" placeholder="Message" autocomplete="off" enterkeyhint="send"><button id="chatS">Send</button></div>'+giftButton('chatGift'),[['Close']],'chat');
 $('sheet').querySelector('.main').className='small';$('sheet').firstChild.classList.toggle('low',on);
 const L=$('chatL'),I=$('chatI'),go=()=>{if(chatSay(I.value))I.value=chatDraft='';I.focus({preventScroll:true})};
 if(chatLog.length)L.append(...chatLog.map(chatRow));else L.textContent='No messages';
@@ -8232,6 +8234,28 @@ $('chatS').onclick=go;chatBadge();chatFit();I.focus({preventScroll:true});L.scro
 function chatFit(){const v=window.visualViewport,s=$('sheet');if(!v||!chatOpen())return;s.style.setProperty('--top',Math.max(0,v.offsetTop)+'px');s.style.setProperty('--high',v.height+'px');const L=$('chatL');L.scrollTop=L.scrollHeight}
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')&&chatOpen())shut()});
 window.visualViewport?.addEventListener('resize',chatFit);window.visualViewport?.addEventListener('scroll',chatFit);
+
+const GIFT_PULLS=10,GIFT_LIFE=6*3600000,GIFT_FRESH=600000,giftSeen=new Set();let giftBusy='';
+const giftOK=(g,room)=>!!g&&g.code===room&&g.peer===GIFT_NOTE&&Math.abs(g.until-GIFT_LIFE-Date.now())<GIFT_FRESH;
+const giftPaid=()=>{try{const a=JSON.parse(localStorage[KEY+'Gifts']);return Array.isArray(a)?a:[]}catch{return[]}};
+function giftNew(proof){const a=giftPaid();if(a.includes(proof))return false;try{localStorage[KEY+'Gifts']=JSON.stringify([...a,proof].slice(-400))}catch{}return true}
+const mayGift=()=>isOwner()&&chatTo();
+async function giftSend(){if(giftBusy||!mayGift())return;giftBusy='Sending…';giftBadge();const g=gen,room=code;
+const r=await badgeRequest(badgeURL()+'&code='+room+'&peer='+GIFT_NOTE,{method:'POST',headers:{Authorization:'Bearer '+account.token}}),proof=badgeProof(r?.proof);
+if(proof&&g===gen&&chatTo()){giftSeen.add(proof);for(const l of links)send(l,{k:'gift',proof});giftPay(proof);giftBusy='Sent'}else giftBusy='Not sent. Try again.';
+giftBadge();setTimeout(()=>{giftBusy='';giftBadge()},2000)}
+async function giftHear(l,m){const proof=badgeProof(m.proof),room=code;if(!proof||giftSeen.has(proof)||giftPaid().includes(proof)||!emoOK('gift'+l.pid,1500,5))return;giftSeen.add(proof);
+for(let i=0;i<3;i++){if(i)await new Promise(r=>setTimeout(r,1500));const g=await badgeRequest(badgeURL()+'&proof='+proof);if(!g)continue;
+if(!giftOK(g,room))return;
+if(mode==='host'&&code===room)for(const o of links)if(o!==l)send(o,{k:'gift',proof});
+return giftPay(proof)}}
+function giftPay(proof){if(!giftNew(proof))return;save.seeds+=PULL*GIFT_PULLS;keep();sound('gift',0,.8);giftShow();
+for(const p of $('veil').querySelectorAll('.purse'))if(p.textContent.includes(' Seeds'))p.outerHTML=purse();
+for(const b of $('veil').querySelectorAll('.pulls [data-n]:not([data-s])'))b.disabled=save.seeds<PULL*b.dataset.n}
+function giftShow(){const box=$('emoF'),d=document.createElement('div');box.querySelector('.giftLine')?.remove();while(box.children.length>2)box.firstChild.remove();emoPlace();
+d.className='chatLine giftLine';d.style.setProperty('--c','#ffc93c');d.innerHTML=seedPic+'<strong style="font-size:17px">+'+num(PULL*GIFT_PULLS)+' Seeds from Catappa</strong>';box.append(d);setTimeout(()=>d.remove(),5000)}
+const giftButton=id=>'<button class="pickb" id="'+id+'" hidden></button>';
+function giftBadge(){for(const id of['mGift','chatGift']){const b=$(id);if(!b)continue;b.hidden=!mayGift();b.disabled=!!giftBusy;b.textContent=giftBusy||'Send everyone '+GIFT_PULLS+' pulls';b.onclick=giftSend}}
 
 const QUIET=Q.get('tour')==='off',due=n=>!QUIET&&(save.tut[n]===2||!save.tut[n]&&!done);
 const seenIt=n=>{save.tut[n]=1;keep()};
@@ -8374,6 +8398,7 @@ try{preference=cleanPlayer(JSON.parse(localStorage.coopTdPlayer))}catch{}
 const badgeHTML='<span class="devBadge" aria-label="Catappa developer">[Catappa]</span>';
 const grants=new Map(),checking=new Map();
 const badgeProof=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v)?v:'';
+let ownerId='';const GIFT_NOTE='gift-10',isOwner=()=>!!ownerId&&account?.player?.id===ownerId;
 const badgeURL=()=>directory.replace('/rooms?', '/badge?');
 async function badgeRequest(url,options){
 const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),3500);
@@ -8388,7 +8413,8 @@ if(!user?.player?.id)return player;
 if(user.player.friendCode)player.friendCode=user.player.friendCode;
 try{
 const idHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.player.id));
-if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player
+if([...new Uint8Array(idHash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='e05503a6de41f9e0a8f0c5d2d3bf79315057aa9f46246fc84751f1e1cd258664'||gen!==g)return player;
+ownerId=user.player.id
 }catch{return player}
 const result=await badgeRequest(badgeURL()+'&code='+room+'&peer='+encodeURIComponent(peerId),
 {method:'POST',headers:{Authorization:'Bearer '+user.token}});
@@ -8401,7 +8427,7 @@ return player
 }
 function tagged(p){
 const o=roster[p],grant=grants.get(o?.proof);
-return !!(grant&&grant.until>Date.now()&&grant.code===code&&grant.name===o.name&&grant.peer===o.badgePeer&&
+return !!(grant&&grant.peer!==GIFT_NOTE&&grant.until>Date.now()&&grant.code===code&&grant.name===o.name&&grant.peer===o.badgePeer&&
 (grant.peer==='host')===(p===hostP)&&roster.findIndex(x=>x?.proof===o.proof)===p)
 }
 const playerHTML=p=>(tagged(p)?badgeHTML+' ':'')+NAME[p];
@@ -8889,7 +8915,7 @@ function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'
 function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Hub</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=hub}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();hubBehind();const h=mode==='host';
-show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+'<button class="main" id="mP">To the gate</button>'+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mChat" hidden>Chat</button><button class="small" id="mL">Share link</button></div>');
+show('lobby','<div class="card"><p>Join code</p><div id="code"></div>'+giftButton('mGift')+'<div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+'<button class="main" id="mP">To the gate</button>'+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mChat" hidden>Chat</button><button class="small" id="mL">Share link</button></div>');
 $('code').textContent=code;$('mB').onclick=askLeave;$('mHub').onclick=hub;$('mChat').onclick=chat;if(h)wireListing();$('mP').onclick=()=>mode==='host'&&!links.length?startGame():hubGate();drawLobby();
 $('mL').onclick=shareRoom;if(h&&$('inviteFriend'))$('inviteFriend').onclick=()=>friendPanel()}
 function refreshInvite(){

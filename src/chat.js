@@ -30,9 +30,9 @@ function chatShow(p,o){const box=$('emoF');box.querySelector('[data-p="'+p+'"]')
 function chatBadge(){chatFresh();const some=roomy()&&(here.length>1||chatLog.length>0);
   for(const id of['hbChat','mChat']){const b=$(id);if(!b)continue;b.hidden=!some;b.dataset.n=chatNew>9?'9+':chatNew||'';b.setAttribute('aria-label','Chat'+(chatNew?', '+chatNew+' new':''));if(id==='mChat')b.parentNode.className=some?'row2':'row3'}
   $('emoB').dataset.n=on&&chatNew?chatNew>9?'9+':chatNew:'';$('emoB').setAttribute('aria-label','Chat and emotes'+(on&&chatNew?', '+chatNew+' new':''));if($('emoC'))$('emoC').lastChild.textContent=chatNew?'Chat · '+chatNew:'Chat';
-  if(chatOpen())$('chatS').disabled=!chatTo()}
+  if(chatOpen())$('chatS').disabled=!chatTo();giftBadge()}
 function chat(){if(!inRoom())return;chatFresh();stroll?.letGo();chatNew=0;$('emoF').innerHTML='';
-  pop('<h2>Chat</h2><div id="chatL" role="log"></div><div id="chatF"><input id="chatI" class="field" maxlength="'+CHAT_MAX+'" aria-label="Message" placeholder="Message" autocomplete="off" enterkeyhint="send"><button id="chatS">Send</button></div>',[['Close']],'chat');
+  pop('<h2>Chat</h2><div id="chatL" role="log"></div><div id="chatF"><input id="chatI" class="field" maxlength="'+CHAT_MAX+'" aria-label="Message" placeholder="Message" autocomplete="off" enterkeyhint="send"><button id="chatS">Send</button></div>'+giftButton('chatGift'),[['Close']],'chat');
   $('sheet').querySelector('.main').className='small';$('sheet').firstChild.classList.toggle('low',on);   // lower in a battle, so the lane stays in view
   const L=$('chatL'),I=$('chatI'),go=()=>{if(chatSay(I.value))I.value=chatDraft='';I.focus({preventScroll:true})};
   if(chatLog.length)L.append(...chatLog.map(chatRow));else L.textContent='No messages';

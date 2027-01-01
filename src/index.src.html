@@ -2587,7 +2587,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-96-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-97-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2654,6 +2654,7 @@ function fromGuest(l,m){
   if(m.k==='busy'){const n=m.n&7;if(n!==l.busy){l.busy=n;if(!on&&!S)tellVotes()}return}
   if(m.k==='say')return emoHear(l,m);
   if(m.k==='chat')return chatHear(l,m);
+  if(m.k==='gift')return giftHear(l,m);
   if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
   if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
   if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
@@ -2748,6 +2749,7 @@ function fromHost(l,m){
   if(m.k==='walkers')return hubHear(l,m);
   if(m.k==='say')return emoHear(l,m);
   if(m.k==='chat')return chatHear(l,m);
+  if(m.k==='gift')return giftHear(l,m);
   if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);activeChallenge=weekFrom(m.week);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
       V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
     }else{hubHome();hub()}}
@@ -4629,6 +4631,7 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
 /*HUB*/
 /*SIGNALS*/
 /*CHAT*/
+/*GIFT*/
 /*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
@@ -4664,7 +4667,7 @@ function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'
 function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Hub</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=hub}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();hubBehind();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+'<button class="main" id="mP">To the gate</button>'+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mChat" hidden>Chat</button><button class="small" id="mL">Share link</button></div>');
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div>'+giftButton('mGift')+'<div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+'<button class="main" id="mP">To the gate</button>'+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mChat" hidden>Chat</button><button class="small" id="mL">Share link</button></div>');
   $('code').textContent=code;$('mB').onclick=askLeave;$('mHub').onclick=hub;$('mChat').onclick=chat;if(h)wireListing();$('mP').onclick=()=>mode==='host'&&!links.length?startGame():hubGate();drawLobby();
   $('mL').onclick=shareRoom;if(h&&$('inviteFriend'))$('inviteFriend').onclick=()=>friendPanel()}
 function refreshInvite(){
