@@ -761,7 +761,7 @@ const PLANT=[
      fall   pairs = pairs of husks each way, gap = between them, r = size of each landing, most = percent of full health one fall can take from a human */
   {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:448,might:4,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:4,stubborn:1,pet:'god',run:150,burn:[4.8,32,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
     slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[80,100,120]},
-    c:'#fff3c0',d:"Volley — Throw almonds that hit all enemies at impact.|Burn — Almonds burn for {flame} damage plus {burn}% of maximum HP per second.|Slam — Strike a group and stun enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Twin stars — With two on the map, they circle its centre for 45s after every minute of battle. Every 2s a pulse takes 10% of maximum HP from every enemy, bosses included. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then both crash home."},
+    c:'#fff3c0',d:"Volley — Throw almonds that hit all enemies at impact.|Burn — Almonds burn for {flame} damage plus {burn}% of maximum HP per second.|Slam — Strike a group and stun enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Twin stars — With two on the map, they circle its centre for 45s after every minute of battle. Every 2s a pulse takes 10% of maximum HP from every enemy, bosses included. With a third, they circle together and pulses take 13.3%. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then they crash home."},
   {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:33,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[18,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc.|Hex — Hits add +{hex}% damage taken for 3s."},
   {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[30,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once.|Slow — The puddle slows by {slow}%, and for 0.6s after."},
   {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:18,cd:1.5,v:560,hit:'around',c:'#e3222e',knack:{nth:[5,2]},d:"Pulse — Hit all enemies in range.|Seed burst — Every 5th attack deals {knack}× damage."},
@@ -2000,25 +2000,29 @@ function husks(P,l,d){const n=P.fall.pairs[l-1],gap=P.fall.gap[l-1],out=[],step=
    seconds, faster and faster. Everyone else attacks `haste` times as fast for `power` times the damage, and abilities recharge `rest` times as fast.
    Every `every` seconds a pulse runs outwards from them at speed `v` and takes `pct` percent of full health from each human it passes, bosses too.
    Then both crash down at their homes, with pillars and beams as in a slam.
-   The first two on the map are the pair; any others fight on. S.duet = {n: how many so far, ready: when the next begins, act: the one going on}.
+   A third joins them, which makes the pulses a third stronger: `pct` has the percent for two and for three, and its length is how many can take part.
+   The first ones placed do; any others fight on. Whoever is placed while it goes on joins the next one. If one is sold, it goes on as long as two are left.
+   S.duet = {n: how many so far, ready: when the next begins, act: the one going on}. act.ids are those who take part, act.slot their places in the circle of act.of.
    They need `meet` seconds to come together, which belong to the minute between. Everything is in game time. */
-const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:2,pct:10,v:1000,r:320};DUET.end=DUET.meet+DUET.on;
-const duetOf=t=>{const J=S.duet?.act;return J&&(J.a===t.id||J.b===t.id)?J:null};
+const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:2,pct:[10,40/3],v:1000,r:320};DUET.end=DUET.meet+DUET.on;
+const duetOf=t=>{const J=S.duet?.act;return J&&J.ids.includes(t.id)?J:null};
+/* How far from the middle each of n circles */
+const duetR=n=>n>2?155:130;
 /* Is everybody else stronger right now? */
 const surging=()=>{const J=S.duet?.act,a=J?S.t-J.t0:0;return !!J&&a>=DUET.meet&&a<DUET.end};
-/* Where number i (0 or 1) of the pair is, `age` seconds in, on its way from x0, y0. What is seen after they have met is worked out by HOLY. */
-function duetSpot(J,i,age){const s=i?-1:1,R=130,u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=duetTurn(Math.max(0,age-DUET.meet)),x=J.x+Math.cos(a)*R*s,y=J.y+Math.sin(a)*R*s,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
+/* Where number i of those who take part is, `age` seconds in, on its way from x0, y0. What is seen after they have met is worked out by HOLY. */
+function duetSpot(J,i,age){const R=duetR(J.of),u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=duetTurn(Math.max(0,age-DUET.meet))+J.slot[i]/J.of*Math.PI*2,x=J.x+Math.cos(a)*R,y=J.y+Math.sin(a)*R,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
 /* Turns a second at the start and at the end, and the angle reached after s seconds */
 const SPIN=[.2,3],duetTurn=s=>Math.PI*2*(SPIN[0]*s+(SPIN[1]-SPIN[0])*s**3/(3*DUET.on**2));
 function pairUp(){const all=S.towers.filter(t=>PLANT[t.k].pet==='god');if(all.length<2){if(S.duet)S.duet.act=S.duet.ready=null;return}
-  const D=S.duet||={n:0,ready:null,act:null},J=D.act;if(J){if(J.left&&[J.a,J.b].every(id=>all.some(t=>t.id===id)))return;D.act=null;if(J.left)D.ready=null}   // one of them was sold
-  if(!S.wave)return;D.ready??=S.t+DUET.off-DUET.meet;const pair=all.slice(0,2);if(S.t<D.ready||!S.en.some(e=>e.hp>0)||pair.some(t=>t.status===2))return;
-  D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:1,a:pair[0].id,b:pair[1].id,t0:S.t,x:W/2,y:H/2+60/K,left:2,pulses:0,from:pair.map(t=>[t.px,t.py])};
+  const D=S.duet||={n:0,ready:null,act:null},J=D.act;if(J){const on=J.ids.map((id,i)=>i).filter(i=>all.some(t=>t.id===J.ids[i]));if(J.left&&on.length>1){if(on.length<J.ids.length){for(const k of['ids','slot','from'])J[k]=on.map(i=>J[k][i]);J.left=on.length}return}D.act=null;if(J.left)D.ready=null}   // too few left
+  if(!S.wave)return;D.ready??=S.t+DUET.off-DUET.meet;const pair=all.filter(t=>t.status!==2).slice(0,DUET.pct.length+1);if(S.t<D.ready||!S.en.some(e=>e.hp>0)||pair.length<2)return;
+  D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:1,ids:pair.map(t=>t.id),slot:pair.map((t,i)=>i),of:pair.length,t0:S.t,x:W/2,y:H/2+60/K,left:pair.length,pulses:0,from:pair.map(t=>[t.px,t.py])};
   for(const t of pair){t.rite=null;const g=t.god;if(g){g.slam=Math.max(g.slam,S.t)+DUET.end;g.fall+=DUET.end;g.x=g.y=0}}}
-function duet(t,P,dmg,J){const i=t.id===J.b?1:0,age=S.t-J.t0;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=t.god.n;
+function duet(t,P,dmg,J){const i=J.ids.indexOf(t.id),age=S.t-J.t0;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=t.god.n;
   if(age>=DUET.end){J.left--;return slamDown(t,P,dmg,3,along0(t.x,t.y),t.x,t.y,{r:DUET.r,pct:60,floor:dmg*12})}
-  /* They take turns, so both get the credit. A hair over pct, or rounding would leave someone standing after the last one. */
-  if(J.pulses%2===i&&age>=DUET.meet+J.pulses*DUET.every){J.pulses++;S.hits.push({t:S.t,dmg:0,pct:DUET.pct+1e-4,whole:1,pierce:true,P:{hit:'around',v:DUET.v},r:Math.hypot(W,H)/2+100,o:{x:J.x,y:J.y},x:J.x,y:J.y,met:new Set()})}}
+  /* They take turns, so all get the credit. A hair over pct, or rounding would leave someone standing after the last one. */
+  if(J.pulses%J.ids.length===i&&age>=DUET.meet+J.pulses*DUET.every){J.pulses++;S.hits.push({t:S.t,dmg:0,pct:DUET.pct[J.ids.length-2]+1e-4,whole:1,pierce:true,P:{hit:'around',v:DUET.v},r:Math.hypot(W,H)/2+100,o:{x:J.x,y:J.y},x:J.x,y:J.y,met:new Set()})}}
 /* While everyone is stronger, whatever a unit waits for comes sooner. Its attacks are quicker by themselves. */
 function hasten(t){const s=TICK*(DUET.rest-1),soon=(o,k)=>{if(o&&o[k]>S.t&&o[k]<1e8)o[k]-=s};for(const q of[t,...(t.pals||[])]){for(const k of['nap','flipT','woof','rest'])soon(q,k);if(!PLANT[q.k].hold)soon(q,'next')}soon(t.god,'slam');soon(t.god,'fall')}
 /* A slam on x, y with its pillars around d along the lane. kind 1 is the usual one, 3 the end of a joint rite. */
@@ -2051,8 +2055,8 @@ function ascend(t,P,r,dmg,near,quick){const L=P.slam,l=t.l-1,g=t.god||={n:0,w:0,
   else{g.w+=TICK;while(g.shots&&g.w>=.06){g.w-=.06;g.shots--;g.n--;const e=near[g.k++%near.length],[x,y]=at(e.d+speedOf(e.k,held(e))*GOD.fly);
       S.hits.push({t:S.t+GOD.fly,x,y,r:P.blast,dmg,burn:P.burn});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}if(!g.shots)g.w=-.6}
   t.pose=g.n}
-/* What the others need to know of a rite: its number, kind, age and place along the lane. In a joint rite: number, 10 + its kind, age, and which of the two this is */
-const riteOf=t=>PLANT[t.k].pet==='god'&&duetOf(t)?[1000+S.duet.act.n,10+S.duet.act.kind,Math.round((S.t-S.duet.act.t0)*100)/100,t.id===S.duet.act.b?1:0]:t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
+/* What the others need to know of a rite: its number, kind, age and place along the lane. In a joint rite: number, 10 + its kind, age, its place in the circle and how many places that has */
+const riteOf=t=>PLANT[t.k].pet==='god'&&duetOf(t)?[1000+S.duet.act.n,10+S.duet.act.kind,Math.round((S.t-S.duet.act.t0)*100)/100,S.duet.act.slot[S.duet.act.ids.indexOf(t.id)],S.duet.act.of]:t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
 function holdPrey(t,c,e){
   const tough=KIND[e.k].tough;
   if(!c.counted&&S.report){combatRow(t)[tough?'slow':'stun']++;c.counted=true}
@@ -2573,7 +2577,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-92-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-93-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */

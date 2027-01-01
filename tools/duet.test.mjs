@@ -64,8 +64,22 @@ test('each pulse takes a tenth of full health from everyone, bosses too, and ten
 `));
 test('selling one ends it, a copy of the game carries it on',()=>simulate(setup+`
   add(4);const a=put(0,G),b=put(1,G);run(65);assert.ok(surging());
-  const copy=thaw(JSON.parse(JSON.stringify(freeze(S,1))));assert.equal(copy.duet.act.a,a.id);assert.equal(riteOf(a)[1],11);
+  const copy=thaw(JSON.parse(JSON.stringify(freeze(S,1))));assert.equal(copy.duet.act.ids[0],a.id);assert.equal(riteOf(a)[1],11);
   S=copy;mob=S.en;for(const e of mob)e.d0=e.d;run(2);assert.ok(surging());
   S.towers.pop();run(.1);assert.ok(!surging());assert.ok(!S.duet.act);run(70);assert.ok(!S.duet.act);
   const c=put(1,G);run(50);assert.ok(!S.duet.act);run(12);assert.ok(S.duet.act)
+`));
+test('a third circles along: pulses a third stronger, all crash home, a fourth fights on',()=>simulate(setup+`
+  const four=p=>{const t=put(p,G);assert.ok(t);return t},boss=KIND.findIndex(q=>q.boss===2);
+  PLANT[G].limit=9;add(3);mob[1].k=boss;const on=[four(0),four(1),four(0)],d=four(1);run(1);S.duet.ready=S.t;run(DUET.meet+.1);
+  const J=S.duet.act;assert.equal(J.ids.join(),on.map(t=>t.id).join());assert.deepEqual([...riteOf(on[2])].slice(3),[2,3]);assert.ok(!duetOf(d));
+  for(const i of[0,1,2]){const a=on[i],b=on[(i+1)%3];assert.ok(Math.abs(Math.hypot(a.px-b.px,a.py-b.py)-duetR(3)*Math.sqrt(3))<2)}
+  const each=s=>{const D=mob.map(()=>0),by=new Set();for(let i=0;i<s*30;i++){for(const e of mob){e.d=e.d0;e.burnT=0;e.hp=e.max}S.hits=S.hits.filter(h=>h.whole);step();S.shots=[];for(const h of S.hits)by.add(h.credit);mob.forEach((e,j)=>D[j]+=e.max-e.hp)}return D.map(x=>x/1e9).concat(by.size)};
+  run(1.8);hold();
+  const three=each(6);for(const x of three.slice(0,3))assert.ok(Math.abs(x-.4)<.002,three+'');assert.equal(three[3],2);   // both players' get the credit
+  const copy=thaw(JSON.parse(JSON.stringify(freeze(S,1))));assert.equal(copy.duet.act.ids.length,3);
+  S.towers.splice(S.towers.indexOf(on[0]),1);const two=each(6);assert.ok(surging());for(const x of two.slice(0,3))assert.ok(Math.abs(x-.3)<.002,two+'');   // one sold: on as a pair
+  while(S.duet.act)run(1/30);assert.equal(on[1].rite.kind,3);assert.equal(on[2].rite.kind,3);assert.notEqual(d.rite?.kind,3);
+  while(!S.duet.act)run(1/30);assert.equal(S.duet.act.ids.length,3);assert.ok(duetOf(d));   // next time the fourth is the third
+  while(S.duet.act)run(1/30);assert.equal([...S.towers].filter(t=>t.rite?.kind===3).length,3)
 `));

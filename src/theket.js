@@ -318,20 +318,20 @@ const cropOf=o=>row(o).crop[o.l-1];
 function launch(o,x,y){if(!ready)return;const G=of(o),p=spotOf(o),z=size(o),k=G.next++%cropOf(o);APO.setN(cropOf(o));const s=APO.slot('ring',k,G.c),x0=p.x/Z+s.x*z,y0=p.y*K/Z+(APO.baseY(G.c)+s.y)*z,X=x/Z,Y=y*K/Z;
   G.mus.push({kind:k%3,x:x0,y:y0,age:0});G.shots.push({kind:k%3,age:0,x:x0,y:y0,x0,y0,cx:x0+(X-x0)*.3,cy:Math.min(y0,Y)-240,tx:X,ty:Y-26,gy:Y,ang:0,trail:[],R:row(o).blast/Z})}
 function beam(o,x,y,ang){fray('Ketapang sky blast');of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
-/* ---------- two together (see duet()) ----------
+/* ---------- two or three together (see duet()) ----------
    Which joint rite is on and how old it is comes with the pair. Their circling is worked out here, because places sent a few times a second can't show it:
    it never gets faster on screen than SPIN's end, also when the game runs at a higher speed. */
 let duo=null,rang=0;const last=new Map();
 const duoU=()=>duo?cl((duo.age-DUET.meet)/DUET.on):0;
-function pair(list,dt,v){const who=new Map();let q=null;for(const o of list){const f=spotOf(o).fx;if(f&&f[1]>10){who.set(o.id,f[3]);q=f}}
+function pair(list,dt,v){const who=new Map();let q=null;for(const o of list){const f=spotOf(o).fx;if(f&&f[1]>10){who.set(o.id,f[3]/f[4]*TAU);q=f}}
   if(!q){duo=null;return}
   if(duo?.n!==q[0]){duo={n:q[0],kind:q[1],age:q[2],turn:0,wave:0,x:W/2,y:H/2+60/K};if(q[2]<.6)sound('Ketapang gathers light',0,.7,1,true)}
   else{duo.age+=dt;if(Math.abs(duo.age-q[2])>.4)duo.age=q[2]}
-  duo.who=who;const u=duoU(),real=dt/v,beat=Math.floor((duo.age-DUET.meet)/DUET.every);if(beat>=0&&beat!==duo.beat){duo.beat=beat;if(now()-rang>1200){rang=now();sound('Ketapang sky blast',0,.22+.2*u,1,true)}}
+  duo.who=who;duo.of=q[4];const u=duoU(),real=dt/v,beat=Math.floor((duo.age-DUET.meet)/DUET.every);if(beat>=0&&beat!==duo.beat){duo.beat=beat;if(now()-rang>1200){rang=now();sound('Ketapang sky blast',0,.22+.2*u,1,true)}}
   if(duo.age>=DUET.meet)duo.turn+=TAU*real*(calm?.12:Math.min(SPIN[1],v*(SPIN[0]+(SPIN[1]-SPIN[0])*u*u)));duo.wave+=real*(calm?120:240+620*u);
   for(const id of who.keys())last.set(id,seat(id))}
-/* Where one of the pair is once they have met */
-function seat(id){const s=duo.who.get(id)?-1:1,a=duo.turn,R=130-22*duoU();return[duo.x+Math.cos(a)*R*s,duo.y+Math.sin(a)*R*s]}
+/* Where one of them is once they have met */
+function seat(id){const a=duo.turn+duo.who.get(id),R=duetR(duo.of)-22*duoU();return[duo.x+Math.cos(a)*R,duo.y+Math.sin(a)*R]}
 function where(o){const p=spotOf(o),A=all.get(o.id)?.act;if(duo?.who.has(o.id)&&duo.age>=DUET.meet){const[x,y]=seat(o.id);return{...p,x,y}}
   if(A?.home&&last.has(o.id)){const a=all.get(o.id).c-A.t,e=sm(a/GOD.glow),[x,y]=last.get(o.id);if(a<GOD.impact+.5)return{...p,x:x+(o.x-x)*e,y:y+(o.y-y)*e}}return p}
 /* Is o one of those who are stronger while the pair circles? */
@@ -349,9 +349,9 @@ function carpet(box){const u=duoU(),in0=cl((duo.age-DUET.meet*.6)/1.4),cy=duo.y*
       if(X<box[0]||Y<box[1]||X>box[0]+box[2]||Y>box[1]+box[3])continue;const s=(6+11*hs(i*1.7))*(.7+.6*(1-k)+.7*hot)*(1+.35*u);c.globalAlpha=a*(.75+.25*Math.sin(duo.age*5+i));c.drawImage(i%3?APO.B.star:APO.B.haloGold,X-s,Y-s,s*2,s*2)}
     c.restore();c=cx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=1;c.drawImage(dust,0,0,dw/part,dh/part);c.setTransform(q);
     c.globalCompositeOperation='source-over';c.globalAlpha=in0*(.4+.25*u);const g=170+150*u;c.drawImage(APO.B.haloGold,duo.x-g,cy-g*K,g*2,g*2*K);c.restore()}
-/* The streaks two circling stars leave behind them. front: the half nearer to us */
-function streaks(front){const u=duoU(),R=130-22*u,len=.5+2.1*u,c=cx;c.save();c.globalCompositeOperation='lighter';
-  for(const s of[0,Math.PI])for(const[h,w]of[[205,30],[130,16],[70,8]])for(let i=0;i<14;i++){const a=duo.turn+s-len*i/14,b=a-len/14;if(Math.sin(a)>0!==front)continue;c.globalAlpha=(1-i/14)**1.5*(.12+.26*u);c.strokeStyle=h===130?'#fffbe6':'#ffdf85';c.lineWidth=w*(1-i/16)*(.6+.6*u);
+/* The streaks the circling stars leave behind them. front: the half nearer to us */
+function streaks(front){const u=duoU(),R=duetR(duo.of)-22*u,len=(.5+2.1*u)*2/duo.of,c=cx;c.save();c.globalCompositeOperation='lighter';
+  for(const s of duo.who.values())for(const[h,w]of[[205,30],[130,16],[70,8]])for(let i=0;i<14;i++){const a=duo.turn+s-len*i/14,b=a-len/14;if(Math.sin(a)>0!==front)continue;c.globalAlpha=(1-i/14)**1.5*(.12+.26*u);c.strokeStyle=h===130?'#fffbe6':'#ffdf85';c.lineWidth=w*(1-i/16)*(.6+.6*u);
       c.beginPath();c.moveTo(duo.x+Math.cos(a)*R,(duo.y+Math.sin(a)*R)*K-h);c.lineTo(duo.x+Math.cos(b)*R,(duo.y+Math.sin(b)*R)*K-h);c.stroke()}c.restore()}
 /* Over everybody: light that grows */
 function blaze(){if(!duo||duo.age<DUET.meet)return;const u=duoU(),r=220+200*u,y=duo.y*K-150;cx.globalAlpha=(.06+.2*u)*(calm?.5:1);cx.drawImage(APO.B.haloGold,duo.x-r,y-r,r*2,r*2);cx.globalAlpha=1}

@@ -790,7 +790,7 @@ luck:[[.4,.1,6,10,40],[.3,.14,10,18,60],[.2,.18,16,26,90]],c:'#fff6df',d:"Pursui
 {n:'Rain Tree',a:'t_rain',tier:'mythic',cost:380,r:35,up:340,dmg:45,cd:2.2,v:520,hit:'around',haste:[20,30,40],c:'#8fd0f0',d:"Pulse — Hit all enemies in range.|Haste — Other allies in range attack {haste}% faster."},
 {n:'The Ketapang',a:'a_theket',tier:'apo',cost:300,limit:2,r:30,up:680,dmg:448,might:4,cd:1,v:400,hit:'burst',aim:'Crowd',many:9,blast:75,stun:4,stubborn:1,pet:'god',run:150,burn:[4.8,32,1e9],crop:[9,12,12],ripen:[.5,.4,.4],
 slam:{every:[30,25,25],first:[10,8,8],r:130,gap:45,pairs:[7,8,10],beams:[10,12,16],blast:[60,80,80]},fall:{pairs:[4,7,12],gap:[95,80,70],r:75,most:[80,100,120]},
-c:'#fff3c0',d:"Volley — Throw almonds that hit all enemies at impact.|Burn — Almonds burn for {flame} damage plus {burn}% of maximum HP per second.|Slam — Strike a group and stun enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Twin stars — With two on the map, they circle its centre for 45s after every minute of battle. Every 2s a pulse takes 10% of maximum HP from every enemy, bosses included. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then both crash home."},
+c:'#fff3c0',d:"Volley — Throw almonds that hit all enemies at impact.|Burn — Almonds burn for {flame} damage plus {burn}% of maximum HP per second.|Slam — Strike a group and stun enemies near the centre for {stun}s. Pillars spread along the path, followed by beams.|Husk fall — Falling husks hit an area and stun for 2.4s.|Twin stars — With two on the map, they circle its centre for 45s after every minute of battle. Every 2s a pulse takes 10% of maximum HP from every enemy, bosses included. With a third, they circle together and pulses take 13.3%. All other allies attack 300% faster, deal 100% more damage and recharge abilities twice as fast. Then they crash home."},
 {n:'Siamese',a:'a_siamese',tier:'rare',cost:100,r:15,up:135,dmg:33,cd:2,v:420,hit:'cone',aim:'Crowd',arc:58,long:125,hex:[18,3],stubborn:1,pet:'gas',front:1,run:190,c:'#8fc4f0',d:"Cone — Hit each enemy in a 58° arc.|Hex — Hits add +{hex}% damage taken for 3s."},
 {n:'Jelutong',a:'t_jelutong',tier:'rare',cost:210,r:19,up:360,dmg:37,cd:2.4,v:520,hit:'burst',aim:'Crowd',blast:54,slow:[30,.6],gum:3,c:'#ff8fbd',d:"Trap — Leave a puddle for 3s. Hit each enemy once.|Slow — The puddle slows by {slow}%, and for 0.6s after."},
 {n:'Saga Tree',a:'t_saga',tier:'rare',cost:230,r:24,up:270,dmg:18,cd:1.5,v:560,hit:'around',c:'#e3222e',knack:{nth:[5,2]},d:"Pulse — Hit all enemies in range.|Seed burst — Every 5th attack deals {knack}× damage."},
@@ -1748,19 +1748,20 @@ function husks(P,l,d){const n=P.fall.pairs[l-1],gap=P.fall.gap[l-1],out=[],step=
 for(let p=0;p<n;p++)for(const s of[1,-1])for(let j=0;j<2;j++){const i=(p*2+(s<0?1:0))*2+j,q=d+s*(70+p*gap+j*28+(vary(i*3.1)-.5)*12);if(keepOn(q-20,d)!==q-20||togo(q)<0)continue;const[x,y]=at(q),fall=2.5+step*p+j*.1+vary(i)*.04;
 out.push({i,x:x+(vary(i*5.7)-.5)*34,y:y+(vary(i*8.3)-.5)*34,z:(j?.82:1)*(.9+.4*vary(i+4)),rise:Math.min(.3,1.8/n)*p+(s<0?.06:0)+j*.08,fall,land:fall+.26,hang:(j?250:190)+vary(i)*50,tilt:(vary(i*5)-.5)*.7,flip:vary(i*2.3)<.5?-1:1})}
 return out}
-const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:2,pct:10,v:1000,r:320};DUET.end=DUET.meet+DUET.on;
-const duetOf=t=>{const J=S.duet?.act;return J&&(J.a===t.id||J.b===t.id)?J:null};
+const DUET={off:60,on:45,meet:3,haste:4,power:2,rest:2,every:2,pct:[10,40/3],v:1000,r:320};DUET.end=DUET.meet+DUET.on;
+const duetOf=t=>{const J=S.duet?.act;return J&&J.ids.includes(t.id)?J:null};
+const duetR=n=>n>2?155:130;
 const surging=()=>{const J=S.duet?.act,a=J?S.t-J.t0:0;return !!J&&a>=DUET.meet&&a<DUET.end};
-function duetSpot(J,i,age){const s=i?-1:1,R=130,u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=duetTurn(Math.max(0,age-DUET.meet)),x=J.x+Math.cos(a)*R*s,y=J.y+Math.sin(a)*R*s,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
+function duetSpot(J,i,age){const R=duetR(J.of),u=Math.min(1,age/DUET.meet),e=u*u*(3-2*u),a=duetTurn(Math.max(0,age-DUET.meet))+J.slot[i]/J.of*Math.PI*2,x=J.x+Math.cos(a)*R,y=J.y+Math.sin(a)*R,[x0,y0]=J.from[i];return[x0+(x-x0)*e,y0+(y-y0)*e]}
 const SPIN=[.2,3],duetTurn=s=>Math.PI*2*(SPIN[0]*s+(SPIN[1]-SPIN[0])*s**3/(3*DUET.on**2));
 function pairUp(){const all=S.towers.filter(t=>PLANT[t.k].pet==='god');if(all.length<2){if(S.duet)S.duet.act=S.duet.ready=null;return}
-const D=S.duet||={n:0,ready:null,act:null},J=D.act;if(J){if(J.left&&[J.a,J.b].every(id=>all.some(t=>t.id===id)))return;D.act=null;if(J.left)D.ready=null}
-if(!S.wave)return;D.ready??=S.t+DUET.off-DUET.meet;const pair=all.slice(0,2);if(S.t<D.ready||!S.en.some(e=>e.hp>0)||pair.some(t=>t.status===2))return;
-D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:1,a:pair[0].id,b:pair[1].id,t0:S.t,x:W/2,y:H/2+60/K,left:2,pulses:0,from:pair.map(t=>[t.px,t.py])};
+const D=S.duet||={n:0,ready:null,act:null},J=D.act;if(J){const on=J.ids.map((id,i)=>i).filter(i=>all.some(t=>t.id===J.ids[i]));if(J.left&&on.length>1){if(on.length<J.ids.length){for(const k of['ids','slot','from'])J[k]=on.map(i=>J[k][i]);J.left=on.length}return}D.act=null;if(J.left)D.ready=null}
+if(!S.wave)return;D.ready??=S.t+DUET.off-DUET.meet;const pair=all.filter(t=>t.status!==2).slice(0,DUET.pct.length+1);if(S.t<D.ready||!S.en.some(e=>e.hp>0)||pair.length<2)return;
+D.n++;D.ready=S.t+DUET.on+DUET.off;D.act={n:D.n,kind:1,ids:pair.map(t=>t.id),slot:pair.map((t,i)=>i),of:pair.length,t0:S.t,x:W/2,y:H/2+60/K,left:pair.length,pulses:0,from:pair.map(t=>[t.px,t.py])};
 for(const t of pair){t.rite=null;const g=t.god;if(g){g.slam=Math.max(g.slam,S.t)+DUET.end;g.fall+=DUET.end;g.x=g.y=0}}}
-function duet(t,P,dmg,J){const i=t.id===J.b?1:0,age=S.t-J.t0;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=t.god.n;
+function duet(t,P,dmg,J){const i=J.ids.indexOf(t.id),age=S.t-J.t0;[t.px,t.py]=duetSpot(J,i,Math.min(age,DUET.end));t.pose=t.god.n;
 if(age>=DUET.end){J.left--;return slamDown(t,P,dmg,3,along0(t.x,t.y),t.x,t.y,{r:DUET.r,pct:60,floor:dmg*12})}
-if(J.pulses%2===i&&age>=DUET.meet+J.pulses*DUET.every){J.pulses++;S.hits.push({t:S.t,dmg:0,pct:DUET.pct+1e-4,whole:1,pierce:true,P:{hit:'around',v:DUET.v},r:Math.hypot(W,H)/2+100,o:{x:J.x,y:J.y},x:J.x,y:J.y,met:new Set()})}}
+if(J.pulses%J.ids.length===i&&age>=DUET.meet+J.pulses*DUET.every){J.pulses++;S.hits.push({t:S.t,dmg:0,pct:DUET.pct[J.ids.length-2]+1e-4,whole:1,pierce:true,P:{hit:'around',v:DUET.v},r:Math.hypot(W,H)/2+100,o:{x:J.x,y:J.y},x:J.x,y:J.y,met:new Set()})}}
 function hasten(t){const s=TICK*(DUET.rest-1),soon=(o,k)=>{if(o&&o[k]>S.t&&o[k]<1e8)o[k]-=s};for(const q of[t,...(t.pals||[])]){for(const k of['nap','flipT','woof','rest'])soon(q,k);if(!PLANT[q.k].hold)soon(q,'next')}soon(t.god,'slam');soon(t.god,'fall')}
 function slamDown(t,P,dmg,kind,d,x,y,big){const L=P.slam,l=t.l-1,g=t.god,m=P.might||1,hit=(after,x,y,q)=>S.hits.push({t:S.t+after,x,y,burn:[3*m,6*m,8],...q,...(q.pct?{pct:q.pct*m}:{})}),pl=pillars(P,t.l,d),last=Math.max(...pl.map(q=>q.t))+.5;
 let at0=last;const beams=Array.from({length:L.beams[l]},()=>{const b=at0;at0+=.15+Math.random()*.65;return b});
@@ -1787,7 +1788,7 @@ if(!g.shots){g.w+=TICK*quick;if(g.n<N){if(g.w>=P.ripen[l]){g.w=0;g.n++}}else if(
 else{g.w+=TICK;while(g.shots&&g.w>=.06){g.w-=.06;g.shots--;g.n--;const e=near[g.k++%near.length],[x,y]=at(e.d+speedOf(e.k,held(e))*GOD.fly);
 S.hits.push({t:S.t+GOD.fly,x,y,r:P.blast,dmg,burn:P.burn});S.shots.push([t.id,e.id,Math.round(x),Math.round(y)])}if(!g.shots)g.w=-.6}
 t.pose=g.n}
-const riteOf=t=>PLANT[t.k].pet==='god'&&duetOf(t)?[1000+S.duet.act.n,10+S.duet.act.kind,Math.round((S.t-S.duet.act.t0)*100)/100,t.id===S.duet.act.b?1:0]:t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
+const riteOf=t=>PLANT[t.k].pet==='god'&&duetOf(t)?[1000+S.duet.act.n,10+S.duet.act.kind,Math.round((S.t-S.duet.act.t0)*100)/100,S.duet.act.slot[S.duet.act.ids.indexOf(t.id)],S.duet.act.of]:t.rite?[t.rite.n,t.rite.kind,Math.round((S.t-t.rite.t0)*100)/100,Math.round(t.rite.d)]:null;
 function holdPrey(t,c,e){
 const tough=KIND[e.k].tough;
 if(!c.counted&&S.report){combatRow(t)[tough?'slow':'stun']++;c.counted=true}
@@ -3513,8 +3514,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-92-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='34e6',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-93-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='934e',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -5677,14 +5678,14 @@ G.mus.push({kind:k%3,x:x0,y:y0,age:0});G.shots.push({kind:k%3,age:0,x:x0,y:y0,x0
 function beam(o,x,y,ang){fray('Ketapang sky blast');of(o).beams.push({x,y,ang,t:of(o).c,R:row(o).slam.blast[o.l-1]/Z,burn:o.l>1?4:0})}
 let duo=null,rang=0;const last=new Map();
 const duoU=()=>duo?cl((duo.age-DUET.meet)/DUET.on):0;
-function pair(list,dt,v){const who=new Map();let q=null;for(const o of list){const f=spotOf(o).fx;if(f&&f[1]>10){who.set(o.id,f[3]);q=f}}
+function pair(list,dt,v){const who=new Map();let q=null;for(const o of list){const f=spotOf(o).fx;if(f&&f[1]>10){who.set(o.id,f[3]/f[4]*TAU);q=f}}
 if(!q){duo=null;return}
 if(duo?.n!==q[0]){duo={n:q[0],kind:q[1],age:q[2],turn:0,wave:0,x:W/2,y:H/2+60/K};if(q[2]<.6)sound('Ketapang gathers light',0,.7,1,true)}
 else{duo.age+=dt;if(Math.abs(duo.age-q[2])>.4)duo.age=q[2]}
-duo.who=who;const u=duoU(),real=dt/v,beat=Math.floor((duo.age-DUET.meet)/DUET.every);if(beat>=0&&beat!==duo.beat){duo.beat=beat;if(now()-rang>1200){rang=now();sound('Ketapang sky blast',0,.22+.2*u,1,true)}}
+duo.who=who;duo.of=q[4];const u=duoU(),real=dt/v,beat=Math.floor((duo.age-DUET.meet)/DUET.every);if(beat>=0&&beat!==duo.beat){duo.beat=beat;if(now()-rang>1200){rang=now();sound('Ketapang sky blast',0,.22+.2*u,1,true)}}
 if(duo.age>=DUET.meet)duo.turn+=TAU*real*(calm?.12:Math.min(SPIN[1],v*(SPIN[0]+(SPIN[1]-SPIN[0])*u*u)));duo.wave+=real*(calm?120:240+620*u);
 for(const id of who.keys())last.set(id,seat(id))}
-function seat(id){const s=duo.who.get(id)?-1:1,a=duo.turn,R=130-22*duoU();return[duo.x+Math.cos(a)*R*s,duo.y+Math.sin(a)*R*s]}
+function seat(id){const a=duo.turn+duo.who.get(id),R=duetR(duo.of)-22*duoU();return[duo.x+Math.cos(a)*R,duo.y+Math.sin(a)*R]}
 function where(o){const p=spotOf(o),A=all.get(o.id)?.act;if(duo?.who.has(o.id)&&duo.age>=DUET.meet){const[x,y]=seat(o.id);return{...p,x,y}}
 if(A?.home&&last.has(o.id)){const a=all.get(o.id).c-A.t,e=sm(a/GOD.glow),[x,y]=last.get(o.id);if(a<GOD.impact+.5)return{...p,x:x+(o.x-x)*e,y:y+(o.y-y)*e}}return p}
 const lifts=o=>!!duo&&duo.age>=DUET.meet&&!duo.who.has(o.id);
@@ -5699,8 +5700,8 @@ for(let i=0;i<n;i++){const x=hs(i*3.17)*W,y=hs(i*7.91+2)*MAP.h,dx=x-duo.x,dy=(y-
 if(X<box[0]||Y<box[1]||X>box[0]+box[2]||Y>box[1]+box[3])continue;const s=(6+11*hs(i*1.7))*(.7+.6*(1-k)+.7*hot)*(1+.35*u);c.globalAlpha=a*(.75+.25*Math.sin(duo.age*5+i));c.drawImage(i%3?APO.B.star:APO.B.haloGold,X-s,Y-s,s*2,s*2)}
 c.restore();c=cx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=1;c.drawImage(dust,0,0,dw/part,dh/part);c.setTransform(q);
 c.globalCompositeOperation='source-over';c.globalAlpha=in0*(.4+.25*u);const g=170+150*u;c.drawImage(APO.B.haloGold,duo.x-g,cy-g*K,g*2,g*2*K);c.restore()}
-function streaks(front){const u=duoU(),R=130-22*u,len=.5+2.1*u,c=cx;c.save();c.globalCompositeOperation='lighter';
-for(const s of[0,Math.PI])for(const[h,w]of[[205,30],[130,16],[70,8]])for(let i=0;i<14;i++){const a=duo.turn+s-len*i/14,b=a-len/14;if(Math.sin(a)>0!==front)continue;c.globalAlpha=(1-i/14)**1.5*(.12+.26*u);c.strokeStyle=h===130?'#fffbe6':'#ffdf85';c.lineWidth=w*(1-i/16)*(.6+.6*u);
+function streaks(front){const u=duoU(),R=duetR(duo.of)-22*u,len=(.5+2.1*u)*2/duo.of,c=cx;c.save();c.globalCompositeOperation='lighter';
+for(const s of duo.who.values())for(const[h,w]of[[205,30],[130,16],[70,8]])for(let i=0;i<14;i++){const a=duo.turn+s-len*i/14,b=a-len/14;if(Math.sin(a)>0!==front)continue;c.globalAlpha=(1-i/14)**1.5*(.12+.26*u);c.strokeStyle=h===130?'#fffbe6':'#ffdf85';c.lineWidth=w*(1-i/16)*(.6+.6*u);
 c.beginPath();c.moveTo(duo.x+Math.cos(a)*R,(duo.y+Math.sin(a)*R)*K-h);c.lineTo(duo.x+Math.cos(b)*R,(duo.y+Math.sin(b)*R)*K-h);c.stroke()}c.restore()}
 function blaze(){if(!duo||duo.age<DUET.meet)return;const u=duoU(),r=220+200*u,y=duo.y*K-150;cx.globalAlpha=(.06+.2*u)*(calm?.5:1);cx.drawImage(APO.B.haloGold,duo.x-r,y-r,r*2,r*2);cx.globalAlpha=1}
 function tick(o,p,dt){const G=of(o);G.c+=dt;const c=G.c,n=p.pose|0;
