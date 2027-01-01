@@ -355,6 +355,10 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 #emoF .fast{background:var(--sun);color:var(--ink)}#emoF .call{color:var(--paper)}#emoF .call svg{color:var(--sun);height:26px;width:28px}#emoF .call path{animation:emoWave .7s 3 both}#emoF .w2{animation-delay:.12s!important}#emoF .w3{animation-delay:.24s!important}
 @keyframes emoIn{0%{opacity:0;transform:translateY(-14px) scale(.8)}7%{opacity:1;transform:scale(1.06)}12%,88%{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}@keyframes emoWave{0%{opacity:.15}40%{opacity:1}to{opacity:.35}}
 #spd[data-ask]{position:relative;animation:emoAsk .6s ease-in-out infinite alternate}#spd[data-ask]::after{content:attr(data-ask);position:absolute;right:-7px;bottom:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d8392b;color:#fff;font:800 14px/22px Nunito,sans-serif}@keyframes emoAsk{to{box-shadow:0 0 0 5px var(--paper),0 0 16px 8px var(--sun)}}
+#emoF>.chatLine{height:auto;min-height:46px;padding:6px 14px;border-radius:16px;animation-duration:5s}#emoF .chatLine b{flex:none;max-width:40%}.chatLine span{min-width:0;font:700 16px/1.25 Nunito,sans-serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#sheet.chat{top:var(--top,0);bottom:auto;height:var(--high,100%);padding:12px;background:rgba(43,34,51,.5)}#sheet.chat .panel{margin:auto auto 0;width:min(420px,100%);height:min(460px,100%);grid-template-rows:minmax(0,1fr) auto;gap:10px}#sheet.chat .card{min-height:0;padding:12px;grid-template-rows:auto minmax(0,1fr) auto;text-align:left}
+#chatL{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}#chatL div{flex:none;padding:1px 0 1px 9px;border-left:5px solid var(--c);overflow-wrap:anywhere}#chatL b{display:block;font:800 13px/1.2 Nunito,sans-serif}#chatF{display:flex;gap:8px}#chatF .field{min-width:0;flex:1}#chatF button{flex:none;min-height:50px;padding:4px 16px;font-size:19px;background:var(--sun)}#chatS:disabled{opacity:.5}
+#hbChat,#mChat{position:relative}:is(#hbChat,#mChat):not([data-n=""])::after{content:attr(data-n);position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#c2371d;color:#fff;font:800 14px/24px Nunito,sans-serif;text-align:center}
 @media(prefers-reduced-motion:reduce){#emoF *,#emoF>div,#emoB.wait,#hbPaw.wait:not(.near){animation:none}#spd[data-ask]{animation:none;box-shadow:0 0 0 5px var(--paper)}}
 #players{font-size:14px;padding:8px;max-width:132px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #games{max-height:55vh}
@@ -2583,7 +2587,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-94-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-95-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2649,6 +2653,7 @@ function fromGuest(l,m){
   if(m.k==='walk')return hubHear(l,m);
   if(m.k==='busy'){const n=m.n&7;if(n!==l.busy){l.busy=n;if(!on&&!S)tellVotes()}return}
   if(m.k==='say')return emoHear(l,m);
+  if(m.k==='chat')return chatHear(l,m);
   if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
   if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
   if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
@@ -2742,6 +2747,7 @@ function fromHost(l,m){
   if(m.k==='report'){guestReport=m;return}
   if(m.k==='walkers')return hubHear(l,m);
   if(m.k==='say')return emoHear(l,m);
+  if(m.k==='chat')return chatHear(l,m);
   if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);activeChallenge=weekFrom(m.week);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
       V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
     }else{hubHome();hub()}}
@@ -4622,6 +4628,7 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
 
 /*HUB*/
 /*SIGNALS*/
+/*CHAT*/
 /*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
@@ -4657,8 +4664,8 @@ function waiting(m){bars(false);show('wait','<div class="card"><p id="msg"></p>'
 function lost(m,net){const c=code,g=mode==='guest';stop();mode='menu';bars(false);show('lost','<div class="card"><p id="msg"></p>'+(net?NET:'')+'</div><button class="main" id="mR">Try again</button><button class="small" id="mB">Hub</button>');$('msg').textContent=m;$('mR').onclick=()=>g?newest(c,()=>join(c)):newest('host',host);$('mB').onclick=hub}
 const url=()=>{if(tg)return 'https://t.me/catappatowerbot?startapp='+code;const u=new URL(location.href);u.searchParams.delete('unlock');u.hash=code;return u.href};
 function lobby(){bars(false);awake();hubBehind();const h=mode==='host';
-  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+'<button class="main" id="mP">To the gate</button>'+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mL">Share link</button></div>');
-  $('code').textContent=code;$('mB').onclick=askLeave;$('mHub').onclick=hub;if(h)wireListing();$('mP').onclick=()=>mode==='host'&&!links.length?startGame():hubGate();drawLobby();
+  show('lobby','<div class="card"><p>Join code</p><div id="code"></div><div class="stg"></div><ul id="who"></ul>'+(h?'<button class="pickb" id="listRoom"></button><button class="pickb" id="inviteFriend">Invite friends</button>':'')+'<p id="msg" role="status"></p></div>'+'<button class="main" id="mP">To the gate</button>'+'<div class="row3"><button class="small" id="mB">Leave</button><button class="small" id="mHub">Hub</button><button class="small" id="mChat" hidden>Chat</button><button class="small" id="mL">Share link</button></div>');
+  $('code').textContent=code;$('mB').onclick=askLeave;$('mHub').onclick=hub;$('mChat').onclick=chat;if(h)wireListing();$('mP').onclick=()=>mode==='host'&&!links.length?startGame():hubGate();drawLobby();
   $('mL').onclick=shareRoom;if(h&&$('inviteFriend'))$('inviteFriend').onclick=()=>friendPanel()}
 function refreshInvite(){
   if(!$('spots'))return;
@@ -4674,7 +4681,7 @@ async function shareRoom(){
     await navigator.clipboard.writeText(on?text+' '+link:link);toast(on?'Invite copied':'Link copied')
   }catch(e){if(e.name!=='AbortError')toast('Share this code: '+code)}
 }
-function drawLobby(){hubRoom();if($('veil').dataset.is!=='lobby')return;drawStage();
+function drawLobby(){hubRoom();chatBadge();if($('veil').dataset.is!=='lobby')return;drawStage();
   const free=MAX-here.length;$('who').innerHTML=NAME.map((n,p)=>{const i=here.includes(p);if(!i)return'';const tag=[p===me&&'you',p===hostP&&'host'].filter(Boolean).join(', ');return'<li class="in" style="--c:'+COL[p]+'">'+playerHTML(p)+(tag?' <small>'+tag+'</small>':'')+(here.length<2?'':isReady(p)?'<span class="check yes">✓ At the gate</span>':'<span class="check">'+(BUSY[p===me?0:busy[p]]||BUSY[0])+'</span>')+(p===me?loads(1)+'<button class="pickb">Edit</button>':'')+(crew[p]?strip(crew[p]):'')+(p===me?merchantNote():'')+'</li>'}).join('')+(free?'<li>'+(free>1?free+' open spots':'1 open spot')+'</li>':'');
   const c=$('who').querySelector('.pickb');if(c)c.onclick=()=>choose(lobby);wireLoads($('who'));
   const alone=here.length<2;$('mP').textContent=alone&&mode==='host'?'Start':isReady(me)?'At the gate':'To the gate';

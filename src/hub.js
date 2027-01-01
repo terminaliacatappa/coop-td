@@ -92,11 +92,11 @@ function hubUI(){
   const all=spots();stroll.open(all.map(s=>s.id));stroll.look();
   $('veil').firstChild.innerHTML='<div id="hbGround"></div><div id="hbTags">'+all.map(s=>'<button id="'+s.el+'" data-id="'+s.id+'" hidden>'+spotHTML(s)+'</button>').join('')+'</div><div id="hbNames"></div>'+
     '<div id="hbTop">'+purse()+'<button id="hbPal" aria-label="Avatar">'+img(kOf(myPal()))+'</button><button id="hbAll">Places</button></div><div id="hbRooms" hidden><button id="hbRoom"></button><button id="hbStage"></button></div><button id="hbArrow" aria-label="To the gate" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h7V2l8 8-8 8v-5H3z"/></svg>Gate</button><div id="hbCount" aria-live="assertive"></div>'+
-    '<div id="hbPad" role="group" aria-label="Walk"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 12L50 5L56 12ZM44 88L50 95L56 88ZM12 44L5 50L12 56ZM88 44L95 50L88 56Z"/></svg><div id="hbKnob"></div></div><button id="hbMenu">'+(roomy()?'Leave':'Menu')+'</button><button id="hbPaw">'+PAW+'<span>Call</span></button>';
-  $('hbAll').onclick=hubList;$('hbArrow').onclick=()=>hubGo('fight');$('hbMenu').onclick=()=>roomy()?askLeave():menu();$('hbPaw').onclick=hubAct;$('hbRoom').onclick=()=>roomy()?lobby():backIn();$('hbStage').onclick=()=>mode==='host'?stages(hub):toast('The host picks',1800);$('hbPal').onclick=palMenu;
+    '<div id="hbPad" role="group" aria-label="Walk"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 12L50 5L56 12ZM44 88L50 95L56 88ZM12 44L5 50L12 56ZM88 44L95 50L88 56Z"/></svg><div id="hbKnob"></div></div><button id="hbMenu">'+(roomy()?'Leave':'Menu')+'</button><button id="hbChat" data-n="" hidden>Chat</button><button id="hbPaw">'+PAW+'<span>Call</span></button>';
+  $('hbAll').onclick=hubList;$('hbArrow').onclick=()=>hubGo('fight');$('hbMenu').onclick=()=>roomy()?askLeave():menu();$('hbPaw').onclick=hubAct;$('hbChat').onclick=chat;$('hbRoom').onclick=()=>roomy()?lobby():backIn();$('hbStage').onclick=()=>mode==='host'?stages(hub):toast('The host picks',1800);$('hbPal').onclick=palMenu;
   $('hbTags').onclick=e=>{const b=e.target.closest('button');if(b)hubGo(b.dataset.id)};
   $('hbGround').onclick=e=>{const b=$('hbGround').getBoundingClientRect(),id=stroll.at(e.clientX-b.left,e.clientY-b.top);if(id)hubGo(id)};
-  stroll.wire($('hbPad'),$('hbKnob'));tripBadge();pkBadge();hubRoom()}
+  stroll.wire($('hbPad'),$('hbKnob'));tripBadge();pkBadge();hubRoom();chatBadge()}
 /* The room's code, how many are at the gate and the stage, over the hub. drawLobby() calls this whenever something about the room changes. */
 function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;const s=$('hbStage');s.hidden=!roomy();
   if(!roomy()){const c=lastRoom();b.parentNode.hidden=!c;if(c)b.textContent='Rejoin '+c;return}b.parentNode.hidden=false;
@@ -110,8 +110,8 @@ let gateAsked=0,gateGo=0,gatePlain=false;   // gateGo: when the countdown under 
 /* The room's own screen doesn't take anyone away from the gate, any other does */
 const roomCard=()=>$('veil').dataset.is==='lobby',atGate=()=>(hubLive()||roomCard()&&$('sheet').hidden)&&!document.hidden&&(stroll&&(roomCard()||$('hbGround'))?HubScene.gate(...stroll.where):gatePlain);
 /* Why someone isn't at the gate. Only the number travels: a guest tells the host {k:'busy',n}, who passes on everyone's with the votes. */
-const BUSY=['Not at the gate','In a menu','Pulling','Editing team','Away'];let busyTold=-1;
-const hubBusy=()=>{const is=$('veil').dataset.is;return document.hidden?4:is==='pods'?2:is==='team'?3:hubLive()||roomCard()?0:1};
+const BUSY=['Not at the gate','In a menu','Pulling','Editing team','Away','In chat'];let busyTold=-1;
+const hubBusy=()=>{const is=$('veil').dataset.is;return document.hidden?4:chatOpen()?5:is==='pods'?2:is==='team'?3:hubLive()||roomCard()?0:1};
 document.addEventListener('visibilitychange',()=>{if(roomy())gateTick(now())});
 function gateTick(t){const yes=atGate(),b=hubBusy();if(b!==busyTold&&(mode==='host'||links[0])){busyTold=b;if(mode==='host')tellVotes();else send(links[0],{k:'busy',n:b})}
   if(mode==='guest'){if(links[0]&&lobbyRound&&yes!==isReady(me)&&t-gateAsked>300){gateAsked=t;send(links[0],{k:'vote',yes,round:lobbyRound})}}
