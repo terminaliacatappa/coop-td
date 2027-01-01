@@ -9,7 +9,7 @@ function game(open=7){
   const c=createContext({console,Math,Date,Path2D:class{},MOVED:{},STARTERS:['t_a'],TRIPS:[],ERRANDS:[],CREW:4,TEAM:8,LOADS:3,KEY:'k',localStorage:{},COPIES:8,TRY:false,text:0});
   runInContext(`let open=${open};const WORLDS=Array.from({length:7},()=>({n:'',all:{ground:[]}})),reached=w=>!w||w<=open,day=()=>'2026-1-1',keep=()=>{},potOf=()=>0,tripOf=()=>0,any=a=>a[Math.floor(Math.random()*a.length)];
     const PLANT=[...Array.from({length:45},(_,i)=>({a:'t_'+(i?i:'a'),tier:'rare'})),{a:'a_otter',kin:'Otters'},{a:'a_ray',kin:'Rays'},{a:'a_clam',kin:'Clams'},{a:'a_swan',kin:'Swans'},{a:'a_cat'},{a:'a_boar',kin:'Boars'},{a:'t_god',tier:'apo',pet:'god'}].map(P=>({tier:'rare',...P})),kOf=a=>PLANT.findIndex(P=>P.a===a),owned=()=>true,sideOf=P=>P.a[0]==='t'?'pods':'lures',groupOf=()=>'Cats',PULL=100;let week=10;const weekNo=()=>week,queueAuto=()=>{},num=String;`+
-    cut("const FEATS={","const EARLY=")+cut('const EARLY=','let save;')+'let save=mend({});'+read('park.js'),c);
+    cut("const TIERS=","/* r = ground")+cut("const FEATS={","const EARLY=")+cut('const EARLY=','let save;')+'let save=mend({});'+read('park.js'),c);
   return s=>runInContext(s,c)}
 const json=x=>JSON.parse(JSON.stringify(x));
 test('every old park lands on the island with nothing lost, on free ground in its own part',()=>{

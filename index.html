@@ -293,6 +293,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 .counts>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:4px}
 .counts span{white-space:nowrap}.counts b{font-weight:900}
 .odds>div{display:grid;gap:8px;text-align:left}.odds ul{padding-left:18px;margin:4px 0}
+.total{display:flex;justify-content:space-between;font-weight:900;font-size:18px}.luck{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.luck th,.luck td{text-align:right;padding:5px 0;border-bottom:1px solid #2b22332b}.luck tr>:first-child{text-align:left;font-weight:900}.luck .high{color:#2f7a22}.luck .low{color:#b3261e}
 .odds summary{justify-content:space-between;text-decoration:none;border-block:1px solid #2b22332b}
 .odds summary:after{content:'+';font-size:22px}.odds[open] summary:after{content:'−'}
 .lits .tgs{display:flex;flex-wrap:wrap;margin:3px 0}.lits button span{min-width:0;overflow-wrap:anywhere}
@@ -1223,7 +1224,7 @@ const ERRANDS=[
 const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach:'Beach',mud:'Mudflat',reef:'Coral reef'},PKMAX={tree:8,feat:6};
 const OLDPARK=[[[726,1215],[379,1270],[447,714],[689,1095],[489,1186],[230,777]],[[869,804],[1382,1085],[1023,922],[1000,781],[927,1227],[1191,1056]],[[723,1372],[895,1639],[602,1652],[655,1530],[901,1399],[436,1397]],[[660,240],[240,691],[751,371],[684,650],[224,567],[751,489]],[[874,322],[825,237],[893,681],[1066,591],[1082,156],[900,158]]],OLDLAWN=[[700,1090],[1250,960],[700,1420],[560,520],[930,440]];
 const EARLY=[1000,10];
-function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,mods:{on:{},dry:0,amber:0,offer:[]},pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[]},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},hunt:{week:0,best:[0,0,0],got:0,wins:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,mods:{on:{},dry:0,amber:0,offer:[]},pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[],tally:mendTally(null,[],[],x=>x)},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},hunt:{week:0,best:[0,0,0],got:0,wins:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 const PKNOTE='park1:';
 function parkNote(put){const m=put.map(q=>q.join()).join(';').match(/.{1,60}/g)||[''];return m.map((c,i)=>PKNOTE+m.length+':'+i+':'+c)}
 function parkRead(codes){const m=[];let n=0;for(const c of Array.isArray(codes)?codes:[]){const q=typeof c==='string'&&/^park1:(\d{1,3}):(\d{1,3}):([\w,;]*)$/.exec(c);if(q){n=+q[1];m[+q[2]]=q[3]}}
@@ -1240,6 +1241,15 @@ if(o&&typeof o==='object'){for(const a of Object.keys(o.on||{}))put(a,o.on[a]);d
 const q=o.offer;if(Array.isArray(q)&&typeof q[0]==='string'&&/^\w{1,40}$/.test(q[0])&&n(q[1])>0&&n(q[1])<32)offer=[now(q[0]),n(q[1])]}
 else for(const c of codes)if(typeof c==='string'&&c.startsWith(MODNOTE))for(const e of c.slice(MODNOTE.length).split(',')){const[a,m,i]=e.split('.');if(a==='new'){if(/^\w{1,40}$/.test(m)&&n(i)>0&&n(i)<32)offer=[now(m),n(i)]}else if(a==='dry')dry=n(m);else if(a==='amber')amber=n(m);else put(a,m)}
 return{on,dry:Math.min(999,dry),amber,offer}}
+const PULLNOTE='pulls1:';
+function countPull(T,P,t){T.n[Object.keys(TIERS).indexOf(P.tier)]++;if(!P.pet||P.tier==='apo')T.trees++;T.from||=t;T.at=Math.max(T.at,t)}
+function noteTally(){const T=save?.pods.tally;if(T)save.codes=[...save.codes.filter(c=>!c.startsWith(PULLNOTE)),...T.at?[PULLNOTE+[T.at,T.from,T.whole,T.trees,...T.n].join('.')]:[]]}
+function mendTally(o,log,codes,n){
+if(!o||typeof o!=='object'||!Array.isArray(o.n)){const c=codes.find(c=>typeof c==='string'&&c.startsWith(PULLNOTE)),[at,from,whole,trees,...got]=c?c.slice(PULLNOTE.length).split('.'):[0,0,1,0];o={at,from,whole,trees,n:got}}
+const T={at:n(o.at),from:n(o.from),whole:n(o.whole)?1:0,trees:n(o.trees),n:Object.keys(TIERS).map((_,i)=>n(o.n[i]||0))},late=log.filter(e=>e[1]>T.at).reverse();
+if(late.length>=100)T.whole=0;
+for(const[a,t]of late){const P=PLANT[kOf(a)];if(P)countPull(T,P,t)}
+T.trees=Math.min(T.trees,T.n.reduce((a,b)=>a+b));return T}
 const SIDES=['pods','lures'];
 function mend(o){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Math.min(1e13,Math.floor(+x)||0)),
 name=x=>typeof x==='string'&&/^\w{1,40}$/.test(x)&&x!=='__proto__',text=x=>typeof x==='string'&&/^[^<>&"]{1,80}$/.test(x);
@@ -1257,11 +1267,12 @@ run:{id:text(R.id)?R.id:'',co:yes(R.co),units:[...new Set(arr(R.units).filter(na
 const set=obj(o.set);if(!('sound'in set)&&'music'in set&&!set.music)o.set={...set,music:1,sound:0};
 // Migrate the whole snapshot together. Restoring an older save replaces the
 // balance; it never adds the gift on top of the current device's balance.
+const log=arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)]);
 const upgrade=o.v===1&&!yes(o.errands48)&&!TRY;
 return{v:1,errands48:true,errandsNotice:upgrade||yes(o.errandsNotice),
 seeds:(o.seeds===undefined?f.seeds:n(o.seeds))+(upgrade?1000:0),sap:n(o.sap),inv,
 loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
-pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log:arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([a,t])=>[now(a),n(t)])},
+pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log,tally:mendTally(P.tally,log,arr(o.codes),n)},
 mods:mendMods(o.mods,arr(o.codes),n,now),
 hunt:typeof mendHunt==='function'?mendHunt(o.hunt,n,obj,arr(o.codes).filter(text)):f.hunt,
 monsoon:typeof mendMonsoon==='function'?mendMonsoon(o.monsoon,n,obj,arr(o.codes)):f.monsoon,
@@ -1295,7 +1306,7 @@ save=mend(o)}
 catappaBoot.stage('Reading local progress…');
 loadSave();
 let full1=false;
-function keep(){notePark();noteMods();if(save.monsoon&&typeof noteMonsoon==='function')noteMonsoon();if(save.hunt&&typeof noteHunts==='function')noteHunts();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
+function keep(){notePark();noteMods();noteTally();if(save.monsoon&&typeof noteMonsoon==='function')noteMonsoon();if(save.hunt&&typeof noteHunts==='function')noteHunts();try{localStorage[KEY]=JSON.stringify(save)}catch{if(!full1){full1=true;toast('This browser is not saving your progress. Private browsing does that.',5000)}}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
 const owned=k=>TRY||!!save.inv[PLANT[k].a];
 const potIn=q=>Math.max(0,Math.min(COPIES-1,q|0)),potOf=k=>FULL?COPIES-1:potIn((save.inv[PLANT[k].a]?.c||1)-1);
@@ -1483,7 +1494,23 @@ if(t==='mythic')G.my=G.ep=0;else{G.my++;if(t==='epic')G.ep=0;else G.ep++}
 return grant(t==='rare'?rareOf(side):lit(t,side))}
 function grant(k){const P=PLANT[k],it=save.inv[P.a]||={c:TRY?1:0,got:Date.now()},r={k,tier:P.tier,isNew:!it.c,pot:0,sap:0};
 if(it.c>=COPIES)save.sap+=r.sap=SPARE[P.tier];else{it.c++;r.pot=it.c-1}
-save.pods.log=[[P.a,Date.now()],...save.pods.log].slice(0,100);return r}
+const t=Date.now();save.pods.log=[[P.a,t],...save.pods.log].slice(0,100);if(save.pods.tally)countPull(save.pods.tally,P,t);return r}
+const MEANS=1500;let means=null;
+function average(n,steady){
+if(!means){means=[[0,0,0]];const Y=RATE.sure,E=RATE.ep,Z=RATE.secret.sure,my=Array.from({length:Y},(_,i)=>oddsOf(i)/100),so=Array.from({length:Z},(_,i)=>Math.min(1,secretOdds(i)/100));
+let at=new Float64Array(Y*E),dry=new Float64Array(Z);at[0]=dry[0]=1;
+for(let i=1;i<=MEANS;i++){const to=new Float64Array(Y*E),wet=new Float64Array(Z);let s=0,m=0,e=0;
+for(let z=0;z<Z;z++){const p=dry[z]*so[z];s+=p;if(z+1<Z)wet[z+1]=dry[z]-p}wet[0]=s;
+for(let y=0;y<Y;y++)for(let x=0;x<E;x++){const p=at[y*E+x];if(!p)continue;const q=p*(1-s),a=q*my[y],b=x+1>=E?q-a:Math.min(q-a,q*RATE.epic/100),up=Math.min(Y-1,y+1)*E;
+m+=a;e+=b;to[0]+=a;to[up]+=b+p*s;if(x+1<E)to[up+x+1]+=q-a-b}
+at=to;dry=wet;const was=means[i-1];means.push([was[0]+e,was[1]+m,was[2]+s])}}
+const end=means[MEANS],rate=end.map((v,i)=>(v-means[MEANS/2][i])*2/MEANS);
+return steady?rate.map(v=>v*n):n<=MEANS?means[n]:end.map((v,i)=>v+rate[i]*(n-MEANS))}
+function luck(T){
+const all=T.n.reduce((a,b)=>a+b),[e,m,s]=average(all,!T.whole),avg={epic:e,mythic:m,secret:s,infernal:0,apo:T.trees*RATE.apo};
+for(const k of ownRolls())avg[PLANT[k].tier]+=all*RATE.own;
+avg.rare=Math.max(0,all-e-m-s);
+return Object.keys(TIERS).map((t,i)=>({t,got:T.n[i],avg:T.n[i]||!['secret','infernal','apo'].includes(t)?avg[t]:null})).filter(r=>r.got||!['infernal','apo'].includes(r.t))}
 
 let S=null,nid=1;
 let team=loadout(save.load),crew=[team,null,null,null],pots=[potsOf(team),null,null,null];
@@ -3477,7 +3504,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-90-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='af8f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='9c01',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -7057,10 +7084,17 @@ if(!got)return done();if(save.park.put.length||$('veil').dataset.is!=='park'||!$
 pop('<h2>Bring back your park?</h2><p>Your island is empty, but an earlier save of yours has '+got.length+' things planted. Nothing else in your save changes.</p>',[['Bring it back',()=>{done();shut();if(!save.park.put.length){save.park.put=got;keep();pkCast();pkShelf()}}],['Start fresh',()=>{done();shut()}]])}
 
 let side='pods';
+function pullTotals(T){
+const all=T.n.reduce((a,b)=>a+b),few=v=>v===null?'–':v>=100?num(Math.round(v)):v&&v<.01?'<0.01':v.toFixed(v<.1?2:1),
+gain=r=>{if(r.t==='rare'||r.avg===null||!r.got&&r.avg<1)return'–';const p=Math.round((r.got/r.avg-1)*100);return'<b class="'+(p<0?'low':'high')+'">'+(p<0?'−':'+')+num(Math.abs(p))+'%</b>'};
+return '<div class="total"><span>Total pulls</span><b>'+num(all)+'</b></div>'+(all?'<p>Trees '+num(T.trees)+' · Animals '+num(all-T.trees)+'</p>':'')+
+'<table class="luck"><tr><th>Rarity</th><th>Pulled</th><th>Average</th><th>Luck</th></tr>'+luck(T).map(r=>'<tr><td style="color:'+TIERS[r.t].c+'">'+TIERS[r.t].n+'</td><td>'+num(r.got)+'</td><td>'+few(r.avg)+'</td><td>'+gain(r)+'</td></tr>').join('')+'</table>'+
+'<p><small>Average includes guarantees.'+(T.from?' Counted from '+new Date(T.from).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'.'+(T.whole?'':' Earlier pulls not recorded.'):'')+'</small></p>'
+}
 function pullInfo(G){
 const count=(label,n)=>'<span>'+label+' <b>'+num(n)+'</b></span>';
 return '<div class="counts"><small>Pulls since last drop · Both tabs</small><div>'+count('Epic+',G.ep)+count('Mythic',G.my)+count('Secret',G.sec)+'</div></div>'+
-'<details class="odds"><summary>More · Pull odds</summary><div>'+
+'<details class="odds"><summary>More · Total pulls, odds</summary><div>'+(G.tally?pullTotals(G.tally):'')+
 '<p><b>Base rates</b><br>Rare '+(100-RATE.mythic-RATE.epic)+'% · Epic '+RATE.epic+'% · Mythic '+RATE.mythic+'%</p>'+
 '<p><b>Rare</b> · 50% draw from unowned or below-P7 Rares when available. Otherwise, draw from all eligible Rares. Spotlights don’t affect Rares.</p>'+
 '<p><b>Epic or better</b> by pull '+RATE.ep+'.</p>'+
@@ -8248,7 +8282,7 @@ if($('sSync'))$('sSync').onclick=syncMenu;
 $('sIn').onclick=()=>loadScreen();
 $('sNew').onclick=()=>pop('<h2>Start over?</h2><p>This deletes your units, Seeds, teams and stages from this browser. It can\'t be undone. Type DELETE to confirm.</p><input class="field" id="del" autocomplete="off" autocapitalize="characters">',[['Keep my save'],['Delete everything',()=>{}]]);
 $('sNew').addEventListener('click',()=>{const b=$('sheet').querySelector('.small');b.onclick=()=>{if($('del').value.trim().toUpperCase()!=='DELETE')return $('del').focus();
-const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)&&!c.startsWith('mon1')&&!c.startsWith(MODNOTE)),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}
+const day0=save.gift,codes=save.codes.filter(c=>!c.startsWith(PKNOTE)&&!c.startsWith('mon1')&&!c.startsWith(MODNOTE)&&!c.startsWith(PULLNOTE)),hi=save.hi,days=save.days;save=mend({gift:day0,hi,days,codes});keep();setDone(0);shut();menu()}})}
 function loadScreen(msg=''){pop('<h2>Load save</h2><p>Paste a copied save. It replaces the one in this browser.</p><textarea class="field" id="sTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><p role="status">'+msg+'</p>',[['Load',()=>{}],['Cancel']]);
 $('sheet').querySelector('.main').onclick=()=>{const o=openSave($('sTxt').value);if(!o)return loadScreen('That is not a complete save. Copy it again and paste all of it.');save=mend(o.save);const update=save.errandsNotice?errandNotice:'';save.errandsNotice=false;keep();setDone(o.done,o.prior);shut();menu();pop(update+'<h2>Save loaded</h2><p>You have '+PLANT.filter((_,k)=>owned(k)).length+' units and '+num(save.seeds)+' Seeds.'+(o.old?' This save predates the campaign reset. Main stages start at 1-1.':'')+'</p>',[['Done']])}}
 const tally=t=>{let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)>>>0;return h.toString(36)};
