@@ -332,8 +332,12 @@ function mendMonsoon(o,n,obj,codes){
 }
 /* This week's record. A clock set back doesn't bring an old week back. */
 function thisMonsoon(){const G=save.monsoon,w=weekNo(Date.now());if(w>G.week)Object.assign(G,{...freshMonsoon(),top:G.top,week:w});return G}
-let runGains=null;   // what the run on screen has brought this player: {id, miles, missions}
-const gainsOf=id=>runGains?.id===id?runGains:runGains={id,miles:[],missions:[],amber:0};
+/* The first time a map is cleared up to wave 20, 30, 40 and so on pays what Endless pays for those waves on a stage, once per map and save.
+   save.stats.tens holds the last one paid, by name, for stages and maps alike. Going by `top` also pays for waves reached before there were bonuses. */
+const tensPaid=q=>Math.max(10,save.stats.tens[q.n]|0);
+function payTens(q){const a=[];for(let m=tensPaid(q)+10;m<=(save.monsoon.top[q.n]|0);m+=10){save.stats.tens[q.n]=m;a.push(m)}if(a.length)runGive(a.length*TEN,0);return a}
+let runGains=null;   // what the run on screen has brought this player: {id, miles, missions, tens, amber}
+const gainsOf=id=>runGains?.id===id?runGains:runGains={id,miles:[],missions:[],tens:[],amber:0};
 function runGive(seeds,sap){save.seeds+=seeds;save.sap+=sap;unsaved=true;queueAuto(true)}
 function missionStep(id,f){
   const G=thisMonsoon(),i=missionsOf(G.week).indexOf(id),Q=MISSIONS[id];if(i<0||G.got&1<<i)return;
@@ -350,8 +354,10 @@ function noteRun(s,lives){
   for(let w=R.e;w<=d;w++){
     R.a||=w;const n=w-R.a+1,c={w,n,map:stage-RUN0-1,lives};
     save.seeds+=wavePay(w);R.w+=wavePay(w);save.mods.amber+=amberPay(w);gains.amber+=amberPay(w);R.e=w+1;G.best=Math.max(G.best,n);if(n>(G.top[M.n]|0))G.top[M.n]=n;
+    const tens=payTens(M);gains.tens.push(...tens);
     MILES.forEach(([at,seeds,sap],i)=>{if(n<at||G.miles&1<<i)return;G.miles|=1<<i;gains.miles.push(i);runGive(seeds,sap);toast('Milestone: '+at+' waves · +'+seeds+' Seeds'+(sap?', +'+sap+' Sap':''),3500)});
-    for(const id of missionsOf(G.week))if(MISSIONS[id].add)missionStep(id,G=>MISSIONS[id].add(c,G.week))
+    for(const id of missionsOf(G.week))if(MISSIONS[id].add)missionStep(id,G=>MISSIONS[id].add(c,G.week));
+    if(tens.length)toast('First time at wave '+tens.at(-1)+' · +'+num(tens.length*TEN)+' Seeds',3500)
   }
   return true
 }
@@ -404,11 +410,14 @@ $('boonB').onclick=()=>{
   pop('<h2>Your boons</h2><div class="scroll"><p><b>'+WEATHER[key].n+'.</b> '+WEATHER[key].d+'</p>'+boonList()+'</div>',[['Back to battle']],'tall')
 };
 const gainRow=(what,seeds,sap)=>'<div><span>'+what+'</span><b>'+seedPic+'+'+seeds+(sap?' '+sapPic+'+'+sap:'')+'</b></div>';
+/* One row each, or one that opens, so the results fit a phone */
+const gainRows=(what,a)=>a.length<2?a.map(([n,seeds,sap])=>gainRow(n,num(seeds),sap)).join(''):
+  '<details class="ten"><summary>'+what+' × '+a.length+'<b>'+seedPic+'+'+num(a.reduce((t,q)=>t+q[1],0))+(a.some(q=>q[2])?' '+sapPic+'+'+a.reduce((t,q)=>t+q[2],0):'')+'</b></summary><small>'+a.map(q=>q[0].replace(/^(Milestone|Mission): /,'')).join(', ')+'</small></details>';
 function runOver(v){
   const own=mode!=='guest',s=gameNow(),R=save.stats.run,g=gainsOf(s?.i||''),G=save.monsoon,n=R.id===s?.i&&R.a?R.e-R.a:0;
   hushed=now()+2600;sound('lost');queueAuto(true);
   show('over','<h1>Washed out</h1><div class="card"><p id="msg"></p><div class="haul">'+gainRow(n+(n===1?' wave':' waves')+' cleared',n?R.w:0,0)+(g.amber?'<div><span>Amber</span><b>'+amberPic+'+'+g.amber+'</b></div>':'')+
-    g.miles.map(i=>gainRow('Milestone: '+MILES[i][0]+' waves',MILES[i][1],MILES[i][2])).join('')+g.missions.map(id=>gainRow('Mission: '+MISSIONS[id].n,...MISSION)).join('')+'</div>'+
+gainRows('First-time bonuses',g.tens.map(w=>['First time at wave '+w,TEN,0]))+gainRows('Milestones',g.miles.map(i=>['Milestone: '+MILES[i][0]+' waves',MILES[i][1],MILES[i][2]]))+gainRows('Missions',g.missions.map(id=>['Mission: '+MISSIONS[id].n,...MISSION]))+'</div>'+
     '<details><summary>Your boons</summary>'+boonList()+'</details><button class="pickb" id="recap">Battle stats</button></div>'+
     (mode==='guest'?HOST_WAIT:'')+(mode==='solo'?'<button class="main" id="mA">New run</button>':own?'<button class="main" id="mC">Return to hub</button>':'')+
     (mode==='solo'?'<div class="row2"><button class="small" id="mC">Monsoon</button><button class="small" id="mB">Hub</button></div>':'<button class="small" id="mB">Leave room</button>'));
@@ -419,13 +428,14 @@ function runOver(v){
 let runMap=1;
 function monsoon(){
   if(!roomy()){activeChallenge=null;stop();mode='menu';bars(false)}
-  const G=thisMonsoon(),ids=missionsOf(G.week),days=Math.max(1,Math.ceil((tripReset({weekly:true},Date.now())-Date.now())/864e5));
+  const G=thisMonsoon(),owed=RUNS.flatMap(payTens).length,ids=missionsOf(G.week),days=Math.max(1,Math.ceil((tripReset({weekly:true},Date.now())-Date.now())/864e5));
   const next=MILES.findIndex((_,i)=>!(G.miles&1<<i));
-  show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll"><p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
-    '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]+' waves':'Not played yet')+'</small></span></button>').join('')+'</div>'+
-    '<h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
-    '<h3>Milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
+  show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll">'+(owed?'<div class="haul">'+gainRow('First-time bonuses × '+owed,num(owed*TEN),0)+'</div>':'')+'<p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
+    '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]:'Not played')+'<br>Bonus at '+(tensPaid(q)+10)+'</small></span></button>').join('')+'</div>'+
+    '<h3>First-time bonuses</h3><p>'+seedPic+' Wave 20, 30, 40… on each map: +'+num(TEN)+'</p><h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
+    '<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
     '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div>'+(mode==='guest'?'<p class="hostWait">The host picks</p>':'<button class="main" id="mS">'+(roomy()?'Choose for the room':'Start')+'</button>')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+  if(owed)keep();
   $('veil').firstChild.classList.add('wide');
   $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;runMap=+b.dataset.m;for(const o of $('maps').children)o.setAttribute('aria-pressed',o===b)};
   const go=f=>()=>{want=RUN0+runMap;f()};

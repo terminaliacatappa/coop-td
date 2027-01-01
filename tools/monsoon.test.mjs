@@ -32,7 +32,7 @@ test('boons change numbers for their owner only; second wind works once',()=>sim
   assert.ok(price(PLANT[tree],0)<price(PLANT[tree],1));S.gold=[0,0,null,null];pay(100);assert.equal(S.gold.join(),'112,100,,');
   S.lives=0;S.run.wind=1;assert.ok(runWind());assert.equal(S.lives,8);S.lives=0;assert.ok(!runWind())`));
 test('waves, milestones and missions pay once',()=>simulate(`
-  layout(RUN0+1);team=[0];const R={id:'x',e:0,a:0,w:0};runOf=()=>R;save={seeds:0,sap:0,mods:{amber:0},monsoon:freshMonsoon(),stats:{run:R}};
+  layout(RUN0+1);team=[0];const R={id:'x',e:0,a:0,w:0};runOf=()=>R;save={seeds:0,sap:0,mods:{amber:0},monsoon:freshMonsoon(),stats:{run:R,tens:{}}};
   noteRun({i:'x',w:6,d:0},20);noteRun({i:'x',w:6,d:5},20);const got=save.seeds;assert.ok(got>=5*5+50);noteRun({i:'x',w:6,d:5},20);noteRun({i:'x',w:6,d:4},20);assert.equal(save.seeds,got);assert.equal(save.mods.amber,1);
   assert.equal(save.monsoon.miles,1);assert.equal(save.monsoon.top['Marina Barrage'],5)`,{runOf:()=>null,team:[]}));
 test('a damaged save is mended',()=>simulate(`
@@ -56,3 +56,12 @@ test('nothing in a run loops without end, even at wave 500 with every boon taken
     for(let w=1;w<=500;w+=r?37:1){S.wave=w;S.queue=[];runSend(w);assert.ok(S.queue.length<400);runSky();crowdOf(S.run.seed,w)}}
     S.run.boons[0]=Object.fromEntries(Object.entries(BOONS).map(([id,B])=>[id,B.max]));assert.ok(drawBoons(S.run,0,500).length<3);assert.equal(drawBoons(S.run,1,500).length,3)}
   assert.equal(bitCount(-1),32)`));
+test('first-time bonuses pay what Endless pays, once per map, and for waves reached before they existed',()=>simulate(`
+  layout(RUN0+1);team=[0];const R={id:'x',e:0,a:0,w:0};runOf=()=>R;save={seeds:0,sap:0,mods:{amber:0},monsoon:freshMonsoon(),stats:{run:R,tens:{}}};
+  noteRun({i:'x',w:1,d:0},20);noteRun({i:'x',w:20,d:19},20);assert.equal(save.stats.tens[M.n],undefined);
+  let was=save.seeds;noteRun({i:'x',w:21,d:20},20);assert.equal(save.stats.tens[M.n],20);assert.equal(save.seeds-was-wavePay(20)-250,TEN);assert.equal(runGains.tens.join(),'20');
+  was=save.seeds;noteRun({i:'x',w:21,d:20},20);assert.equal(payTens(M).length,0);assert.equal(save.seeds,was);
+  save.monsoon.top[RUNS[1].n]=47;assert.equal(payTens(RUNS[1]).join(),'20,30,40');assert.equal(save.seeds-was,3*TEN);assert.equal(payTens(RUNS[1]).length,0);
+  save.monsoon.top[RUNS[2].n]=19;assert.equal(payTens(RUNS[2]).length,0);
+  const mate={id:'y',e:0,a:0,w:0};runOf=()=>mate;layout(RUN0+4);noteRun({i:'y',w:36,d:35},20);noteRun({i:'y',w:41,d:40},20);assert.equal(save.stats.tens[M.n],undefined,'joining late counts from nothing');
+  assert.ok(!STAGES.some(q=>RUNS.some(r=>r.n===q.n)),'a map and a stage share a name')`,{runOf:()=>null,team:[],TEN:1000,num:String}));
