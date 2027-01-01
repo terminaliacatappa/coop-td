@@ -21,7 +21,7 @@ const SPOTS=[
   {id:'guide',el:'mGuide',n:'Field Guide',on:()=>typeof guide==='function',run:()=>guide(),note:()=>typeof badgeCount==='function'?badgeCount().join(' / '):''},
   {id:'hunt',el:'mHunt',n:'Boss Hunt',on:()=>typeof hunt==='function',run:()=>hunt(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
   {id:'monsoon',el:'mMonsoon',n:'Monsoon',run:()=>monsoon(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
-  {id:'weekly',el:'mWeekly',n:'Weekly',run:()=>weekly(),lock:()=>roomy()?'Solo only':''},
+  {id:'weekly',el:'mWeekly',n:'Weekly',run:()=>weekly()},
   {id:'account',el:'mAccount',n:'Account',on:()=>!TRY,run:()=>accountMenu()},
   {id:'pin',el:'mI',n:'Home screen',on:()=>canPin(),run:()=>pinGuide()}];
 const spots=()=>SPOTS.filter(s=>!s.on||s.on());
@@ -81,11 +81,11 @@ function lastRoom(){try{const[c,t]=JSON.parse(localStorage[ROOM_KEY]),d=Date.now
 function backIn(){const c=lastRoom();if(c)newest(c,()=>join(c))}
 const backHTML=()=>{const c=lastRoom();return c?'<button class="main" id="mBack">Rejoin '+c+'</button>':''},backWire=()=>{if($('mBack'))$('mBack').onclick=backIn};
 /* Who came or went, and the stage if that changed it. The host's own pick is only news to the others. who, names, old: the players, what they were called and the stage before */
-const stageSay=()=>M.hunt?'Boss Hunt':M.run?'Monsoon':'Stage '+M.tag;
+const stageSay=()=>M.hunt?'Boss Hunt':M.run?'Monsoon':activeChallenge?'Weekly · '+activeChallenge.title:'Stage '+M.tag;
 function roomNews(old,who,names){if(on)return;
-  const came=here.filter(p=>p!==me&&!who.includes(p)).map(playerLabel),left=names.filter((_,i)=>who[i]!==me&&!here.includes(who[i])),at=stage===old?'':stageSay(),one=came.length?list(came)+' joined':left.length?list(left)+' left':'';
+  const came=here.filter(p=>p!==me&&!who.includes(p)).map(playerLabel),left=names.filter((_,i)=>who[i]!==me&&!here.includes(who[i])),at=pickKey()===old?'':stageSay(),one=came.length?list(came)+' joined':left.length?list(left)+' left':'';
   const wait=!at&&left.length&&here.length>1&&here.every(isReady);
-  if(one)toast(one+(at?': '+at:wait?'. Waiting 10 s':''),wait?GATE_HOLD:4000);else if(at&&mode==='guest')toast(at,2500)}
+  if(one)toast(one+(at?': '+at:wait?'. Waiting 10 s':''),wait?GATE_HOLD:4000);else if(at&&mode==='guest')toast(at+(activeChallenge&&!weekReady()?'. '+WEEK_TEAM:''),activeChallenge?4000:2500)}
 const spotHTML=s=>{const l=s.lock&&s.lock(),n=l||s.note&&s.note();return s.n+(n?'<small>'+n+'</small>':'')};
 const PAW='<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="6" cy="16" rx="4" ry="5" transform="rotate(-20 6 16)"/><ellipse cx="15" cy="7" rx="4.2" ry="6"/><ellipse cx="25" cy="7" rx="4.2" ry="6"/><ellipse cx="34" cy="16" rx="4" ry="5" transform="rotate(20 34 16)"/><ellipse cx="20" cy="25" rx="11" ry="9"/></svg>';
 function hubUI(){
@@ -100,7 +100,7 @@ function hubUI(){
 /* The room's code, how many are at the gate and the stage, over the hub. drawLobby() calls this whenever something about the room changes. */
 function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;const s=$('hbStage');s.hidden=!roomy();
   if(!roomy()){const c=lastRoom();b.parentNode.hidden=!c;if(c)b.textContent='Rejoin '+c;return}b.parentNode.hidden=false;
-  b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host');
+  b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=activeChallenge?activeChallenge.title:stageSay();s.classList.toggle('fixed',mode!=='host');
   /* Too little room for both: the count goes without its words, so that the stage's name stays whole */
   b.classList.remove('short');b.classList.toggle('short',s.scrollWidth>s.clientWidth)}
 /* ---------- the gate ----------

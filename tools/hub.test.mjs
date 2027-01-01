@@ -29,8 +29,8 @@ test('Monsoon and Boss Hunt are places of their own: locked until stage 1-5, the
     assert.match(f,/mode==='guest'\?'<p class="hostWait">The host picks<\/p>':/);assert.match(f,/Choose for the room/);assert.match(f,/\$\('mB'\)\.onclick=hub/)
   }
 });
-test('Weekly challenges are a place of their own, closed in a room, and not a button under Fight',()=>{
-  assert.match(hub,/\{id:'weekly',[^\n]*run:\(\)=>weekly\(\),lock:\(\)=>roomy\(\)\?'Solo only':''\}/);
+test('Weekly challenges are a place of their own, open in a room, and not a button under Fight',()=>{
+  assert.match(hub,/\{id:'weekly',[^\n]*run:\(\)=>weekly\(\)\}/);
   const fight=page.split('\n').find(l=>l.startsWith('function solo(){'));assert.ok(fight&&!/weekly/i.test(fight));
   const s=read('src/extras.js');assert.match(s.slice(s.indexOf('function weekly(){')),/\$\('mB'\)\.onclick=hub/)
 });
@@ -68,7 +68,7 @@ async function battle(fate){
   const i=page.indexOf('function play(){'),play=page.slice(i,page.indexOf('\n',i)),load=hub.slice(hub.indexOf('let hubOn=false'),hub.indexOf('/* The hub as the backdrop'));
   const done=[];
   const run=new Function('fate','done','scene',`
-    let HubScene,HubWalk;const brush=()=>{},save={set:{}},M={n:'Park',tag:'1-1',waves:15},stage=1;
+    let HubScene,HubWalk;const brush=()=>{},save={set:{}},M={n:'Park',tag:'1-1',waves:15},stage=1,activeChallenge=null;
     const box=brush,rim=brush,pkOval=brush,pkPic=brush,pkGlint=brush,dice=brush,trace=brush,away=brush,SOFT=p=>p,PKB={},LAY={},FRONT={},pod=brush,LURE={};
     const $=()=>({dataset:{is:'hub'},hidden:true}),console={warn(){}},hubAct=brush,hubCast=brush,herdOf=brush,palAt=brush,palDraw=brush,palCall=brush,palHeard=brush,calm=brush,sideOf=brush,owned=brush,PLANT=[],kOf=()=>-1,spots=()=>[{id:'fight'}],due=()=>true,toast=brush,on=true,mode='solo';
     const ascMenu={release(){}},rememberPlayers=brush,bar=()=>done.push('bar'),bars=v=>done.push('bars '+v),opening=()=>done.push('opening'),awake=brush;

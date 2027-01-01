@@ -14,16 +14,23 @@ const html=read('index.src.html'),extras=read('extras.js');
 test('three weekly maps rotate, launch the chosen stage and pay only once',()=>{
   const ctx={tripReset:null,assert,Date,save:{stats:{},seeds:0,sap:0},queueAuto(){},keep(){},S:{},activeChallenge:null,
     STAGES:Array.from({length:7},(_,i)=>({tag:i+1})),team:[0],done:7,opens:n=>n+1,START:300,ruleBlock:()=>'',potOf:()=>0,qOf:()=>0,grown:()=>({cost:80}),
-    pop(){},show(){},stop(){},bars(){},choose(){},hub(){},mode:'menu',toast(){},want:99,stage:99,setStage:n=>ctx.stage=n,soloGo:()=>ctx.stage=ctx.want,bar(){}};
+    gameNow:()=>({i:'g'}),roomy:()=>ctx.room,team4:()=>[0,1],upTo:()=>8,whoIs:()=>'B',holdMsg:()=>'',shareLobby:()=>{ctx.activeChallenge=ctx.weekPick},weekPick:null,room:false,
+    pop(){},show(is,html){ctx.html=html},stop(){ctx.stops=(ctx.stops|0)+1},bars(){},choose(){},hub(){},mode:'menu',toast(){},want:99,stage:99,setStage:n=>ctx.stage=n,soloGo:()=>ctx.stage=ctx.want,bar(){}};
   const btn={dataset:{week:1}};ctx.$=()=>({querySelectorAll:()=>[btn],firstChild:{classList:{add(){}}}});
-  runInNewContext(html.slice(html.indexOf('function tripReset('),html.indexOf('// A weekly team'))+extras,ctx);
+  runInNewContext(html.slice(html.indexOf('function tripReset('),html.indexOf('// A weekly team'))+read('monsoon.js').split('\n').find(l=>l.startsWith('const weekNo='))+'\n'+extras+';this.weekFrom=weekFrom;this.weekTag=weekTag;this.weekText=weekText',ctx);
   const a=ctx.thisWeek(Date.now()),b=ctx.thisWeek(Date.now()+7*86400000);
   assert.equal(new Set(a.map(c=>c.stage)).size,3);
   assert.equal(new Set([...a,...b].map(c=>c.rule)).size,6);
   ctx.weekly();btn.onclick();assert.equal(ctx.stage,a[1].stage);
-  ctx.S.challenge=ctx.activeChallenge;ctx.claimWeekly();ctx.claimWeekly();
+  ctx.claimWeekly();ctx.claimWeekly();
   assert.equal(ctx.save.seeds,a[1].seeds);assert.equal(ctx.save.sap,a[1].sap);
-  ctx.S.challenge=b[1];ctx.claimWeekly();assert.equal(ctx.save.seeds,a[1].seeds)
+  ctx.activeChallenge=b[1];ctx.claimWeekly();assert.equal(ctx.save.seeds,a[1].seeds);
+  // In a room: the host's pick stays in the room, travels as two numbers and nothing else is accepted
+  const stops=ctx.stops;ctx.room=true;ctx.mode='host';ctx.weekly();assert.match(ctx.html,/Choose for the room/);btn.onclick();
+  assert.equal(ctx.stops,stops);assert.equal(ctx.want,a[1].stage);assert.deepEqual(ctx.weekFrom(ctx.weekTag()),ctx.activeChallenge);
+  for(const bad of [null,[],[5,3],[1.5,0],[-1,0],['5',1],{0:5,1:1}])assert.equal(ctx.weekFrom(bad),null);
+  ctx.mode='guest';ctx.weekly();assert.match(ctx.html,/The host picks/);assert.doesNotMatch(ctx.html,/data-week/);
+  assert.match(ctx.weekText({rule:'one',desc:'x'}),/Per player/);assert.doesNotMatch(ctx.weekText({rule:'life',desc:'x'}),/Per player/)
 });
 test('mastery uses existing distinct game totals',()=>{
   const ctx={save:{stats:{units:{cat:{g:0}}}},PLANT:[{a:'cat'}]};

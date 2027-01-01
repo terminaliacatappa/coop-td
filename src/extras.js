@@ -71,46 +71,67 @@ const challenges=[
   ['life','Last Stand','One life. No healing.'],
   ['cost','Deflation','Each deployment adds 10 gold to future deployments.']
 ];
-function thisWeek(time){
-  const end=tripReset({weekly:true},time),d=new Date(end);
-  const week=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/604800000);
-  return [0,1,2].map(i=>{
-    const [rule,title,desc]=challenges[(week*3+i)%7];
-    return {week,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
-  })
+function challengeAt(week,i){
+  const [rule,title,desc]=challenges[(week*3+i)%7];
+  return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
 }
+function thisWeek(time){
+  const week=weekNo(time);
+  return [0,1,2].map(i=>challengeAt(week,i))
+}
+/* How a room's challenge travels: [week, which of the three] */
+const weekTag=()=>activeChallenge&&[activeChallenge.week,activeChallenge.i];
+const weekFrom=a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>0&&[0,1,2].includes(a[1])?challengeAt(a[0],a[1]):null;
+/* These two count each player's own units */
+const weekText=c=>c.desc+((c.rule==='one'||c.rule==='cost')&&(mode==='host'||mode==='guest')?' Per player.':'');
 function claimed(c){return save.stats.week===c.week&&(save.stats.claims&c.bit)}
+let weekPaid='';   // the game that last paid a challenge's reward
+/* Runs on every player's own device once the challenge is won. Repeats do nothing. */
 function claimWeekly(){
-  const c=S.challenge,T=save.stats;
-  if(!c||claimed(c)||thisWeek(Date.now())[0].week!==c.week||T.week>c.week)return;
+  const c=activeChallenge,T=save.stats;
+  if(!c||claimed(c)||weekNo(Date.now())!==c.week||T.week>c.week)return;
   if(T.week!==c.week){T.week=c.week;T.claims=0}
-  T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;S.prize=true;keep();queueAuto()
+  T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;weekPaid=gameNow()?.i;keep();queueAuto()
 }
 const prize=c=>c.seeds+' Seeds · '+c.sap+' Sap';
-/* The weekly challenges' screen, a place in the hub. Solo only, its row in SPOTS keeps rooms out */
+const WEEK_TEAM='Edit your team to include an eligible starting unit.';
+/* Can this player deploy anything under the active rule? */
+const weekReady=()=>team.some(k=>!ruleBlock(k,[])&&grown(k,qOf(k)).cost<=START);
+/* The weekly challenges' screen, a place in the hub. In a room the host picks one and it starts at the gate like a stage */
 function weekly(){
-  activeChallenge=null;stop();mode='menu';bars(false);
+  const room=roomy(),guest=room&&mode==='guest';
+  if(!room){activeChallenge=null;stop();mode='menu';bars(false)}
   const now=Date.now(),list=thisWeek(now),days=Math.max(1,Math.ceil((tripReset({weekly:true},now)-now)/864e5));
+  const button=(c,i)=>{
+    const low=room?team4().filter(p=>upTo(p)<c.stage):[],locked=c.stage>opens(done);
+    if(guest)return '';
+    return '<button class="pickb" data-week="'+i+'" '+(locked?'disabled>Clear stage '+STAGES[c.stage-2].tag:low.length?'disabled>Locked for '+whoIs(low):room?'>Choose for the room':claimed(c)?'>Replay':'>Play')+'</button>'
+  };
   show('weekly','<div class="card" id="team"><h2><span>Weekly challenges</span><span>'+days+(days===1?' day':' days')+'</span></h2><div class="scroll">'+
-    list.map((c,i)=>'<div class="trip"><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+prize(c)+(claimed(c)?' · Claimed':'')+'</small><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Clear stage '+STAGES[c.stage-2].tag:claimed(c)?'>Replay':'>Play')+'</button></div>').join('')+
-    '<small>Solo. One reward per challenge. New ones on Monday at midnight.</small></div></div><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+    list.map((c,i)=>'<div class="trip"><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+weekText(c)+'</p><small>'+prize(c)+(claimed(c)?' · Claimed':'')+'</small>'+button(c,i)+'</div>').join('')+
+    '<small>One reward per challenge'+(room?' and player':'')+'. New ones on Monday at midnight.</small></div></div>'+(guest?'<p class="hostWait">The host picks</p>':'')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
   $('veil').firstChild.classList.add('wide');$('mT').onclick=()=>choose(weekly);$('mB').onclick=hub;
   for(const b of $('veil').querySelectorAll('[data-week]'))b.onclick=()=>{
     const c=list[b.dataset.week];
-    if(thisWeek(Date.now())[0].week!==c.week)return weekly();
-    activeChallenge=c;
-    if(!team.some(k=>!ruleBlock(k,[])&&mineWeeklyCost(k)<=START)){
-      activeChallenge=null;return toast('Edit your team to include an eligible starting unit.')
+    if(weekNo(Date.now())!==c.week)return weekly();
+    want=c.stage;
+    if(room){
+      weekPick=c;shareLobby();hub();
+      if(!activeChallenge)toast(holdMsg(),4000);else if(!weekReady())toast(WEEK_TEAM,4000);
+      return
     }
-    want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
+    activeChallenge=c;
+    if(!weekReady()){activeChallenge=null;return toast(WEEK_TEAM)}
+    setStage(c.stage);soloGo();bar()
   }
 }
-function mineWeeklyCost(k){return grown(k,qOf(k)).cost}
 function weeklyResult(v){
-  const c=S.challenge;
-  show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?S.prize?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button><button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>');
-  $('recap').onclick=()=>battleReport(v);$('retryWeekly').onclick=restart;
-  $('backWeekly').onclick=weekly
+  const c=activeChallenge,alone=mode==='solo';
+  show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?weekPaid&&weekPaid===gameNow()?.i?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button>'+
+    (alone?'<button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>':(mode==='guest'?HOST_WAIT:'<button class="main" id="mC">Return to hub</button>')+'<button class="small" id="mB">Leave room</button>'));
+  $('recap').onclick=()=>battleReport(v);
+  if(alone){$('retryWeekly').onclick=restart;$('backWeekly').onclick=weekly}
+  else{if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=hub}
 }
 
 // Only friend codes and display names are kept on this device. No background polling.

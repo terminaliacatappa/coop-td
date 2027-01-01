@@ -16,7 +16,7 @@ function game(){
     pack:()=>[],clean:same,cleanPots:same,setStage:noop,shut:noop,bars:noop,toast:noop,opens:n=>n+1,
     assignPlayer:(p,o)=>c.roster[p]=o,link:(conn,pid)=>({conn,pid}),send:(l,m)=>l.conn.send(m),
     $:()=>({}),announceJoin:noop,shareLobby:noop,freeze:same,settled:()=>c.waitFor=null,
-    lastKf:null,peer:new EventEmitter(),mig:{kf:{hp:0,hme:'A',nid:11,stage:11,order:[1,2],
+    weekFrom:()=>null,weekTag:()=>null,lastKf:null,peer:new EventEmitter(),mig:{kf:{hp:0,hme:'A',nid:11,stage:11,order:[1,2],
       seats:[['B',1],['C',2]],s:{lock:[true,true,true],gold:[120,130,140,null],towers:[{p:2}]},
       crew:[[0],[1],[2]],pots:[{}, {},{x:7}],prog:[12,12,12]}}};
   runInNewContext([part('function roomSlot(', 'async function join('),part('function keepAll()', 'const sleep=ms'),

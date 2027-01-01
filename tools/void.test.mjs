@@ -309,8 +309,8 @@ test('weekly rules change only the active solo run',()=>simulate(`
   mode='solo';links.length=0;
   activeChallenge={rule:'life'};S=newGame();assert.equal(S.lives,1);
   activeChallenge={rule:'rare'};assert.ok(ruleBlock(k,[]));assert.equal(ruleBlock(kOf('a_kampung'),[]),'');
-  activeChallenge={rule:'one'};assert.ok(ruleBlock(k,[{k}]));
-  activeChallenge={rule:'cost'};S=newGame();S.placements=2;assert.equal(price({cost:80}),100);
+  activeChallenge={rule:'one'};assert.ok(ruleBlock(k,[{k}]));assert.equal(ruleBlock(k,[{k,p:me+1}]),'');
+  activeChallenge={rule:'cost'};S=newGame();S.placed[me]=2;assert.equal(price({cost:80}),100);
   activeChallenge={rule:'crowd'};S=newGame();sendWave();const q=S.queue;
   activeChallenge=null;S=newGame();sendWave();assert.equal(q.length,2*S.queue.length);
   assert.equal(q[0].hp,S.queue[0].hp*.6);assert.equal(S.lives,LIVES)

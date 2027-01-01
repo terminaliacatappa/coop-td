@@ -30,6 +30,7 @@ function room(){
       close:()=>$('veil').dataset.is='',send:(l,msg)=>{const m=structuredClone(msg);queue.push(()=>l.deliver(m))},
       fit:()=>ctx.stage=ctx.want,setStage:n=>ctx.stage=n,newGame:()=>({lock:[]}),
       clean:t=>t,potsOf:noop,cleanPots:noop,strip:noop,playerHTML:p=>String(p),playerLabel:p=>String(p),merchantNote:()=>'',loads:noop,bar:noop,pace:noop,hub:()=>ctx.lobby(),hubBehind:noop,hubRoom:noop,leaveRoom:noop,hubHear:noop,syncTeam:noop,hubHome:()=>ctx.home=true,gateCount:go=>ctx.go=!!go,hubGate:noop,askLeave:noop,HOST_WAIT:'',backHTML:()=>'',backWire:noop,hubBusy:()=>0,roomNews:noop,roomKept:noop,roomGone:noop,busyTold:-1,BUSY:['Not at the gate','In a menu','Pulling'],announceJoin:noop,playMenu:noop,coop:noop,
+      activeChallenge:null,weekPick:null,claims:0,claimWeekly:()=>ctx.claims++,weeklyResult:noop,pickKey:()=>ctx.activeChallenge?ctx.stage+'w'+ctx.activeChallenge.i:ctx.stage,weekTag:()=>ctx.activeChallenge&&[ctx.activeChallenge.week,ctx.activeChallenge.i],weekFrom:a=>a?{week:a[0],i:a[1]}:null,
       pals:[],palOK:()=>true,myPal:()=>me?'a_oyen':'a_tiger',PAL0:'a_kampung',stop:noop};
     for(const name of ['drawStage','drawTeam','drawStages','wireLoads','refreshInvite','advertise','menu','wireListing',
       'flush','rememberPlayers','shareRoom','bars','awake','drop1','play','readRoster','toast'])ctx[name]=noop;
@@ -70,6 +71,15 @@ test('a new stage asks again; pulls and team changes do not',()=>{
   assert.equal(host.canLaunch(),false);
   host.stand();guest.stand();flush();assert.ok(host.canLaunch());
   host.hear(host.links[0],{k:'team',t:[1]});flush();assert.ok(host.canLaunch());assert.deepEqual(host.crew[1],[1])
+});
+test('a weekly challenge reaches every player, asks again on the same stage, and ends with the next pick',()=>{
+  const {host,join,flush}=room(),guest=join(1);
+  host.fit=()=>{host.stage=host.want;host.activeChallenge=host.weekPick};
+  host.stand();guest.stand();flush();assert.ok(host.canLaunch());
+  host.weekPick={week:9,i:2};host.shareLobby();flush();
+  assert.equal(host.canLaunch(),false);assert.deepEqual({...guest.activeChallenge},{week:9,i:2});
+  assert.deepEqual({...join(2).activeChallenge},{week:9,i:2});flush();
+  host.weekPick=null;host.shareLobby();flush();assert.equal(guest.activeChallenge,null)
 });
 test('new players are waited for, those who left or fell silent are not, and nobody starts with no one else there',()=>{
   const {host,join,flush}=room(),a=join(1);

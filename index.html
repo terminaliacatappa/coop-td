@@ -1515,16 +1515,17 @@ let S=null,nid=1;
 let team=loadout(save.load),crew=[team,null,null,null],pots=[potsOf(team),null,null,null];
 const mine=k=>grown(k,pots[me]?.[k]|0);
 const crowd=()=>1+links.length;
-let activeChallenge=null,guestReport=null;
-function ruleBlock(k,list){
+let activeChallenge=null,weekPick=null,guestReport=null;
+const placedBy=p=>(mode==='guest'?V.snaps[V.snaps.length-1]?.pl:S?.placed)?.[p]|0;
+function ruleBlock(k,list,p=me){
 switch(activeChallenge?.rule){
 case 'rare':return PLANT[k].tier!=='rare'?'Rares only':'';
 case 'trade':return isMerchant(PLANT[k])?'No Merchants':'';
-case 'one':return list.some(t=>t.k===k)?'One per species':''
+case 'one':return list.some(t=>t.k===k&&(t.p??p)===p)?'One per species':''
 }
 return ''
 }
-function price(P,p=me){return(M?.run?Math.round(P.cost*runCost(p)/5)*5:P.cost)+(activeChallenge?.rule==='cost'?(S?.placements||0)*10:0)}
+function price(P,p=me){return(M?.run?Math.round(P.cost*runCost(p)/5)*5:P.cost)+(activeChallenge?.rule==='cost'?placedBy(p)*10:0)}
 function combatRow(t){
 const key=t.credit??(t.k*4+t.p);
 return S.report[key]||={p:t.p,k:t.k,spent:0,damage:0,kills:0,income:0,stun:0,slow:0,hex:0,time:0,active:0}
@@ -1534,7 +1535,7 @@ const a=S.report?.[key];
 if(a&&had>0){a.damage+=Math.max(0,had-Math.max(0,e.hp));if(e.hp<=0)a.kills++}
 }
 function extraDamage(e,n,key){const had=e.hp;e.hp-=n;damageLog(e,had,key)}
-function newGame(){const g=[null,null,null,null],start=M.run?RUN_START:M.hunt?HUNT_START:START;g[hostP]=start;for(const l of links)g[l.pid]=start;return{...(M.run?{run:newRun(runPlayers())}:M.hunt?{hunt:newHunt()}:{}),id:Math.random().toString(36).slice(2,10),report:{},placements:0,challenge:activeChallenge,gold:g,earned:start,hard:1,speed:1,t:0,lives:activeChallenge?.rule==='life'?1:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],leaf:[],deckUsed:0}}
+function newGame(){const g=[null,null,null,null],start=M.run?RUN_START:M.hunt?HUNT_START:START;g[hostP]=start;for(const l of links)g[l.pid]=start;return{...(M.run?{run:newRun(runPlayers())}:M.hunt?{hunt:newHunt()}:{}),id:Math.random().toString(36).slice(2,10),report:{},placed:[0,0,0,0],challenge:activeChallenge,gold:g,earned:start,hard:1,speed:1,t:0,lives:activeChallenge?.rule==='life'?1:LIVES,wave:0,over:false,won:false,free:false,zones:[],towers:[],en:[],queue:[],hits:[],shots:[],next:null,open:[],lock:[],nine:[],leaf:[],deckUsed:0}}
 function pay(n){S.earned+=n;S.gold=S.gold.map((g,p)=>g===null?null:g+(S.run?Math.round(n*runGold(p)):n))}
 function merchantShare(p,n,players){
 const others=players.length-Number(players.includes(p));
@@ -1595,8 +1596,8 @@ if(n<10||n%5)return[];
 return Array.from({length:1+Math.floor((n-10)/10)},(_,i)=>kind[A[(n/5+i)%2]])
 }
 function place(p,x,y,k){if(S.over)return{no:'Game over'};if(!Number.isFinite(x)||!Number.isFinite(y)||!PLANT[k])return{no:'Bad spot'};if(!crew[p]?.includes(k))return{no:'Not in your team'};
-const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers)||(M.world===4&&!PLANT[k].swims&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P,p)?'Not enough gold':'');if(no)return{no};
-const paid=price(P,p);S.gold[p]-=paid;S.placements++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].autumn)t.n=leafOf(p,PLANT[k]);if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
+const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers,p)||(M.world===4&&!PLANT[k].swims&&flooded(S.wave,x,y))||(S.zones.some(z=>z.type===1&&Math.hypot(x-z.x,y-z.y)<z.r)?'Construction zone':'')||enough(p,k,S.towers)||blocked(x,y,k,S.towers)||(S.gold[p]<price(P,p)?'Not enough gold':'');if(no)return{no};
+const paid=price(P,p);S.gold[p]-=paid;S.placed[p]++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].autumn)t.n=leafOf(p,PLANT[k]);if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
 // Bulk orders spend only the requesting player's gold on their own units.
 const canRaise=(p,t)=>t.p===p&&t.l<TOP&&!PLANT[t.k].deck;
@@ -3498,9 +3499,11 @@ const whoIs=a=>list(a.map(p=>p===me?'you':NAME[p]).sort((x,y)=>(x==='you')-(y===
 const has=a=>a.length===1&&a[0]!==me?' has':' have';
 function holdMsg(){if(want>RUN0&&stage<=RUN0){const low=team4().filter(p=>!mayRun(p===me?done:prog[p]));if(low.length)return(want>HUNT0?'Boss Hunt':'Monsoon')+' opens after stage '+tagOf(RUN_FROM)+'. '+whoIs(low)[0].toUpperCase()+whoIs(low).slice(1)+(low.length===1&&low[0]!==me?' is':' are')+' not there yet.'}const a=held4();if(!a.length)return'';const w=whoIs(a)+has(a);return w[0].toUpperCase()+w.slice(1)+' unlocked up to stage '+tagOf(cap())+', so that is the furthest you can play together. Clear it and the next one opens.'}
 function setStage(n){n=n>RUN0&&rowOf(n|0)?n|0:Math.max(1,Math.min(STAGES.length,n|0));if(n===stage)return;const old=W;layout(n);if(bg){paint();if(old!==W)resize()}}
-const fit=()=>setStage(want>RUN0&&team4().every(p=>mayRun(p===me?done:prog[p]))?want:Math.min(want,cap()));
+const fit=()=>{setStage(want>RUN0&&team4().every(p=>mayRun(p===me?done:prog[p]))?want:Math.min(want,cap()));
+if(mode==='host')activeChallenge=weekPick&&want===weekPick.stage&&stage===want&&weekNo(Date.now())===weekPick.week?weekPick:null};
+const pickKey=()=>activeChallenge?stage+'w'+activeChallenge.i:stage;
 const owedWin=new Map(),leftBy=new Set();
-function victory(){cleared(stage,S.id);record(stage);want=Math.min(STAGES.length,stage+1);for(const w of seats.keys())if(!leftBy.has(w))owedWin.set(w,{stage:Math.max(owedWin.get(w)?.stage|0,stage),wins:[...owedWin.get(w)?.wins||[],[stage,S.id]]});
+function victory(){weekPick=null;cleared(stage,S.id);record(stage);want=Math.min(STAGES.length,stage+1);for(const w of seats.keys())if(!leftBy.has(w))owedWin.set(w,{stage:Math.max(owedWin.get(w)?.stage|0,stage),wins:[...owedWin.get(w)?.wins||[],[stage,S.id]]});
 for(const l of links){prog[l.pid]=Math.max(prog[l.pid],stage);send(l,{k:'won',stage,id:S.id})}}
 
 let mode='menu',me=0,hostP=0,peer=null,code='',links=[],gen=0,on=false,seats=new Map();
@@ -3514,8 +3517,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-93-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='013a',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-94-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='22b8',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3585,13 +3588,13 @@ function drop(l,bye){const i=links.indexOf(l);if(i<0)return;flush();links.splice
 if(mode==='host'){if(on)toast(playerLabel(l.pid)+' left');else gateHold=now()+GATE_HOLD;shareLobby();if(on&&S){keepAll();if(!links.length&&!leftBy.has(l.who))orphan()}}
 else if(mode==='guest')on&&lastKf?migrate():bye?(roomGone(),lost('The host closed the game.')):on?lost('The connection to the host was lost.',1):join(code,now()+90000)}
 let here=[];
-function shareLobby(){refreshInvite();const who=here,names=who.map(playerLabel),old=stage;here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;pals[me]=myPal();
-if(on)rememberPlayers();if(!on){const previous=stage;fit();if(previous!==stage)clearVotes();readyMask=voteMask()}
-advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMask,roster,who:here,hp:me,crew,pots,pals,stage,prog,busy:busy=busyNow(),lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages();roomNews(old,who,names)}
+function shareLobby(){refreshInvite();const who=here,names=who.map(playerLabel),old=pickKey();here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;pals[me]=myPal();
+if(on)rememberPlayers();if(!on){const previous=pickKey();fit();if(previous!==pickKey())clearVotes();readyMask=voteMask()}
+advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMask,roster,who:here,hp:me,crew,pots,pals,stage,week:weekTag(),prog,busy:busy=busyNow(),lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages();roomNews(old,who,names)}
 function startGame(){
 if(mode!=='solo'&&!canLaunch())return;
 if(mode==='host'){clearVotes();crew[me]=team;pots[me]=potsOf(team)}
-on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
+on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,week:weekTag(),i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
 for(const [who,pid] of seats)if(!links.some(l=>l.who===who&&l.pid===pid)){
 seats.delete(who);leftBy.delete(who);roster[pid]=null
 }
@@ -3600,7 +3603,7 @@ shareLobby();keepAll()
 function toLobby(){if(mode==='solo'){const run=M.run,boss=M.hunt;stop();mode='menu';bars(false);return boss?hunt():run?monsoon():solo()}
 clearVotes();S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}hubHome();shareLobby();hub()}
 
-async function host(tries=0){stop();clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+async function host(tries=0){stop();weekPick=null;clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
 waiting('Opening a room…');const [relay,player,seat]=await Promise.all([relays(),roomPlayer('host'),roomSeat(code)]);if(g!==gen)return;ME=seat;
 assignPlayer(me,player,'host');
 peer=newPeer(PRE+code,relay);let opened=false,wait=1000;
@@ -3642,8 +3645,8 @@ if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.m
 const player=c.metadata?.player;
 assignPlayer(pid,back&&roster[pid]?{...player,colour:roster[pid].colour}:player,c.peer);
 rememberSeat(who,pid);prog[pid]=got;pals[pid]=palOK(c.metadata?.pal)?c.metadata.pal:PAL0;const l=link(c,pid);l.who=who;links.push(l);gateHold=0;if(S)S.gold[pid]??=S.earned;if(S?.run)runJoin(pid);c.on('close',()=>drop(l));
-send(l,{k:'hi',roster,pid,hp:me,on,stage,run:S?.run,hunt:S?.hunt?.week,i:S?.id,w:S?.wave,d:S?.clearedWave||0,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});if(on)announceJoin(pid,back);if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
-async function join(c,until=0){stop();mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
+send(l,{k:'hi',roster,pid,hp:me,on,stage,week:weekTag(),run:S?.run,hunt:S?.hunt?.week,i:S?.id,w:S?.wave,d:S?.clearedWave||0,wins:owedWin.get(who)?.wins||[],towers:on?pack():[]});if(on)announceJoin(pid,back);if(waitFor&&!expected().length)settled();if($('sheet').className==='orphan')shut();shareLobby();if(S)keepAll()})})}
+async function join(c,until=0){stop();activeChallenge=null;mode='guest';code=c;S=null;const g=gen;V.reset();waiting(until?'Lost the host. Trying to get back in…':'Connecting to '+c+'…');let ok=false;
 const fail=m=>{if(g!==gen||ok)return;ok=true;if(now()>until)lost(m,1);else setTimeout(()=>{if(g===gen)join(c,until)},2500)};
 setTimeout(()=>fail('Could not connect. One of the networks may be blocking the game.'),20000);
 const [relay,seat]=await Promise.all([relays(),roomSeat(c)]);if(g!==gen||ok)return;ME=seat;
@@ -3655,19 +3658,19 @@ function fromHost(l,m){
 if(m.k==='report'){guestReport=m;return}
 if(m.k==='walkers')return hubHear(l,m);
 if(m.k==='say')return emoHear(l,m);
-if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
+if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);activeChallenge=weekFrom(m.week);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
 V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
 }else{hubHome();hub()}}
 else if(m.k==='votes'){
 if(!on&&m.round===lobbyRound){readyMask=m.mask;if(Array.isArray(m.busy))busy=m.busy.map(n=>n&7);gateCount(m.go);drawLobby()}
 }
 else if(m.k==='lobby'){
-const known=lobbyRound>0,who=here,names=who.map(playerLabel),old=stage;
-lobbyRound=m.round;readyMask=m.mask;if(Array.isArray(m.busy))busy=m.busy.map(n=>n&7);readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);
+const known=lobbyRound>0,who=here,names=who.map(playerLabel),old=pickKey();
+lobbyRound=m.round;readyMask=m.mask;if(Array.isArray(m.busy))busy=m.busy.map(n=>n&7);readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);activeChallenge=weekFrom(m.week);
 if(on)rememberPlayers();if(Array.isArray(m.pals))pals=NAME.map((_,p)=>p===me?myPal():palOK(m.pals[p])?m.pals[p]:PAL0);if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
 if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else{const had=JSON.stringify(pots[me]);crew[me]=team;pots[me]=potsOf(team);if(had!==JSON.stringify(pots[me]))send(l,{k:'team',t:team,q:pots[me]})}
 drawLobby();drawTeam();if(known)roomNews(old,who,names)}
-else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
+else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);activeChallenge=weekFrom(m.week);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
 else if(m.k==='run'){if(on&&M.run){V.mon=readRun(m.run);runChanged()}}
 else if(m.k==='room'){lobbyRound=readyMask=0;lastKf=null;hubHome();on=false;sel=0;drop1();V.reset();hub()}
 else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
@@ -3791,7 +3794,7 @@ peer=p;mode='guest';V.reset();l=link(c,0);links=[l];l.ready=()=>end(true)
 })
 })}
 function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
-S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);want=kf.stage;
+S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);want=kf.stage;S.challenge=activeChallenge=weekPick=weekFrom(S.challenge&&[S.challenge.week,S.challenge.i]);
 crew=NAME.map((_,q)=>kf.crew[q]?clean(kf.crew[q]):null);pots=NAME.map((_,q)=>cleanPots(kf.pots&&kf.pots[q]));prog=NAME.map((_,q)=>kf.prog&&kf.prog[q]|0);
 seats=new Map(Array.isArray(kf.seats)?kf.seats.filter(([w])=>w!==ME):[]);if(kf.hme&&kf.hme!==ME)seats.set(kf.hme,kf.hp);
 owedWin.clear();leftBy.clear();for(const w of kf.departed||[])if(seats.has(w))leftBy.add(w);acc=0;localShots=[];netShots=[];V.reset();on=true;sel=0;
@@ -3868,6 +3871,7 @@ const through=()=>S.clearedWave||0;
 const gameNow=()=>mode==='guest'?on&&V.snaps[V.snaps.length-1]:S&&{i:S.id,w:S.wave,o:S.over,d:through()};
 function noteStats(dt){const s=gameNow(),T=save.stats;if(!s||!s.w){lastWave=0;return flush()}
 let now1=!!s.o||s.w!==lastWave;lastWave=s.w;
+if(activeChallenge&&mode==='guest'&&s.o===2)claimWeekly();
 if(!activeChallenge&&best(stage,Math.min(s.d|0,s.w|0)))now1=unsaved=true;
 if(!activeChallenge&&(M.hunt?noteHunt(s):M.run?noteRun(s,mode==='guest'?s.l:S.lives):endless(s)))now1=unsaved=true;
 if(!s.o){if(typeof s.i==='string'&&s.i&&(mode==='guest'||links.length)){const R=runOf(s.i);if(!R.co){R.co=true;T.co++;now1=unsaved=true}}
@@ -3902,7 +3906,7 @@ acc-=TICK;const beforeClear=S.clearedWave;step();if(S.clearedWave!==beforeClear)
 if(mode==='host'&&links.length&&n-lastSnap>=snapshotPeriod(n,now()-n,S.en.length)-4){lastSnap=n;
 const recipients=links.filter(l=>snapshotReady(l,n));
 if(recipients.length){
-const base={k:'s',breach:S.breach,field:fieldState(),gs:groundState(),i:S.id,d:through(),...(S.hunt?{u:huntDealt()}:{}),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
+const base={k:'s',breach:S.breach,field:fieldState(),gs:groundState(),i:S.id,d:through(),...(S.hunt?{u:huntDealt()}:{}),...(S.challenge?.rule==='cost'?{pl:S.placed}:{}),t:+((n-acc*1000/S.speed)/1000).toFixed(3),v:S.speed,l:S.lives,w:S.wave,o:S.won?2:S.over?1:0,b:S.queue.length+S.en.length,n:left(),h:netShots,p:packPets(),e:S.en.map(e=>[e.id,e.k,Math.round(e.d*10)/10,Math.max(0,Math.round(e.hp/e.max*100)),...signs(e)])};
 const camera=[me,...eye()];let prefix;
 function encode({g,c,m}){
 prefix??=JSON.stringify(base).slice(0,-1)+',';
@@ -5866,7 +5870,7 @@ if(!no)drawSym(v.towers,proposed,t,true);
 for(const o of v.towers)if(Math.hypot(o.x-x,o.y-y)<150)oval(o.x,o.y*K,PLANT[o.k].r,null,'rgba(255,246,223,.9)');
 oval(x,y*K,P.r,no?'rgba(200,40,30,.5)':'rgba(255,201,60,.7)',no?'#c8281e':'#fff6df');cx.globalAlpha=.8;spr(P.a,x,y*K);cx.globalAlpha=1;if(!no&&(boostAt(x,y,v.towers)||boostAt(x,y,v.towers,null,'haste')))arrow(x+P.r+3,y*K-3)}
 if(M.branches)reservePins(v,t);drawOwners(v);panel(v,me1);hud(v);overview(v,t)}
-const owed=()=>[...V.pend.values()].reduce((n,p)=>n+mine(p.k).cost,0);
+const owed=()=>[...V.pend.values()].reduce((n,p)=>n+price(mine(p.k)),0);
 const why=v=>(M.world===4&&!PLANT[pick].swims&&flooded(v.wave,ghost.x,ghost.y))||closedPlot(v.field,ghost.x,ghost.y)||ruleBlock(pick,v.towers)||enough(me,pick,[...v.towers,...V.pend.values()])||blocked(ghost.x,ghost.y,pick,[...v.towers,...V.pend.values()])||(v.gold-owed()<price(mine(pick))?'Not enough gold':'');
 const put=(i,t)=>{t=String(t);if($(i).textContent!==t)$(i).textContent=t};
 function speedUI(v){const b=$('spd'),mine=mode!=='guest';b.hidden=$('bot').hidden||(!mine&&v.speed===1);b.disabled=!mine;put('spd',v.speed+'×');const a='Game speed '+v.speed+' times';if(b.ariaLabel!==a)b.ariaLabel=a;emoWaiting(v.speed>=SPEEDS.at(-1))}
@@ -5891,8 +5895,8 @@ $('upAll').disabled=true;
 sound('up',0,.8)
 };
 function hud(v){
-if(activeChallenge?.rule==='cost'&&$('pal').dataset.count!==String(S.placements)){
-$('pal').dataset.count=S.placements;bar()
+if(activeChallenge?.rule==='cost'&&$('pal').dataset.count!==String(placedBy(me))){
+$('pal').dataset.count=placedBy(me);bar()
 }
 const bulk=$('upAll'),total=v.over?0:upgradeTotal(me,v.towers);
 if(bulk.dataset.cost!==String(total)){
@@ -6093,7 +6097,7 @@ let tt;function toast(m,ms=1800){$('toast').textContent=m;$('toast').classList.a
 function show(is,html){shut();const v=$('veil');v.hidden=false;v.dataset.is=is;v.innerHTML='<div class="panel">'+html+'</div>'}
 function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').innerHTML=''}
 function bars(on){focusPlayer(-1);emoBars(on);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on){hurt(null);panel(null);for(const id of['spd','swap','mini','boonB','huntB'])$(id).hidden=true}$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
-function play(){ascMenu.release();hubOn=false;if(stroll)HubScene.release();rememberPlayers();bar();bars(true);opening();awake();if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
+function play(){ascMenu.release();hubOn=false;if(stroll)HubScene.release();rememberPlayers();bar();bars(true);opening();awake();if(activeChallenge)return toast(activeChallenge.title+' · '+weekText(activeChallenge),3500);if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
 function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
 function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=hub;
@@ -6104,7 +6108,7 @@ const bossNote=()=>{const n=bosses(M.waves).length-(M.boss?1:0);return (M.boss?'
 const mapPic=q=>'<svg class="'+(q.width?'reserveMap':'')+'" viewBox="0 0 '+(q.width||MAP.w)+' 1680" aria-hidden="true"><rect width="'+(q.width||MAP.w)+'" height="1680" fill="'+q.ground[0]+'"/>'+(q.off||[]).map(([k,x0,y0,x1,y1])=>'<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(k==='pond'?120:0)+'" fill="'+OFFC[k]+'"/>').join('')+[['112','#2b2233'],['76',roadC(q)]].map(([w,c])=>routes(q).map(r=>'<polyline points="'+r.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>').join('')).join('')+banyans(q).map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="80" fill="#bfe07a" stroke="#2b2233" stroke-width="26"/>').join('')+(q.gates||[]).map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="58" fill="'+(i===2?'#eed079':'#ff7046')+'" stroke="#2b2233" stroke-width="18"/>').join('')+'</svg>';
 function drawStage(){const b=$('veil').querySelector('.stg');if(!b)return;const why=holdMsg();
 b.classList.toggle('wideStage',!!M.branches);
-b.innerHTML=mapPic(M)+(M.hunt?'<span><b>Boss Hunt · '+HUNT_LEVELS[M.hunt.l].n+'</b>'+M.n+'<br>'+huntTraits(huntWeek()).map(id=>TRAITS[id].n).join(' · ')+'<br>'+M.at+'</span>':M.run?'<span><b>'+M.tag+'</b>'+M.n+'<br>Endless run<br>A boon every '+RUN_LEG+' waves</span>':'<span><b>Stage '+M.tag+'</b>'+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+bossNote():'')+'</span>')+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
+b.innerHTML=mapPic(M)+(M.hunt?'<span><b>Boss Hunt · '+HUNT_LEVELS[M.hunt.l].n+'</b>'+M.n+'<br>'+huntTraits(huntWeek()).map(id=>TRAITS[id].n).join(' · ')+'<br>'+M.at+'</span>':M.run?'<span><b>'+M.tag+'</b>'+M.n+'<br>Endless run<br>A boon every '+RUN_LEG+' waves</span>':'<span><b>'+stageSay()+'</b>'+(activeChallenge?weekText(activeChallenge)+'<br>Stage '+M.tag+' · ':'')+M.n+(M.branches?'<br>2 banyans · Shared lives<br>Wave 6 · Third entrance<br>Wave 12 · Side paths':'')+'<br>'+M.waves+' waves · '+BREAK+'s apart'+(M.world>=3?'<br>Final wave · '+bossNote():'')+'</span>')+(mode==='guest'?'':'<button class="pickb">Change stage</button>')+(why?'<p>'+why+'</p>':'');
 const c=b.querySelector('button');if(c)c.onclick=()=>stages(mode==='host'?lobby:solo);
 if(FIELD[M.world]&&!M.run&&!M.hunt)b.append(scoutButton(activeField()))}
 function stages(back){show('stage','<div class="card" id="team"><h2>Stages</h2><div id="maps"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');$('veil').firstChild.classList.add('wide');$('mK').onclick=back;
@@ -6113,7 +6117,7 @@ $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=[.
 if(n>RUN0){const low=team4().filter(p=>!mayRun(p===me?done:prog[p]));if(low.length)return put('msg','Everyone needs to clear stage '+tagOf(RUN_FROM)+' first.')}else{
 if(n>upTo(me))return put('msg','Clear stage '+tagOf(n-1)+' to unlock this one.');
 if(n>cap())return put('msg',holdMsg())}
-want=n;if(mode==='host')shareLobby();else{fit();drawStages()}back()};
+want=n;weekPick=null;if(mode==='host')shareLobby();else{fit();drawStages()}back()};
 put('msg',holdMsg()||'Clear a stage to unlock the next.');drawStages();const on=$('maps').querySelectorAll('button')[stage>RUN0?STAGES.length+stage-RUN0-1:stage-1];on?.scrollIntoView({block:'nearest'})}
 function drawStages(){if($('veil').dataset.is!=='stage')return;
 [...$('maps').querySelectorAll('button')].forEach((b,i)=>{const n=i<STAGES.length?i+1:RUN0+i-STAGES.length+1,may=p=>mayPlay(p===me?done:prog[p],n),mine=may(me),ok=team4().every(may),low=team4().filter(p=>!may(p));b.setAttribute('aria-pressed',n===stage);b.setAttribute('aria-disabled',!ok);
@@ -6242,45 +6246,62 @@ const challenges=[
 ['life','Last Stand','One life. No healing.'],
 ['cost','Deflation','Each deployment adds 10 gold to future deployments.']
 ];
-function thisWeek(time){
-const end=tripReset({weekly:true},time),d=new Date(end);
-const week=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/604800000);
-return [0,1,2].map(i=>{
+function challengeAt(week,i){
 const [rule,title,desc]=challenges[(week*3+i)%7];
-return {week,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
-})
+return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
 }
+function thisWeek(time){
+const week=weekNo(time);
+return [0,1,2].map(i=>challengeAt(week,i))
+}
+const weekTag=()=>activeChallenge&&[activeChallenge.week,activeChallenge.i];
+const weekFrom=a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>0&&[0,1,2].includes(a[1])?challengeAt(a[0],a[1]):null;
+const weekText=c=>c.desc+((c.rule==='one'||c.rule==='cost')&&(mode==='host'||mode==='guest')?' Per player.':'');
 function claimed(c){return save.stats.week===c.week&&(save.stats.claims&c.bit)}
+let weekPaid='';
 function claimWeekly(){
-const c=S.challenge,T=save.stats;
-if(!c||claimed(c)||thisWeek(Date.now())[0].week!==c.week||T.week>c.week)return;
+const c=activeChallenge,T=save.stats;
+if(!c||claimed(c)||weekNo(Date.now())!==c.week||T.week>c.week)return;
 if(T.week!==c.week){T.week=c.week;T.claims=0}
-T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;S.prize=true;keep();queueAuto()
+T.claims|=c.bit;save.seeds+=c.seeds;save.sap+=c.sap;weekPaid=gameNow()?.i;keep();queueAuto()
 }
 const prize=c=>c.seeds+' Seeds · '+c.sap+' Sap';
+const WEEK_TEAM='Edit your team to include an eligible starting unit.';
+const weekReady=()=>team.some(k=>!ruleBlock(k,[])&&grown(k,qOf(k)).cost<=START);
 function weekly(){
-activeChallenge=null;stop();mode='menu';bars(false);
+const room=roomy(),guest=room&&mode==='guest';
+if(!room){activeChallenge=null;stop();mode='menu';bars(false)}
 const now=Date.now(),list=thisWeek(now),days=Math.max(1,Math.ceil((tripReset({weekly:true},now)-now)/864e5));
+const button=(c,i)=>{
+const low=room?team4().filter(p=>upTo(p)<c.stage):[],locked=c.stage>opens(done);
+if(guest)return '';
+return '<button class="pickb" data-week="'+i+'" '+(locked?'disabled>Clear stage '+STAGES[c.stage-2].tag:low.length?'disabled>Locked for '+whoIs(low):room?'>Choose for the room':claimed(c)?'>Replay':'>Play')+'</button>'
+};
 show('weekly','<div class="card" id="team"><h2><span>Weekly challenges</span><span>'+days+(days===1?' day':' days')+'</span></h2><div class="scroll">'+
-list.map((c,i)=>'<div class="trip"><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+prize(c)+(claimed(c)?' · Claimed':'')+'</small><button class="pickb" data-week="'+i+'" '+(c.stage>opens(done)?'disabled>Clear stage '+STAGES[c.stage-2].tag:claimed(c)?'>Replay':'>Play')+'</button></div>').join('')+
-'<small>Solo. One reward per challenge. New ones on Monday at midnight.</small></div></div><div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
+list.map((c,i)=>'<div class="trip"><b>'+STAGES[c.stage-1].tag+' · '+c.title+'</b><p>'+weekText(c)+'</p><small>'+prize(c)+(claimed(c)?' · Claimed':'')+'</small>'+button(c,i)+'</div>').join('')+
+'<small>One reward per challenge'+(room?' and player':'')+'. New ones on Monday at midnight.</small></div></div>'+(guest?'<p class="hostWait">The host picks</p>':'')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
 $('veil').firstChild.classList.add('wide');$('mT').onclick=()=>choose(weekly);$('mB').onclick=hub;
 for(const b of $('veil').querySelectorAll('[data-week]'))b.onclick=()=>{
 const c=list[b.dataset.week];
-if(thisWeek(Date.now())[0].week!==c.week)return weekly();
+if(weekNo(Date.now())!==c.week)return weekly();
+want=c.stage;
+if(room){
+weekPick=c;shareLobby();hub();
+if(!activeChallenge)toast(holdMsg(),4000);else if(!weekReady())toast(WEEK_TEAM,4000);
+return
+}
 activeChallenge=c;
-if(!team.some(k=>!ruleBlock(k,[])&&mineWeeklyCost(k)<=START)){
-activeChallenge=null;return toast('Edit your team to include an eligible starting unit.')
-}
-want=c.stage;setStage(c.stage);soloGo();bar();toast(c.title+' · '+c.desc,3500)
+if(!weekReady()){activeChallenge=null;return toast(WEEK_TEAM)}
+setStage(c.stage);soloGo();bar()
 }
 }
-function mineWeeklyCost(k){return grown(k,qOf(k)).cost}
 function weeklyResult(v){
-const c=S.challenge;
-show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?S.prize?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button><button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>');
-$('recap').onclick=()=>battleReport(v);$('retryWeekly').onclick=restart;
-$('backWeekly').onclick=weekly
+const c=activeChallenge,alone=mode==='solo';
+show('over','<h1>'+c.title+'</h1><div class="card">'+(v.won?weekPaid&&weekPaid===gameNow()?.i?prize(c):claimed(c)?'Reward already claimed':'Challenge expired':'Overrun on wave '+v.wave)+'</div><button id="recap">Battle stats</button>'+
+(alone?'<button id="retryWeekly">Retry</button><button id="backWeekly">Weekly challenges</button>':(mode==='guest'?HOST_WAIT:'<button class="main" id="mC">Return to hub</button>')+'<button class="small" id="mB">Leave room</button>'));
+$('recap').onclick=()=>battleReport(v);
+if(alone){$('retryWeekly').onclick=restart;$('backWeekly').onclick=weekly}
+else{if($('mC'))$('mC').onclick=toLobby;$('mB').onclick=hub}
 }
 // Only friend codes and display names are kept on this device. No background polling.
 function recentPlayers(){
@@ -8000,7 +8021,7 @@ const SPOTS=[
 {id:'guide',el:'mGuide',n:'Field Guide',on:()=>typeof guide==='function',run:()=>guide(),note:()=>typeof badgeCount==='function'?badgeCount().join(' / '):''},
 {id:'hunt',el:'mHunt',n:'Boss Hunt',on:()=>typeof hunt==='function',run:()=>hunt(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
 {id:'monsoon',el:'mMonsoon',n:'Monsoon',run:()=>monsoon(),lock:()=>mayRun(done)?'':'Clear stage '+tagOf(RUN_FROM)},
-{id:'weekly',el:'mWeekly',n:'Weekly',run:()=>weekly(),lock:()=>roomy()?'Solo only':''},
+{id:'weekly',el:'mWeekly',n:'Weekly',run:()=>weekly()},
 {id:'account',el:'mAccount',n:'Account',on:()=>!TRY,run:()=>accountMenu()},
 {id:'pin',el:'mI',n:'Home screen',on:()=>canPin(),run:()=>pinGuide()}];
 const spots=()=>SPOTS.filter(s=>!s.on||s.on());
@@ -8048,11 +8069,11 @@ function roomGone(c=code){try{if(lastRoom()===c)localStorage.removeItem(ROOM_KEY
 function lastRoom(){try{const[c,t]=JSON.parse(localStorage[ROOM_KEY]),d=Date.now()-t;return /^[A-Z]{4}$/.test(c)&&d>=0&&d<ROOM_KEEP?c:''}catch{return''}}
 function backIn(){const c=lastRoom();if(c)newest(c,()=>join(c))}
 const backHTML=()=>{const c=lastRoom();return c?'<button class="main" id="mBack">Rejoin '+c+'</button>':''},backWire=()=>{if($('mBack'))$('mBack').onclick=backIn};
-const stageSay=()=>M.hunt?'Boss Hunt':M.run?'Monsoon':'Stage '+M.tag;
+const stageSay=()=>M.hunt?'Boss Hunt':M.run?'Monsoon':activeChallenge?'Weekly · '+activeChallenge.title:'Stage '+M.tag;
 function roomNews(old,who,names){if(on)return;
-const came=here.filter(p=>p!==me&&!who.includes(p)).map(playerLabel),left=names.filter((_,i)=>who[i]!==me&&!here.includes(who[i])),at=stage===old?'':stageSay(),one=came.length?list(came)+' joined':left.length?list(left)+' left':'';
+const came=here.filter(p=>p!==me&&!who.includes(p)).map(playerLabel),left=names.filter((_,i)=>who[i]!==me&&!here.includes(who[i])),at=pickKey()===old?'':stageSay(),one=came.length?list(came)+' joined':left.length?list(left)+' left':'';
 const wait=!at&&left.length&&here.length>1&&here.every(isReady);
-if(one)toast(one+(at?': '+at:wait?'. Waiting 10 s':''),wait?GATE_HOLD:4000);else if(at&&mode==='guest')toast(at,2500)}
+if(one)toast(one+(at?': '+at:wait?'. Waiting 10 s':''),wait?GATE_HOLD:4000);else if(at&&mode==='guest')toast(at+(activeChallenge&&!weekReady()?'. '+WEEK_TEAM:''),activeChallenge?4000:2500)}
 const spotHTML=s=>{const l=s.lock&&s.lock(),n=l||s.note&&s.note();return s.n+(n?'<small>'+n+'</small>':'')};
 const PAW='<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="6" cy="16" rx="4" ry="5" transform="rotate(-20 6 16)"/><ellipse cx="15" cy="7" rx="4.2" ry="6"/><ellipse cx="25" cy="7" rx="4.2" ry="6"/><ellipse cx="34" cy="16" rx="4" ry="5" transform="rotate(20 34 16)"/><ellipse cx="20" cy="25" rx="11" ry="9"/></svg>';
 function hubUI(){
@@ -8066,7 +8087,7 @@ $('hbGround').onclick=e=>{const b=$('hbGround').getBoundingClientRect(),id=strol
 stroll.wire($('hbPad'),$('hbKnob'));tripBadge();pkBadge();hubRoom()}
 function hubRoom(){const b=$('hbRoom'),plain=$('hbPlain');if(plain&&roomy()&&$('mF'))$('mF').innerHTML='Fight<small>'+gateSay()+'</small>';if(!b)return;const s=$('hbStage');s.hidden=!roomy();
 if(!roomy()){const c=lastRoom();b.parentNode.hidden=!c;if(c)b.textContent='Rejoin '+c;return}b.parentNode.hidden=false;
-b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=stageSay();s.classList.toggle('fixed',mode!=='host');
+b.innerHTML='Room '+code+'<small>'+(here.length>1?gateSay().replace('at the gate','<i>at the gate</i>'):'Invite')+'</small>';s.textContent=activeChallenge?activeChallenge.title:stageSay();s.classList.toggle('fixed',mode!=='host');
 b.classList.remove('short');b.classList.toggle('short',s.scrollWidth>s.clientWidth)}
 const GATE=3000,gateSay=()=>here.filter(isReady).length+' / '+here.length+' at the gate';
 let gateAsked=0,gateGo=0,gatePlain=false;
@@ -8859,7 +8880,7 @@ const HOST_WAIT='<p class="hostWait" role="status">Waiting for the host</p>';
 function over(v){const own=mode!=='guest',won=v.won,far=!won&&v.wave>M.waves;hushed=now()+2600;sound(won?'won':'lost');
 if(M.hunt)return huntOver(v);
 if(M.run)return runOver(v);
-if(mode==='solo'&&S?.challenge)return weeklyResult(v);
+if(activeChallenge)return weeklyResult(v);
 show('over','<h1>'+(won?'Stage clear!':far?'Endless results':'Overrun')+'</h1><div class="card"><p id="msg"></p><p id="paid" class="paid"></p><button class="pickb" id="recap">Battle stats</button>'+(far?haul(v):'')+'</div>'+
 (mode==='guest'?HOST_WAIT:'')+
 (mode==='host'?'<button class="main" id="mC">Return to hub</button>':mode==='solo'?
