@@ -344,7 +344,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 #emoF .fast{background:var(--sun);color:var(--ink)}#emoF .call{color:var(--paper)}#emoF .call svg{color:var(--sun);height:26px;width:28px}#emoF .call path{animation:emoWave .7s 3 both}#emoF .w2{animation-delay:.12s!important}#emoF .w3{animation-delay:.24s!important}
 @keyframes emoIn{0%{opacity:0;transform:translateY(-14px) scale(.8)}7%{opacity:1;transform:scale(1.06)}12%,88%{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}@keyframes emoWave{0%{opacity:.15}40%{opacity:1}to{opacity:.35}}
 #spd[data-ask]{position:relative;animation:emoAsk .6s ease-in-out infinite alternate}#spd[data-ask]::after{content:attr(data-ask);position:absolute;right:-7px;bottom:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d8392b;color:#fff;font:800 14px/22px Nunito,sans-serif}@keyframes emoAsk{to{box-shadow:0 0 0 5px var(--paper),0 0 16px 8px var(--sun)}}
-#emoF>.chatLine{height:auto;min-height:46px;padding:6px 14px;border-radius:16px;animation-duration:5s}#emoF .chatLine b{flex:none;max-width:40%}.chatLine span{min-width:0;font:700 16px/1.25 Nunito,sans-serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#emoF .pullLine .emoA{width:44px;height:44px}.pullLine .emoA img{width:40px;height:40px}#emoF>.chatLine{height:auto;min-height:46px;padding:6px 14px;border-radius:16px;animation-duration:5s}#emoF .chatLine b{flex:none;max-width:40%}.chatLine span{min-width:0;font:700 16px/1.25 Nunito,sans-serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #sheet.chat{top:var(--top,0);bottom:auto;height:var(--high,100%);padding:12px;background:rgba(43,34,51,.5)}#sheet.chat .panel{margin:auto auto 0;width:min(420px,100%);height:min(460px,100%);grid-template-rows:minmax(0,1fr) auto;gap:10px}#sheet.chat .card{min-height:0;padding:12px;grid-template-rows:auto minmax(0,1fr) auto;text-align:left}#sheet.chat:has(.low){background:rgba(43,34,51,.15)}#sheet.chat .low{height:min(300px,100%)}.low h2{display:none}#sheet.chat .low .card{grid-template-rows:minmax(0,1fr) auto}
 #chatL{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}#chatL div{flex:none;padding:1px 0 1px 9px;border-left:5px solid var(--c);overflow-wrap:anywhere}#chatL b{display:block;font:800 13px/1.2 Nunito,sans-serif}#chatF{display:flex;gap:8px}#chatF .field{min-width:0;flex:1}#chatF button{flex:none;min-height:50px;padding:4px 16px;font-size:19px;background:var(--sun)}#chatS:disabled{opacity:.5}
 #hbChat,#mChat,#emoB{position:relative}:is(#hbChat,#mChat,#emoB)[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#c2371d;color:#fff;font:800 14px/24px Nunito,sans-serif;text-align:center}#emoB::after{top:auto!important;bottom:-7px}
@@ -3521,8 +3521,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-97-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='8d03',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-98-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='781f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3577,6 +3577,7 @@ if(m.k==='busy'){const n=m.n&7;if(n!==l.busy){l.busy=n;if(!on&&!S)tellVotes()}re
 if(m.k==='say')return emoHear(l,m);
 if(m.k==='chat')return chatHear(l,m);
 if(m.k==='gift')return giftHear(l,m);
+if(m.k==='pull')return pullHear(l,m);
 if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
 if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
 if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
@@ -3666,6 +3667,7 @@ if(m.k==='walkers')return hubHear(l,m);
 if(m.k==='say')return emoHear(l,m);
 if(m.k==='chat')return chatHear(l,m);
 if(m.k==='gift')return giftHear(l,m);
+if(m.k==='pull')return pullHear(l,m);
 if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);activeChallenge=weekFrom(m.week);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
 V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
 }else{hubHome();hub()}}
@@ -7219,7 +7221,7 @@ const b=s.firstChild,end=()=>{if(b.isConnected)then()};b.onclick=()=>{if(now()-t
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
 s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
 '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
-$('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
+$('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut;pullTell(got)}
 const SONGS={
 world1:(()=>{
 const A=['C5.2 E5.2 G5.2 E5.1 G5.1 A5.2 G5.2 E5.4','D5.2 D5.1 E5.1 D5.2 C5.2 -.2 q.2 q.2 -.2','F5.2 A5.2 C6.2 A5.1 C6.1 D6.2 C6.2 A5.4','G5.2 G5.1 A5.1 G5.2 F5.2 -.2 q.2 q.2 -.2',
@@ -8259,6 +8261,22 @@ function giftShow(){const box=$('emoF'),d=document.createElement('div');box.quer
 d.className='chatLine giftLine';d.style.setProperty('--c','#ffc93c');d.innerHTML=seedPic+'<strong style="font-size:17px">+'+num(PULL*GIFT_PULLS)+' Seeds from Catappa</strong>';box.append(d);setTimeout(()=>d.remove(),5000)}
 const giftButton=id=>'<button class="pickb" id="'+id+'" hidden></button>';
 function giftBadge(){for(const id of['mGift','chatGift']){const b=$(id);if(!b)continue;b.hidden=!mayGift();b.disabled=!!giftBusy;b.textContent=giftBusy||'Send everyone '+GIFT_PULLS+' pulls';b.onclick=giftSend}}
+
+const PULL_MOST=10,pullBig=k=>k>=0&&RANK.indexOf(PLANT[k].tier)>=RANK.indexOf('mythic'),
+pullKeys=a=>Array.isArray(a)?a.slice(0,PULL_MOST).map(x=>typeof x==='string'?kOf(x):-1).filter(pullBig).sort((x,y)=>RANK.indexOf(PLANT[y].tier)-RANK.indexOf(PLANT[x].tier)):[];
+function pullTell(got){const a=pullKeys(got.filter(r=>pullBig(r.k)).map(r=>PLANT[r.k].a)),m=a.map(k=>PLANT[k].a);if(!a.length||!chatTo())return;
+if(mode==='guest')send(links[0],{k:'pull',a:m});else for(const l of links)send(l,{k:'pull',p:me,a:m});
+pullAdd(me,a)}
+function pullHear(l,m){const p=mode==='host'?l.pid:m.p,a=pullKeys(m.a);
+if(!a.length||!Number.isInteger(p)||p===me||!here.includes(p)||!emoOK('pull'+p,1500,5))return;
+if(mode==='host')for(const o of links)if(o!==l)send(o,{k:'pull',p,a:a.map(k=>PLANT[k].a)});
+pullAdd(p,a)}
+const pullName=k=>{const P=PLANT[k],T=TIERS[P.tier].n;return P.tier==='mythic'||owned(k)?T+' '+P.n:P.tier==='secret'?'a Secret':'???'};
+function pullText(a){const n=new Map();for(const k of a){const s=pullName(k);n.set(s,(n.get(s)||0)+1)}return'Pulled '+[...n].map(([s,c])=>s+(c>1?' × '+c:'')).join(', ')}
+function pullAdd(p,a){const k=a[0],o={n:playerHTML(p),c:COL[p],s:pullText(a)};chatPut(o,p===me);if(p===me||document.hidden)return;
+if(!chatOpen()){const box=$('emoF'),d=chatRow(o);while(box.children.length>2)box.firstChild.remove();emoPlace();
+d.className='chatLine pullLine';d.style.setProperty('--c',pullName(k)==='???'?'#fffdf2':TIERS[PLANT[k].tier].glow);d.insertAdjacentHTML('afterbegin','<i class="emoA">'+img(k)+'</i>');box.append(d);setTimeout(()=>d.remove(),CHAT_SHOWN)}
+palCall(p,.25)}
 
 const QUIET=Q.get('tour')==='off',due=n=>!QUIET&&(save.tut[n]===2||!save.tut[n]&&!done);
 const seenIt=n=>{save.tut[n]=1;keep()};

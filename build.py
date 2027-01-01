@@ -27,6 +27,7 @@ page = page.replace("/*HUB*/", bare("hub.js"))
 page = page.replace("/*SIGNALS*/", bare("signals.js"))
 page = page.replace("/*CHAT*/", bare("chat.js"))
 page = page.replace("/*GIFT*/", bare("gift.js"))
+page = page.replace("/*PULLNEWS*/", bare("pull-news.js"))
 page = page.replace("/*HUBV*/", hashlib.sha256(b"".join(p.read_bytes() for p in sorted((r / "hub").iterdir()))).hexdigest()[:12])   # hub/ is fetched beside the page
 page = page.replace("/*COACH*/", bare("coach.js"))
 page = page.replace("/*MUSIC*/", bare("music.js") + bare("godtree.js"))

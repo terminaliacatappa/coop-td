@@ -355,7 +355,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;t
 #emoF .fast{background:var(--sun);color:var(--ink)}#emoF .call{color:var(--paper)}#emoF .call svg{color:var(--sun);height:26px;width:28px}#emoF .call path{animation:emoWave .7s 3 both}#emoF .w2{animation-delay:.12s!important}#emoF .w3{animation-delay:.24s!important}
 @keyframes emoIn{0%{opacity:0;transform:translateY(-14px) scale(.8)}7%{opacity:1;transform:scale(1.06)}12%,88%{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}@keyframes emoWave{0%{opacity:.15}40%{opacity:1}to{opacity:.35}}
 #spd[data-ask]{position:relative;animation:emoAsk .6s ease-in-out infinite alternate}#spd[data-ask]::after{content:attr(data-ask);position:absolute;right:-7px;bottom:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d8392b;color:#fff;font:800 14px/22px Nunito,sans-serif}@keyframes emoAsk{to{box-shadow:0 0 0 5px var(--paper),0 0 16px 8px var(--sun)}}
-#emoF>.chatLine{height:auto;min-height:46px;padding:6px 14px;border-radius:16px;animation-duration:5s}#emoF .chatLine b{flex:none;max-width:40%}.chatLine span{min-width:0;font:700 16px/1.25 Nunito,sans-serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#emoF .pullLine .emoA{width:44px;height:44px}.pullLine .emoA img{width:40px;height:40px}#emoF>.chatLine{height:auto;min-height:46px;padding:6px 14px;border-radius:16px;animation-duration:5s}#emoF .chatLine b{flex:none;max-width:40%}.chatLine span{min-width:0;font:700 16px/1.25 Nunito,sans-serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #sheet.chat{top:var(--top,0);bottom:auto;height:var(--high,100%);padding:12px;background:rgba(43,34,51,.5)}#sheet.chat .panel{margin:auto auto 0;width:min(420px,100%);height:min(460px,100%);grid-template-rows:minmax(0,1fr) auto;gap:10px}#sheet.chat .card{min-height:0;padding:12px;grid-template-rows:auto minmax(0,1fr) auto;text-align:left}#sheet.chat:has(.low){background:rgba(43,34,51,.15)}#sheet.chat .low{height:min(300px,100%)}.low h2{display:none}#sheet.chat .low .card{grid-template-rows:minmax(0,1fr) auto}
 #chatL{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}#chatL div{flex:none;padding:1px 0 1px 9px;border-left:5px solid var(--c);overflow-wrap:anywhere}#chatL b{display:block;font:800 13px/1.2 Nunito,sans-serif}#chatF{display:flex;gap:8px}#chatF .field{min-width:0;flex:1}#chatF button{flex:none;min-height:50px;padding:4px 16px;font-size:19px;background:var(--sun)}#chatS:disabled{opacity:.5}
 #hbChat,#mChat,#emoB{position:relative}:is(#hbChat,#mChat,#emoB)[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#c2371d;color:#fff;font:800 14px/24px Nunito,sans-serif;text-align:center}#emoB::after{top:auto!important;bottom:-7px}
@@ -2587,7 +2587,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-97-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-98-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -2655,6 +2655,7 @@ function fromGuest(l,m){
   if(m.k==='say')return emoHear(l,m);
   if(m.k==='chat')return chatHear(l,m);
   if(m.k==='gift')return giftHear(l,m);
+  if(m.k==='pull')return pullHear(l,m);
   if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
   if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
   if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
@@ -2750,6 +2751,7 @@ function fromHost(l,m){
   if(m.k==='say')return emoHear(l,m);
   if(m.k==='chat')return chatHear(l,m);
   if(m.k==='gift')return giftHear(l,m);
+  if(m.k==='pull')return pullHear(l,m);
   if(m.k==='hi'){if(mig&&m.pid!==me){lost('Your previous seat is unavailable.',1);return}readRoster(m.roster);me=m.pid&3;const was=hostP,moved=!!mig;mig=null;hostP=(m.hp|0)&3;if(moved||was!==hostP&&on&&m.on)setTimeout(()=>toast(hostP===was?'Back in the game.':playerLabel(hostP)+' is now hosting.',3500),0);V.towers=unpack(m.towers);here=[hostP,me];for(const[n,id]of Array.isArray(m.wins)?m.wins:[]){cleared(n|0,id);record(n|0)}setStage(m.stage);activeChallenge=weekFrom(m.week);l.ready();on=!!m.on;busyTold=-1;roomKept();if(on){
       V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;boonSent=false;saveCheckpoint(m);close();play()
     }else{hubHome();hub()}}
@@ -4547,7 +4549,7 @@ function rise(r,then){cues=[];cue('Ketapang gathers light');cue('Ketapang radian
 function cards(got,n,sap){const s=$('sheet'),can=save[sap?'sap':'seeds']>=n*(sap?SAP:PULL),top=got.length===1?TIERS[got[0].tier]:null;s.className='pull';
   s.innerHTML='<div class="panel wide"><h2'+(top?' style="color:'+top.glow+'"':'')+'>'+(top?top.n+'!':n+(side==='pods'?' pods opened':' animals came'))+'</h2><div class="cards'+(n===1?' one':'')+'">'+got.map((r,i)=>{const P=PLANT[r.k];return'<div class="gc '+r.tier+'" '+tint(P).replace('"--','"--i:'+i+';--')+'>'+img(r.k)+P.n+'<b class="tier">'+TIERS[r.tier].n+'</b>'+(r.isNew?'<em>New!</em>':r.sap?'<em>+'+r.sap+' Sap</em>':r.pot===COPIES-1&&P.wake?'<em class="woke">Awakened!</em>':'<em>Potential '+r.pot+'</em>')+'</div>'}).join('')+'</div>'+
     '<div class="row2"><button class="small" id="rA"'+(can?'':' disabled')+'>'+SIDE[side].go+' '+n+' again<small>'+(sap?SAP*n+' Sap':num(PULL*n)+' Seeds')+'</small></button><button class="small main" id="rD">Done</button></div></div>';
-  $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut}
+  $('rA').onclick=()=>pull(n,sap);$('rD').onclick=shut;pullTell(got)}
 /*MUSIC*/
 /*SOUNDS*/
 for(const [a,base] of Object.entries({
@@ -4632,6 +4634,7 @@ function codeScreen(msg='',was=''){show('code','<div class="card"><h2>Redeem cod
 /*SIGNALS*/
 /*CHAT*/
 /*GIFT*/
+/*PULLNEWS*/
 /*COACH*/
 /* ---------- settings ---------- */
 function settings(){const sw=(k,n,d)=>'<label class="sw"><span><b>'+n+'</b>'+d+'</span><input type="checkbox" role="switch" data-k="'+k+'"'+(save.set[k]?' checked':'')+'></label>';
