@@ -9152,7 +9152,7 @@ else verifySession();
 
 (()=>{const q=new URLSearchParams(location.search);if(q.has('signin'))return setTimeout(()=>{account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()},1500);if(q.has('team'))return setTimeout(()=>{account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame();setTimeout(()=>{try{if(save.tut)save.tut={...save.tut,all:1};const w=q.get('bench');if(w){save.bench[save.load]=w.split(',');bench=benchOf(save.load,team)}choose(hub);const s=+q.get('spot');if(q.has('spot'))benchSpot(s,hub);if(q.get('sort'))$('tSort').value=q.get('sort')}catch(e){document.title='team failed: '+e.message}},2500)},1500);if(!q.has('demo'))return;const tag=q.get('demo')||'2-7',fol=+(q.get('follow')||0),zoom=+(q.get('z')||2.2),lv=+(q.get('lv')||1);
 let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()}if(!mug.length)return setTimeout(go,300);if(!window.__wait){window.__wait=1;return setTimeout(go,4000)}try{
-  const iso=kOf('a_isopod'),trees=['t_seraya','t_camphor','t_tualang','t_cempedak','t_durian','t_kapok'].map(kOf).filter(k=>k>=0);
+  const iso=kOf('a_isopod'),trees=(q.get('tl')?q.get('tl').split(','):['t_seraya','t_camphor','t_tualang','t_cempedak','t_durian','t_kapok']).map(kOf).filter(k=>k>=0);
   try{Object.defineProperty(document,'hidden',{get:()=>false})}catch{}const n=STAGES.findIndex(m=>m.tag===tag)+1;stop();mode='solo';me=0;hostP=0;setStage(n);team=[iso,...trees];crew=[team,null,null,null];pots=[{},null,null,null];
   accountGameStarted=true;startGame();if(!window.__framed){window.__framed=1;frame()}
   S.gold[0]=1e6;crew=[team,null,null,null];pots=[{},null,null,null];const why={};
@@ -9160,6 +9160,7 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
   let i=0;for(const[x,y]of spots){if(S.towers.length>=+(q.get('trees')||10))break;if(S.towers.some(t=>Math.hypot(t.x-x,t.y-y)<130))continue;const r=place(0,x,y,trees[i++%5]);if(r.t)r.t.l=2;else why[r.no]=1}
   let c=0;for(const[x,y]of spots.reverse()){if(c>=3)break;const r=place(0,x,y,iso);if(r.t){r.t.l=lv;c++}else why[r.no]=1}bar();
   if(q.has('busy'))setInterval(()=>{for(const id of['spd','players','emoB','lag','weather','upAll'])$(id).hidden=false;$('lag').textContent='ABCD Ping 48 ms';$('weather').textContent='Monsoon rain';$('upAll').disabled=false;$('upAll').innerHTML='Upgrade all<span id="upTotal">420 gold</span>'},150);if(q.has('open')&&window.$&&document.getElementById('tMore'))setTimeout(()=>$('tMore').click(),300);
+  if(q.has('restage'))setTimeout(()=>{try{setStage(+q.get('to')||stage+1);startGame();S.gold[0]=1e6;document.title='RESTAGED '+stage}catch(e){document.title='restage failed '+e.message}},+q.get('restage')*1000);
   if(q.has('lives'))S.lives=+q.get('lives');if(q.has('wave'))S.wave=+q.get('wave')-1;sendWave();S.speed=+(q.get('speed')||2);
   const isos=()=>S.towers.filter(t=>t.k===iso);
   if(q.has('swarm'))S.swarm={next:S.t+(+q.get('swarm')||4),until:0,on:0,tick:-1};if(q.has('slow'))setInterval(()=>{if(S.swarm?.until>S.t)S.speed=+q.get('slow')},100);
