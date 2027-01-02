@@ -386,7 +386,7 @@ button.owner{border-left:12px solid var(--owner)}
 }
 </style></head><body>
 <div id="boot" role="status"><strong>Catappa</strong><p id="bootText">Starting Catappa 63…</p><noscript>JavaScript is disabled. Enable it to play.</noscript><button hidden id="bootRetry">Retry</button></div>
-<script>
+<script>try{const __d=+new URLSearchParams(location.search).get('dpr');if(__d)Object.defineProperty(window,'devicePixelRatio',{get:()=>__d})}catch{}
 const catappaBoot=(()=>{
 const screen=document.getElementById('boot'),label=document.getElementById('bootText'),retry=document.getElementById('bootRetry');
 label.textContent='Loading game code…';
