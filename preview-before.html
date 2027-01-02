@@ -9150,7 +9150,7 @@ else verifySession();
 let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()}if(!mug.length)return setTimeout(go,300);if(!window.__wait){window.__wait=1;return setTimeout(go,4000)}try{
   const iso=kOf('a_isopod'),trees=(q.get('tl')?q.get('tl').split(','):['t_seraya','t_camphor','t_tualang','t_cempedak','t_durian','t_kapok']).map(kOf).filter(k=>k>=0);
   try{Object.defineProperty(document,'hidden',{get:()=>false})}catch{}const n=STAGES.findIndex(m=>m.tag===tag)+1;stop();mode='solo';me=0;hostP=0;setStage(n);want=n;team=[iso,...trees];crew=[team,null,null,null];pots=[{},null,null,null];
-  accountGameStarted=true;startGame();if(!window.__framed){window.__framed=1;frame()}
+  accountGameStarted=true;startGame();
   S.gold[0]=1e6;crew=[team,null,null,null];pots=[{},null,null,null];const why={};
   const spots=[];for(let y=90;y<H-30;y+=20)for(let x=30;x<W-30;x+=20){const d=laneDist(x,y);if(d>LANE+30&&d<LANE+80&&!blocked(x,y,trees[0],S.towers))spots.push([x,y])}
   let i=0;for(const[x,y]of spots){if(S.towers.length>=+(q.get('trees')||10))break;if(S.towers.some(t=>Math.hypot(t.x-x,t.y-y)<130))continue;const r=place(0,x,y,trees[i++%5]);if(r.t)r.t.l=2;else why[r.no]=1}
@@ -9165,7 +9165,7 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
 }catch(e){document.title='demo failed: '+e.message;console.error(e)}};setTimeout(go,1500)})();
 
 window.PERF={s:{},n:0,add(k,v){this.s[k]=(this.s[k]||0)+v},f:0,last:performance.now()};
-(function tick(){requestAnimationFrame(tick);PERF.f++;const t=performance.now();if(t-PERF.last>3000){const d=(t-PERF.last)/PERF.f,o=Object.entries(PERF.s).map(([k,v])=>k+'='+(v/PERF.f).toFixed(1)).join(' ');window.__perf=(1000/d).toFixed(0)+'fps '+o+' L='+PERF.n+' en='+(S?.en?.length||0)+' tw='+(S?.towers?.length||0)+' bits='+bits.length+' dpr='+dpr.toFixed(2);if(new URLSearchParams(location.search).has('perf'))document.title=window.__perf;PERF.s={};PERF.f=0;PERF.last=t}})();
+(function tick(){requestAnimationFrame(tick);PERF.f++;const t=performance.now();if(t-PERF.last>3000){const d=(t-PERF.last)/PERF.f,o=Object.entries(PERF.s).map(([k,v])=>k+'='+(v/PERF.f).toFixed(1)).join(' ');window.__perf=(1000/d).toFixed(0)+'fps '+o+' L='+PERF.n+' en='+(S?.en?.length||0)+' tw='+(S?.towers?.length||0)+' bits='+bits.length+' dpr='+dpr.toFixed(2)+' ms='+tempo.ms.toFixed(1)+' e='+tempo.ease+' on='+on+' duo='+!!HOLY.duo;if(new URLSearchParams(location.search).has('perf'))document.title=window.__perf;PERF.s={};PERF.f=0;PERF.last=t}})();
 window.TD={VER,hunt,HUNTS,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,RUNS,BOONS,get run(){return gameRun()},get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
 catappaBoot.ready()
 }).catch(catappaBoot.failed);
