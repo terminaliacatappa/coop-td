@@ -155,7 +155,7 @@ button:disabled{opacity:.5;cursor:default}
 #tiles button[aria-pressed=true] img,#tiles .inn img{opacity:1}#tiles .inn{border-color:var(--ink);outline:3px solid var(--sun)}
 /* The team above the list, always in view */
 #team h2:has(#lo){align-items:center;justify-content:flex-start;gap:12px}#lo .loads{width:150px}#tn{margin-left:auto;white-space:nowrap}@media(max-width:350px){#team h2:has(#lo){gap:6px}#tn{font-size:20px}}#tl #bondB{margin-top:0}
-@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/6/3}.panel.wide .card#team:has(#bench){grid-template:auto auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#bench)>#tiles{grid-area:1/2/7/3}}
+@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/6/3}}
 #slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 #slots button,#slots i{position:relative;min-width:0;min-height:58px;padding:3px 0;border:2px solid var(--t);border-radius:10px;background:var(--l);box-shadow:none}
 #slots button{display:grid;justify-items:center;align-content:center;gap:1px;touch-action:manipulation}#slots button:active{transform:none}#slots i{border:2px dashed rgba(43,34,51,.3);background:none}
@@ -257,12 +257,7 @@ button:disabled{opacity:.5;cursor:default}
 .chips{display:flex;gap:5px}.card .chips.two button{flex:1 1 0;min-height:50px;font:400 20px/1 "Lilita One",Nunito,sans-serif}.chips.two button:nth-child(n+3),.card .chips.two:has(button:nth-child(3)) button{font-size:17px;padding:4px 3px}.chips.two small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
 .card .loads button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 .panel.wide .card#team:has(.chips),.panel.wide .card#team:has(>.purse){grid-template-rows:auto auto minmax(0,1fr)}
-.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto auto minmax(0,1fr) auto}.panel.wide .card#team:has(#bench){grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
-#bench{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:3px;align-items:center}#bench>b{font:800 13px/1 Nunito,sans-serif;padding-right:4px}
-#bench button{position:relative;min-width:0;min-height:44px;padding:2px 0;border:2px dashed rgba(43,34,51,.3);border-radius:10px;background:none;box-shadow:none;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:2px;font:800 18px/1 Nunito,sans-serif;color:rgba(43,34,51,.5);touch-action:manipulation}
-#bench button:has(img){border-style:solid;border-color:var(--t);background:var(--l);color:var(--ink)}#bench button:not(:has(img)){grid-template-columns:1fr;justify-items:center}#bench img{width:30px;height:30px;object-fit:contain;pointer-events:none}#bench small{font:800 10px/1.1 Nunito,sans-serif;text-align:left;overflow:hidden}
-#bench [aria-pressed=true]{border:2px solid var(--ink);background:var(--sun);outline:2px solid var(--ink)}#bench.ask button:not([aria-pressed=true]){opacity:.6}
-#tiles button.onb{outline:2px dashed var(--ink);outline-offset:-4px}#tiles button.onb::before{content:"Bench";position:absolute;left:6px;top:6px;padding:2px 5px;border-radius:6px;background:var(--ink);color:#fff;font:800 10px/1 Nunito,sans-serif}
+.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
 .panel.wide .card#team:has(>h2+.scroll){grid-template-rows:auto minmax(0,1fr)}
 .pips{display:flex;justify-content:center;gap:2px;margin-top:2px}.pips i{width:8px;height:5px;border-radius:5px 0;background:rgba(43,34,51,.2)}.pips i.on{background:#3f8a2f}
 #tiles button{border-color:var(--t)}
@@ -2660,7 +2655,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-100-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -4237,7 +4232,7 @@ function benchTap(k){const i=bAt;bAt=-1;if(BONDOF[k]<0){drawTeam();return put('m
   if(team.includes(k)){team=byCost(team.filter(o=>o!==k));save.loads[save.load]=team.map(o=>PLANT[o].a)}
   setBench(b);keep();tellTeam();put('msg',PLANT[k].n+' is on the bench.')}
 /* Every tap counts at once, so a game that starts while someone is still choosing uses what they have. back is where Done leads. */
-function choose(back){out=inn=bAt=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="bench" role="group" aria-label="Bench"></div><div id="tl"></div><div class="picks" id="tp"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
+function choose(back){out=inn=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="tl"></div><div class="picks" id="tp"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
   teamPicks();teamTiles();
   let timer=0,long=false;const tile=e=>e.target.closest('button');

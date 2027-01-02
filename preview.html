@@ -149,7 +149,7 @@ button:disabled{opacity:.5;cursor:default}
 #tiles button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 #tiles button[aria-pressed=true] img,#tiles .inn img{opacity:1}#tiles .inn{border-color:var(--ink);outline:3px solid var(--sun)}
 #team h2:has(#lo){align-items:center;justify-content:flex-start;gap:12px}#lo .loads{width:150px}#tn{margin-left:auto;white-space:nowrap}@media(max-width:350px){#team h2:has(#lo){gap:6px}#tn{font-size:20px}}#tl #bondB{margin-top:0}
-@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/6/3}.panel.wide .card#team:has(#bench){grid-template:auto auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#bench)>#tiles{grid-area:1/2/7/3}}
+@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/6/3}}
 #slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 #slots button,#slots i{position:relative;min-width:0;min-height:58px;padding:3px 0;border:2px solid var(--t);border-radius:10px;background:var(--l);box-shadow:none}
 #slots button{display:grid;justify-items:center;align-content:center;gap:1px;touch-action:manipulation}#slots button:active{transform:none}#slots i{border:2px dashed rgba(43,34,51,.3);background:none}
@@ -248,12 +248,7 @@ button:disabled{opacity:.5;cursor:default}
 .chips{display:flex;gap:5px}.card .chips.two button{flex:1 1 0;min-height:50px;font:400 20px/1 "Lilita One",Nunito,sans-serif}.chips.two button:nth-child(n+3),.card .chips.two:has(button:nth-child(3)) button{font-size:17px;padding:4px 3px}.chips.two small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
 .card .loads button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 .panel.wide .card#team:has(.chips),.panel.wide .card#team:has(>.purse){grid-template-rows:auto auto minmax(0,1fr)}
-.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto auto minmax(0,1fr) auto}.panel.wide .card#team:has(#bench){grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
-#bench{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:3px;align-items:center}#bench>b{font:800 13px/1 Nunito,sans-serif;padding-right:4px}
-#bench button{position:relative;min-width:0;min-height:44px;padding:2px 0;border:2px dashed rgba(43,34,51,.3);border-radius:10px;background:none;box-shadow:none;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:2px;font:800 18px/1 Nunito,sans-serif;color:rgba(43,34,51,.5);touch-action:manipulation}
-#bench button:has(img){border-style:solid;border-color:var(--t);background:var(--l);color:var(--ink)}#bench button:not(:has(img)){grid-template-columns:1fr;justify-items:center}#bench img{width:30px;height:30px;object-fit:contain;pointer-events:none}#bench small{font:800 10px/1.1 Nunito,sans-serif;text-align:left;overflow:hidden}
-#bench [aria-pressed=true]{border:2px solid var(--ink);background:var(--sun);outline:2px solid var(--ink)}#bench.ask button:not([aria-pressed=true]){opacity:.6}
-#tiles button.onb{outline:2px dashed var(--ink);outline-offset:-4px}#tiles button.onb::before{content:"Bench";position:absolute;left:6px;top:6px;padding:2px 5px;border-radius:6px;background:var(--ink);color:#fff;font:800 10px/1 Nunito,sans-serif}
+.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
 .panel.wide .card#team:has(>h2+.scroll){grid-template-rows:auto minmax(0,1fr)}
 .pips{display:flex;justify-content:center;gap:2px;margin-top:2px}.pips i{width:8px;height:5px;border-radius:5px 0;background:rgba(43,34,51,.2)}.pips i.on{background:#3f8a2f}
 #tiles button{border-color:var(--t)}
@@ -1063,14 +1058,12 @@ const BONDS=[['Cats','rate',CATS],
 const BONDOF=PLANT.map(P=>BONDS.findIndex(B=>B.a.includes(P.a)));
 const bondCount=T=>{const n=BONDS.map(()=>0);for(const k of new Set(T||[]))if(BONDOF[k]>=0)n[BONDOF[k]]++;return n},bondStep=n=>BONDAT.filter(m=>n>=m).length-1;
 const bonded=new WeakMap();
-function bondOf(t,what){const B=BONDS[BONDOF[t.k]],T=crew[t.p],N=benches[t.p];if(!B||B.up!==what||!T)return 0;
-let c=bonded.get(T);if(!c||c.len!==T.length||c.b!==N)bonded.set(T,c={len:T.length,b:N,n:bondCount([...T,...(N||[])])});return BONDUP[what][bondStep(c.n[BONDOF[t.k]])]||0}
+function bondOf(t,what){const B=BONDS[BONDOF[t.k]],T=crew[t.p];if(!B||B.up!==what||!T)return 0;
+let c=bonded.get(T);if(!c||c.len!==T.length)bonded.set(T,c={len:T.length,n:bondCount(T)});return BONDUP[what][bondStep(c.n[BONDOF[t.k]])]||0}
 const bondText=(B,i)=>'+'+BONDUP[B.up][i]+'% '+BONDSAY[B.up];
 const TEAM=8;
-const BENCH=4;
 const STARTERS=['a_kampung','a_silver','t_tembusu','t_mangosteen','t_angsana'],kOf=a=>PLANT.findIndex(P=>P.a===a),FIRST=STARTERS.map(kOf).filter(k=>k>=0);
 const byCost=a=>a.sort((x,y)=>PLANT[x].cost-PLANT[y].cost||x-y);
-function cleanBench(a,T){return[...new Set(Array.isArray(a)?a:[])].filter(k=>Number.isInteger(k)&&PLANT[k]&&BONDOF[k]>=0&&!(T||[]).includes(k)).slice(0,BENCH)}
 function clean(a){const t=[...new Set(Array.isArray(a)?a:[])].filter(k=>Number.isInteger(k)&&PLANT[k]).slice(0,TEAM);return byCost(t.length?t:[...FIRST])}
 const WIND=.1,air=(P,d)=>(P.hit==='burst'?.3:WIND)+d/P.v;
 function turnBack(P,r,t,x,y){const l=Math.hypot(x-t.x,y-t.y)||1;return{x:t.x+(x-t.x)/l*r,y:t.y+(y-t.y)/l*r,t:WIND+r/P.v+.12}}
@@ -1240,7 +1233,7 @@ const ERRANDS=[
 const FEATS={pond:'Pond',flowers:'Flowers',rocks:'Rocks',thicket:'Thicket',beach:'Beach',mud:'Mudflat',reef:'Coral reef'},PKMAX={tree:8,feat:6};
 const OLDPARK=[[[726,1215],[379,1270],[447,714],[689,1095],[489,1186],[230,777]],[[869,804],[1382,1085],[1023,922],[1000,781],[927,1227],[1191,1056]],[[723,1372],[895,1639],[602,1652],[655,1530],[901,1399],[436,1397]],[[660,240],[240,691],[751,371],[684,650],[224,567],[751,489]],[[874,322],[825,237],[893,681],[1066,591],[1082,156],[900,158]]],OLDLAWN=[[700,1090],[1250,960],[700,1420],[560,520],[930,440]];
 const EARLY=[1000,10];
-function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,bench:Array.from({length:LOADS},()=>[]),mods:{on:{},dry:0,amber:0,offer:[]},pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[],tally:mendTally(null,[],[],x=>x)},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},hunt:{week:0,best:[0,0,0],got:0,wins:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
+function freshSave(){return{v:1,errands48:true,seeds:TRY?100000:500,sap:0,inv:{},loads:Array.from({length:LOADS},()=>[...STARTERS]),load:0,mods:{on:{},dry:0,amber:0,offer:[]},pods:{my:0,ep:0,sec:0,spot:{},sure:{},espot:{},esure:{},log:[],tally:mendTally(null,[],[],x=>x)},monsoon:{week:0,best:0,miles:0,prog:[0,0,0,0],got:0,top:{}},hunt:{week:0,best:[0,0,0],got:0,wins:{}},gift:'',hi:0,days:0,codes:[],clr:[],won:[],stats:{checkpoints:[],time:0,co:0,units:{},best:{},tens:{},run:{id:'',co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[]}},trips:TRIPS.map((_,i)=>({go:ERRANDS[i].id,units:[],end:0})),tut:{menu:0,fight:0,icon:0},park:{put:[],open:0,day:'',fell:[],vis:[],ghost:[]},set:{fx:1,map:1,lag:1,music:1,sound:1},vol:{music:70,fx:70}}}
 const PKNOTE='park1:';
 function parkNote(put){const m=put.map(q=>q.join()).join(';').match(/.{1,60}/g)||[''];return m.map((c,i)=>PKNOTE+m.length+':'+i+':'+c)}
 function parkRead(codes){const m=[];let n=0;for(const c of Array.isArray(codes)?codes:[]){const q=typeof c==='string'&&/^park1:(\d{1,3}):(\d{1,3}):([\w,;]*)$/.exec(c);if(q){n=+q[1];m[+q[2]]=q[3]}}
@@ -1287,7 +1280,7 @@ const log=arr(P.log).filter(e=>Array.isArray(e)&&name(e[0])).slice(0,100).map(([
 const upgrade=o.v===1&&!yes(o.errands48)&&!TRY;
 return{v:1,errands48:true,errandsNotice:upgrade||yes(o.errandsNotice),
 seeds:(o.seeds===undefined?f.seeds:n(o.seeds))+(upgrade?1000:0),sap:n(o.sap),inv,
-loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),bench:f.bench.map((_,i)=>[...new Set(arr(arr(o.bench)[i]).filter(name).map(now))].slice(0,BENCH)),
+loads:f.loads.map((d,i)=>{const t=[...new Set(arr(arr(o.loads)[i]).filter(name).map(now))].slice(0,TEAM);return t.length?t:d}),load:Math.min(LOADS-1,n(o.load)),
 pods:{my:n(P.my),ep:n(P.ep),sec:n(P.sec),spot:both(pick,P.spot),sure:both(yes,P.sure),espot:both(pick,P.espot),esure:both(yes,P.esure),log,tally:mendTally(P.tally,log,arr(o.codes),n)},
 mods:mendMods(o.mods,arr(o.codes),n,now),
 hunt:typeof mendHunt==='function'?mendHunt(o.hunt,n,obj,arr(o.codes).filter(text)):f.hunt,
@@ -1331,7 +1324,6 @@ const potsOf=t=>Object.fromEntries(t.map(k=>[k,qOf(k)]).filter(e=>e[1]));
 const cleanPots=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k])=>PLANT[k]).map(([k,q])=>[k,qIn(q)]));
 const tripOf=a=>save.trips.find(q=>q.end>Date.now()&&q.units.includes(a));
 const loadout=i=>clean(save.loads[i].map(kOf).filter(k=>k>=0&&owned(k)));
-const benchOf=(i,T=loadout(i))=>cleanBench((save.bench?.[i]||[]).map(kOf).filter(k=>k>=0&&owned(k)),T);
 const LEVELS={
 low:[{dmg:.08},{dmg:.08},{cd:.9},{fx:1.25,or:.08},{dmg:.08},{cost:.9},{fx:1.5,or:.08}],
 high:[{up:.1},{dmg:.1},{up:.1},{fx:1.25,or:.1},{dmg:.1,cd:.85},{fx:1.5,or:.1},{dmg:.25}],
@@ -1532,7 +1524,7 @@ avg.rare=Math.max(0,all-e-m-s);
 return Object.keys(TIERS).map((t,i)=>({t,got:T.n[i],avg:T.n[i]||!['secret','infernal','apo'].includes(t)?avg[t]:null})).filter(r=>r.got||!['infernal','apo'].includes(r.t))}
 
 let S=null,nid=1;
-let team=loadout(save.load),bench=benchOf(save.load,team),crew=[team,null,null,null],benches=[bench,null,null,null],pots=[potsOf(team),null,null,null];
+let team=loadout(save.load),crew=[team,null,null,null],pots=[potsOf(team),null,null,null];
 const mine=k=>grown(k,pots[me]?.[k]|0);
 const crowd=()=>1+links.length;
 let activeChallenge=null,weekPick=null,guestReport=null;
@@ -3577,8 +3569,8 @@ const bytes=new TextEncoder().encode('catappa-seat/'+roomCode+'/'+id);
 const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='3597',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const PRE='samsara-coop-td-100-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const VER=+PRE.match(/\d+/)[0],BUILD='752b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3636,7 +3628,7 @@ if(m.k==='gift')return giftHear(l,m);
 if(m.k==='pull')return pullHear(l,m);
 if(m.k==='pal'){if(palOK(m.a))pals[l.pid]=m.a;return shareLobby()}
 if(m.k==='bye'){leftBy.add(l.who);return drop(l)}
-if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);benches[l.pid]=cleanBench(m.b,crew[l.pid]);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
+if(m.k==='team'){if(!S||!S.lock[l.pid]){crew[l.pid]=clean(m.t);pots[l.pid]=cleanPots(m.q)}return shareLobby()}
 if(!S)return;
 if(m.k==='place'){const was=S.lock[l.pid],r=place(l.pid,m.x,m.y,m.t);if(S.lock[l.pid]!==was)shareLobby();send(l,{k:'ack',rid:m.rid,no:r.no||'',towers:pack()});if(r.t)shareTowers(l)}
 else if(m.k==='upAll'){const no=upgradeAll(l.pid,m.cost,m.batch);if(no)send(l,{k:'no',no});else shareTowers()}
@@ -3653,10 +3645,10 @@ else if(mode==='guest')on&&lastKf?migrate():bye?(roomGone(),lost('The host close
 let here=[];
 function shareLobby(){refreshInvite();const who=here,names=who.map(playerLabel),old=pickKey();here=[me,...links.map(l=>l.pid)].sort();prog[me]=done;pals[me]=myPal();
 if(on)rememberPlayers();if(!on){const previous=pickKey();fit();if(previous!==pickKey())clearVotes();readyMask=voteMask()}
-advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMask,roster,who:here,hp:me,crew,benches,pots,pals,stage,week:weekTag(),prog,busy:busy=busyNow(),lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages();roomNews(old,who,names)}
+advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMask,roster,who:here,hp:me,crew,pots,pals,stage,week:weekTag(),prog,busy:busy=busyNow(),lock:!!(S&&S.lock[l.pid])});drawLobby();drawTeam();drawStages();roomNews(old,who,names)}
 function startGame(){
 if(mode!=='solo'&&!canLaunch())return;
-if(mode==='host'){clearVotes();crew[me]=team;benches[me]=bench;pots[me]=potsOf(team)}
+if(mode==='host'){clearVotes();crew[me]=team;pots[me]=potsOf(team)}
 on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,week:weekTag(),i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
 for(const [who,pid] of seats)if(!links.some(l=>l.who===who&&l.pid===pid)){
 seats.delete(who);leftBy.delete(who);roster[pid]=null
@@ -3666,7 +3658,7 @@ shareLobby();keepAll()
 function toLobby(){if(mode==='solo'){const run=M.run,boss=M.hunt;stop();mode='menu';bars(false);return boss?hunt():run?monsoon():solo()}
 clearVotes();S=null;on=false;sel=0;drop1();for(const l of links){l.cur=null;send(l,{k:'room'})}hubHome();shareLobby();hub()}
 
-async function host(tries=0){stop();weekPick=null;clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];benches=[bench,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+async function host(tries=0){stop();weekPick=null;clearVotes();mode='host';me=0;hostP=0;here=[0];assignPlayer(me,preference);fit();owedWin.clear();leftBy.clear();crew=[team,null,null,null];pots=[potsOf(team),null,null,null];const g=gen;code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
 waiting('Opening a room…');const [relay,player,seat]=await Promise.all([relays(),roomPlayer('host'),roomSeat(code)]);if(g!==gen)return;ME=seat;
 assignPlayer(me,player,'host');
 peer=newPeer(PRE+code,relay);let opened=false,wait=1000;
@@ -3704,7 +3696,7 @@ links.splice(links.indexOf(old),1);
 try{old.conn.send({k:'duplicate'})}catch{}
 setTimeout(()=>{try{old.conn.close()}catch{}},500)
 }
-if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.metadata.team);benches[pid]=cleanBench(c.metadata&&c.metadata.bench,crew[pid]);pots[pid]=cleanPots(c.metadata&&c.metadata.pots);if(S)S.lock[pid]=false}
+if(!S||!S.lock[pid]||!who||seats.get(who)!==pid){crew[pid]=clean(c.metadata&&c.metadata.team);pots[pid]=cleanPots(c.metadata&&c.metadata.pots);if(S)S.lock[pid]=false}
 const player=c.metadata?.player;
 assignPlayer(pid,back&&roster[pid]?{...player,colour:roster[pid].colour}:player,c.peer);
 rememberSeat(who,pid);prog[pid]=got;pals[pid]=palOK(c.metadata?.pal)?c.metadata.pal:PAL0;const l=link(c,pid);l.who=who;links.push(l);gateHold=0;if(S)S.gold[pid]??=S.earned;if(S?.run)runJoin(pid);c.on('close',()=>drop(l));
@@ -3715,7 +3707,7 @@ setTimeout(()=>fail('Could not connect. One of the networks may be blocking the 
 const [relay,seat]=await Promise.all([relays(),roomSeat(c)]);if(g!==gen||ok)return;ME=seat;
 peer=newPeer(undefined,relay);
 peer.on('error',e=>{if(e.type==='peer-unavailable'&&now()>until&&g===gen&&!ok)roomGone(c);fail(e.type==='peer-unavailable'?'No open game with code '+c+'. Check the code, and that the host still has the game open. If both are fine, one of you may have an older version: close the game on both phones and open it again.':e.type==='browser-incompatible'?'This browser blocks direct connections.':'Could not reach the matchmaking service. Check your internet and try again.')});
-peer.on('open',async id=>{if(g!==gen||links.length||ok)return;const player=await roomPlayer(id);if(g!==gen||links.length||ok)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team,bench,pots:potsOf(team),pal:myPal(),done,player}});
+peer.on('open',async id=>{if(g!==gen||links.length||ok)return;const player=await roomPlayer(id);if(g!==gen||links.length||ok)return;const conn=peer.connect(PRE+c,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),pal:myPal(),done,player}});
 conn.on('open',()=>{if(g!==gen||ok)return conn.close();const l=link(conn,0);links=[l];l.ready=()=>{ok=true};conn.on('close',()=>drop(l))})})}
 function fromHost(l,m){
 if(m.k==='report'){guestReport=m;return}
@@ -3733,8 +3725,8 @@ if(!on&&m.round===lobbyRound){readyMask=m.mask;if(Array.isArray(m.busy))busy=m.b
 else if(m.k==='lobby'){
 const known=lobbyRound>0,who=here,names=who.map(playerLabel),old=pickKey();
 lobbyRound=m.round;readyMask=m.mask;if(Array.isArray(m.busy))busy=m.busy.map(n=>n&7);readRoster(m.roster);if(Array.isArray(m.who))here=m.who.map(p=>p&3);if(m.hp!==undefined)hostP=m.hp&3;if(Array.isArray(m.prog))prog=NAME.map((_,p)=>m.prog[p]|0);setStage(m.stage);activeChallenge=weekFrom(m.week);
-if(on)rememberPlayers();if(Array.isArray(m.pals))pals=NAME.map((_,p)=>p===me?myPal():palOK(m.pals[p])?m.pals[p]:PAL0);if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);benches=NAME.map((_,p)=>crew[p]?cleanBench(m.benches?.[p],crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
-if(V.lock){team=crew[me]||team;bench=benches[me]||bench;bar();if($('veil').dataset.is==='team')close()}else{const had=JSON.stringify([pots[me],benches[me]]);crew[me]=team;benches[me]=bench;pots[me]=potsOf(team);if(had!==JSON.stringify([pots[me],bench]))send(l,{k:'team',t:team,b:bench,q:pots[me]})}
+if(on)rememberPlayers();if(Array.isArray(m.pals))pals=NAME.map((_,p)=>p===me?myPal():palOK(m.pals[p])?m.pals[p]:PAL0);if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
+if(V.lock){team=crew[me]||team;bar();if($('veil').dataset.is==='team')close()}else{const had=JSON.stringify(pots[me]);crew[me]=team;pots[me]=potsOf(team);if(had!==JSON.stringify(pots[me]))send(l,{k:'team',t:team,q:pots[me]})}
 drawLobby();drawTeam();if(known)roomNews(old,who,names)}
 else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);activeChallenge=weekFrom(m.week);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
 else if(m.k==='run'){if(on&&M.run){V.mon=readRun(m.run);runChanged()}}
@@ -3782,7 +3774,7 @@ return G}
 function keepAll(){
 lastKeep=now();if(!S||!links.length)return;
 const order=[...new Set([...links.map(l=>l.pid),...expected()])];
-const m={k:'kf',s:freeze(S,1),nid,stage,hp:me,hme:ME,order,seats:[...seats],departed:[...leftBy],crew,benches,pots,prog};
+const m={k:'kf',s:freeze(S,1),nid,stage,hp:me,hme:ME,order,seats:[...seats],departed:[...leftBy],crew,pots,prog};
 const data=JSON.stringify(m),count=Math.ceil(data.length/PART_SIZE);
 if(count>MAX_PARTS)return;
 const packets=count===1?[m]:Array.from({length:count},(_,i)=>({
@@ -3850,7 +3842,7 @@ p.on('open',async id=>{
 if(over||g!==gen||!mig)return end(false);
 const player=await roomPlayer(id);
 if(over||g!==gen||!mig)return end(false);
-const c=p.connect(PRE+code,{reliable:true,serialization:'json',metadata:{me:ME,team,bench,pots:potsOf(team),pal:myPal(),done,player}});
+const c=p.connect(PRE+code,{reliable:true,serialization:'json',metadata:{me:ME,team,pots:potsOf(team),pal:myPal(),done,player}});
 c.on('close',()=>{if(!over)end(false);else if(l&&links.includes(l))drop(l)});
 c.on('error',()=>end(false));
 c.on('open',()=>{
@@ -3861,7 +3853,7 @@ peer=p;mode='guest';V.reset();l=link(c,0);links=[l];l.ready=()=>end(true)
 })}
 function takeOver(p,g){const kf=mig.kf;mig=null;peer=p;mode='host';hostP=me;
 S=thaw(kf.s);nid=Math.max(nid,kf.nid|0);setStage(kf.stage);want=kf.stage;S.challenge=activeChallenge=weekPick=weekFrom(S.challenge&&[S.challenge.week,S.challenge.i]);
-crew=NAME.map((_,q)=>kf.crew[q]?clean(kf.crew[q]):null);benches=NAME.map((_,q)=>crew[q]?cleanBench(kf.benches?.[q],crew[q]):null);pots=NAME.map((_,q)=>cleanPots(kf.pots&&kf.pots[q]));prog=NAME.map((_,q)=>kf.prog&&kf.prog[q]|0);
+crew=NAME.map((_,q)=>kf.crew[q]?clean(kf.crew[q]):null);pots=NAME.map((_,q)=>cleanPots(kf.pots&&kf.pots[q]));prog=NAME.map((_,q)=>kf.prog&&kf.prog[q]|0);
 seats=new Map(Array.isArray(kf.seats)?kf.seats.filter(([w])=>w!==ME):[]);if(kf.hme&&kf.hme!==ME)seats.set(kf.hme,kf.hp);
 owedWin.clear();leftBy.clear();for(const w of kf.departed||[])if(seats.has(w))leftBy.add(w);acc=0;localShots=[];netShots=[];V.reset();on=true;sel=0;
 waitFor={until:now()+20000,want:new Set(kf.order.filter(q=>q!==kf.hp&&q!==me))};
@@ -3869,11 +3861,11 @@ if(roster[me]?.proof)roomPlayer('host').then(player=>{
 if(g!==gen||mode!=='host')return;
 assignPlayer(me,{...player,colour:roster[me].colour},'host');shareLobby()
 });
-team=crew[me]||team;bench=benches[me]||bench;here=[me];room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
+team=crew[me]||team;here=[me];room(g);shut();bars(true);toast('You are hosting now.'+(waitFor.want.size?' Waiting for the others to come back.':''),3500);if(!waitFor.want.size)waitFor=null}
 function orphan(){pop('<h2>Lost the other players</h2><p>If your connection dropped, one of them may have taken over the game. You can join them, or carry on alone.</p>',[['Join them',()=>{const c=code;stop();mode='menu';newest(c,()=>join(c,now()+90000))}],['Keep playing']],'orphan')}
 const pace=()=>'New wave every '+BREAK+'s.';
 function stop(){grants.clear();checking.clear();lobbyRound=readyMask=0;gateHost=false;gateHold=0;busy=[];gateCount(false);unlist();roster=[];gen++;lastKf=null;mig=null;waitFor=null;for(const l of links)try{l.conn.send({k:'bye'})}catch{}
-const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();team=loadout(save.load);bench=benchOf(save.load,team);ghost=null;from=null;fingers.clear();sel=0;V.reset()}
+const p=peer;peer=null;links=[];if(p)setTimeout(()=>p.destroy(),150);S=null;on=false;seats.clear();team=loadout(save.load);ghost=null;from=null;fingers.clear();sel=0;V.reset()}
 function restart(){if(mode!=='solo')return;fresh=0;S=newGame();shareTowers();shareLobby();if($('veil').dataset.is==='over')close()}
 
 const V={towers:[],snaps:[],off:null,pend:new Map(),rid:1,confirm:null,lock:false,
@@ -6204,8 +6196,8 @@ function close(){shut();$('veil').hidden=true;$('veil').dataset.is='';$('veil').
 function bars(on){focusPlayer(-1);emoBars(on);$('players').hidden=!on||mode==='solo';if(supports("7.7"))on?tg.disableVerticalSwipes():tg.enableVerticalSwipes();if(!on){hurt(null);panel(null);for(const id of['spd','swap','mini','boonB','huntB'])$(id).hidden=true}$('tools').hidden=$('info').hidden=$('bot').hidden=!on;resize();lagUI()}
 function play(){ascMenu.release();hubOn=false;if(stroll)HubScene.release();rememberPlayers();bar();bars(true);opening();awake();if(activeChallenge)return toast(activeChallenge.title+' · '+weekText(activeChallenge),3500);if(stage===1&&due('fight'))return;if(M.hunt)return huntSheet('h_'+GIANTS[M.hunt.b][0]),toast(M.n+' · '+HUNT_LEVELS[M.hunt.l].n+' · Arrives wave '+HUNT_IN,2500);if(M.run)return toast(M.n+' · No last wave',2200);toast('Stage '+M.tag+' · '+M.n+' · '+M.waves+' waves'+(done?'':' · Drag to deploy'),2200)}
 const strip=t=>'<span class="team" role="img" aria-label="Team: '+t.map(k=>PLANT[k].n).join(', ')+'">'+t.map(img).join('')+'</span>';
-function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];benches=[bench,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
-function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];benches=[bench,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=hub;
+function soloGo(){stop();mode='solo';me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];startGame()}
+function solo(){activeChallenge=null;me=0;hostP=0;crew=[team,null,null,null];pots=[potsOf(team),null,null,null];fit();show('solo','<div class="card stg"></div><div class="card" id="mine"></div><button class="main" id="mP">Start</button><button class="small" id="mB">Back</button>');drawMine();drawStage();$('mB').onclick=hub;
 $('mP').onclick=soloGo}
 function drawMine(){if($('veil').dataset.is!=='solo')return;$('mine').innerHTML='<b>Your team</b><button class="pickb">Edit team</button>'+strip(team)+loads();$('mine').querySelector('.pickb').onclick=()=>choose(solo);wireLoads($('mine'))}
 
@@ -6233,13 +6225,13 @@ const slots=()=>Math.min(TEAM,PLANT.length);
 const pips=(q,k)=>'<span class="pips'+(PLANT[k]?.wake&&q>=COPIES-1?' woke':'')+'" role="img" aria-label="'+(PLANT[k]?.wake&&q>=COPIES-1?'Awakened':'Potential '+q+' of '+(COPIES-1))+'">'+Array.from({length:COPIES-1},(_,i)=>'<i'+(i<q?' class="on"':'')+'></i>').join('')+'</span>';
 const tint=P=>'style="--t:'+TIERS[P.tier].c+';--l:'+TIERS[P.tier].l+'"';
 const loads=few=>'<span class="loads'+(few?' few':'')+'" role="group" aria-label="Loadout">'+save.loads.map((_,i)=>'<button data-l="'+i+'" aria-pressed="'+(i===save.load)+'" aria-label="Team '+(i+1)+'">'+(few?'':'Team ')+(i+1)+'</button>').join('')+'</span>';
-function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{const o=e.target.closest('button');if(!o||fixed())return;save.load=+o.dataset.l;out=inn=bAt=-1;keep();team=loadout(save.load);bench=benchOf(save.load,team);tellTeam();
+function wireLoads(box){const b=box.querySelector('.loads');if(b)b.onclick=e=>{const o=e.target.closest('button');if(!o||fixed())return;save.load=+o.dataset.l;out=inn=-1;keep();team=loadout(save.load);tellTeam();
 if($('veil').dataset.is==='team')hint()}}
-function tellTeam(){if(mode!=='menu'){crew[me]=team;benches[me]=bench;pots[me]=potsOf(team)}bar();if(mode==='host')shareLobby();else if(mode==='guest')send(links[0],{k:'team',t:team,b:bench,q:potsOf(team)});drawLobby();drawMine();drawTeam()}
-let out=-1,inn=-1,bAt=-1;
-const hint=()=>put('msg',bAt>=0?(bench[bAt]!==undefined?'Pick a unit for the bench, or tap '+PLANT[bench[bAt]].n+' again to take it off.':'Pick a unit for the bench. It counts toward your bonds but can’t be placed.'):out>=0?'Pick a replacement, or tap '+PLANT[out].n+' again to remove.':inn>=0?'Replace which unit with '+PLANT[inn].n+'?':team.length>=TEAM?'Team full. Tap a unit to swap it.':'Tap to add or remove units.');
-function teamTap(k,top,back){if(fixed())return back();if(bAt>=0)return benchTap(k);const has=team.includes(k);
-const set=(t,m)=>{out=inn=-1;team=byCost(t);setBench(bench);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
+function tellTeam(){if(mode!=='menu'){crew[me]=team;pots[me]=potsOf(team)}bar();if(mode==='host')shareLobby();else if(mode==='guest')send(links[0],{k:'team',t:team,q:potsOf(team)});drawLobby();drawMine();drawTeam()}
+let out=-1,inn=-1;
+const hint=()=>put('msg',out>=0?'Pick a replacement, or tap '+PLANT[out].n+' again to remove.':inn>=0?'Replace which unit with '+PLANT[inn].n+'?':team.length>=TEAM?'Team full. Tap a unit to swap it.':'Tap to add or remove units.');
+function teamTap(k,top,back){if(fixed())return back();const has=team.includes(k);
+const set=(t,m)=>{out=inn=-1;team=byCost(t);save.loads[save.load]=team.map(o=>PLANT[o].a);keep();tellTeam();
 put('msg',team.every(o=>grown(o,qOf(o)).cost>START)?'Include a unit costing '+START+' gold or less.':m)};
 const swap=(a,b)=>set([...team.filter(o=>o!==a),b],PLANT[b].n+' replaced '+PLANT[a].n+'.');
 if(has&&inn>=0)return swap(k,inn);
@@ -6249,16 +6241,7 @@ if(has&&(!top||out===k)&&team.length>1)return set(team.filter(o=>o!==k),PLANT[k]
 const last=has&&(!top||out===k);
 if(has)out=last?-1:k;else inn=inn===k?-1:k;
 drawTeam();if(last)put('msg','Keep at least one.');else hint()}
-const setBench=b=>{bench=cleanBench(b,team);save.bench[save.load]=bench.map(o=>PLANT[o].a)};
-function benchSpot(i,back){if(fixed())return back();const k=bench[i];out=inn=-1;
-if(bAt===i&&k!==undefined){bAt=-1;setBench(bench.filter(o=>o!==k));keep();tellTeam();return put('msg',PLANT[k].n+' left the bench.')}
-bAt=bAt===i?-1:Math.min(i,bench.length);drawTeam();hint()}
-function benchTap(k){const i=bAt;bAt=-1;if(BONDOF[k]<0){drawTeam();return put('msg',PLANT[k].n+' has no bond, so it can’t sit on the bench.')}
-if(team.includes(k)&&team.length<2){drawTeam();return put('msg','Keep at least one in the team.')}
-const b=bench.filter(o=>o!==k);b.splice(Math.min(i,b.length),bench[i]!==undefined&&bench[i]!==k?1:0,k);
-if(team.includes(k)){team=byCost(team.filter(o=>o!==k));save.loads[save.load]=team.map(o=>PLANT[o].a)}
-setBench(b);keep();tellTeam();put('msg',PLANT[k].n+' is on the bench.')}
-function choose(back){out=inn=bAt=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="bench" role="group" aria-label="Bench"></div><div id="tl"></div><div class="picks" id="tp"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
+function choose(back){out=inn=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="tl"></div><div class="picks" id="tp"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
 $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
 teamPicks();teamTiles();
 let timer=0,long=false;const tile=e=>e.target.closest('button');
@@ -6266,7 +6249,6 @@ for(const el of[$('slots'),$('tiles')]){
 el.onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
 el.onpointerup=el.onpointercancel=el.onpointerleave=el.onscroll=()=>clearTimeout(timer);el.oncontextmenu=e=>e.preventDefault();
 el.onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);teamTap(+b.dataset.k,el.id==='slots',back)}}
-$('bench').onclick=e=>{const b=e.target.closest('button');if(b)benchSpot(+b.dataset.b,back)};
 hint();drawTeam()}
 let tShow='all',tSort='group';
 function teamPicks(){const all=PLANT.map((_,k)=>k).filter(owned),opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
@@ -6276,16 +6258,14 @@ function teamTiles(){const at=PLANT.map((_,k)=>k).filter(k=>owned(k)&&(tShow==='
 const rows=tSort==='group'?GROUPS.map(g=>[g,null,byCost(at.filter(k=>groupOf(PLANT[k])===g))]):shelves(at,tSort);
 $('tiles').innerHTML=rows.map(([g,c,a])=>a.length?(g?'<h3'+(c?' style="color:'+c+'"':'')+'>'+g+'</h3>':'')+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(BONDOF[k]<0?'':'<small class="bd">'+BONDS[BONDOF[k]].n+'</small>')+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';$('tiles').scrollTop=0}
 const bondRow=T=>{const n=bondCount(T);return'<button id="bondB"><b>Bonds</b>'+BONDS.map((B,i)=>[B,n[i],bondStep(n[i])]).filter(q=>q[2]>=0).sort((a,b)=>b[1]-a[1]).map(([B,c,s])=>'<span>'+B.n+' '+c+(BONDAT[s+1]?'/'+BONDAT[s+1]:'')+' · '+bondText(B,s)+'</span>').join('')+'<i>›</i></button>'};
-function bondBook(){const n=bondCount([...team,...bench]),see=reserveKeys();pop('<h2>Bonds</h2><div class="scroll"><p>Different units in your team and on its bench</p>'+BONDS.map((B,i)=>{const s=bondStep(n[i]);
-return'<h3>'+B.n+' · '+n[i]+'</h3><div class="bondN">'+BONDAT.map((m,j)=>'<span class="'+(j===s?'on':'')+'"><b>'+m+'</b> · +'+BONDUP[B.up][j]+'%</span>').join('')+'<small>'+BONDSAY[B.up]+'</small></div><div class="bondU">'+byCost(see.filter(k=>BONDOF[k]===i&&owned(k))).map(k=>'<span class="'+(team.includes(k)||bench.includes(k)?'on':'')+'">'+img(k)+'</span>').join('')+'</div>'}).join('')+'</div>',[['Close']],'tall')}
+function bondBook(){const n=bondCount(team),see=reserveKeys();pop('<h2>Bonds</h2><div class="scroll"><p>Different units in your team</p>'+BONDS.map((B,i)=>{const s=bondStep(n[i]);
+return'<h3>'+B.n+' · '+n[i]+'</h3><div class="bondN">'+BONDAT.map((m,j)=>'<span class="'+(j===s?'on':'')+'"><b>'+m+'</b> · +'+BONDUP[B.up][j]+'%</span>').join('')+'<small>'+BONDSAY[B.up]+'</small></div><div class="bondU">'+byCost(see.filter(k=>BONDOF[k]===i&&owned(k))).map(k=>'<span class="'+(team.includes(k)?'on':'')+'">'+img(k)+'</span>').join('')+'</div>'}).join('')+'</div>',[['Close']],'tall')}
 function drawTeam(){if($('veil').dataset.is!=='team')return;if(!team.includes(out))out=-1;if(team.includes(inn)||team.length<TEAM)inn=-1;
 const bar=$('slots'),now=team.map(k=>'<button data-k="'+k+'" aria-label="'+PLANT[k].n+'" '+tint(PLANT[k])+'>'+img(k)+'<small>'+grown(k,qOf(k)).cost+'</small></button>').join('')+'<i></i>'.repeat(slots()-team.length);
 if(bar.now!==now){bar.now=now;bar.innerHTML=now}bar.classList.toggle('ask',inn>=0);for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.k===out);
-put('tn',team.length+' / '+slots());$('lo').innerHTML=loads(1);wireLoads($('lo'));$('tl').innerHTML=bondRow([...team,...bench])+merchantNote();
-const bn=Array.from({length:BENCH},(_,i)=>{const k=bench[i];return'<button data-b="'+i+'" aria-pressed="'+(i===bAt)+'"'+(k===undefined?' aria-label="Empty bench place">+':' aria-label="'+PLANT[k].n+' on the bench" '+tint(PLANT[k])+'>'+img(k)+'<small>'+BONDS[BONDOF[k]].n+'</small>')+'</button>'}).join('');
-const bb=$('bench');if(bb.now!==bn){bb.now=bn;bb.innerHTML='<b>Bench</b>'+bn}bb.classList.toggle('ask',bAt>=0);$('bondB').onclick=bondBook;
+put('tn',team.length+' / '+slots());$('lo').innerHTML=loads(1);wireLoads($('lo'));$('tl').innerHTML=bondRow(team)+merchantNote();$('bondB').onclick=bondBook;
 const mates=mode==='host'||mode==='guest'?here.filter(p=>p!==me&&crew[p]):[];
-for(const b of $('tiles').querySelectorAll('button')){const k=+b.dataset.k,who=mates.filter(p=>crew[p].includes(k));b.setAttribute('aria-pressed',team.includes(k));b.classList.toggle('inn',k===inn);b.classList.toggle('onb',bench.includes(k));
+for(const b of $('tiles').querySelectorAll('button')){const k=+b.dataset.k,who=mates.filter(p=>crew[p].includes(k));b.setAttribute('aria-pressed',team.includes(k));b.classList.toggle('inn',k===inn);
 b.lastChild.innerHTML=who.map(p=>'<i style="--c:'+COL[p]+'" role="img" aria-label="'+NAME[p]+' has it"></i>').join('')}}
 $('swap').onclick=()=>{if(!$('veil').dataset.is&&!fixed())choose(close)};
 const seedPic='<svg class="cur" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5C16 5 17.5 12 10 18.5 2.5 12 4 5 10 1.5z" fill="#a63a56" stroke="#2b2233" stroke-width="1.6"/><path d="M10 1.5C14 4 15.4 7 15 9.2 11.5 7.6 8.5 7.6 5 9.2 4.6 7 6 4 10 1.5z" fill="#9cba44"/><path d="M12.6 6c1 2.6.7 5.2-.8 8" fill="none" stroke="#fff6df" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg>';
@@ -6617,7 +6597,7 @@ backWire();$('profile').onclick=()=>profile();$('browse').onclick=browse;$('frie
 $('mH').onclick=()=>newest('host',()=>{want=opens(done);host()});$('mJ').onclick=()=>ask();$('mB').onclick=playMenu}
 function fight(){activeChallenge=null;stop();bar();mode='menu';bars(false);want=save.tut.fight===2?1:opens(done);solo()}
 function redraw(){const is=$('veil').dataset.is;if(is==='pods')pods(side);else if(is==='reserve')reserve();else if(is==='errands')errands();else if(is==='modify')modify()}
-addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bench=benchOf(save.load,team);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&(is==='menu'||is==='hub'))is==='hub'?hub():menu();else if($('sheet').hidden)redraw()});
+addEventListener('storage',e=>{if(e.key!==KEY)return;loadSave();if(mode!=='menu')return;team=loadout(save.load);bar();const is=$('veil').dataset.is;if($('sheet').hidden&&(is==='menu'||is==='hub'))is==='hub'?hub():menu();else if($('sheet').hidden)redraw()});
 
 let only='all',rShow='all',sortBy='tier';
 const SORTS={tier:['Rarity'],role:['Role'],type:['Attack type'],bond:['Bond'],cost:['Cost']};
@@ -9145,7 +9125,7 @@ storeCampaign();verifySession()
 }]],"campaign");
 else verifySession();
 
-(()=>{const q=new URLSearchParams(location.search);if(q.has('signin'))return setTimeout(()=>{account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()},1500);if(q.has('team'))return setTimeout(()=>{account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame();setTimeout(()=>{try{if(save.tut)save.tut={...save.tut,all:1};const w=q.get('bench');if(w){save.bench[save.load]=w.split(',');bench=benchOf(save.load,team)}choose(hub);const s=+q.get('spot');if(q.has('spot'))benchSpot(s,hub);if(q.get('sort'))$('tSort').value=q.get('sort')}catch(e){document.title='team failed: '+e.message}},2500)},1500);if(!q.has('demo'))return;const tag=q.get('demo')||'2-7',fol=+(q.get('follow')||0),zoom=+(q.get('z')||2.2),lv=+(q.get('lv')||1);
+(()=>{const q=new URLSearchParams(location.search);if(q.has('signin'))return setTimeout(()=>{account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()},1500);if(!q.has('demo'))return;const tag=q.get('demo')||'2-7',fol=+(q.get('follow')||0),zoom=+(q.get('z')||2.2),lv=+(q.get('lv')||1);
 let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()}if(!mug.length)return setTimeout(go,300);if(!window.__wait){window.__wait=1;return setTimeout(go,4000)}try{
   const iso=kOf('a_isopod'),trees=['t_seraya','t_camphor','t_tualang','t_cempedak','t_durian','t_kapok'].map(kOf).filter(k=>k>=0);
   try{Object.defineProperty(document,'hidden',{get:()=>false})}catch{}const n=STAGES.findIndex(m=>m.tag===tag)+1;stop();mode='solo';me=0;hostP=0;setStage(n);team=[iso,...trees];crew=[team,null,null,null];pots=[{},null,null,null];
