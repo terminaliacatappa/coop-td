@@ -155,7 +155,7 @@ button:disabled{opacity:.5;cursor:default}
 #tiles button[aria-pressed=true] img,#tiles .inn img{opacity:1}#tiles .inn{border-color:var(--ink);outline:3px solid var(--sun)}
 /* The team above the list, always in view */
 #team h2:has(#lo){align-items:center;justify-content:flex-start;gap:12px}#lo .loads{width:150px}#tn{margin-left:auto;white-space:nowrap}@media(max-width:350px){#team h2:has(#lo){gap:6px}#tn{font-size:20px}}#tl #bondB{margin-top:0}
-@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/5/3}}
+@media(max-height:500px) and (min-width:610px){.panel.wide:has(#slots){width:min(820px,100%);height:100%}.panel.wide .card#team:has(#slots){grid-template:auto auto auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#team:has(#slots)>*{grid-column:1}#team:has(#slots)>#tiles{grid-area:1/2/6/3}}
 #slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 #slots button,#slots i{position:relative;min-width:0;min-height:58px;padding:3px 0;border:2px solid var(--t);border-radius:10px;background:var(--l);box-shadow:none}
 #slots button{display:grid;justify-items:center;align-content:center;gap:1px;touch-action:manipulation}#slots button:active{transform:none}#slots i{border:2px dashed rgba(43,34,51,.3);background:none}
@@ -257,7 +257,7 @@ button:disabled{opacity:.5;cursor:default}
 .chips{display:flex;gap:5px}.card .chips.two button{flex:1 1 0;min-height:50px;font:400 20px/1 "Lilita One",Nunito,sans-serif}.chips.two button:nth-child(n+3),.card .chips.two:has(button:nth-child(3)) button{font-size:17px;padding:4px 3px}.chips.two small{display:block;margin-top:3px;font:700 13px/1 Nunito,sans-serif}.chips button{flex:1 1 auto;padding:4px 7px;font-size:14px}
 .card .loads button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
 .panel.wide .card#team:has(.chips),.panel.wide .card#team:has(>.purse){grid-template-rows:auto auto minmax(0,1fr)}
-.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.panel.wide .card#team:has(#tl){grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
 .panel.wide .card#team:has(>h2+.scroll){grid-template-rows:auto minmax(0,1fr)}
 .pips{display:flex;justify-content:center;gap:2px;margin-top:2px}.pips i{width:8px;height:5px;border-radius:5px 0;background:rgba(43,34,51,.2)}.pips i.on{background:#3f8a2f}
 #tiles button{border-color:var(--t)}
@@ -4218,16 +4218,23 @@ function teamTap(k,top,back){if(fixed())return back();const has=team.includes(k)
   if(has)out=last?-1:k;else inn=inn===k?-1:k;
   drawTeam();if(last)put('msg','Keep at least one.');else hint()}
 /* Every tap counts at once, so a game that starts while someone is still choosing uses what they have. back is where Done leads. */
-function choose(back){out=inn=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="tl"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
+function choose(back){out=inn=-1;show('team','<div class="card" id="team"><h2><span>Team</span><span id="lo"></span><span id="tn"></span></h2><div id="slots" role="group" aria-label="Active units"></div><div id="tl"></div><div class="picks" id="tp"></div><div id="tiles"></div><p id="msg" role="status"></p></div><button class="main" id="mK">Done</button>');
   $('veil').firstChild.classList.add('wide');$('mK').onclick=back;
-  const all=PLANT.map((_,k)=>k).filter(owned),groups=GROUPS;
-  $('tiles').innerHTML=groups.map(g=>{const a=byCost(all.filter(k=>groupOf(PLANT[k])===g));return a.length?'<h3>'+g+'</h3>'+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(BONDOF[k]<0?'':'<small class="bd">'+BONDS[BONDOF[k]].n+'</small>')+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):''}).join('');
+  teamPicks();teamTiles();
   let timer=0,long=false;const tile=e=>e.target.closest('button');
   for(const el of[$('slots'),$('tiles')]){
     el.onpointerdown=e=>{const b=tile(e);long=false;clearTimeout(timer);if(b)timer=setTimeout(()=>{long=true;detail(+b.dataset.k)},500)};
     el.onpointerup=el.onpointercancel=el.onpointerleave=el.onscroll=()=>clearTimeout(timer);el.oncontextmenu=e=>e.preventDefault();
     el.onclick=e=>{const b=tile(e);if(!b||long)return void(long=false);teamTap(+b.dataset.k,el.id==='slots',back)}}
   hint();drawTeam()}
+/* The Reserve's Show and Sort by, under the team bar. Group, the first way, is the one the team screen always had. */
+let tShow='all',tSort='group';
+function teamPicks(){const all=PLANT.map((_,k)=>k).filter(owned),opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
+  $('tp').innerHTML='<label>Show <select id="tKind">'+opt('all','Everything',tShow)+GROUPS.filter(g=>all.some(k=>groupOf(PLANT[k])===g)).map(g=>opt(g,g,tShow)).join('')+'</select></label><label>Sort by <select id="tSort">'+[['group',['Group']],...Object.entries(SORTS)].map(([v,[n]])=>opt(v,n,tSort)).join('')+'</select></label>';
+  $('tKind').onchange=e=>{tShow=e.target.value;teamTiles();drawTeam()};$('tSort').onchange=e=>{tSort=e.target.value;teamTiles();drawTeam()}}
+function teamTiles(){const at=PLANT.map((_,k)=>k).filter(k=>owned(k)&&(tShow==='all'||groupOf(PLANT[k])===tShow));
+  const rows=tSort==='group'?GROUPS.map(g=>[g,null,byCost(at.filter(k=>groupOf(PLANT[k])===g))]):shelves(at,tSort);
+  $('tiles').innerHTML=rows.map(([g,c,a])=>a.length?(g?'<h3'+(c?' style="color:'+c+'"':'')+'>'+g+'</h3>':'')+a.map(k=>{const P=PLANT[k];return'<button data-k="'+k+'" '+tint(P)+'>'+img(k)+P.n+'<small class="tgs">'+shape(P)+typeOf(P)+'</small>'+classOf(P).map(n=>'<small class="tgs">'+crest(n)+n+'</small>').join('')+'<small>'+grown(k,qOf(k)).cost+' gold</small>'+pips(potOf(k),k)+(BONDOF[k]<0?'':'<small class="bd">'+BONDS[BONDOF[k]].n+'</small>')+(tripOf(P.a)?'<small class="away">On an errand</small>':'')+'<span class="dots"></span></button>'}).join(''):'').join('')||'<p class="none">Nothing here yet.</p>';$('tiles').scrollTop=0}
 /* The team's bonds with 2 units or more, or one short of that. Tapping them opens the whole list. */
 const bondRow=T=>{const n=bondCount(T);return'<button id="bondB"><b>Bonds</b>'+BONDS.map((B,i)=>[B,n[i],bondStep(n[i])]).filter(q=>q[2]>=0).sort((a,b)=>b[1]-a[1]).map(([B,c,s])=>'<span>'+B.n+' '+c+(BONDAT[s+1]?'/'+BONDAT[s+1]:'')+' · '+bondText(B,s)+'</span>').join('')+'<i>›</i></button>'};
 function bondBook(){const n=bondCount(team),see=reserveKeys();pop('<h2>Bonds</h2><div class="scroll"><p>Different units in your team</p>'+BONDS.map((B,i)=>{const s=bondStep(n[i]);
@@ -4375,11 +4382,11 @@ let only='all',rShow='all',sortBy='tier';
 /* How the Reserve can be laid out: the headings each unit goes under, in order. Within a heading, rarest first, then cheapest. */
 const SORTS={tier:['Rarity'],role:['Role'],type:['Attack type'],bond:['Bond'],cost:['Cost']};
 const rareFirst=a=>a.sort((x,y)=>RANK.indexOf(PLANT[y].tier)-RANK.indexOf(PLANT[x].tier)||PLANT[x].cost-PLANT[y].cost||x-y);
-function shelves(at){
-  if(sortBy==='cost')return[['',null,byCost(at)]];
-  if(sortBy==='role')return[...CLASS.map(([n])=>n),'Damage only'].map(n=>[n,null,rareFirst(at.filter(k=>(classOf(PLANT[k])[0]||'Damage only')===n))]);
-  if(sortBy==='bond')return[...BONDS.map((B,i)=>[B.n,null,rareFirst(at.filter(k=>BONDOF[k]===i))]),['No bond',null,at.filter(k=>BONDOF[k]<0)]];
-  if(sortBy==='type')return Object.keys(GLYPH).map(n=>[n,null,rareFirst(at.filter(k=>typeOf(PLANT[k])===n))]);
+function shelves(at,by=sortBy){
+  if(by==='cost')return[['',null,byCost(at)]];
+  if(by==='role')return[...CLASS.map(([n])=>n),'Damage only'].map(n=>[n,null,rareFirst(at.filter(k=>(classOf(PLANT[k])[0]||'Damage only')===n))]);
+  if(by==='bond')return[...BONDS.map((B,i)=>[B.n,null,rareFirst(at.filter(k=>BONDOF[k]===i))]),['No bond',null,at.filter(k=>BONDOF[k]<0)]];
+  if(by==='type')return Object.keys(GLYPH).map(n=>[n,null,rareFirst(at.filter(k=>typeOf(PLANT[k])===n))]);
   return[...RANK].reverse().map(t=>[TIERS[t].n,TIERS[t].c,byCost(at.filter(k=>PLANT[k].tier===t))])}
 const reserveKeys=()=>PLANT.map((_,k)=>k).filter(k=>!PLANT[k].own||owned(k));
 function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).length,opt=(v,n,on)=>'<option value="'+v+'"'+(v===on?' selected':'')+'>'+n+'</option>';
