@@ -6,7 +6,7 @@ const KINDS={Birds:['Hornbills','Fowl','Sunbirds','Owls','Kingfishers','Swans','
 const KINDORDER=['Trees','Cats','Primates','Mammals','Birds','Reptiles and amphibians','Water life','Small creatures'];
 const kindOf=P=>!P.pet||P.tier==='apo'?'Trees':!P.kin?groupOf(P):Object.keys(KINDS).find(n=>KINDS[n].includes(P.kin))||'Water life';
 /* Units without a page: this game's own cats. Units above Mythic are only listed once owned. */
-const NOPAGE=['a_clowder','a_trio','a_candy','a_void','a_fred3d'],hasPage=P=>!NOPAGE.includes(P.a),pageKeys=()=>PLANT.map((_,k)=>k).filter(k=>hasPage(PLANT[k])&&(!above(PLANT[k])||owned(k)));
+const NOPAGE=['a_clowder','a_trio','a_candy','a_void','a_fred3d','a_isopod'],hasPage=P=>!NOPAGE.includes(P.a),pageKeys=()=>PLANT.map((_,k)=>k).filter(k=>hasPage(PLANT[k])&&(!above(PLANT[k])||owned(k)));
 /* Vulnerable, Endangered or Critically Endangered in guide.json. tools/guide.test.mjs checks that the two agree. */
 const THREATENED=['t_angsana','t_ramin','t_camphor','t_gaharu','a_macaque','a_langur','a_pigtail','a_proboscis','a_silver','a_dusky','a_loris','a_clouded','a_orang','a_smallclaw','a_otter','a_gibbon','a_siamang','a_rhino','a_pangolin','a_fishing','a_tiger','t_chengal','t_brazil','t_keruing','t_belian','a_myna','a_softshell','a_cucumber','a_hawksbill','a_dolphin','a_bulbul','a_sambar','a_seahorse','a_blacktip'];
 const IUCN={LC:['Least Concern','#2f7d4f'],NT:['Near Threatened','#5f7d1f'],VU:['Vulnerable','#a86a00'],EN:['Endangered','#c24a1a'],CR:['Critically Endangered','#b3202a'],DD:['Data Deficient','#5d6470']};

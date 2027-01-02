@@ -88,7 +88,7 @@ test('fosters use P0 combat rows and only Calico earns gift gold',()=>simulate(`
   }
 `));
 
-test('fostered Calico pays three level-one gifts with the shared co-op bonus',()=>simulate(`
+test('fostered Calico pays four level-one gifts with the shared co-op bonus',()=>simulate(`
   const a=deploy(0,0);
   S.wave=1;S.open=[1];a.fosterWave=1;a.x=500;a.y=600;
   Math.random=()=>.5;
@@ -96,9 +96,9 @@ test('fostered Calico pays three level-one gifts with the shared co-op bonus',()
   const [owner,mate]=S.gold;
   S.en=[{id:300,k:0,w:1,hp:1e7,max:1e7,d:ways[0][0]+200}];
   for(let i=0;i<1200;i++)step();
-  assert.equal(a.pals[0].got,3);
-  assert.equal(S.gold[0]-owner,24);assert.equal(S.gold[1]-mate,6);
-  assert.equal(S.shots.filter(x=>x[0]===a.pals[0].id&&x[1]===0).length,3)
+  assert.equal(a.pals[0].got,4);
+  assert.equal(S.gold[0]-owner,32);assert.equal(S.gold[1]-mate,8);
+  assert.equal(S.shots.filter(x=>x[0]===a.pals[0].id&&x[1]===0).length,4)
 `));
 test('the built sprite sheet can paint the box, resident and feeding frames',()=>{
   const page=read('index.html'),script=page.slice(page.indexOf('const deckSheet='),page.indexOf('const im=new Image()'));
