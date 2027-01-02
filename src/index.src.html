@@ -970,7 +970,7 @@ PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:270
    cd = seconds between digs. dig = [chance a dig turns up gold, least, most], by level. coin = gold each hit of a roll steals, by level.
    roll = [humans that have to be close, how close, hits in a roll, how fast the ball goes, seconds before it can roll again]. */
 PLANT.push({n:'Jupiter Isopod',a:'a_isopod',tier:'infernal',own:1,odds:.5,live:1,limit:3,cost:100,r:14,up:3000,dmg:60,cd:5,v:900,hit:'one',stubborn:1,pet:'dig',run:55,kin:'Isopods',
-  dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[4,6,9],roll:[30,10,900],swarm:[60,20,2.5,80],c:'#e594aa',
+  dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[5,7,11],roll:[30,10,900],swarm:[60,20,2.5,80],c:'#e594aa',
   d:"Burrow — Wander the whole map, drifting towards the humans' buildings.|Merchant — Dig every {cd}s while enemies are about. {dig}% of digs turn up gold.|Roll up — Every {rollcd}s, roll into a ball and ricochet across the map 10 times, each time to the enemy furthest from the last one hit. Each hit steals {coin} gold.|Swarm — Joint attack: every {swarmcd}s, with 2 or more isopods on the map, whoever placed them, they all curl up at once and swarm the enemy with the most health for {swarmfor}s. Each bump hits every enemy close by for {swarmhit} damage and knocks them back, and now and then knocks loose {coin} gold. When it falls they roll on to the next."});
 for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 /* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */
@@ -1098,7 +1098,11 @@ const WAKE={
 Object.assign(WAKE,WAKE6,WAKE7);
 for(const P of PLANT)if(P.tier==='rare')P.wake=WAKE[P.a];
 /* The team picker's headings. Animals that are neither cats nor primates have a `kin`, which sets their home and what lures them, and share one heading. */
-const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy','a_void','a_fred3d'],GROUPS=['Apotheotic','Trees','Cats','Primates','Wildlife'],groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?'Wildlife':CATS.includes(P.a)?'Cats':'Primates';
+const CATS=['a_kampung','a_singapura','a_oyen','a_leopard','a_calico','a_black','a_siamese','a_clouded','a_fishing','a_tiger','a_clowder','a_trio','a_candy','a_void','a_fred3d'],GROUPS=['Apotheotic','Trees','Cats','Primates','Mammals','Birds','Reptiles and amphibians','Water life','Small creatures'],
+  /* Animals other than cats and primates, by their `kin`. Any kin not named here lives in water. */
+  ANIMALS={Birds:['Hornbills','Fowl','Sunbirds','Owls','Kingfishers','Swans','Waterhens','Mynas','Koels','Herons','Eagles','Crows','Shorebirds','Weavers','Storks','Pigeons','Bulbuls','Drongos','Tailorbirds','Swiftlets','Bee-eaters','Barbets','Parrots','Kites','Peafowl'],
+  Mammals:['Otters','Pangolins','Squirrels','Civets','Colugos','Bats','Dogs','Dolphins','Treeshrews','Deer','Porcupines','Boars'],'Reptiles and amphibians':['Snakes','Lizards','Toads','Turtles','Sea turtles','Crocodiles','Frogs'],'Small creatures':['Spiders','Snails','Insects','Hoverflies','Butterflies','Isopods']},ANIMAL_GROUPS=GROUPS.slice(4),
+  groupOf=P=>P.tier==='apo'?'Apotheotic':!P.pet?'Trees':P.kin?Object.keys(ANIMALS).find(n=>ANIMALS[n].includes(P.kin))||'Water life':CATS.includes(P.a)?'Cats':'Primates';
 /* Team bonds. Each unit has one, found by its picture name. The more different units of a bond a player's team holds, placed or not, the more all of that
    player's units with that bond get: BONDUP at 2, 4 and 6. Teammates' units don't count. Only the row reached last applies.
    dmg, rate, up: percent more damage, attack speed or range. slay: percent more damage to bosses and minibosses. A new unit needs a place here. */
@@ -2105,7 +2109,7 @@ function stomp(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!li
    Every swarm[0] seconds, with SWARM_MIN isopods on the map and a human about, they all curl up and for swarm[1] seconds keep bumping into the human with
    the most health left, hitting everyone within swarm[3] of it for swarm[2] times their damage and knocking them back. When it falls they go for the next.
    One placed while a swarm goes on joins the next. Its own clock is apart from the rolls'. t.sw = {go: when it's off, out: where it backs off to between bumps} */
-const DRIFT=.5,SWARM_MIN=2,SWARM_V=420,SWARM_LOOT=.1;
+const DRIFT=.5,SWARM_MIN=2,SWARM_V=420,SWARM_LOOT=.3;
 const toughest=live=>live.reduce((a,e)=>!a||e.hp>a.hp?e:a,null);
 function swarmOn(live,P){const J=S.swarm||={next:S.t+P.swarm[0]*.5,until:0,on:0,tick:-1};
   if(J.tick===S.t)return J.until>S.t?J:null;J.tick=S.t;
@@ -2647,7 +2651,7 @@ async function roomSeat(roomCode){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
-const PRE='samsara-coop-td-99-', ABC='BCDFGHJKLMNPQRSTVWXZ';
+const PRE='samsara-coop-td-100-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 /* Phones keep a page for a while, and two on different room numbers can't see each other's rooms. So before hosting or joining the game looks up the number that is
    live (room.json, written by build.py). If this page is behind, it fetches the new one, reloads, and carries on with `then`: 'host' or the code to join.
    One try per number, so a new page that hasn't reached this phone yet can't make it go round in circles. No answer means play on. */
@@ -4440,7 +4444,7 @@ function copyRow(k){const c=copyCost(k);if($('veil').dataset.is!=='reserve'||!c)
 
 /* ---------- errands ---------- */
 const span=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h>=24?Math.floor(h/24)+' d'+(h%24?' '+h%24+' h':''):h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
-const kin=P=>groupOf(P).replace(/s$/,''),fits=(P,w)=>kin(P)===w||TIERS[P.tier].n===w||classOf(P).includes(w);
+const kin=P=>groupOf(P).replace(/s$/,''),fits=(P,w)=>kin(P)===w||w==='Wildlife'&&ANIMAL_GROUPS.includes(groupOf(P))||TIERS[P.tier].n===w||classOf(P).includes(w);
 const errandOf=q=>ERRANDS.find(e=>e.id===q.go);
 /* Which of the wanted kinds these units fill, one each, as many as possible: a list of true and false in the order of `wants` */
 function filled(wants,units){let best=wants.map(()=>false),n=-1;const go=(i,left,got)=>{if(i===wants.length){const c=got.filter(Boolean).length;if(c>n){n=c;best=got}return}
