@@ -970,8 +970,8 @@ PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:270
    cd = seconds between digs. dig = [chance a dig turns up gold, least, most], by level. coin = gold each hit of a roll steals, by level.
    roll = [humans that have to be close, how close, hits in a roll, how fast the ball goes, seconds before it can roll again]. */
 PLANT.push({n:'Jupiter Isopod',a:'a_isopod',tier:'infernal',own:1,odds:.5,live:1,limit:3,cost:100,r:14,up:3000,dmg:60,cd:5,v:900,hit:'one',stubborn:1,pet:'dig',run:55,kin:'Isopods',
-  dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[8,12,18],roll:[5,150,10,900,14],c:'#e594aa',
-  d:"Burrow — Wander the whole map, drifting towards the humans' buildings.|Merchant — Dig every {cd}s while enemies are about. {dig}% of digs turn up gold.|Roll up — With 5 or more enemies close by, roll into a ball and ricochet across the map 10 times, each time to the enemy furthest from the last one hit. Each hit steals {coin} gold. Rolls again after 14s."});
+  dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[4,6,9],roll:[3,200,10,900,10],c:'#e594aa',
+  d:"Burrow — Wander the whole map, drifting towards the humans' buildings.|Merchant — Dig every {cd}s while enemies are about. {dig}% of digs turn up gold.|Roll up — With {crowd} or more enemies close by, roll into a ball and ricochet across the map 10 times, each time to the enemy furthest from the last one hit. Each hit steals {coin} gold. Can roll again {rewait}s later."});
 for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 /* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */
 const SOAK=3,SPLASH=1.5;
@@ -1536,10 +1536,10 @@ function linger(R,P,n,most,m){const x=Math.max(1,Math.min(1+(m?.fx||0),n/most)),
 const ROWS=new Map();
 function grown(k,q){const P=PLANT[k];if(!q)return P;const id=k*256+q,m=modOf(q);let R=ROWS.get(id);if(R)return R;q&=7;
   let dmg=1,up=1,cd=1,cost=1,fx=1;for(const L of levelsOf(P).slice(0,q)){dmg+=(L.dmg||0)+(L.fx&&!hasEffect(P)?L.or:0);up+=L.up||0;cd*=L.cd||1;cost*=L.cost||1;fx=L.fx||fx}
-  if(m){const far=reachesAll(P);dmg*=1+(m.dmg||0)+(far?(m.up||0)/2:0);if(!far)up*=1+(m.up||0);cd/=1+(m.rate||0);cost*=1+(m.cost||0);fx*=1+(m.fx||0)}
+  if(m){const far=reachesAll(P)&&!P.roll;dmg*=1+(m.dmg||0)+(far?(m.up||0)/2:0);if(!far)up*=1+(m.up||0);cd/=1+(m.rate||0);cost*=1+(m.cost||0);fx*=1+(m.fx||0)}
   const T=m?.fx?10:1,n=x=>Math.round(x*fx*T)/T,f=x=>Math.round(x*fx*100)/100;R={...P,dmg:P.dmg*dmg,up:Math.round(P.up*up),cd:P.cd*cd,cost:Math.round(P.cost*cost/5)*5};
   if(P.slow)linger(R,P,n(P.slow[0]),80,m);if(P.stun)R.stun=f(P.stun);if(P.boost)R.boost=P.boost.map(n);if(P.haste)R.haste=P.haste.map(n);if(P.pride)R.pride=P.pride.map(n);if(P.grove)R.grove=P.grove.map(f);if(P.hex)R.hex=[n(P.hex[0]),P.hex[1]];
-  if(P.loot)R.loot=P.loot.map(n);if(P.beans)R.beans=P.beans.map(n);if(P.rent)R.rent=P.rent.map(a=>a.map(n));if(P.luck)R.luck=P.luck.map(([rat,jack,...g])=>[rat,jack,...g.map(n)]);if(P.dig)R.dig=P.dig.map(([c,...g])=>[c,...g.map(n)]);if(P.coin)R.coin=P.coin.map(n);
+  if(P.loot)R.loot=P.loot.map(n);if(P.beans)R.beans=P.beans.map(n);if(P.rent)R.rent=P.rent.map(a=>a.map(n));if(P.luck)R.luck=P.luck.map(([rat,jack,...g])=>[rat,jack,...g.map(n)]);if(P.dig)R.dig=P.dig.map(([c,...g])=>[c,...g.map(n)]);if(P.coin)R.coin=P.coin.map(n);if(P.roll&&m)R.roll=[P.roll[0],Math.round(P.roll[1]*(1+(m.up||0))),P.roll[2],P.roll[3],Math.round(P.roll[4]/(1+(m.rate||0))*10)/10];   // range widens the isopod's roll-up area, speed shortens its wait
   if(P.tier!=='rare'){
     const path=levelsOf(P);
     if(path[1].phase&&q>=2)R.phase=path[1].phase;
@@ -4370,7 +4370,7 @@ function reserve(){const visible=reserveKeys(),have=visible.filter(k=>owned(k)).
 // Resolve rule values from the same potential-adjusted row used in combat.
 function ruleText(R){
   const C=R.clan||TRIO,F=R.flip,A=R.autumn,own={knack:()=>{const[e,v]=Object.entries(R.knack)[0];return e==='stink'?pc(v[0]):e==='nth'?v[1]:v[0]??v},burn:()=>R.burn[0],flame:()=>R.burn[1],split:()=>pc(R.split[1]),bark:()=>R.bark[2],mew:()=>R.mew[1],whirl:()=>pc(R.whirl[2]),great:()=>R.song[1],flee:()=>R.song[2],duet:()=>pc(R.joint[0]),trio:()=>pc(R.joint[1]),choir:()=>pc(R.joint[2]),block:()=>R.block[0],gust:()=>R.gust[0],guard:()=>R.guard[0],held:()=>R.guard[1],
-    pin:()=>num(C[1].grab[3]),mess:()=>C[2].poop[1],muck:()=>C[2].poop[2],light:()=>F.light[0],heavy:()=>F.heavy[2],anchor:()=>num(F.anchor[0]),bomb:()=>num(F.bomb[0]),shed:()=>A.shed[0],nuts:()=>A.nuts[3]},pc=x=>+(x*100).toFixed(1);
+    pin:()=>num(C[1].grab[3]),mess:()=>C[2].poop[1],muck:()=>C[2].poop[2],light:()=>F.light[0],heavy:()=>F.heavy[2],anchor:()=>num(F.anchor[0]),bomb:()=>num(F.bomb[0]),shed:()=>A.shed[0],nuts:()=>A.nuts[3],crowd:()=>R.roll[0],rewait:()=>R.roll[4]},pc=x=>+(x*100).toFixed(1);
   for(const e of['stink','scorch','sting','rage','grudge','still','feast','band','frenzy'])own[e]=()=>pc(R[e][0]);for(const e of['cull','reap','drinks','keeper'])own[e]=()=>pc(R[e]);
   const value=key=>{
     if(own[key])return own[key]();
