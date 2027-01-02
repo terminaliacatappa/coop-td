@@ -4739,11 +4739,13 @@ function pod(c,x,y,s,p,tier,t){const g0=TIERS[tier].glow,glow=a=>g0+Math.round(M
   c.translate(5,-116);c.rotate(-.35);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(9,-8,18,0);c.quadraticCurveTo(9,8,0,0);c.fillStyle='#d9542b';c.fill();c.restore()}
 
 /* ---------- gift codes ----------
-   codes.json lists each code's SHA-256 and what it gives: seeds, sap, or a unit by picture name with its potential. tools/code.py makes new ones. Each works once per save. */
+   codes.json lists each code's SHA-256 and what it gives: seeds, sap, or a unit by picture name with its potential. tools/code.py makes new ones. Each works once per save,
+   and one with `who` (the SHA-256 of a CT identifier) only for that signed-in account. */
 async function redeem(raw){const code=raw.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<6)return{err:"That code doesn't look right. Check that you pasted all of it."};
   let list,h;try{const r=await fetch('codes.json',{cache:'no-store'});if(!r.ok)throw 0;list=(await r.json()).codes}catch{return{err:"Couldn't reach the code list. Check your internet and try again."}}
   try{h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return{err:'This browser cannot check codes here.'}}
   const g=Object.hasOwn(list,h)&&list[h];if(!g)return{err:"That code isn't valid."};if(save.codes.includes(h))return{err:'You have already used this code.'};
+  if(g.who){let me='';try{me=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(account?.player?.id||'')))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}if(me!==g.who)return{err:'This code belongs to another Catappa account.'}}   // `who`: the hash of the one account it works for
   const got=[];if(g.unit){const k=kOf(g.unit),q=potIn(g.pot);if(k<0)return{err:'This code is for a unit your copy of the game does not have yet. Reload the page and try again.'};
     const it=save.inv[g.unit],had=it?it.c:0;if(had>q&&!g.seeds&&!g.sap)return{err:'You already have '+PLANT[k].n+(q?' at potential '+(had-1):'')+'.'};
     if(had<=q){save.inv[g.unit]={got:Date.now(),...it,c:q+1};got.push({k,q})}}
