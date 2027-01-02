@@ -3550,7 +3550,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-99-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='13bd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='8dee',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -8817,8 +8817,9 @@ try{const res=await fetch(accountURL+'/history',{method:'POST',redirect:'error',
 if(res.ok)data=await res.json()}catch{}finally{clearTimeout(timer);nudging=false}
 if(!data||!account)return;
 const{items=[],rev}=data,top=items[0],units=Object.keys(save.inv).length,mark=()=>{try{localStorage[NUDGE_KEY]=dayOf()}catch{}};
+if(!top&&!stageCount(done))return;
 if(top&&(Date.now()-top.time<DAY_MS||stageCount(top.done)===stageCount(done)&&top.seeds===save.seeds&&top.units===units))return mark();
-const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden)return void setTimeout(ask,2500);mark();
+const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(ask,2500);mark();
 pop('<h2>Back up today’s progress?</h2><p>Upload your save so your units and Seeds are safe if this device is lost or cleared.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
 (ahead?'<p><b>Your cloud save is further along than this device.</b> Check Cloud saves before you upload over it.</p>':''),
 ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
@@ -9100,7 +9101,7 @@ storeCampaign();verifySession()
 else verifySession();
 
 (()=>{const q=new URLSearchParams(location.search);if(!q.has('nudge'))return;try{localStorage.removeItem('catappaBackupNudge')}catch{}
-const real=window.fetch;window.fetch=(u,o)=>String(u).endsWith('/history')?Promise.resolve(new Response(JSON.stringify({items:[{time:Date.now()-3*864e5,done:q.get('nudge')==='ahead'?40:2,seeds:q.get('nudge')==='ahead'?90000:1500,units:q.get('nudge')==='ahead'?60:9}],rev:4}),{status:200})):real(u,o);
+const real=window.fetch;window.fetch=(u,o)=>String(u).endsWith('/history')?Promise.resolve(new Response(JSON.stringify({items:[{time:Date.now()-3*864e5,done:q.get('nudge')==='ahead'?40:0,seeds:q.get('nudge')==='ahead'?90000:500,units:q.get('nudge')==='ahead'?60:3}],rev:4}),{status:200})):real(u,o);
 let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id:'demo',name:'Demo'}};try{enterGame()}catch(e){document.title='fail '+e.message}}};setTimeout(go,1500)})();
 
 window.TD={VER,hunt,HUNTS,rescue,prideOf,secretOdds,unveil,get tune(){return{ears,amp,loop,reels,rest,takes,wanted,effects,crowded,baking}},SFX,CALLS,cry,fray,sound,ways,strips,routes,togo,bosses,kind,AREA,WORLDS,RUNS,BOONS,get run(){return gameRun()},get save(){return save},SIDE,sideOf,RATE,grown,row,loadout,rollOne,spotlight,pool,reached,grant,cleared,TIERS,AIM,ordersOf,instinct,LOOK,FX,get fly(){return fly},get bits(){return bits},clean,FIRST,get pots(){return pots},get team(){return team},get crew(){return crew},get S(){return S},V,get links(){return links},get code(){return code},get cur(){return cur},blocked,toS,at,get LEN(){return LEN},get stage(){return stage},get done(){return done},STAGES,layout:setStage,step,sendWave,place,act,laneDist,get W(){return W},H,K,LANE,PLANT,KIND,V,under,get sel(){return sel},set sel(n){sel=n},HOLY,shareTowers,look,cam,eye,MAP};
