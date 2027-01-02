@@ -15,7 +15,7 @@ const src=[
 const ART=JSON.stringify(Object.assign({},...['sprites','animals','grove','isles','ketapang'].map(n=>JSON.parse(read('src/'+n+'.json')))));
 function simulate(body){
   const c={Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,potIn:q=>q|0,
-    save:{},done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,
+    save:{},done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,
     document:{createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]||(()=>{})})})},console};
   runInNewContext(src+'\nconst ART='+ART+';\n'+read('src/reserve-art.js')+`
 layout(1);
@@ -38,6 +38,11 @@ test('steps at 2, 4 and 6 different units, for their owner and their own bond on
   crew=[p,[p[0]]];assert.equal(bondOf(t,'rate'),0);assert.equal(bondOf({k:kOf('a_kampung'),p:0},'rate'),0);assert.equal(bondOf({k:p[0],p:1},'dmg'),0);assert.equal(bondOf({k:p[0],p:3},'dmg'),0);
   /* A team that changes in place or as a whole counts anew */
   const T=[p[0]];crew=[T];assert.equal(bondOf(t,'dmg'),0);T.push(p[1]);assert.equal(bondOf(t,'dmg'),5)`));
+test('the bench counts toward its owner’s bonds, and a bench swapped as a whole counts anew',()=>simulate(`
+  const p=K1('a_langur','a_pigtail','a_silver','a_dusky','a_loris','a_orang'),t={k:p[0],p:0};
+  crew=[p.slice(0,2),p];benches=[p.slice(2,4),null];assert.equal(bondOf(t,'dmg'),12);
+  benches=[p.slice(2,6),null];assert.equal(bondOf(t,'dmg'),20);benches=[[p[0],p[1]],null];assert.equal(bondOf(t,'dmg'),5);
+  benches=[null,p.slice(2,6)];assert.equal(bondOf(t,'dmg'),5);assert.equal(bondOf({k:p[0],p:1},'dmg'),20)`));
 test('damage, boss damage, attack speed and range all reach the battle',()=>simulate(`
   const mates=(a,n)=>{const k=kOf(a),B=BONDS[BONDOF[k]];return[k,...B.a.map(kOf).filter(o=>o!==k&&PLANT[o].tier!=='secret')].slice(0,n)};
   near(deal('t_coconut',mates('t_coconut',6),'jogger')/deal('t_coconut',mates('t_coconut',1),'jogger'),1.2);

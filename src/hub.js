@@ -69,7 +69,7 @@ function hub(){
   if(roomy())syncTeam();else{activeChallenge=null;stop();tuneWave=0;mode='menu';setStage(opens(done));parkDay();gift=daily()}
   ascMenu.release();hubOn=true;show('hub','<p id="hbWait">Loading…</p>');
   if(stroll)hubUI();else hubLoad().then(()=>{if(inHub())hubUI()},()=>{if(inHub())hubPlain()});
-  if(gift)gift()}
+  if(gift)gift();if(!roomy()&&typeof backupNudge==='function')setTimeout(backupNudge,1500)}
 /* Out of a room, back to the hub alone */
 function leaveRoom(){if(mode==='guest')roomKept();stop();mode='menu';hub()}
 function askLeave(){stroll?.letGo();pop('<h2>Leave room '+code+'?</h2>'+(mode==='host'&&links.length?'<p>This closes the room.</p>':''),[['Stay'],['Leave',leaveRoom]])}

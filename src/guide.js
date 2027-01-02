@@ -1,10 +1,8 @@
 /* ---------- the field guide: real facts about every species, badges and play stats ----------
    The facts are in src/guide.json, fetched when the guide is first opened: picture name -> [scientific name, family, size, range, status in Singapore, IUCN status, fact, fact].
-   A new unit needs a line there, and a new `kin` a place in KINDS unless it lives in water. Badges are worked out from the save each time, so nothing about them is stored and old saves have theirs at once. */
-const KINDS={Birds:['Hornbills','Fowl','Sunbirds','Owls','Kingfishers','Swans','Waterhens','Mynas','Koels','Herons','Eagles','Crows','Shorebirds','Weavers','Storks','Pigeons','Bulbuls','Drongos','Tailorbirds','Swiftlets','Bee-eaters','Barbets','Parrots','Kites','Peafowl'],
-  Mammals:['Otters','Pangolins','Squirrels','Civets','Colugos','Bats','Dogs','Dolphins','Treeshrews','Deer','Porcupines','Boars'],'Reptiles and amphibians':['Snakes','Lizards','Toads','Turtles','Sea turtles','Crocodiles','Frogs'],'Small creatures':['Spiders','Snails','Insects','Hoverflies','Butterflies']};
+   A new unit needs a line there, and a new `kin` a place in ANIMALS unless it lives in water. Badges are worked out from the save each time, so nothing about them is stored and old saves have theirs at once. */
 const KINDORDER=['Trees','Cats','Primates','Mammals','Birds','Reptiles and amphibians','Water life','Small creatures'];
-const kindOf=P=>!P.pet||P.tier==='apo'?'Trees':!P.kin?groupOf(P):Object.keys(KINDS).find(n=>KINDS[n].includes(P.kin))||'Water life';
+const kindOf=P=>P.tier==='apo'?'Trees':groupOf(P);
 /* Units without a page: this game's own cats. Units above Mythic are only listed once owned. */
 const NOPAGE=['a_clowder','a_trio','a_candy','a_void','a_fred3d','a_isopod'],hasPage=P=>!NOPAGE.includes(P.a),pageKeys=()=>PLANT.map((_,k)=>k).filter(k=>hasPage(PLANT[k])&&(!above(PLANT[k])||owned(k)));
 /* Vulnerable, Endangered or Critically Endangered in guide.json. tools/guide.test.mjs checks that the two agree. */

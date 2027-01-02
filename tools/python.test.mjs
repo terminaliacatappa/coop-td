@@ -13,7 +13,7 @@ const src=[
 ].join('\n');
 function simulate(body){
   const c={Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'solo',me:0,hostP:0,here:[0],links:[],COPIES:8,
-    gen:1,done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),potIn:n=>n|0,rand:(a,b)=>(a+b)/2,
+    gen:1,done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),potIn:n=>n|0,rand:(a,b)=>(a+b)/2,
     save:{seeds:0,sap:0,inv:{},pods:{log:[],my:0,ep:0,sec:0}}};
   runInNewContext(src+`
     S=newGame();const stageOf=tag=>STAGES.findIndex(q=>q.tag===tag)+1;
