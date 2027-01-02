@@ -3559,7 +3559,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='4173',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='6d35',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -5144,7 +5144,6 @@ if(P.pet==='stream'&&!no){oval(o.x,o.y*K,r,'rgba(255,246,223,.2)','rgba(255,246,
 if(P.pet==='gas'&&!no){oval(o.x,o.y*K,r,'rgba(255,246,223,.2)','rgba(255,246,223,.6)',1.5);const[x,y]=laneSpot(o.x,o.y),l=Math.hypot(x-o.x,y-o.y);if(l<=r){const f=Math.min(1,P.long*.55/(l||1));area(P,P.long,{x:x+(o.x-x)*f,y:y+(o.y-y)*f},x,y);cx.fillStyle='rgba(255,201,60,.4)';cx.fill();cx.strokeStyle='#ffc93c';cx.lineWidth=2.5;cx.stroke()}return}
 if(P.pet==='dig'){oval(o.x,o.y*K,P.swarm[3],no?'rgba(200,40,30,.3)':'rgba(229,148,170,.28)',no?null:'#e594aa',2.5);return}
 if(P.pet==='stomp'){oval(o.x,o.y*K,P.blast,no?'rgba(200,40,30,.3)':'rgba(74,160,255,.28)',no?null:'#4aa0ff',2.5);return}
-if(r>=WIDE)return;
 const all=P.hit==='around';oval(o.x,o.y*K,r,no?'rgba(200,40,30,.16)':all?'rgba(255,201,60,.34)':'rgba(255,246,223,.2)',no?null:all?'#ffc93c':'rgba(255,246,223,.6)',all?2.5:1.5);
 if(no||all)return;for(const[x,y]of to||likely(P,r,o)){if(Math.hypot(x-o.x,y-o.y)>r*1.15)continue;
 if(P.hit==='one'){oval(x,y*K,13,null,'#2b2233',5);oval(x,y*K,13,null,'#ffc93c',2.5);disc(x,y*K,3,'#ffc93c');continue}
@@ -5273,12 +5272,11 @@ const wash=(x,y,to,c,o)=>pops.push({x,y,t:now(),r:8,to,c,fill:1,...o});
 const claws=(x,y,q,n,long,w,c)=>bits.push({x,y,t:now(),ms:260,z:q.z,line:{n,long,w,c,m:q.m}});
 function along(o,P,r,x,y,t,v,offs,L){const l=Math.hypot(x-o.x,y-o.y)||1,ux=(x-o.x)/l,uy=(y-o.y)/l,top=ART[P.a][0][5]/2*size(o)*(L.from||.6);
 for(const s of offs){const X=-uy*P.wide*s,Y=ux*P.wide*s;fly.push({L,x:o.x+X,y:(o.y+Y)*K,bx:o.x+ux*r+X,by:(o.y+uy*r+Y)*K,h:top,slide:1,t,ms:r/P.v*1000/v,z:size(o)*(L.z||1),turn:s*9})}}
-function shower(o,r,t,v,P,a,n,z){r=ripple(r);const top=ART[P.a][0][5]/2*size(o)*.75,s=rand(0,7);for(let i=0;i<n;i++){const d=s+i*2.4,q=r*Math.sqrt((i+.7)/n),T=q/P.v/v+.12;
+function shower(o,r,t,v,P,a,n,z){const top=ART[P.a][0][5]/2*size(o)*.75,s=rand(0,7);for(let i=0;i<n;i++){const d=s+i*2.4,q=r*Math.sqrt((i+.7)/n),T=q/P.v/v+.12;
 bit(a[i%a.length],o.x,o.y*K,{t,ms:T*1000+260,h:top,vx:Math.cos(d)*q/T,vy:Math.sin(d)*q*K/T,stop:T,vh:-top/T,rot:rand(0,7),spin:rand(-9,9),z})}}
 function fan(o,P,r,x,y,t,v,a,n,top,q={}){const m=Math.atan2(y-o.y,x-o.x),h=P.arc*Math.PI/360*.92;for(let i=0;i<n;i++){const f=((i*.618)%1)*2-1,d=m+f*h,l=r*rand(.55,.98),T=l/P.v/v+.05;
 bit(a[i%a.length],o.x,o.y*K,{t,ms:T*1000+320,h:top,vx:Math.cos(d)*l/T,vy:Math.sin(d)*l*K/T,stop:T,vh:(10-top)/T,rot:rand(-.4,.4),spin:rand(-3,3),z:rand(.8,1.25),...q})}}
-const WIDE=1500,LOCAL=520,ripple=r=>r>=WIDE?LOCAL:r;
-const wave=(o,P,r,t,v,c)=>pops.push({x:o.x,y:o.y*K,t,ms:ripple(r)/P.v*1000/v+60,r:14,to:ripple(r),c,fill:r<WIDE?1:0});
+const wave=(o,P,r,t,v,c)=>pops.push({x:o.x,y:o.y*K,t,ms:r/P.v*1000/v+60,r:14,to:r,c,fill:1});
 const LOOK={
 t_tembusu:{from:.2,fly(x,y,t,k,f){const m=f.bx<f.x?-1:1,q=Math.sin(t/38+f.turn),z=1.15*f.z;cx.save();cx.translate(x,y-12*Math.sin(k*Math.PI)+Math.sin(t/120)*3);cx.scale(m*z,z);for(const s of[-1,1]){cx.save();cx.translate(s*2,-1);cx.scale(s,1);cx.rotate(-q*.7);cx.drawImage(FX.wing,-3,-FX.wing.height/FS/2,FX.wing.width/FS,FX.wing.height/FS);cx.restore()}cx.drawImage(FX.bat,-FX.bat.width/FS/2,-FX.bat.height/FS/2,FX.bat.width/FS,FX.bat.height/FS);cx.restore()},
 hit(x,y){claws(x,y,{z:1,m:1},2,14,2.2,'#ffd9a0');spray('berry',5,x,y,80,{h:5});bit('blossom2',x,y-6,{vh:50,g:120,vx:rand(-30,30),spin:3,ms:600})}},
