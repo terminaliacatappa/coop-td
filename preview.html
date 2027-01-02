@@ -1816,7 +1816,7 @@ const v=P.run*quick,ahead=Math.min(4,Math.hypot(e.at[0]-t.px,e.at[1]-t.py)/v),[x
 if(walk(t,X,Y,v))h.a+=1.5+Math.random()*3;t.pose=POSE.run;if(Math.hypot(t.px-x0,t.py-y0)<.01)return;
 t.stride=(t.stride||0)+TICK*quick;if(t.stride<P.cd)return;t.stride-=P.cd;
 S.hits.push({t:S.t,dmg,stun:P.stun,P:{hit:'around',v:P.v},r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-50,Math.round(t.px),Math.round(t.py)])}
-const DRIFT=.5,SWARM_MIN=2,SWARM_V=320,SWARM_LOOT=.1;
+const DRIFT=.5,SWARM_MIN=2,SWARM_V=420,SWARM_LOOT=.1;
 const toughest=live=>live.reduce((a,e)=>!a||e.hp>a.hp?e:a,null);
 function swarmOn(live,P){const J=S.swarm||={next:S.t+P.swarm[0]*.5,until:0,on:0,tick:-1};
 if(J.tick===S.t)return J.until>S.t?J:null;J.tick=S.t;
@@ -1832,7 +1832,7 @@ if(s.out){if(walk(t,s.out[0],s.out[1],SWARM_V*quick,POSE.ball))s.out=null;return
 if(!walk(t,e.at[0],e.at[1],SWARM_V*quick,POSE.ball))return;
 const R=P.swarm,on=live.filter(o=>withinRadius(o.at[0]-e.at[0],o.at[1]-e.at[1],R[3])),gold=Math.random()<SWARM_LOOT?P.coin[t.l-1]:0;
 S.hits.push({t:S.t,dmg:dmg*R[2],on,back:[.25,150]});if(gold)earn(t.p,gold,t);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1]),gold]);
-const a=Math.random()*7,d=55+Math.random()*40;s.out=[Math.max(30,Math.min(W-30,e.at[0]+Math.cos(a)*d)),Math.max(60,Math.min(H-30,e.at[1]+Math.sin(a)*d))]}
+const a=Math.random()*7,d=80+Math.random()*60;s.out=[Math.max(30,Math.min(W-30,e.at[0]+Math.cos(a)*d)),Math.max(60,Math.min(H-30,e.at[1]+Math.sin(a)*d))]}
 function aimRoll(live,b){const all=live.length>1?live.filter(e=>e.id!==b.last):live,fresh=all.filter(e=>!b.hit.has(e.id)),from=fresh.length?fresh:all;
 let best=null,m=-1;for(const e of from){const d=Math.hypot(e.at[0]-b.x,e.at[1]-b.y);if(d>m){m=d;best=e}}return best}
 function unroll(t,R){t.ball=null;t.rollT=S.t+R[0];t.busy=S.t+.45;t.pose=POSE.sit;t.hunt=null}
@@ -3567,7 +3567,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-99-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='0663',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='14dd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
