@@ -70,9 +70,9 @@ test('the Hermit Crab pays after full waves, three times as much on water, and s
 
 test('an awakened Hermit Crab becomes a giant after five moults, others never do',()=>simulate(`
   layout(21);const k=kOf('a_hermit');
-  const wait=(q,x,y)=>{S=newGame();S.gold[0]=500;crew[0]=[k];pots[0]={[k]:q};const t=place(0,x,y,k).t;assert.ok(t);S.wave=0;
+  const wait=(q,x,y)=>{S=newGame();S.gold[0]=500;crew[0]=[k];pots[0]={[k]:q};const t=place(0,...lagoon(),k).t;assert.ok(t);Object.assign(t,{x,y,px:x,py:y,ox:x,oy:y});S.wave=0;   // it can only be placed on water, so a land one is moved there, as when a World 4 tide goes out
     const forms=[];for(let w=1;w<=7;w++){S.wave=w;collect(w);forms.push(isGiant(t))}return [t,forms]};
-  const [lx,ly]=lagoon();let land;for(let x=40;x<W&&!land;x+=20)for(let y=200;y<H&&!land;y+=20)if(!blocked(x,y,k,[])&&!inWater(x,y)&&laneDist(x,y)<80)land=[x,y];
+  const [lx,ly]=lagoon();let land;for(let x=40;x<W&&!land;x+=20)for(let y=200;y<H&&!land;y+=20)if(blocked(x,y,k,[])==='Water only'&&laneDist(x,y)<80)land=[x,y];
   const [t,forms]=wait(7,...land),before=grown(k,7),big=row(t);
   assert.deepEqual(forms,[false,false,false,false,true,true,true]);assert.equal(t.n,5);
   assert.ok(Math.abs(big.dmg/before.dmg-1.5)<1e-9&&big.run>2*before.run&&big.cd<before.cd);assert.deepEqual(big.slow,[25,1.5]);
