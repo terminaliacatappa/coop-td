@@ -35,8 +35,8 @@ test('kills redden the leaves, then the tree sheds, regrows, flowers and fruits,
     run(1)}
   assert.equal(S.leaf[0].b,1);assert.ok(S.en[0].hp<1e9);assert.equal(leafNeed(S.leaf[0],PLANT[K_]),need[0]+need[1])`));
 test('selling keeps the season, and each player has their own',()=>simulate(`
-  const a=put(0,K_);run(1);redden(40);put(1,K_);redden(8);
-  assert.equal(S.leaf[0].k,48);assert.equal(S.leaf[1].k,8);
+  const a=put(0,K_);run(1);redden(need[0]/2);put(1,K_);redden(8);
+  assert.equal(S.leaf[0].k,need[0]/2+8);assert.equal(S.leaf[1].k,8);
   S.towers=S.towers.filter(t=>t!==a);const b=put(0,K_);run(1);assert.equal(b.n,Math.floor(10*S.leaf[0].k/need[0]));assert.ok(b.n>0)`));
 test('trees attack faster for every different tree in the team, more once it stands, and cats do not count',()=>simulate(`
   const g=row({k:K_,q:0,l:1}).grove;assert.equal(groveOf(0,[]),2*g[0]);

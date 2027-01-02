@@ -926,9 +926,9 @@ a_lineated:{n:"All-day song",d:"Gain +1.5% damage for each enemy defeated in ran
 {const X=(a,o)=>Object.assign(PLANT.find(P=>P.a===a),o);X('a_cuttlefish',{turnBack:1});X('a_blacktip',{frenzy:[.05,12,5]});X('a_wrasse',{haste:undefined,groom:[25,35,45]});X('a_peafowl',{block:[5,5]});
 X('a_urchin',{keeper:.5});X('a_hoverfly',{fills:30});X('t_cinnamon',{drinks:.4});X('a_swiftlet',{band:[.12,5]});X('a_clam',{pearl:1})}
 const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],[47,-1,-1],[-27,9,1],[25,10,-1]];
-PLANT.push({n:'Ketapang',a:'t_catappa',tier:'secret',cost:700,r:36,up:420,dmg:105,cd:2.2,v:620,hit:'around',grove:[1,2,3,4],face:8,
-autumn:{need:[80,30],shed:[2,40,4],grow:[1.6,1.6,1.8],nuts:[20,2,.4,2,64],wait:[6,8]},c:'#d9542b',
-d:"Pulse — Hit all enemies in range.|Grove — Your other trees attack {shade}% faster for each different tree on your team, {grove}% while deployed.|Autumn — Every enemy defeated while it stands turns its leaves redder. Once red, it sheds them, hitting all enemies in range for {shed}× damage and slowing them by 40% for 4s.|Fruiting — It regrows and flowers, then rains 40 sea almonds on enemies in range. Each deals {nuts}× splash damage. Each autumn takes longer than the last."});
+PLANT.push({n:'Ketapang',a:'t_catappa',tier:'secret',cost:700,r:36,up:3000,dmg:105,cd:2.2,v:620,hit:'around',grove:[1,2,3,4],face:8,
+autumn:{need:[40,0],shed:[2,40,4],grow:[1.6,1.6,1.8],nuts:[20,2,.4,2,64],wait:[6,8]},c:'#d9542b',
+d:"Pulse — Hit all enemies in range.|Grove — Your other trees attack {shade}% faster for each different tree on your team, {grove}% while deployed.|Autumn — Every enemy defeated while it stands turns its leaves redder. Once red, it sheds them, hitting all enemies in range for {shed}× damage and slowing them by 40% for 4s.|Fruiting — It regrows and flowers, then rains 40 sea almonds on enemies in range. Each deals {nuts}× splash damage. Its range covers the whole map."});
 PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,mew:[8,1.2,300,12],stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
 d:"Shockwave — Walk slowly anywhere on the map. Every step hits all nearby enemies.|Stun — Steps stun for {stun}s.|Tiny meow — Every 8s, blow nearby enemies back for {mew}s, even if stunned. At most once per enemy every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
 PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:300,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,.1,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
@@ -1134,11 +1134,12 @@ const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hy
 const merchantCount=(p,list)=>list.reduce((n,t)=>n+Number((t.p??p)===p&&!t.seed&&!!isMerchant(PLANT[t.k])),0);
 const merchantNote=()=> (mode==='host'||mode==='guest')&&team.some(k=>isMerchant(PLANT[k]))?
 '<small class="merchantNote">Co-op · '+MERCHANT_CAP+' Merchants per player. Teammates split a 25% gold bonus.</small>':'';
+const MYTHICS=[6,6];
 const enough=(p,k,list)=>{
 if((mode==='host'||mode==='guest')&&isMerchant(PLANT[k])){
 if(merchantCount(p,list)>=MERCHANT_CAP)return MERCHANT_CAP+' Merchants deployed. Sell one to deploy another.'
 }
-const most=limitOf(k,pots[p]?.[k]|0);
+const own=limitOf(k,pots[p]?.[k]|0),cap=M?.world>=MYTHICS[0]&&PLANT[k].tier==='mythic'?MYTHICS[1]:0,most=own&&cap?Math.min(own,cap):own||cap;
 return most&&list.filter(t=>t.k===k&&!t.seed&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
@@ -1537,7 +1538,7 @@ S.gold[p]+=n;
 for(const q of players)if(q!==p&&S.gold[q]!=null)S.gold[q]=Math.round((S.gold[q]+(t&&PLANT[t.k].pearl?n:share))*24)/24
 }
 function rentOf(t,w){const[a,b]=rowOn(t,w).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
-const SAPLING=[5,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
+const SAPLING=[3,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
 const treeK=k=>{const P=PLANT[k];return !!P&&P.a.startsWith('t_')&&!P.pet&&!P.deck&&!P.autumn};
 const seeder=t=>treeK(t.k)&&!t.seed;
 function seedOut(w){for(const t of [...S.towers]){if(!seeder(t)||w<=t.since||(w-t.since)%SAPLING[0])continue;
@@ -3558,7 +3559,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='579f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='6d35',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -5090,7 +5091,7 @@ const P=PLANT[t.k],p=spotOf(t),h=atHome(t,p),y=p.y*K,z=size(t),m=h&&p.pose!==POS
 const up=P.fly&&(p.pose===POSE.run||P.pet==='flit'&&!h)?Math.min(P.fly,Math.hypot(p.x-t.x,p.y-t.y)*.5)+Math.sin(time/160+t.id)*2:0;if(!h)oval(p.x,y,p.z||up?9:12,'rgba(60,40,10,'+(p.z?.16:.25)+')');
 const f=P.block&&p.pose===POSE.hit?6+(Math.floor(time/260)&1):P.pet==='deathroll'&&p.pose===POSE.hit?6+(Math.floor(time*(cur?.speed||1)/120)&1):P.pet==='gulp'&&p.pose===POSE.carry?8:p.pose===POSE.ball?7:p.pose===POSE.run||p.pose===POSE.carry?run:p.pose===POSE.hit?6:p.pose===POSE.air?P.pet==='flit'?run:7:p.pose===POSE.rest?8:p.pose===POSE.roar?9:Math.sin(time/700+t.id*2)>.55?1:0;
 if(P.pet==='stream'){let q=trails.get(t.id);if(h||!q)trails.set(t.id,q=[]);if(!h){const l=q[0];if(!l||Math.hypot(l[0]-p.x,l[1]-p.y)>3)q.unshift([p.x,p.y,m]);q.length=Math.min(q.length,60);
-for(const[i,w]of P.brood?[[2,.86],[1,.94]]:[[3,.72],[2,.86],[1,.94]]){let left=i*30+(P.brood?12:0),a=[p.x,p.y],b=null;for(const o of q){const s=Math.hypot(o[0]-a[0],o[1]-a[1]);if(s>=left){b=o;break}left-=s;a=o}if(b){oval(b[0],b[1]*K,10*w,'rgba(60,40,10,.25)');spr(P.brood?P.brood[0]:P.a,b[0],b[1]*K,2+(run+i)%4,b[2],z*w)}}}}
+for(const[i,w]of P.brood?[[2,.86],[1,.94]]:P.kin==='Otters'?[[3,.72],[2,.86],[1,.94]]:[]){let left=i*30+(P.brood?12:0),a=[p.x,p.y],b=null;for(const o of q){const s=Math.hypot(o[0]-a[0],o[1]-a[1]);if(s>=left){b=o;break}left-=s;a=o}if(b){oval(b[0],b[1]*K,10*w,'rgba(60,40,10,.25)');spr(P.brood?P.brood[0]:P.a,b[0],b[1]*K,2+(run+i)%4,b[2],z*w)}}}}
 if(P.pet==='snatch'&&p.pose===POSE.carry){const e=Number.isFinite(p.fx)&&cur.en.find(e=>e.id===p.fx);if(e){const w=KIND[e.k];spr(w.a,p.x+m*7,y-p.z+(ART[w.a][0][5]/2)*.93-10,Math.floor(time/70),m,.93,Math.sin(time/130)*.16)}}
 if(P.pet==='gulp'&&!h){const q=trails.get(t.id),a=q&&q.a||0,bite=p.pose===POSE.hit;cx.save();cx.translate(p.x+(bite?m*5:0),y-6*z);cx.rotate(m*Math.max(-1.15,Math.min(1.15,a)));const o=ART.d_pyhead[bite?2:Math.sin(time/420+t.id)>.72?1:0];cx.scale(m*z/2,z/2);drawFrame(cx,sheet('d_pyhead'),o[0],o[1],o[2],o[3],-o[4],-o[5],o[2],o[3]);cx.restore();return}
 if(P.pet==='swoop'&&!h&&row(t).trick?.camp)for(const s of[-1,1])spr(P.a,p.x-m*14,y-p.z+s*24,(f<6?2+(run+1+(s>0))%4:f),m,z*.86);
@@ -8840,29 +8841,43 @@ if(!account)return accountMenu();
 accountAction('history',{},({items,rev})=>{
 const buttons=[['Upload save',()=>{
 const raw=packSave();
-pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
+pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
 }]];
 if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot,rev))]);
 if(items.length>1)buttons.push(['Previous saves',()=>pop('<h2>Previous saves</h2><p>Choose a version to preview.</p>',[...items.slice(1).map((item,i)=>[backupInfo(item),()=>accountAction('download',{slot:i+1,rev},r=>previewSave(r.snapshot))]),['Cancel']])]);
 pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>'+autoNotice()+'</small>',[...buttons,['Back',accountMenu]])
 })
 }
+const CLOUD_GIFT=[500,'cloud500'],cloudKey=()=>'catappaCloudGift:'+(account?.player?.id||'');
+let cloudAsked=false;
+function cloudClaimed(){if(save.codes.includes(CLOUD_GIFT[1]))return true;try{return localStorage[cloudKey()]==='1'}catch{return false}}
+function cloudGive(){if(TRY||!account||cloudClaimed()||!autoReady())return false;
+save.seeds+=PULL*CLOUD_GIFT[0];save.codes.push(CLOUD_GIFT[1]);try{localStorage[cloudKey()]='1'}catch{}keep();queueAuto();sound('gift',0,.8);
+pop('<h2>'+CLOUD_GIFT[0]+' pulls for backing up</h2><p class="big">'+seedPic+'+'+num(PULL*CLOUD_GIFT[0])+' Seeds</p><p>Your save is in the cloud and autosave is on, so stage wins and Apotheotic pulls back up by themselves.</p>',[['Thanks']]);return true}
 const NUDGE_KEY='catappaBackupNudge',DAY_MS=864e5,dayOf=()=>new Date().toDateString();
 let nudging=false;
 async function backupNudge(){
 if(nudging||TRY||!account||autoChangedTab||navigator.onLine===false)return;
-try{if(localStorage[NUDGE_KEY]===dayOf())return}catch{return}
+const gift=!cloudClaimed()&&!cloudAsked;
+if(!gift)try{if(localStorage[NUDGE_KEY]===dayOf())return}catch{return}
 nudging=true;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);let data;
 try{const res=await fetch(accountURL+'/history',{method:'POST',redirect:'error',signal:abort.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+account.token},body:'{}'});
 if(res.ok)data=await res.json()}catch{}finally{clearTimeout(timer);nudging=false}
 if(!data||!account)return;
 const{items=[],rev}=data,top=items[0],units=Object.keys(save.inv).length,mark=()=>{try{localStorage[NUDGE_KEY]=dayOf()}catch{}};
+const wait=f=>{const go=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(go,2500);f()};go()};
+if(gift){cloudAsked=true;
+if(autoReady()&&top)return wait(cloudGive);
+const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units);
+return wait(()=>{mark();pop('<h2>Back up your save for '+CLOUD_GIFT[0]+' pulls</h2><p>Upload this save to the cloud once and get <b>'+num(PULL*CLOUD_GIFT[0])+' Seeds</b>. Autosave then keeps it backed up.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
+(ahead?'<p><b>Your cloud save is further along than this device.</b> Open Cloud saves and download it, or upload over it there. Either one earns the gift.</p>':''),
+ahead?[['Open Cloud saves',accountCloud],['Not now']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2>',[['Done']])})],['Not now']])})}
 if(!top&&!stageCount(done))return;
 if(top&&(Date.now()-top.time<DAY_MS||stageCount(top.done)===stageCount(done)&&top.seeds===save.seeds&&top.units===units))return mark();
 const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(ask,2500);mark();
 pop('<h2>Back up today’s progress?</h2><p>Upload your save so your units and Seeds are safe if this device is lost or cleared.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
 (ahead?'<p><b>Your cloud save is further along than this device.</b> Check Cloud saves before you upload over it.</p>':''),
-ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
+ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
 ask()
 }
 // One local save, one owning account. Only an upload or an accepted latest
