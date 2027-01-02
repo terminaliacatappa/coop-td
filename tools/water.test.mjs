@@ -55,14 +55,14 @@ test('pits and buildings stay closed to aquatic units, and high tide does not st
   S.wave=3;assert.equal(row(t),grown(k,4));assert.equal(habitatPower(t,row(t)),1);assert.notEqual(formation(S.towers),far);
   assert.equal(habitatPower({...tree,x,y},PLANT[tree.k]),1);S.wave=4;assert.equal(habitatPower({...tree,x,y},PLANT[tree.k]),1.2);
   // a Merchant is paid by the tide of the wave that just ended, even once the next one has begun
-  const h={k:kOf('a_hermit'),q:0,l:1,since:0,x,y};S.wave=3;assert.equal(rentOf(h,2),18);S.wave=2;assert.equal(rentOf(h,1),5)
+  const h={k:kOf('a_hermit'),q:0,l:1,since:0,x,y};S.wave=3;assert.equal(rentOf(h,2),21);S.wave=2;assert.equal(rentOf(h,1),6)
 `));
 test('the Hermit Crab pays after full waves, three times as much on water, and survives a host change',()=>simulate(`
   layout(21);S=newGame();const k=kOf('a_hermit'),P=PLANT[k];
   assert.ok(isMerchant(P));assert.equal(P.tier,'rare');assert.equal(P.limit,4);
   const dry={k,q:0,l:1,since:0,x:20,y:300},wet={...dry,x:lagoon()[0],y:lagoon()[1]};
-  assert.deepEqual([0,1,2,3].map(w=>rentOf(dry,w)),[0,5,6,7]);
-  assert.deepEqual([0,1,2,3].map(w=>rentOf(wet,w)),[0,15,18,21]);
+  assert.deepEqual([0,1,2,3].map(w=>rentOf(dry,w)),[0,6,7,8]);
+  assert.deepEqual([0,1,2,3].map(w=>rentOf(wet,w)),[0,18,21,24]);
   crew[0]=[k];S.gold[0]=500;const t=place(0,wet.x,wet.y,k).t;assert.ok(t);
   t.held=row(t);const G=thaw(JSON.parse(JSON.stringify(freeze(S))));
   assert.equal(G.towers[0].held,row(t));assert.equal(reach(G.towers[0]),390)
