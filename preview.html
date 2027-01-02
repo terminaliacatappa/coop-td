@@ -9119,7 +9119,7 @@ storeCampaign();verifySession()
 }]],"campaign");
 else verifySession();
 
-(()=>{const q=new URLSearchParams(location.search);if(!q.has('demo'))return;const tag=q.get('demo')||'2-7',fol=+(q.get('follow')||0),zoom=+(q.get('z')||2.2),lv=+(q.get('lv')||1);
+(()=>{const q=new URLSearchParams(location.search);if(q.has('signin'))return setTimeout(()=>{account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()},1500);if(!q.has('demo'))return;const tag=q.get('demo')||'2-7',fol=+(q.get('follow')||0),zoom=+(q.get('z')||2.2),lv=+(q.get('lv')||1);
 let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id:'demo',name:'Demo'}};enterGame()}if(!mug.length)return setTimeout(go,300);if(!window.__wait){window.__wait=1;return setTimeout(go,4000)}try{
   const iso=kOf('a_isopod'),trees=['t_seraya','t_camphor','t_tualang','t_cempedak','t_durian','t_kapok'].map(kOf).filter(k=>k>=0);
   try{Object.defineProperty(document,'hidden',{get:()=>false})}catch{}const n=STAGES.findIndex(m=>m.tag===tag)+1;stop();mode='solo';me=0;hostP=0;setStage(n);team=[iso,...trees];crew=[team,null,null,null];pots=[{},null,null,null];
