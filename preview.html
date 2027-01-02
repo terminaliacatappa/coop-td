@@ -5927,8 +5927,8 @@ const gods=v&&HOLY.ready?v.towers.filter(o=>PLANT[o.k].pet==='god'):[],dt=v&&!v.
 const q=dpr*sc;cx.setTransform(q,0,0,q,dpr*ox,dpr*oy+(gods.length?HOLY.shake(gods)*q:0));{const __a=performance.now();cx.drawImage(bgAt(q),0,0,W,MAP.h);worldScenery(v,t);PERF.add('bg',performance.now()-__a)}if(M.closures)routeMarks(cx,v?.wave||0,false);const L=deco().map(([a,x,y,m])=>[y,()=>spr(a,x,y,0,m)]);
 if(!v){symVisual.clear();seen.clear();panel(null);L.sort((a,b)=>a[0]-b[0]);if(availableArt(im).naturalWidth)for(const l of L)l[1]();return}
 const T=new Map(v.towers.map(o=>[o.id,o]));HOLY.clean(T);if(gods.length)HOLY.ground(gods,[-ox/sc-20,-oy/sc-20,vw/sc+40,vh/sc+40]);const E=new Map(v.en.map(e=>[e.id,e]));
-for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
-groundSigns(v);fieldEffects(v,t,T);
+PERF.mE=performance.now();for(const e of v.en){const a=seg(e.d),[x,y]=at(e.d,a);e.x=x;e.y=y*K;e.m=face[a]}
+PERF.m0=performance.now();groundSigns(v);fieldEffects(v,t,T);PERF.add('field',performance.now()-PERF.m0);PERF.m1=performance.now();
 const cords=new Map();for(const[a,b,x,y,gold]of v.shots){if(b===-60){pops.push({x,y:y*K,t,r:10,to:85,c:'255,150,60',fill:1,ms:320});continue}const i=Math.round(a%1*16),o=i&&T.has(a|0)?strayOf(T.get(a|0),i):T.get(a);if(!o)continue;const P=i&&!o.visitor?clanOf(o.k)[i-1]:row(o),mine=o.p===me||!gold?gold:Math.round(merchantShare(o.p,gold,team4())*100)/100;if(b===0){income(o,P,x,y*K,mine,gold,t);if(o.p===me)fray('coin',.6);continue}if(b<-1){b===-44?0:b===-80?(fray('isodig'),gold&&o.p===me&&fray('coin',.6,.3)):b===-81||b===-82?fray('isocurl'):b===-50?fray('a_fred3d'):b===-51?(cry('a_fred3d',1),fray('a_fred3d',1,.1)):b===-47?fray('a_poppy'):b===-25?cry('a_fowl',.9):b===-28?cry('a_dog',.9):b===-31?cry('a_koel',.9):b===-70?fray('a_siamanggreat',1.5):b<=-20?strike(P):b===-8?cry('a_tiger',.8):b===-6?cry('a_siamese',.4):b>-6&&b<-2||b===-9?strike(P):0;TRICK[b](o,P,x,y*K,gold,t,v.speed);continue}swing.set(a,t);
 if(P.pet!=='god')strike(P,a);
 if(P.pet==='god'){b===-1?HOLY.beam(o,x,y,gold):HOLY.launch(o,x,y);continue}
@@ -5951,11 +5951,11 @@ const lifted=new Set([...v.pets?.values()||[]].map(p=>p.fx).filter(Number.isFini
 for(const e of v.en)if(!lifted.has(e.id))L.push([e.y,()=>{if(e.mark&32)return huntMound(e,t);const w=KIND[e.k].w;if(e.held>0&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else footShade(e.x,e.y,Math.min(w*.55,28+w*.2));
 if(e.mark)enemyMark(e,w,t);if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}
 spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,e.k===kind.pup?.58:1,dragged(e.held)?e.m*.3:0);if(e.k===kind.bodyguard||e.k===kind.dancer)escortBadge(e,t);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.burning(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);
-const buffs=boosters(v.towers);
+PERF.add('shotsIn',performance.now()-PERF.m1);PERF.m2=performance.now();const buffs=boosters(v.towers);
 for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
 base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,buffs,o)||boostAt(o.x,o.y,buffs,o,'haste')||isCat(o)&&prideOf(o.p,v.towers)||inGrove(o)&&groveOf(o.p,v.towers)||HOLY.lifts(o))mark(o);const pet=PLANT[o.k].pet;if(pet==='gulp')L.push([-1e6,()=>slither(o)]);if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
 if(pet)for(const i of numbers(palsOf(o))){const q=strayOf(o,i);L.push([spotOf(q).y*K+.4,()=>animal(q,t)])}}
-for(const p of V.pend.values())L.push([p.y*K,()=>{oval(p.x,p.y*K,PLANT[p.k].r,null,'#fff6df',3);cx.globalAlpha=.55;spr(PLANT[p.k].a,p.x,p.y*K);cx.globalAlpha=1}]);
+PERF.add('towers',performance.now()-PERF.m2);for(const p of V.pend.values())L.push([p.y*K,()=>{oval(p.x,p.y*K,PLANT[p.k].r,null,'#fff6df',3);cx.globalAlpha=.55;spr(PLANT[p.k].a,p.x,p.y*K);cx.globalAlpha=1}]);
 flash=flash.filter(f=>{const k=(t-f.t)/300;if(k>1)return false;cx.globalAlpha=.32*(1-k);area(f.P,f.r,f.o,f.x,f.y);cx.fillStyle=f.P.c;cx.fill();cx.globalAlpha=1;return true});
 const me1=T.get(sel);if(me1)showHit(row(me1),reach(me1),me1,aimed.get(sel));
 {const __a=performance.now();omens(t);sprouts(L,t);rolling(L,t);L.sort((a,b)=>a[0]-b[0]);for(const l of L)l[1]();PERF.add('sprites',performance.now()-__a);PERF.n=L.length}
@@ -5968,11 +5968,11 @@ for(const e of v.en)if(KIND[e.k].boss){const Q=KIND[e.k],y=e.y-ART[Q.a][0][5]/2-
 cx.font='400 '+(Q.boss>1?22:15)+'px "Lilita One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#2b2233';cx.fillStyle=Q.boss>1?'#ffc93c':'#fff6df';cx.strokeText(Q.n,e.x,y-6);cx.fillText(Q.n,e.x,y-6);cx.textAlign='start'}
 for(const e of v.en)if(e.f<1){const w=KIND[e.k].w,y=e.y-ART[KIND[e.k].a][0][5]/2-9;cx.fillStyle='#2b2233';cx.fillRect(e.x-w/2-1,y-1,w+2,6);cx.fillStyle='#ff6b4a';cx.fillRect(e.x-w/2,y,w*e.f,4)}
 for(const e of v.en)if(e.hex){const c=badge('Hexer');if(c.complete)cx.drawImage(c,e.x-KIND[e.k].w/2-17,e.y-ART[KIND[e.k].a][0][5]/2-14,15,15)}
-{const __a=performance.now();drawShots(E,t);PERF.add('shots',performance.now()-__a)}groundSigns(v,1);fieldLabels(v);
+{const __a=performance.now();drawShots(E,t);PERF.add('shots',performance.now()-__a)}PERF.m3=performance.now();groundSigns(v,1);fieldLabels(v);
 pops=pops.filter(p=>{const k=(t-p.t)/(p.ms||260);if(k<0)return true;if(k>1)return false;oval(p.x,p.y,p.r+(p.to-p.r)*k,p.fill?'rgba('+p.c+','+.45*(1-k)+')':null,'rgba('+p.c+','+(1-k)+')',6*(1-k)+.5);return true});
 const live=new Set();for(const[p,x,y]of v.cur||[]){if(p===me)continue;live.add(p);let m=marks.get(p);if(!m)marks.set(p,m={x,y});m.x+=(x-m.x)*.35;m.y+=(y-m.y)*.35;cx.setLineDash([7,5]);oval(m.x,m.y*K,22,null,COL[p&3],3);cx.setLineDash([]);disc(m.x,m.y*K,4,COL[p&3])}
 for(const p of marks.keys())if(!live.has(p))marks.delete(p);
-drawSym(v.towers,ghost?null:me1,t);
+PERF.add('post',performance.now()-PERF.m3);drawSym(v.towers,ghost?null:me1,t);
 if(ghost&&!v.over){const no=why(v),{x,y}=ghost;
 const proposed={x,y,l:1,p:me,k:pick,q:pots[me]?.[pick]|0,status:stormPenalty(v.wave,PLANT[pick])?1:0},P=row(proposed);
 const preview=reach(proposed);
