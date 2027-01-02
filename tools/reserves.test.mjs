@@ -48,10 +48,11 @@ test('all reserve units damage enemies at P0 and P7 on 1-1',()=>simulate(`
     const [x,y]=at(400);
     let t;
     for(let a=0;!t&&a<6.28;a+=.2)t=place(0,x+Math.cos(a)*62,y+Math.sin(a)*62,k).t;
+    if(!t&&P.swims){const w=[];for(let X=20;X<W;X+=10)for(let Y=70;Y<H;Y+=10)if(inWater(X,Y)&&!blocked(X,Y,k,[]))w.push([laneDist(X,Y),X,Y]);w.sort((a,b)=>a[0]-b[0]);for(const[,X,Y]of w){if(t)break;t=place(0,X,Y,k).t}}   // water animals: the water closest to the path
     assert.ok(t,P.a);
     S.wave=1;
     S.en=Array.from({length:15},(_,i)=>({id:nid++,k:kind.auntie,d:30+i*32,hp:1e5,max:1e5,w:1}));
-    for(let i=0;i<270;i++)step();
+    for(let i=0;i<270||P.swims&&i<3000&&S.en.every(e=>e.hp===1e5);i++)step();   // the water may lie beside a later stretch of the path
     const damage=S.en.reduce((n,e)=>n+1e5-e.hp,0);
     assert.ok(Number.isFinite(damage)&&damage>0,P.a+' P'+q+' damage '+damage);
     if(P.tier==='rare'&&q)assert.ok(row(t).trick)

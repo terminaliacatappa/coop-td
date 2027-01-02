@@ -984,6 +984,8 @@ for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 /* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */
 const SOAK=3,SPLASH=1.5;
 for(const P of PLANT)if(['Otters','Swans','Turtles','Sea turtles','Snakeheads','Crabs','Mudskippers','Sea cucumbers','Horseshoe crabs','Porcupinefish','Rays','Octopuses','Dolphins','Crocodiles','Fish'].includes(P.kin))P.swims=1;
+/* They can only go on water (see blocked()), so all of them hit a quarter harder and 15% quicker everywhere they can stand */
+const AQUA=[1.25,.87];for(const P of PLANT)if(P.swims){P.dmg=Math.round(P.dmg*AQUA[0]*10)/10;P.cd=Math.round(P.cd*AQUA[1]*100)/100}
 /* The cat each of the nine fights like, in the same order. CLAN has their rows: the same attack and numbers, but at least as quick on its feet as The Clowder, and no
    presents to look for. The Clowder's own `dmg` is a percentage of theirs. */
 /* Fatty, Poppy and Fred, the three of the unit 'Fatty, Poppy, Fred': their own rows, in the order they sit. Fred lies on the path like Oyen; poop =
@@ -1288,6 +1290,7 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
   if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
   if(laneDist(x,y)<LANE+r-2)return'Too close to the path';
   for(const o of M.off||[])if(!(PLANT[k].swims&&WATER.includes(o[0]))&&within(o,x,y,r))return OFF[o[0]];
+  if(PLANT[k].swims&&!inWater(x,y))return'Water only';
   if(nearHome(x,y,r))return'Too close to the banyan';
   if(M.gates?.some(([u,v])=>Math.hypot(x-u,y-v/K)<r+44))return'Too close to an entrance';
   if(M.buckets?.some(([u,v])=>Math.hypot(x-u,y-v/K)<r+PIT.r))return'A splash bucket stands here';
@@ -4458,7 +4461,7 @@ function ruleText(R){
     return Array.isArray(R[key])?R[key].join('/'):R[key]
   };
   const fill=(n,l)=>l.length?'<h3>'+n+'</h3>'+l.map(line=>{const [keyword,text]=line.replace(/\{(\w+)\}/g,(_,key)=>value(key)).split(' — ');return '<p><b>'+keyword+'</b> — '+text+'</p>'}).join(''):'';
-  const [basic,...more]=(R.slow?R.d.replace(/(\{slow\}%.*? for )[\d.]+/,'$1'+R.slow[1]):R.d).split('|'),traits=[locals[R.a],R.swims&&'Aquatic — Can be placed on water. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.'].filter(Boolean);
+  const [basic,...more]=(R.slow?R.d.replace(/(\{slow\}%.*? for )[\d.]+/,'$1'+R.slow[1]):R.d).split('|'),traits=[locals[R.a],R.swims&&'Aquatic — Can only be placed on a pond, a river or the sea. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.'].filter(Boolean);
   return fill('Basic attack',[basic])+fill(more.length>1?'Abilities':'Ability',more)+fill(traits.length>1?'Traits':'Trait',traits)
 }
 function reminders(P,R,as){

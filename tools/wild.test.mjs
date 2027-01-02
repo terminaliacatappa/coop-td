@@ -22,7 +22,8 @@ function stageOf(q){const n=STAGES.length+0;STAGES[0]={...STAGES[0],world:7,hp:1
   lane:[[-40,600],[900,600],[900,1400]],cast:['resortguest','lugeracer'],minis:['director','buggyboss'],branches:undefined,...q};layout(1);S=newGame();S.gold[0]=S.gold[1]=1e6;S.next=null}
 const man=(k,d,o={})=>{const e={id:nid++,k:kind[k],w:S.wave,d,hp:1e6,max:1e6,at:at(d),...o};S.en.push(e);return e};
 const run=secs=>{for(let i=0;i<Math.round(secs/TICK);i++)step()};
-const put=(a,x,y,p=0)=>{const k=kOf(a);if(!crew[p])crew[p]=[];if(!crew[p].includes(k))crew[p].push(k);const r=place(p,x,y,k);assert.ok(r.t,a+' '+r.no);return r.t};
+const put=(a,x,y,p=0)=>{const k=kOf(a);if(!crew[p])crew[p]=[];if(!crew[p].includes(k))crew[p].push(k);const was=M.off;if(PLANT[k].swims&&!inWater(x,y))M.off=[...(M.off||[]),['pond',x-45,y*K-45,x+45,y*K+45]];   // water animals only go on water: a puddle for the placing, gone after
+  const r=place(p,x,y,k);M.off=was;assert.ok(r.t,a+' '+r.no);return r.t};
 const wash=()=>thaw(JSON.parse(JSON.stringify(freeze(S,1))));
 `+body,c)
 }

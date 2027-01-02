@@ -34,7 +34,7 @@ const MOD=`MODS.push({n:'Test',g:0,w:0,fx:.5},{n:'Least',g:0,w:0,fx:.08});const 
 const battle=`${MOD}
 const rnd=()=>{let x=7;Math.random=()=>(x=(x*16807)%2147483647)/2147483647};
 function fight(a,q,world,waves=2,wet=0){
-  rnd();stageOf({world,off:wet?[['pond',250,470,350,592]]:[],coral:world===6?[[300,600,150]]:undefined,mist:world===7?[[[200,600,250]]]:undefined,buckets:world===7?[[330,500,90]]:undefined});nid=1;
+  rnd();stageOf({world,off:wet||PLANT[kOf(a)].swims?[['pond',250,470,350,592]]:[],coral:world===6?[[300,600,150]]:undefined,mist:world===7?[[[200,600,250]]]:undefined,buckets:world===7?[[330,500,90]]:undefined});nid=1;
   const k=kOf(a);crew=[[k],[]];pots=[{[k]:q},{}];S.wave=1;S.lives=1e6;S.hard=1;
   const y=600/K,r=place(0,300,y-85,k);assert.ok(r.t,a+' '+r.no);if(wet)assert.ok(isWet(r.t),a+' stands on water');
   for(const[b,x,v]of[['t_saga',370,y-85],['t_bungor',230,y-85],['a_kampung',440,y-85],['a_swiftlet',270,y-150]])if(b!==a||b==='a_swiftlet'){crew[0].push(kOf(b));const o=place(0,x,v,kOf(b));if(o.t)o.t.l=2}

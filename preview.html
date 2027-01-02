@@ -939,6 +939,7 @@ d:"Burrow — Wander the whole map, drifting towards the humans' buildings.|Merc
 for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 const SOAK=3,SPLASH=1.5;
 for(const P of PLANT)if(['Otters','Swans','Turtles','Sea turtles','Snakeheads','Crabs','Mudskippers','Sea cucumbers','Horseshoe crabs','Porcupinefish','Rays','Octopuses','Dolphins','Crocodiles','Fish'].includes(P.kin))P.swims=1;
+const AQUA=[1.25,.87];for(const P of PLANT)if(P.swims){P.dmg=Math.round(P.dmg*AQUA[0]*10)/10;P.cd=Math.round(P.cd*AQUA[1]*100)/100}
 const TRIO=[{n:'Fatty',a:'a_tortie',tier:'secret',dmg:40,cd:.25,hit:'one',stubborn:1,pet:'chase',run:300,awake:9,nap:.8,c:'#d98b3c'},
 {n:'Poppy',a:'a_poppy',tier:'secret',dmg:140,cd:1.8,hit:'around',blast:58,stubborn:1,pet:'swipe',run:150,grab:[8,5,2,500],c:'#fdfaf3'},
 {n:'Fred',a:'a_freddie',tier:'secret',dmg:18,cd:.2,hit:'around',blast:52,stun:1.4,charm:1,stubborn:1,pet:'lure',run:110,poop:[5,2,40,5,10],up:[15,110,2.6,52],c:'#c9ab7e'}];
@@ -1156,6 +1157,7 @@ function blocked(x,y,k,list){const r=PLANT[k].r;
 if(!(x>=r&&x<=W-r&&y>=60&&y<=H-r))return'Off the map';
 if(laneDist(x,y)<LANE+r-2)return'Too close to the path';
 for(const o of M.off||[])if(!(PLANT[k].swims&&WATER.includes(o[0]))&&within(o,x,y,r))return OFF[o[0]];
+if(PLANT[k].swims&&!inWater(x,y))return'Water only';
 if(nearHome(x,y,r))return'Too close to the banyan';
 if(M.gates?.some(([u,v])=>Math.hypot(x-u,y-v/K)<r+44))return'Too close to an entrance';
 if(M.buckets?.some(([u,v])=>Math.hypot(x-u,y-v/K)<r+PIT.r))return'A splash bucket stands here';
@@ -3546,7 +3548,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='3bfd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='6b0b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -6636,7 +6638,7 @@ if(key==='dig')return R.dig.map(d=>Math.round(d[0]*100)).join('/');
 return Array.isArray(R[key])?R[key].join('/'):R[key]
 };
 const fill=(n,l)=>l.length?'<h3>'+n+'</h3>'+l.map(line=>{const [keyword,text]=line.replace(/\{(\w+)\}/g,(_,key)=>value(key)).split(' — ');return '<p><b>'+keyword+'</b> — '+text+'</p>'}).join(''):'';
-const [basic,...more]=(R.slow?R.d.replace(/(\{slow\}%.*? for )[\d.]+/,'$1'+R.slow[1]):R.d).split('|'),traits=[locals[R.a],R.swims&&'Aquatic — Can be placed on water. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.'].filter(Boolean);
+const [basic,...more]=(R.slow?R.d.replace(/(\{slow\}%.*? for )[\d.]+/,'$1'+R.slow[1]):R.d).split('|'),traits=[locals[R.a],R.swims&&'Aquatic — Can only be placed on a pond, a river or the sea. There, range and ability effects'+(R.rent?', gold included,':'')+' are '+SOAK+' times as strong and damage is '+Math.round((SPLASH-1)*100)+'% higher.'].filter(Boolean);
 return fill('Basic attack',[basic])+fill(more.length>1?'Abilities':'Ability',more)+fill(traits.length>1?'Traits':'Trait',traits)
 }
 function reminders(P,R,as){
