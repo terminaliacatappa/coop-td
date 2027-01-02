@@ -114,8 +114,9 @@ async function backupNudge(){
     if(res.ok)data=await res.json()}catch{}finally{clearTimeout(timer);nudging=false}
   if(!data||!account)return;
   const{items=[],rev}=data,top=items[0],units=Object.keys(save.inv).length,mark=()=>{try{localStorage[NUDGE_KEY]=dayOf()}catch{}};
+  if(!top&&!stageCount(done))return;   // nothing won yet, nothing uploaded: ask once there is
   if(top&&(Date.now()-top.time<DAY_MS||stageCount(top.done)===stageCount(done)&&top.seeds===save.seeds&&top.units===units))return mark();
-  const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden)return void setTimeout(ask,2500);mark();
+  const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(ask,2500);mark();
     pop('<h2>Back up today’s progress?</h2><p>Upload your save so your units and Seeds are safe if this device is lost or cleared.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
       (ahead?'<p><b>Your cloud save is further along than this device.</b> Check Cloud saves before you upload over it.</p>':''),
       ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
