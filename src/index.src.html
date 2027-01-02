@@ -64,7 +64,10 @@ button:disabled{opacity:.5;cursor:default}
 #tools{position:absolute;left:8px;top:4px;z-index:2;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 94px);pointer-events:none}
 #tools>*{pointer-events:auto}
 #tools #weather{pointer-events:none;padding:5px 8px;border-radius:9px;background:#30263be6;color:white;font:bold 13px Nunito,sans-serif}
-#tools{flex-wrap:wrap}#tools>*{flex:none}
+#tools{flex-direction:column}#tools>*{flex:none}
+/* Everything in the battle's top left folds away under one button, open until it is tapped again. A dot on it says something inside wants a look. */
+#drop{display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}#drop[hidden]{display:none}#drop>*{pointer-events:auto;flex:none}#drop #lag.full{position:static}
+#tMore{position:relative;padding:8px 10px;display:grid;place-items:center}#tMore[aria-expanded=true]{background:var(--sun)}#tMore.dot::after{content:"";position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#c2371d;border:2px solid var(--paper)}
 #upAll{background:var(--sun);padding:4px 9px;font:bold 14px/16px Nunito,sans-serif}
 #upAll:disabled{background:var(--ink);color:var(--paper);opacity:.9}
 #upAll span{display:block;font-size:13px}
@@ -432,7 +435,7 @@ const catappaBoot=(()=>{
 </script>
 <div id="app">
   <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
-    <div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Chat and emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
+    <div id="tools" hidden><button id="tMore" aria-label="Battle tools" aria-expanded="false" aria-controls="drop"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><div id="drop" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Chat and emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div></div>
     <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
     <button id="boonB" hidden></button><button id="swap" hidden>Change team</button>
     <div id="emoT" hidden role="group" aria-label="Emotes"></div>
@@ -4160,6 +4163,9 @@ $('quit').onclick=()=>{if($('veil').dataset.is)return;const own=mode!=='guest';s
 
 /* ---------- lag panel ---------- */
 let full=false;$('lag').onclick=()=>{full=!full;lagUI()};
+$('tMore').onclick=()=>{const d=$('drop');d.hidden=!d.hidden;$('tMore').setAttribute('aria-expanded',!d.hidden);if(d.hidden&&!$('emoT').hidden)emoTray(false);tDot();emoPlace()};
+const tDot=()=>$('tMore').classList.toggle('dot',$('drop').hidden&&(!!$('spd').dataset.ask&&!$('spd').hidden||!!$('emoB').dataset.n&&!$('emoB').hidden));
+new MutationObserver(tDot).observe($('drop'),{subtree:true,attributes:true,attributeFilter:['data-n','data-ask','hidden']});
 const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
 function lagUI(){const el=$('lag');el.hidden=!save.set.lag||mode==='solo'||mode==='menu'||$('bot').hidden;el.classList.toggle('full',full);if(el.hidden)return;let h='';if(!full){el.textContent=code+' '+links.map(l=>(mode==='host'?NAME[l.pid]+' ':'Ping ')+(l.rtt.length?Math.round(med(l.rtt.slice(-10)))+' ms':'…')).join(', ')+(mode==='guest'&&V.confirm!==null?', tower '+Math.round(V.confirm)+' ms':'')+' ▾';return}const row=(a,b)=>h+='<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';row('Join code',code);
   for(const l of links){const r=l.rtt.length?l.rtt:null;const who=mode==='host'?NAME[l.pid]+' ping':'Ping to host';row(who,r?Math.round(med(r.slice(-10)))+' ms':'…');
