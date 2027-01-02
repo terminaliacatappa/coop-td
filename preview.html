@@ -9171,7 +9171,7 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
   const isos=()=>S.towers.filter(t=>t.k===iso);
   if(q.has('swarm'))S.swarm={next:S.t+(+q.get('swarm')||4),until:0,on:0,tick:-1};if(q.has('slow'))setInterval(()=>{if(S.swarm?.until>S.t)S.speed=+q.get('slow')},100);
   const follow=()=>{const t=isos().find(t=>t.sw)||isos().find(t=>t.ball)||isos()[fol];if(t){cam.z=zoom*zFit;cam.x=t.px;cam.y=t.py*K;look()}requestAnimationFrame(follow)};follow();
-  window.__iso={isos,S:()=>S};if(q.has('freeze')){let held=0;setInterval(()=>{if(!held&&isos().some(t=>t.ball&&t.ball.n>=+q.get('freeze'))){held=1;const v=S.speed;S.speed=+(q.get('slow')||.02);setTimeout(()=>{S.speed=v;held=0},+(q.get('hold')||90)*1000)}},50)}setInterval(()=>{document.title=(window.__perf||'')+' | T'+S.towers.length+' i'+isos().length+' team'+team.length+' m'+mode+' spots'+spots.length+' w'+S.wave+' '+Object.keys(why).join('|')},1000);
+  window.__iso={isos,S:()=>S};if(q.has('freeze')){let held=0;setInterval(()=>{if(!held&&isos().some(t=>t.ball&&t.ball.n>=+q.get('freeze'))){held=1;const v=S.speed;S.speed=+(q.get('slow')||.02);setTimeout(()=>{S.speed=v;held=0},+(q.get('hold')||90)*1000)}},50)}setInterval(()=>{document.title=q.has('perf')?(window.__perf||''):'T'+S.towers.length+' i'+isos().length+' team'+team.length+' m'+mode+' spots'+spots.length+' w'+S.wave+' '+Object.keys(why).join('|')},1000);
 }catch(e){document.title='demo failed: '+e.message;console.error(e)}};setTimeout(go,1500)})();
 
 window.PERF={s:{},n:0,add(k,v){this.s[k]=(this.s[k]||0)+v},f:0,last:performance.now()};
