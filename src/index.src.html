@@ -2757,7 +2757,7 @@ function shareLobby(){refreshInvite();const who=here,names=who.map(playerLabel),
 function startGame(){
   if(mode!=='solo'&&!canLaunch())return;
   if(mode==='host'){clearVotes();crew[me]=team;benches[me]=bench;pots[me]=potsOf(team)}   // with whatever was pulled or modified since
-  on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,week:weekTag(),i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
+  on=true;fit();fresh=0;sel=0;fxReset();S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,week:weekTag(),i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
     for(const [who,pid] of seats)if(!links.some(l=>l.who===who&&l.pid===pid)){
       seats.delete(who);leftBy.delete(who);roster[pid]=null
     }
@@ -2840,7 +2840,7 @@ function fromHost(l,m){
     if(on)rememberPlayers();if(Array.isArray(m.pals))pals=NAME.map((_,p)=>p===me?myPal():palOK(m.pals[p])?m.pals[p]:PAL0);if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);benches=NAME.map((_,p)=>crew[p]?cleanBench(m.benches?.[p],crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
     if(V.lock){team=crew[me]||team;bench=benches[me]||bench;bar();if($('veil').dataset.is==='team')close()}else{const had=JSON.stringify([pots[me],benches[me]]);crew[me]=team;benches[me]=bench;pots[me]=potsOf(team);if(had!==JSON.stringify([pots[me],bench]))send(l,{k:'team',t:team,b:bench,q:pots[me]})}   // the host doesn't know the latest pull yet
     drawLobby();drawTeam();if(known)roomNews(old,who,names)}
-  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);activeChallenge=weekFrom(m.week);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
+  else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;fxReset();setStage(m.stage);activeChallenge=weekFrom(m.week);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
   else if(m.k==='run'){if(on&&M.run){V.mon=readRun(m.run);runChanged()}}
   else if(m.k==='room'){lobbyRound=readyMask=0;lastKf=null;hubHome();on=false;sel=0;drop1();V.reset();hub()}
   else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
@@ -3825,6 +3825,8 @@ function sprouts(L,t){for(const b of bits){const k=(t-b.t)/b.ms;if(!b.rise||k<0|
 
 /*KETAPANG*/
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
+/* A new battle starts with none of the last one's effects: burning petals, gum, webs, shots still in the air */
+function fxReset(){flash=[];pops=[];fly=[];bits=[];seen=new Map();marks.clear();trails.clear()}
 // Overlay only the selected or proposed links. Keep the battlefield quiet otherwise.
 const symVisual=new Map();
 function drawSym(list,focus,time,preview=false){

@@ -3580,7 +3580,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='23bd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='72c2',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3659,7 +3659,7 @@ advertise();for(const l of links)send(l,{k:'lobby',round:lobbyRound,mask:readyMa
 function startGame(){
 if(mode!=='solo'&&!canLaunch())return;
 if(mode==='host'){clearVotes();crew[me]=team;benches[me]=bench;pots[me]=potsOf(team)}
-on=true;fit();fresh=0;sel=0;S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,week:weekTag(),i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
+on=true;fit();fresh=0;sel=0;fxReset();S=newGame();acc=0;localShots=[];netShots=[];for(const l of links)send(l,{k:'start',stage,week:weekTag(),i:S.id,run:S.run,hunt:S.hunt?.week});if(mode==='host'){
 for(const [who,pid] of seats)if(!links.some(l=>l.who===who&&l.pid===pid)){
 seats.delete(who);leftBy.delete(who);roster[pid]=null
 }
@@ -3738,7 +3738,7 @@ lobbyRound=m.round;readyMask=m.mask;if(Array.isArray(m.busy))busy=m.busy.map(n=>
 if(on)rememberPlayers();if(Array.isArray(m.pals))pals=NAME.map((_,p)=>p===me?myPal():palOK(m.pals[p])?m.pals[p]:PAL0);if(Array.isArray(m.crew)){crew=NAME.map((_,p)=>m.crew[p]?clean(m.crew[p]):null);benches=NAME.map((_,p)=>crew[p]?cleanBench(m.benches?.[p],crew[p]):null);pots=NAME.map((_,p)=>cleanPots(m.pots&&m.pots[p]))}V.lock=!!m.lock;
 if(V.lock){team=crew[me]||team;bench=benches[me]||bench;bar();if($('veil').dataset.is==='team')close()}else{const had=JSON.stringify([pots[me],benches[me]]);crew[me]=team;benches[me]=bench;pots[me]=potsOf(team);if(had!==JSON.stringify([pots[me],bench]))send(l,{k:'team',t:team,b:bench,q:pots[me]})}
 drawLobby();drawTeam();if(known)roomNews(old,who,names)}
-else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;setStage(m.stage);activeChallenge=weekFrom(m.week);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
+else if(m.k==='start'){lastKf=null;on=true;fresh=0;sel=0;fxReset();setStage(m.stage);activeChallenge=weekFrom(m.week);V.reset();V.run=m.i;V.mon=m.run?readRun(m.run):null;V.hunt=Number.isInteger(m.hunt)&&m.hunt>=0?m.hunt:null;syncTeam();close();play()}
 else if(m.k==='run'){if(on&&M.run){V.mon=readRun(m.run);runChanged()}}
 else if(m.k==='room'){lobbyRound=readyMask=0;lastKf=null;hubHome();on=false;sel=0;drop1();V.reset();hub()}
 else if(m.k==='won'){cleared(m.stage|0,m.id);record(m.stage|0)}
@@ -5876,6 +5876,7 @@ c.globalCompositeOperation='source-over';c.globalAlpha=1;for(let i=0;i<3;i++){co
 return{wake,tick,pair,lifts,ground,over,shake,home,launch,beam,clean(T){for(const id of all.keys())if(!T.has(id)){all.delete(id);last.delete(id)}},get duo(){return duo},get ready(){return ready}}})();
 
 let flash=[],ghost=null,pick=0,sel=0,seen=new Map(),pops=[],fly=[],bits=[],marks=new Map(),cur=null;
+function fxReset(){flash=[];pops=[];fly=[];bits=[];seen=new Map();marks.clear();trails.clear()}
 // Overlay only the selected or proposed links. Keep the battlefield quiet otherwise.
 const symVisual=new Map();
 function drawSym(list,focus,time,preview=false){
