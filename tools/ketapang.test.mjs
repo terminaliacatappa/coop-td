@@ -19,7 +19,7 @@ function simulate(body){
     const put=(p,k)=>{for(let y=240;y<1500/K;y+=50)for(let x=100;x<900;x+=50){const r=place(p,x,y,k);if(r.t)return r.t}};
     const run=n=>{for(let i=0;i<n;i++){S.lives=99;step()}},need=PLANT[K_].autumn.need;
   `+body,{Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,
-    gen:1,done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),potIn:n=>n|0,rand:(a,b)=>(a+b)/2,
+    gen:1,done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),potIn:n=>n|0,rand:(a,b)=>(a+b)/2,
     save:{seeds:0,sap:0,inv:{},pods:{log:[],my:0,ep:0,sec:0}}})
 }
 test('kills redden the leaves, then the tree sheds, regrows, flowers and fruits, and the next autumn takes longer',()=>simulate(`

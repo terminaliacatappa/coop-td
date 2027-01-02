@@ -8,7 +8,7 @@ const code=[part('/* ---------- tuning','/* ---------- what this player'),part('
   part('/* ---------- simulation','/* ---------- progress:').replace('/*WORLDS*/',()=>read('src/worlds.js')).replace('/*MONSOON*/',()=>read('src/monsoon.js').split('/* ---------- screens')[0]).replace('/*HUNT*/',()=>read('src/hunt.js').replace('const huntTraits','let huntTraits')),part('const strayOf=','\n'),part('function freeze(G,round)','function keepAll()')].join('\n');
 function simulate(body,over={}){
   const c={assert,Q:new URLSearchParams(),matchMedia:()=>({matches:false}),TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,potIn:q=>q|0,save:{},team4:()=>[0,1],
-    done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,document:{hidden:false,createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})},
+    done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,document:{hidden:false,createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})},
     crew:[[0,4],[0,4],null,null],pots:[{},{},null,null],shareRun(){},send(){},toast(){},queueAuto(){},gameNow:()=>({i:'x'}),tripReset:(_,t)=>t,isMerchant:P=>P.gold,V:{},R0:{id:'x',units:['t'],w:0,f:false},...over};
   runInNewContext(code+'\nconst ART={};\n'+read('src/reserve-art.js')+`
   const go=(b,l,week=0)=>{layout(HUNT0+1+b*3+l);waitFor=null;S=newGame();S.hunt.week=week;for(let i=0;i<HUNT_IN;i++){S.queue=[];S.en=[];S.open=[];sendWave()}S.queue=S.queue.filter(q=>KIND[q.k].giant);while(!giantOf())step();return giantOf()};

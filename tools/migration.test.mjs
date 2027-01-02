@@ -13,7 +13,7 @@ function game(){
   const c={now:()=>500,pals:[],palOK:a=>!!a,PAL0:'a_kampung',myPal:()=>'a_kampung',gen:2,mode:'guest',me:1,ME:'B',on:true,stage:11,M:{},links:[],NAME:['A','B','C','D'],
     roster:[{colour:0},{colour:1},{colour:2}],nid:10,owedWin:new Map(),leftBy:new Set(),
     setTimeout:fn=>c.delayed.push(fn),delayed:[],V:{reset:noop},clearTimeout:noop,thaw:same,
-    pack:()=>[],clean:same,cleanPots:same,setStage:noop,shut:noop,bars:noop,toast:noop,opens:n=>n+1,
+    pack:()=>[],clean:same,cleanBench:()=>[],bench:[],benches:[],cleanPots:same,setStage:noop,shut:noop,bars:noop,toast:noop,opens:n=>n+1,
     assignPlayer:(p,o)=>c.roster[p]=o,link:(conn,pid)=>({conn,pid}),send:(l,m)=>l.conn.send(m),
     $:()=>({}),announceJoin:noop,shareLobby:noop,freeze:same,settled:()=>c.waitFor=null,
     weekFrom:()=>null,weekTag:()=>null,lastKf:null,peer:new EventEmitter(),mig:{kf:{hp:0,hme:'A',nid:11,stage:11,order:[1,2],

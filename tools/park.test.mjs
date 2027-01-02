@@ -6,7 +6,7 @@ const read=n=>readFileSync(new URL('../src/'+n,import.meta.url),'utf8'),html=rea
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i,a);return html.slice(i,j)};
 /* The real park and the real save code, with a small made-up roster. World n is reached while n <= open. */
 function game(open=7){
-  const c=createContext({console,Math,Date,Path2D:class{},MOVED:{},STARTERS:['t_a'],TRIPS:[],ERRANDS:[],CREW:4,TEAM:8,LOADS:3,KEY:'k',localStorage:{},COPIES:8,TRY:false,text:0});
+  const c=createContext({console,Math,Date,Path2D:class{},MOVED:{},STARTERS:['t_a'],TRIPS:[],ERRANDS:[],CREW:4,TEAM:8,BENCH:4,LOADS:3,KEY:'k',localStorage:{},COPIES:8,TRY:false,text:0});
   runInContext(`let open=${open};const WORLDS=Array.from({length:7},()=>({n:'',all:{ground:[]}})),reached=w=>!w||w<=open,day=()=>'2026-1-1',keep=()=>{},potOf=()=>0,tripOf=()=>0,any=a=>a[Math.floor(Math.random()*a.length)];
     const PLANT=[...Array.from({length:45},(_,i)=>({a:'t_'+(i?i:'a'),tier:'rare'})),{a:'a_otter',kin:'Otters'},{a:'a_ray',kin:'Rays'},{a:'a_clam',kin:'Clams'},{a:'a_swan',kin:'Swans'},{a:'a_cat'},{a:'a_boar',kin:'Boars'},{a:'t_god',tier:'apo',pet:'god'}].map(P=>({tier:'rare',...P})),kOf=a=>PLANT.findIndex(P=>P.a===a),owned=()=>true,sideOf=P=>P.a[0]==='t'?'pods':'lures',groupOf=()=>'Cats',PULL=100;let week=10;const weekNo=()=>week,queueAuto=()=>{},num=String;`+
     cut("const TIERS=","/* r = ground")+cut("const FEATS={","const EARLY=")+cut('const EARLY=','let save;')+'let save=mend({});'+read('park.js'),c);

@@ -15,7 +15,7 @@ const src=[
 /* A plain test stage: one long straight lane, or two ways that meet, with whatever the test adds to its row */
 function simulate(body){
   const c={Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,potIn:q=>q|0,
-    save:{},done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,
+    save:{},done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,
     document:{createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]||(()=>{})})})},console};
   runInNewContext(src+'\nconst ART={};\n'+read('src/reserve-art.js')+`
 function stageOf(q){const n=STAGES.length+0;STAGES[0]={...STAGES[0],world:7,hp:1,early:0,grow:1.1,waves:20,baseWaves:15,off:[],home:[900,1500],site:[52,600],

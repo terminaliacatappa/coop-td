@@ -15,7 +15,7 @@ const src=[
 ].join('\n');
 function simulate(body){
   const c={Q:new URLSearchParams(),matchMedia:()=>({matches:false}),assert,TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,
-    gen:1,done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),potIn:n=>n|0,rand:(a,b)=>(a+b)/2,
+    gen:1,done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),potIn:n=>n|0,rand:(a,b)=>(a+b)/2,
     save:{seeds:0,sap:0,inv:{},pods:{log:[],my:0,ep:0,sec:0}}};
   runInNewContext(src+`
     layout(1);S=newGame();S.gold=[1e6,1e6,null,null];nid=1;

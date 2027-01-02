@@ -9,7 +9,7 @@ const code=[part('/* ---------- tuning','/* ---------- what this player'),part('
   part('/* ---------- simulation','/* ---------- progress:').replace('/*WORLDS*/',()=>read('src/worlds.js')).replace('/*MONSOON*/',()=>rules).replace('/*HUNT*/',()=>read('src/hunt.js')),part('const strayOf=','\n'),part('function freeze(G,round)','function keepAll()')].join('\n');
 function simulate(body,over={}){
   const c={assert,Q:new URLSearchParams(),matchMedia:()=>({matches:false}),TRY:false,mode:'host',me:0,hostP:0,here:[0,1],links:[{pid:1}],COPIES:8,potIn:q=>q|0,save:{},team4:()=>[0,1],
-    done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,document:{hidden:false,createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})},
+    done:0,prior:0,opens:n=>n+1,listing:false,loadout:()=>[],benchOf:()=>[],potsOf:()=>({}),rand:(a,b)=>(a+b)/2,document:{hidden:false,createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})},
     crew:[[0,4],[0,4],null,null],pots:[{},{},null,null],shareRun(){},send(){},toast(){},queueAuto(){},gameNow:()=>({i:'x'}),tripReset:(_,t)=>t,isMerchant:P=>P.gold,...over};
   runInNewContext(code+'\nconst ART={};\n'+read('src/reserve-art.js')+'\nshareRun=()=>{};'+body,c)
 }
