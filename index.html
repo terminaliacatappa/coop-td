@@ -3559,7 +3559,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='2948',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='6d35',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -8840,29 +8840,43 @@ if(!account)return accountMenu();
 accountAction('history',{},({items,rev})=>{
 const buttons=[['Upload save',()=>{
 const raw=packSave();
-pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
+pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
 }]];
 if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot,rev))]);
 if(items.length>1)buttons.push(['Previous saves',()=>pop('<h2>Previous saves</h2><p>Choose a version to preview.</p>',[...items.slice(1).map((item,i)=>[backupInfo(item),()=>accountAction('download',{slot:i+1,rev},r=>previewSave(r.snapshot))]),['Cancel']])]);
 pop('<h2>Cloud saves</h2><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(items.length?backupInfo(items[0]):'No backup yet')+'</p><small>'+autoNotice()+'</small>',[...buttons,['Back',accountMenu]])
 })
 }
+const CLOUD_GIFT=[500,'cloud500'],cloudKey=()=>'catappaCloudGift:'+(account?.player?.id||'');
+let cloudAsked=false;
+function cloudClaimed(){if(save.codes.includes(CLOUD_GIFT[1]))return true;try{return localStorage[cloudKey()]==='1'}catch{return false}}
+function cloudGive(){if(TRY||!account||cloudClaimed()||!autoReady())return false;
+save.seeds+=PULL*CLOUD_GIFT[0];save.codes.push(CLOUD_GIFT[1]);try{localStorage[cloudKey()]='1'}catch{}keep();queueAuto();sound('gift',0,.8);
+pop('<h2>'+CLOUD_GIFT[0]+' pulls for backing up</h2><p class="big">'+seedPic+'+'+num(PULL*CLOUD_GIFT[0])+' Seeds</p><p>Your save is in the cloud and autosave is on, so stage wins and Apotheotic pulls back up by themselves.</p>',[['Thanks']]);return true}
 const NUDGE_KEY='catappaBackupNudge',DAY_MS=864e5,dayOf=()=>new Date().toDateString();
 let nudging=false;
 async function backupNudge(){
 if(nudging||TRY||!account||autoChangedTab||navigator.onLine===false)return;
-try{if(localStorage[NUDGE_KEY]===dayOf())return}catch{return}
+const gift=!cloudClaimed()&&!cloudAsked;
+if(!gift)try{if(localStorage[NUDGE_KEY]===dayOf())return}catch{return}
 nudging=true;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);let data;
 try{const res=await fetch(accountURL+'/history',{method:'POST',redirect:'error',signal:abort.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+account.token},body:'{}'});
 if(res.ok)data=await res.json()}catch{}finally{clearTimeout(timer);nudging=false}
 if(!data||!account)return;
 const{items=[],rev}=data,top=items[0],units=Object.keys(save.inv).length,mark=()=>{try{localStorage[NUDGE_KEY]=dayOf()}catch{}};
+const wait=f=>{const go=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(go,2500);f()};go()};
+if(gift){cloudAsked=true;
+if(autoReady()&&top)return wait(cloudGive);
+const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units);
+return wait(()=>{mark();pop('<h2>Back up your save for '+CLOUD_GIFT[0]+' pulls</h2><p>Upload this save to the cloud once and get <b>'+num(PULL*CLOUD_GIFT[0])+' Seeds</b>. Autosave then keeps it backed up.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
+(ahead?'<p><b>Your cloud save is further along than this device.</b> Open Cloud saves and download it, or upload over it there. Either one earns the gift.</p>':''),
+ahead?[['Open Cloud saves',accountCloud],['Not now']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2>',[['Done']])})],['Not now']])})}
 if(!top&&!stageCount(done))return;
 if(top&&(Date.now()-top.time<DAY_MS||stageCount(top.done)===stageCount(done)&&top.seeds===save.seeds&&top.units===units))return mark();
 const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(ask,2500);mark();
 pop('<h2>Back up today’s progress?</h2><p>Upload your save so your units and Seeds are safe if this device is lost or cleared.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
 (ahead?'<p><b>Your cloud save is further along than this device.</b> Check Cloud saves before you upload over it.</p>':''),
-ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
+ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
 ask()
 }
 // One local save, one owning account. Only an upload or an accepted latest

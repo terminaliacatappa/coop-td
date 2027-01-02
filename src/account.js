@@ -94,7 +94,7 @@ function accountCloud(){
   accountAction('history',{},({items,rev})=>{
     const buttons=[['Upload save',()=>{
       const raw=packSave();
-      pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
+      pop('<h2>Upload this save?</h2><p>'+summary({done,save})+'</p><p>'+(items.length?'This becomes your latest cloud save. The two previous versions stay available.':'You can download it on another device after signing in.')+'</p>',[['Upload',()=>accountAction('upload',{snapshot:raw,rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2>',[['Done']])})],['Cancel']])
     }]];
     if(items.length)buttons.push(['Download save',()=>accountAction('download',{slot:0,rev},r=>previewSave(r.snapshot,rev))]);
     if(items.length>1)buttons.push(['Previous saves',()=>pop('<h2>Previous saves</h2><p>Choose a version to preview.</p>',[...items.slice(1).map((item,i)=>[backupInfo(item),()=>accountAction('download',{slot:i+1,rev},r=>previewSave(r.snapshot))]),['Cancel']])]);
@@ -102,24 +102,41 @@ function accountCloud(){
   })
 }
 
+/* A one-time gift of CLOUD_GIFT[0] pulls for a save that is in the cloud with autosave on: after an upload, after taking the latest cloud save, or at once for
+   one that already autosaves. Marked in the save (CLOUD_GIFT[1], so it travels with every backup) and on this device for this account. Until then, each
+   time the game is opened the hub offers it in place of the daily nudge. */
+const CLOUD_GIFT=[500,'cloud500'],cloudKey=()=>'catappaCloudGift:'+(account?.player?.id||'');
+let cloudAsked=false;
+function cloudClaimed(){if(save.codes.includes(CLOUD_GIFT[1]))return true;try{return localStorage[cloudKey()]==='1'}catch{return false}}
+function cloudGive(){if(TRY||!account||cloudClaimed()||!autoReady())return false;
+  save.seeds+=PULL*CLOUD_GIFT[0];save.codes.push(CLOUD_GIFT[1]);try{localStorage[cloudKey()]='1'}catch{}keep();queueAuto();sound('gift',0,.8);
+  pop('<h2>'+CLOUD_GIFT[0]+' pulls for backing up</h2><p class="big">'+seedPic+'+'+num(PULL*CLOUD_GIFT[0])+' Seeds</p><p>Your save is in the cloud and autosave is on, so stage wins and Apotheotic pulls back up by themselves.</p>',[['Thanks']]);return true}
 /* Once a day, the first time the hub opens, a nudge to upload this save. Only when the cloud's latest save is over a day old and this device has something new
    since, and never over a cloud save that is further along: then it points to Cloud saves instead. "Not today" or an upload puts it off until tomorrow. */
 const NUDGE_KEY='catappaBackupNudge',DAY_MS=864e5,dayOf=()=>new Date().toDateString();
 let nudging=false;
 async function backupNudge(){
   if(nudging||TRY||!account||autoChangedTab||navigator.onLine===false)return;
-  try{if(localStorage[NUDGE_KEY]===dayOf())return}catch{return}
+  const gift=!cloudClaimed()&&!cloudAsked;
+  if(!gift)try{if(localStorage[NUDGE_KEY]===dayOf())return}catch{return}
   nudging=true;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);let data;
   try{const res=await fetch(accountURL+'/history',{method:'POST',redirect:'error',signal:abort.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+account.token},body:'{}'});
     if(res.ok)data=await res.json()}catch{}finally{clearTimeout(timer);nudging=false}
   if(!data||!account)return;
   const{items=[],rev}=data,top=items[0],units=Object.keys(save.inv).length,mark=()=>{try{localStorage[NUDGE_KEY]=dayOf()}catch{}};
+  const wait=f=>{const go=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(go,2500);f()};go()};
+  if(gift){cloudAsked=true;
+    if(autoReady()&&top)return wait(cloudGive);   // already backed up and autosaving
+    const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units);
+    return wait(()=>{mark();pop('<h2>Back up your save for '+CLOUD_GIFT[0]+' pulls</h2><p>Upload this save to the cloud once and get <b>'+num(PULL*CLOUD_GIFT[0])+' Seeds</b>. Autosave then keeps it backed up.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
+      (ahead?'<p><b>Your cloud save is further along than this device.</b> Open Cloud saves and download it, or upload over it there. Either one earns the gift.</p>':''),
+      ahead?[['Open Cloud saves',accountCloud],['Not now']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2>',[['Done']])})],['Not now']])})}
   if(!top&&!stageCount(done))return;   // nothing won yet, nothing uploaded: ask once there is
   if(top&&(Date.now()-top.time<DAY_MS||stageCount(top.done)===stageCount(done)&&top.seeds===save.seeds&&top.units===units))return mark();
   const ahead=top&&(stageCount(top.done)>stageCount(done)||top.units>units),ask=()=>{if(!inHub()||account==null)return;if(!$('sheet').hidden||typeof tour==='string'&&tour)return void setTimeout(ask,2500);mark();
     pop('<h2>Back up today’s progress?</h2><p>Upload your save so your units and Seeds are safe if this device is lost or cleared.</p><p><b>This device</b><br>'+summary({done,save})+'</p><p><b>Last upload</b><br>'+(top?backupInfo(top):'No backup yet')+'</p>'+
       (ahead?'<p><b>Your cloud save is further along than this device.</b> Check Cloud saves before you upload over it.</p>':''),
-      ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
+      ahead?[['Open Cloud saves',accountCloud],['Not today']]:[['Upload now',()=>accountAction('upload',{snapshot:packSave(),rev},()=>{resetAuto(rev+1);if(!cloudGive())pop('<h2>Save uploaded</h2><p>You’re backed up for today.</p>',[['Done']])})],['Not today']])};
   ask()
 }
 
