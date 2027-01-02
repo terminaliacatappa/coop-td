@@ -1134,12 +1134,13 @@ const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hy
 const merchantCount=(p,list)=>list.reduce((n,t)=>n+Number((t.p??p)===p&&!!isMerchant(PLANT[t.k])),0);
 const merchantNote=()=> (mode==='host'||mode==='guest')&&team.some(k=>isMerchant(PLANT[k]))?
 '<small class="merchantNote">Co-op · '+MERCHANT_CAP+' Merchants per player. Teammates split a 25% gold bonus.</small>':'';
+const MYTHICS=[6,6];
 const enough=(p,k,list)=>{
 if((mode==='host'||mode==='guest')&&isMerchant(PLANT[k])){
 if(merchantCount(p,list)>=MERCHANT_CAP)return MERCHANT_CAP+' Merchants deployed. Sell one to deploy another.'
 }
-const most=limitOf(k,pots[p]?.[k]|0);
-return most&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
+const own=limitOf(k,pots[p]?.[k]|0),cap=M?.world>=MYTHICS[0]&&PLANT[k].tier==='mythic'?MYTHICS[1]:0,most=own&&cap?Math.min(own,cap):own||cap;
+return most&&list.filter(t=>t.k===k&&!t.seed&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
 const WATER=['pond','river','sea'];
@@ -3548,7 +3549,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='bfa2',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='5e3d',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;

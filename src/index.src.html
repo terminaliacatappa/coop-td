@@ -1263,12 +1263,14 @@ function laneDist(x,y){let m=1e9;for(const s of strips)for(let i=1;i<s.length;i+
 const merchantCount=(p,list)=>list.reduce((n,t)=>n+Number((t.p??p)===p&&!!isMerchant(PLANT[t.k])),0);
 const merchantNote=()=> (mode==='host'||mode==='guest')&&team.some(k=>isMerchant(PLANT[k]))?
   '<small class="merchantNote">Co-op · '+MERCHANT_CAP+' Merchants per player. Teammates split a 25% gold bonus.</small>':'';
+/* From World MYTHICS[0] on, each player has MYTHICS[1] of each Mythic out at most, or fewer where the unit's own limit says so. Saplings don't count. */
+const MYTHICS=[6,6];
 const enough=(p,k,list)=>{
   if((mode==='host'||mode==='guest')&&isMerchant(PLANT[k])){
     if(merchantCount(p,list)>=MERCHANT_CAP)return MERCHANT_CAP+' Merchants deployed. Sell one to deploy another.'
   }
-  const most=limitOf(k,pots[p]?.[k]|0);
-  return most&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
+  const own=limitOf(k,pots[p]?.[k]|0),cap=M?.world>=MYTHICS[0]&&PLANT[k].tier==='mythic'?MYTHICS[1]:0,most=own&&cap?Math.min(own,cap):own||cap;
+  return most&&list.filter(t=>t.k===k&&!t.seed&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 /* Does a base at x, y with size r touch this piece of ground that nothing can stand on? */
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
