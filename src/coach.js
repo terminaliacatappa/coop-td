@@ -39,7 +39,7 @@ const TOURS={
     {say:()=>'<b>Defeat enemies for gold</b>Drag to move, '+(touch?'pinch':'scroll')+' to zoom.',btn:'Got it'},
     {wait:()=>!!grows(),at:()=>{const t=grows();return!t?null:t.id===sel?[$('sUp')]:onIt(t)},say:()=>{const t=grows();return!t?'':t.id===sel?'<b>Upgrade</b>Tap Upgrade. Limit 2 per unit.':'<b>Upgrade</b>Tap the base of '+PLANT[t.k].n+'.'},btn:'Later',done:()=>own4().some(t=>t.id>0&&t.l>1)},
     {wait:()=>!!obeys(),at:()=>{const t=obeys();return!t?null:t.id===sel?[$('aims')]:onIt(t)},say:()=>{const t=obeys();return!t?'':t.id===sel?'<b>Targeting</b>Choose a target priority.':'<b>Targeting</b>Tap '+PLANT[t.k].n+' to change targets.'},btn:'Got it'},
-    {wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>Next wave</b>'+pace()+(mode==='guest'?'':' Tap '+cur.speed+'× to change speed.'),btn:'Got it'},
+    {wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>Next wave</b>'+pace()+(mode==='guest'?'':' Tap ☰ at the top left, then '+cur.speed+'×, to change speed.'),btn:'Got it'},
     {say:()=>'<b>Minibosses on waves 10 and 15</b>Clear all '+M.waves+' waves to earn Seeds.',btn:'Let\'s go',last:1}]};
 let tour='',at4=0,begun=-1,shown='',lay4=null;
 function endTour(){const n=tour;tour='';quietly();if(n==='menu'&&stroll)stroll.look();if(n)seenIt(n)}

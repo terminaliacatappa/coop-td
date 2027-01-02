@@ -43,9 +43,9 @@ test('each power reaches the units it should',()=>simulate(`
     if(b===5)assert.ok(S.towers.some(t=>t.disabledUntil>S.t))}`));
 test('prizes pay once a week, harder levels count for easier ones, wins again pay a little',()=>simulate(`
   let R={id:'a',units:['t'],w:0,f:false};runOf=()=>R;save={seeds:0,sap:0,hunt:freshHunt()};let hr=0;S={hunt:{week:weekNo(Date.now()),low:.4},won:false};layout(HUNT0+2);
-  assert.ok(noteHunt({i:'a'}));assert.equal(save.seeds,50+100+75+125);noteHunt({i:'a'});assert.equal(save.seeds,350);
-  S.won=true;noteHunt({i:'a'});const all=600+800;assert.equal(save.seeds,all);assert.equal(save.sap,30);noteHunt({i:'a'});assert.equal(save.seeds,all);
-  R={id:'b',units:['t'],w:0,f:false};noteHunt({i:'b'});noteHunt({i:'b'});assert.equal(save.seeds,all+40);assert.equal(save.hunt.wins.borer,2);
+  assert.ok(noteHunt({i:'a'}));assert.equal(save.seeds,100+200+150+250);noteHunt({i:'a'});assert.equal(save.seeds,700);
+  S.won=true;noteHunt({i:'a'});const all=1200+1600;assert.equal(save.seeds,all);assert.equal(save.sap,60);noteHunt({i:'a'});assert.equal(save.seeds,all);
+  R={id:'b',units:['t'],w:0,f:false};noteHunt({i:'b'});noteHunt({i:'b'});assert.equal(save.seeds,all+100);assert.equal(save.hunt.wins.borer,2);
   R={id:'c',units:[],w:0,f:false};assert.ok(!noteHunt({i:'c'}));
   const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0,obj=o=>o&&typeof o==='object'?o:{};save.codes=['abc'];const was=JSON.stringify(save.hunt);noteHunts();noteHunts();assert.equal(save.codes.length,3);
   assert.equal(JSON.stringify(mendHunt(undefined,n,obj,save.codes)),was);assert.equal(JSON.stringify(mendHunt({week:'x',best:7,got:-1,wins:{'<b>':3}},n,obj,['hunt1:zz'])),JSON.stringify(freshHunt()))`,{runOf:null}));

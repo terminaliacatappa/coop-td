@@ -133,9 +133,9 @@ test('Endless rewards survive co-op results and the next battle needs everyone a
     runInNewContext(section('const runOf=id','/* Every wave up to')+section('function haul(v)','function over(v)'),c);
     for(const d of [15,16,30,30])c.endless({i:'run',w:31,d});
     c.save.stats.run.c=80;
-    assert.equal(c.save.seeds,2160);
+    assert.equal(c.save.seeds,2240);
     c.over({won:false,wave:31});
-    assert.match(c.markup,/Endless results.*Seeds earned.*Waves 16–30 cleared.*Milestones × 2.*2000.*Waves 20, 30.*Total.*2160/);
+    assert.match(c.markup,/Endless results.*Seeds earned.*Waves 16–30 cleared.*Milestones × 2.*2000.*Waves 20, 30.*Total.*2240/);
     assert.doesNotMatch(c.markup,/Play again/);
   }
   host.S.over=true;host.$('mC').onclick();flush();assert.ok(!host.on&&!host.canLaunch())

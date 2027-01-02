@@ -61,7 +61,9 @@ button:disabled{opacity:.5;cursor:default}
 #tools{position:absolute;left:8px;top:4px;z-index:2;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 94px);pointer-events:none}
 #tools>*{pointer-events:auto}
 #tools #weather{pointer-events:none;padding:5px 8px;border-radius:9px;background:#30263be6;color:white;font:bold 13px Nunito,sans-serif}
-#tools{flex-wrap:wrap}#tools>*{flex:none}
+#tools{flex-direction:column}#tools>*{flex:none}
+#drop{display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}#drop[hidden]{display:none}#drop>*{pointer-events:auto;flex:none}#drop #lag.full{position:static}
+#tMore{position:relative;padding:8px 10px;display:grid;place-items:center}#tMore[aria-expanded=true]{background:var(--sun)}#tMore.dot::after{content:"";position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#c2371d;border:2px solid var(--paper)}
 #upAll{background:var(--sun);padding:4px 9px;font:bold 14px/16px Nunito,sans-serif}
 #upAll:disabled{background:var(--ink);color:var(--paper);opacity:.9}
 #upAll span{display:block;font-size:13px}
@@ -420,7 +422,7 @@ return {sdk,ready,failed,stage(text){label.textContent=text}}
 </script>
 <div id="app">
 <div id="stage"><canvas id="cv"></canvas><div id="hurt" aria-hidden="true"></div>
-<div id="tools" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Chat and emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div>
+<div id="tools" hidden><button id="tMore" aria-label="Battle tools" aria-expanded="false" aria-controls="drop"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><div id="drop" hidden><button id="quit">Menu</button><button id="hush" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.6" fill="currentColor"/><circle cx="17" cy="16" r="3.6" fill="currentColor"/><path class="no" d="M3 3l18 18" stroke="#d8392b" stroke-width="3.5" stroke-linecap="round"/></svg></button><button id="spd" hidden></button><button id="players" hidden>Players</button><button id="emoB" hidden aria-label="Chat and emotes" aria-expanded="false" aria-controls="emoT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v12h-8l-5 4.5v-4.5h-3Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="upAll" hidden>Upgrade all<span id="upTotal"></span></button><button id="lag" hidden aria-label="Lag details"></button><span id="weather" hidden></span></div></div>
 <canvas id="mini" hidden role="img" aria-label="Map overview. Tap to jump there."></canvas>
 <button id="boonB" hidden></button><button id="swap" hidden>Change team</button>
 <div id="emoT" hidden role="group" aria-label="Emotes"></div>
@@ -963,7 +965,7 @@ autumn:{need:[80,30],shed:[2,40,4],grow:[1.6,1.6,1.8],nuts:[20,2,.4,2,64],wait:[
 d:"Pulse — Hit all enemies in range.|Grove — Your other trees attack {shade}% faster for each different tree on your team, {grove}% while deployed.|Autumn — Every enemy defeated while it stands turns its leaves redder. Once red, it sheds them, hitting all enemies in range for {shed}× damage and slowing them by 40% for 4s.|Fruiting — It regrows and flowers, then rains 40 sea almonds on enemies in range. Each deals {nuts}× splash damage. Each autumn takes longer than the last."});
 PLANT.push({n:'Freddie',a:'a_fred3d',tier:'infernal',own:1,live:1,limit:1,cost:500,r:24,up:3000,dmg:320,cd:.9,v:620,blast:300,hit:'around',stun:.8,mew:[8,1.2,300,12],stubborn:1,pet:'stomp',run:42,c:'#4aa0ff',
 d:"Shockwave — Walk slowly anywhere on the map. Every step hits all nearby enemies.|Stun — Steps stun for {stun}s.|Tiny meow — Every 8s, blow nearby enemies back for {mew}s, even if stunned. At most once per enemy every 12s.|Whim — Change targets at random. Favor groups, then bosses, then the first enemy, then the last."});
-PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:270,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,.1,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
+PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:300,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,.1,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
 d:"Call — Swing between trees. Each call hits nearby enemies.|Great call — Every 5th call hits all enemies in range for {great}× damage and forces a retreat for {flee}s.|Joint call — All Siamangs on the field, teammates' included, sing the great call together. +{duet}% damage with 2, +{trio}% with 3, +{choir}% for each after that. Enemies between them are hit too."});
 PLANT.push({n:'Jupiter Isopod',a:'a_isopod',tier:'infernal',own:1,odds:.5,live:1,limit:3,cost:100,r:14,up:3000,dmg:60,cd:5,v:900,hit:'one',stubborn:1,pet:'dig',run:55,kin:'Isopods',
 dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[5,7,11],roll:[30,10,900],swarm:[60,20,2.5,80],c:'#e594aa',
@@ -3171,10 +3173,10 @@ if(b.ember&&!h.burn&&h.dmg>0){const hot=h.dmg*.2*b.ember;if(!burning(e)||hot>e.b
 if(b.rain&&!h.slow&&h.dmg>0){const s=15*b.rain*(KIND[e.k].tough?TOUGH.slow:1);if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+1}}
 return n*m
 }
-const amberPay=w=>w%RUN_LEG?0:w/RUN_LEG;
-const wavePay=w=>w<=10?5:w<=20?8:w<=30?11:14;
-const MILES=[[5,50,0],[10,100,0],[15,150,5],[20,250,10],[25,350,10],[30,450,15],[40,600,20],[50,800,30]];
-const MISSION=[150,10];
+const amberPay=w=>w%RUN_LEG?0:2*w/RUN_LEG;
+const wavePay=w=>w<=10?10:w<=20?16:w<=30?22:28;
+const MILES=[[5,100,0],[10,200,0],[15,300,10],[20,500,20],[25,700,20],[30,900,30],[40,1200,40],[50,1600,60]];
+const MISSION=[300,25];
 const teamRows=()=>team.map(k=>PLANT[k]);
 const MISSIONS={
 waves:{n:'Long haul',d:'Clear 40 waves in all.',need:40,add:()=>1},
@@ -3312,7 +3314,7 @@ const next=MILES.findIndex((_,i)=>!(G.miles&1<<i));
 show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll">'+(owed?'<div class="haul">'+gainRow('First-time bonuses × '+owed,num(owed*TEN),0)+'</div>':'')+'<p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
 '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]:'Not played')+'<br>Bonus at '+(tensPaid(q)+10)+'</small></span></button>').join('')+'</div>'+
 '<h3>First-time bonuses</h3><p>'+seedPic+' Wave 20, 30, 40… on each map: +'+num(TEN)+'</p><h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
-'<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
+'<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +2, +4, +6…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
 '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div>'+(mode==='guest'?'<p class="hostWait">The host picks</p>':'<button class="main" id="mS">'+(roomy()?'Choose for the room':'Start')+'</button>')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
 if(owed)keep();
 $('veil').firstChild.classList.add('wide');
@@ -3356,7 +3358,7 @@ toll:{n:'Toll',d:'Every lap takes 30% of your gold.'},
 open:{n:'Overheats',d:'+50% damage taken for 4s after its power.'}};
 const TRAIT=Object.keys(TRAITS);
 const huntTraits=w=>[TRAIT[w%5],TRAIT[5+(w+Math.floor(w/6))%6]],huntOf=w=>w%GIANTS.length;
-const HUNT_PRIZE=[[25,50,75,100],[[50,0],[100,0],[150,0],[300,10]],[[75,0],[125,0],[200,0],[400,20]],[[100,0],[200,0],[300,0],[600,40]]],HUNT_AGAIN=40;
+const HUNT_PRIZE=[[25,50,75,100],[[100,0],[200,0],[300,0],[600,20]],[[150,0],[250,0],[400,0],[800,40]],[[200,0],[400,0],[600,0],[1200,80]]],HUNT_AGAIN=100;
 const huntWeek=()=>(mode==='guest'?V.hunt:S?.hunt?.week)??weekNo(Date.now());
 const newHunt=()=>({week:weekNo(Date.now()),laps:0,low:1,hit:[],turn:0,out:false});
 const giantOf=()=>S.en.find(e=>KIND[e.k].giant);
@@ -3578,7 +3580,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='3597',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='23bd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3918,7 +3920,7 @@ return T.run={id,co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[],...prior}
 const TEN=10*PULL;
 function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i||s.i.length>20||d<0||d>1000000)return false;
 const R=runOf(s.i);if(!R.e){R.e=Math.max(N,d);return true}if(d<=R.e)return false;
-const previous=R.e,part=w=>Math.floor(q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
+const previous=R.e,part=w=>Math.floor(2*q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
 const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,previous,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;R.t.push(m);ten=true}
 if(ten)queueAuto();return true}
 function saveCheckpoint(s){
@@ -6190,6 +6192,9 @@ $('inviteRoom').onclick=shareRoom;$('inviteFriend').onclick=()=>friendPanel()
 $('msg').textContent=mode==='host'&&links.length?'Leave the game? It ends for everyone.':'Leave the game?';$('mK').onclick=close;if(own)$('mC').onclick=toLobby;$('mB').onclick=leaveRoom};
 
 let full=false;$('lag').onclick=()=>{full=!full;lagUI()};
+$('tMore').onclick=()=>{const d=$('drop');d.hidden=!d.hidden;$('tMore').setAttribute('aria-expanded',!d.hidden);if(d.hidden&&!$('emoT').hidden)emoTray(false);tDot();emoPlace()};
+const tDot=()=>$('tMore').classList.toggle('dot',$('drop').hidden&&(!!$('spd').dataset.ask&&!$('spd').hidden||!!$('emoB').dataset.n&&!$('emoB').hidden));
+new MutationObserver(tDot).observe($('drop'),{subtree:true,attributes:true,attributeFilter:['data-n','data-ask','hidden']});
 const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
 function lagUI(){const el=$('lag');el.hidden=!save.set.lag||mode==='solo'||mode==='menu'||$('bot').hidden;el.classList.toggle('full',full);if(el.hidden)return;let h='';if(!full){el.textContent=code+' '+links.map(l=>(mode==='host'?NAME[l.pid]+' ':'Ping ')+(l.rtt.length?Math.round(med(l.rtt.slice(-10)))+' ms':'…')).join(', ')+(mode==='guest'&&V.confirm!==null?', tower '+Math.round(V.confirm)+' ms':'')+' ▾';return}const row=(a,b)=>h+='<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';row('Join code',code);
 for(const l of links){const r=l.rtt.length?l.rtt:null;const who=mode==='host'?NAME[l.pid]+' ping':'Ping to host';row(who,r?Math.round(med(r.slice(-10)))+' ms':'…');
@@ -6371,7 +6376,7 @@ const challenges=[
 ];
 function challengeAt(week,i){
 const [rule,title,desc]=challenges[(week*3+i)%7];
-return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
+return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:250+i*125,sap:20+i*10}
 }
 function thisWeek(time){
 const week=weekNo(time);
@@ -6781,7 +6786,7 @@ $('veil').firstChild.classList.add('wide');$('tiles').scrollTop=y;$('mK').onclic
 $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)modUnit(+b.dataset.k)};
 const w=save.mods.offer.length?kOf(save.mods.offer[0]):-1;if(w>=0&&owned(w)&&$('sheet').hidden)modUnit(w)}
 function modOdds(){const T=GRADES.map(G=>MODS.filter(m=>m&&GRADES[m.g]===G).reduce((t,m)=>t+m.w,0)),pc=x=>+x.toFixed(1)+'%';
-pop('<h2>Buffs and odds</h2><div class="scroll"><table class="modT"><tr><td>Perfect guaranteed</td><td>'+save.mods.dry+' / '+SURE+' rolls</td></tr><tr><td>'+amberPic+' Monsoon wave 5, 10, 15…</td><td>+1, +2, +3…</td></tr></table>'+[...GRADES].reverse().map(G=>{const g=GRADES.indexOf(G);
+pop('<h2>Buffs and odds</h2><div class="scroll"><table class="modT"><tr><td>Perfect guaranteed</td><td>'+save.mods.dry+' / '+SURE+' rolls</td></tr><tr><td>'+amberPic+' Monsoon wave 5, 10, 15…</td><td>+2, +4, +6…</td></tr></table>'+[...GRADES].reverse().map(G=>{const g=GRADES.indexOf(G);
 return'<table class="modT"><tr style="color:'+G.c+'"><th>'+G.n+'</th><th>'+sapPic+G.w+'%</th><th>'+amberPic+G.storm+'%</th></tr>'+MODS.map((m,i)=>m&&m.g===g?'<tr><td><b>'+m.n+'</b><br>'+modText(0,m)+(m.twin?' (Secret+)':'')+'</td><td>'+pc(G.w*m.w/T[g])+'</td><td>'+pc(G.storm*m.w/T[g])+'</td></tr>':'').join('')+'</table>'}).join('')+'</div>',[['Close']],'tall')}
 function modUnit(k){
 const G=save.mods,P=PLANT[k],a=P.a,has=G.on[a]|0,offer=G.offer[0]===a?G.offer[1]:0;
@@ -8425,7 +8430,7 @@ fight:[
 {say:()=>'<b>Defeat enemies for gold</b>Drag to move, '+(touch?'pinch':'scroll')+' to zoom.',btn:'Got it'},
 {wait:()=>!!grows(),at:()=>{const t=grows();return!t?null:t.id===sel?[$('sUp')]:onIt(t)},say:()=>{const t=grows();return!t?'':t.id===sel?'<b>Upgrade</b>Tap Upgrade. Limit 2 per unit.':'<b>Upgrade</b>Tap the base of '+PLANT[t.k].n+'.'},btn:'Later',done:()=>own4().some(t=>t.id>0&&t.l>1)},
 {wait:()=>!!obeys(),at:()=>{const t=obeys();return!t?null:t.id===sel?[$('aims')]:onIt(t)},say:()=>{const t=obeys();return!t?'':t.id===sel?'<b>Targeting</b>Choose a target priority.':'<b>Targeting</b>Tap '+PLANT[t.k].n+' to change targets.'},btn:'Got it'},
-{wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>Next wave</b>'+pace()+(mode==='guest'?'':' Tap '+cur.speed+'× to change speed.'),btn:'Got it'},
+{wait:()=>!cur.busy||cur.wave>1,at:()=>mode==='guest'?null:[$('go')],say:()=>'<b>Next wave</b>'+pace()+(mode==='guest'?'':' Tap ☰ at the top left, then '+cur.speed+'×, to change speed.'),btn:'Got it'},
 {say:()=>'<b>Minibosses on waves 10 and 15</b>Clear all '+M.waves+' waves to earn Seeds.',btn:'Let\'s go',last:1}]};
 let tour='',at4=0,begun=-1,shown='',lay4=null;
 function endTour(){const n=tour;tour='';quietly();if(n==='menu'&&stroll)stroll.look();if(n)seenIt(n)}
@@ -9154,6 +9159,7 @@ let signed=0;const go=()=>{if(!signed){signed=1;account={token:'demo',player:{id
   const spots=[];for(let y=90;y<H-30;y+=20)for(let x=30;x<W-30;x+=20){const d=laneDist(x,y);if(d>LANE+30&&d<LANE+80&&!blocked(x,y,trees[0],S.towers))spots.push([x,y])}
   let i=0;for(const[x,y]of spots){if(S.towers.length>=+(q.get('trees')||10))break;if(S.towers.some(t=>Math.hypot(t.x-x,t.y-y)<130))continue;const r=place(0,x,y,trees[i++%5]);if(r.t)r.t.l=2;else why[r.no]=1}
   let c=0;for(const[x,y]of spots.reverse()){if(c>=3)break;const r=place(0,x,y,iso);if(r.t){r.t.l=lv;c++}else why[r.no]=1}bar();
+  if(q.has('busy'))setInterval(()=>{for(const id of['spd','players','emoB','lag','weather','upAll'])$(id).hidden=false;$('lag').textContent='ABCD Ping 48 ms';$('weather').textContent='Monsoon rain';$('upAll').disabled=false;$('upAll').innerHTML='Upgrade all<span id="upTotal">420 gold</span>'},150);if(q.has('open')&&window.$&&document.getElementById('tMore'))setTimeout(()=>$('tMore').click(),300);
   if(q.has('lives'))S.lives=+q.get('lives');if(q.has('wave'))S.wave=+q.get('wave')-1;sendWave();S.speed=+(q.get('speed')||2);
   const isos=()=>S.towers.filter(t=>t.k===iso);
   if(q.has('swarm'))S.swarm={next:S.t+(+q.get('swarm')||4),until:0,on:0,tick:-1};if(q.has('slow'))setInterval(()=>{if(S.swarm?.until>S.t)S.speed=+q.get('slow')},100);

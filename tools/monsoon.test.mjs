@@ -33,7 +33,7 @@ test('boons change numbers for their owner only; second wind works once',()=>sim
   S.lives=0;S.run.wind=1;assert.ok(runWind());assert.equal(S.lives,8);S.lives=0;assert.ok(!runWind())`));
 test('waves, milestones and missions pay once',()=>simulate(`
   layout(RUN0+1);team=[0];const R={id:'x',e:0,a:0,w:0};runOf=()=>R;save={seeds:0,sap:0,mods:{amber:0},monsoon:freshMonsoon(),stats:{run:R,tens:{}}};
-  noteRun({i:'x',w:6,d:0},20);noteRun({i:'x',w:6,d:5},20);const got=save.seeds;assert.ok(got>=5*5+50);noteRun({i:'x',w:6,d:5},20);noteRun({i:'x',w:6,d:4},20);assert.equal(save.seeds,got);assert.equal(save.mods.amber,1);
+  noteRun({i:'x',w:6,d:0},20);noteRun({i:'x',w:6,d:5},20);const got=save.seeds;assert.ok(got>=5*5+50);noteRun({i:'x',w:6,d:5},20);noteRun({i:'x',w:6,d:4},20);assert.equal(save.seeds,got);assert.equal(save.mods.amber,2);
   assert.equal(save.monsoon.miles,1);assert.equal(save.monsoon.top['Marina Barrage'],5)`,{runOf:()=>null,team:[]}));
 test('a damaged save is mended',()=>simulate(`
   const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0,obj=o=>o&&typeof o==='object'?o:{};
@@ -59,7 +59,7 @@ test('nothing in a run loops without end, even at wave 500 with every boon taken
 test('first-time bonuses pay what Endless pays, once per map, and for waves reached before they existed',()=>simulate(`
   layout(RUN0+1);team=[0];const R={id:'x',e:0,a:0,w:0};runOf=()=>R;save={seeds:0,sap:0,mods:{amber:0},monsoon:freshMonsoon(),stats:{run:R,tens:{}}};
   noteRun({i:'x',w:1,d:0},20);noteRun({i:'x',w:20,d:19},20);assert.equal(save.stats.tens[M.n],undefined);
-  let was=save.seeds;noteRun({i:'x',w:21,d:20},20);assert.equal(save.stats.tens[M.n],20);assert.equal(save.seeds-was-wavePay(20)-250,TEN);assert.equal(runGains.tens.join(),'20');
+  let was=save.seeds;noteRun({i:'x',w:21,d:20},20);assert.equal(save.stats.tens[M.n],20);assert.equal(save.seeds-was-wavePay(20)-500,TEN);assert.equal(runGains.tens.join(),'20');
   was=save.seeds;noteRun({i:'x',w:21,d:20},20);assert.equal(payTens(M).length,0);assert.equal(save.seeds,was);
   save.monsoon.top[RUNS[1].n]=47;assert.equal(payTens(RUNS[1]).join(),'20,30,40');assert.equal(save.seeds-was,3*TEN);assert.equal(payTens(RUNS[1]).length,0);
   save.monsoon.top[RUNS[2].n]=19;assert.equal(payTens(RUNS[2]).length,0);

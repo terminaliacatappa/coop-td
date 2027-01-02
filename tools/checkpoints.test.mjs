@@ -23,7 +23,7 @@ test('offline guest retains last confirmed reward with no results screen or five
     guest.fromHost({},host.message);
     guest.fromHost({},{...host.message,k:'s'});
   }
-  assert.equal(guest.local.seeds,1000+Math.floor(80*13/15));
+  assert.equal(guest.local.seeds,1000+Math.floor(2*80*13/15));
   assert.equal(guest.local.stats.run.e,28);assert.equal(guest.uploads,1); // existing wave 20 milestone
   host.S.clearedWave=30;host.publishClear();
   guest.save=structuredClone(guest.local);
@@ -31,16 +31,16 @@ test('offline guest retains last confirmed reward with no results screen or five
   guest.fromHost({},{...host.message,i:'another'});
   assert.equal(guest.save.stats.run.e,28);
   guest.fromHost({},host.message);guest.fromHost({},host.message);
-  assert.equal(guest.local.seeds,2080);
+  assert.equal(guest.local.seeds,2160);
   assert.equal(guest.uploads,2);assert.equal(guest.writes,15)
 });
 test('migration rollback and intervening games do not repeat payouts',()=>{
   const c=device(),clear=(i,d)=>c.saveCheckpoint({i,w:d+1,d});
   clear('run',28);clear('other',1);c.save=structuredClone(c.local);
   clear('run',25);clear('run',28);
-  assert.equal(c.save.seeds,1069);
-  clear('run',30);assert.equal(c.local.seeds,2080);
+  assert.equal(c.save.seeds,1138);
+  clear('run',30);assert.equal(c.local.seeds,2160);
   assert.deepEqual(Array.from(c.local.stats.run.t),[20,30]);
-  clear('late',35);clear('late',36);assert.equal(c.local.seeds,2086);
-  clear('new',49);clear('new',50);assert.equal(c.local.seeds,3091)
+  clear('late',35);clear('late',36);assert.equal(c.local.seeds,2171);
+  clear('new',49);clear('new',50);assert.equal(c.local.seeds,3182)
 });
