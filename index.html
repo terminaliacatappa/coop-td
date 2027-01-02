@@ -3580,7 +3580,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='a4cd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='a8b0',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -4473,10 +4473,12 @@ function opening(){told=false;routeWave=-1;hadLives=0;leak=-1e9;const to=entry()
 if(M.branches){trip=null;return}
 if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(cam,to);return look()}trip={from:{...cam},to,t:now()+500}}
 let lastF=0,lastT2=0;
-const tempo={ms:16,usual:16,ease:1,last:0,bad:0};
+const tempo={ms:16,usual:16,ease:1,last:0,bad:0,good:0};
 function keepPace(t,rite){const d=t-tempo.last;tempo.last=t;if(d>0&&d<250){tempo.ms+=(d-tempo.ms)*.05;if(!rite)tempo.usual+=(d-tempo.usual)*.01}
-if(!rite){tempo.bad=0;if(tempo.ease<1){tempo.ease=1;resize()}}
-else if(tempo.ease===1){if(tempo.ms>21&&tempo.ms>tempo.usual*1.3)tempo.bad||=t;else tempo.bad=0;if(tempo.bad&&t-tempo.bad>700){tempo.ease=.68;resize()}}}
+if(rite){if(tempo.ease===1){if(tempo.ms>21&&tempo.ms>tempo.usual*1.3)tempo.bad||=t;else tempo.bad=0;if(tempo.bad&&t-tempo.bad>700){tempo.ease=.68;resize()}}return}
+if(!on){tempo.bad=tempo.good=0;if(tempo.ease<1){tempo.ease=1;resize()}return}
+if(tempo.ease===1){tempo.good=0;if(tempo.ms>24)tempo.bad||=t;else tempo.bad=0;if(tempo.bad&&t-tempo.bad>1000){tempo.ease=.7;resize()}}
+else{tempo.bad=0;if(tempo.ms<11)tempo.good||=t;else tempo.good=0;if(tempo.good&&t-tempo.good>2000){tempo.ease=1;resize()}}}
 function drive(t){const dt=Math.min(50,t-lastF);lastF=t;
 if(trip){const k=Math.max(0,Math.min(1,(t-trip.t)/900)),e=k*k*(3-2*k),{from:a,to:b}=trip;cam.z=a.z*Math.pow(b.z/a.z,e);
 const m=b.z===a.z?e:(1-a.z/cam.z)/(1-a.z/b.z);cam.x=a.x+(b.x-a.x)*m;cam.y=a.y+(b.y-a.y)*m;if(k===1)trip=null;look()}
