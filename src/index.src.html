@@ -970,7 +970,7 @@ PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:270
    cd = seconds between digs. dig = [chance a dig turns up gold, least, most], by level. coin = gold each hit of a roll steals, by level.
    roll = [humans that have to be close, how close, hits in a roll, how fast the ball goes, seconds before it can roll again]. */
 PLANT.push({n:'Jupiter Isopod',a:'a_isopod',tier:'infernal',own:1,odds:.5,live:1,limit:3,cost:100,r:14,up:3000,dmg:60,cd:5,v:900,hit:'one',stubborn:1,pet:'dig',run:55,kin:'Isopods',
-  dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[8,12,18],roll:[5,150,10,900,14],c:'#e594aa',
+  dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[4,6,9],roll:[3,200,10,900,10],c:'#e594aa',
   d:"Burrow — Wander the whole map, drifting towards the humans' buildings.|Merchant — Dig every {cd}s while enemies are about. {dig}% of digs turn up gold.|Roll up — With {crowd} or more enemies close by, roll into a ball and ricochet across the map 10 times, each time to the enemy furthest from the last one hit. Each hit steals {coin} gold. Can roll again {rewait}s later."});
 for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 /* Units that live in water. Only they can be placed on a pond, a river or the sea, and there they get SOAK times the range and effects, and SPLASH times the damage: see soaked(). */

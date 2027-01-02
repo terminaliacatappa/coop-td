@@ -47,10 +47,10 @@ test('it digs every 5s while humans are about, for gold or nothing, and never wh
   assert.ok(digs>=10&&digs<=12,'digs '+digs);assert.ok(gold>0);
   const[c,lo,hi]=P.dig[0];assert.ok(gold<=digs*hi&&gold>=lo);assert.equal(Math.round(S.report[iso*4].income),gold)
 `));
-test('five humans close by roll it up: ten hits, each on the furthest from the last, fresh ones first, gold on each',()=>simulate(`
+test('three humans close by roll it up: ten hits, each on the furthest from the last, fresh ones first, gold on each',()=>simulate(`
   S.wave=1;const t=put();run(1);
   const d=togo,L=ways[0];let id=1;const near=along0(t.x,t.y);
-  for(let i=0;i<5;i++)man(id++,near+i*4);for(let i=0;i<4;i++)man(id++,L[0]+(L[1]-L[0])*(.05+i*.25));
+  for(let i=0;i<P.roll[0];i++)man(id++,near+i*4);for(let i=0;i<2;i++)man(id++,L[0]+(L[1]-L[0])*(.15+i*.5));for(let i=0;i<4;i++)man(id++,L[0]+(L[1]-L[0])*(.05+i*.25));
   for(const e of S.en)e.hp=e.max=1e9;
   const hits=[];let rolled=false;for(let i=0;i<30/TICK&&hits.length<10;i++){const had=new Map(S.en.map(e=>[e.id,e.d]));step();for(const e of S.en)e.d=had.get(e.id)??e.d,e.at=at(e.d);
     for(const h of S.shots){if(h[0]===t.id&&h[1]===-81)rolled=true;if(h[0]===t.id&&h[1]>0)hits.push(h)}S.shots=[]}
@@ -62,8 +62,8 @@ test('five humans close by roll it up: ten hits, each on the furthest from the l
   for(const h of hits.slice(0,9)){const left=S.en.filter(e=>!seen.has(e.id)),far=left.reduce((a,b)=>Math.hypot(b.at[0]-from[0],b.at[1]-from[1])>Math.hypot(a.at[0]-from[0],a.at[1]-from[1])?b:a);
     assert.equal(h[1],far.id);seen.add(h[1]);from=pos.get(h[1])}
   assert.ok(Math.abs(S.report[iso*4].income-10*P.coin[0])<P.dig[0][2]*3+1);
-  /* then it walks, and can't roll again for 16s */
-  assert.equal(t.ball,null);assert.ok(t.rollT>S.t+13)
+  /* then it walks, and can't roll again for a while */
+  assert.equal(t.ball,null);assert.ok(t.rollT>S.t+P.roll[4]-1)
 `));
 test('a roll goes on after a host hand-over, and a teammate gets a quarter of the gold',()=>simulate(`
   S.wave=1;const t=put();run(1);const near=along0(t.x,t.y);for(let i=0;i<9;i++)man(i+1,near+i*6-20,{hp:1e9,max:1e9});
@@ -76,4 +76,13 @@ test('the Calico never finds two dead rats in a row, and fetches four gifts a wa
   const t=place(0,...spots[3],k).t;assert.ok(t);const L=ways[0];man(1,L[0]+5,{hp:1e12,max:1e12});
   const got=[];for(let w=0;w<40;w++){S.wave++;for(let i=0;i<30/TICK;i++){S.en[0].d=L[0]+5;S.en[0].at=at(S.en[0].d);step();for(const h of S.shots)if(h[0]===t.id&&h[1]===0)got.push(h[4]);S.shots=[]}}
   assert.ok(got.length>=150,'gifts '+got.length);for(let i=1;i<got.length;i++)assert.ok(got[i]||got[i-1],'two dead rats in a row');assert.ok(got.some(n=>!n))
+`));
+test('modifications reach its merchant work: ability grows the gold, range the roll-up area, speed the digs and the wait between rolls',()=>simulate(`
+  const mod=n=>grown(iso,MODS.findIndex(m=>m?.n===n)<<3),base=PLANT[iso];
+  const muse=mod('Muse'),keen=mod('Keen'),brisk=mod('Brisk'),far=mod('Far-sighted');
+  assert.ok(muse.coin[0]>base.coin[0]&&muse.dig[0][2]>base.dig[0][2],'ability: more gold per hit and per dig');
+  assert.ok(keen.roll[1]>base.roll[1]&&far.roll[1]>keen.roll[1],'range: a wider roll-up area');
+  assert.ok(brisk.cd<base.cd&&brisk.roll[4]<base.roll[4],'speed: digs and rolls sooner');
+  assert.equal(far.dmg,base.dmg*.75,'range no longer turns into damage for it');
+  assert.equal(keen.roll[0],base.roll[0]);assert.equal(keen.roll[2],10)
 `));
