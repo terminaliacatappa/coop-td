@@ -961,7 +961,7 @@ d:"Shockwave — Walk slowly anywhere on the map. Every step hits all nearby ene
 PLANT.push({n:'Siamang',a:'a_siamang',tier:'secret',cost:200,limit:2,r:18,up:270,dmg:42,cd:2,v:420,hit:'around',blast:130,song:[5,3,1.2],joint:[1,2,.1,90],pet:'sing',run:190,air:.5,arch:52,c:'#d8a39a',
 d:"Call — Swing between trees. Each call hits nearby enemies.|Great call — Every 5th call hits all enemies in range for {great}× damage and forces a retreat for {flee}s.|Joint call — All Siamangs on the field, teammates' included, sing the great call together. +{duet}% damage with 2, +{trio}% with 3, +{choir}% for each after that. Enemies between them are hit too."});
 PLANT.push({n:'Jupiter Isopod',a:'a_isopod',tier:'infernal',own:1,odds:.5,live:1,limit:3,cost:100,r:14,up:3000,dmg:60,cd:5,v:900,hit:'one',stubborn:1,pet:'dig',run:55,kin:'Isopods',
-dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[4,6,9],roll:[30,10,900],swarm:[60,20,2.5,80],c:'#e594aa',
+dig:[[.6,6,12],[.65,10,18],[.7,15,27]],coin:[5,7,11],roll:[30,10,900],swarm:[60,20,2.5,80],c:'#e594aa',
 d:"Burrow — Wander the whole map, drifting towards the humans' buildings.|Merchant — Dig every {cd}s while enemies are about. {dig}% of digs turn up gold.|Roll up — Every {rollcd}s, roll into a ball and ricochet across the map 10 times, each time to the enemy furthest from the last one hit. Each hit steals {coin} gold.|Swarm — Joint attack: every {swarmcd}s, with 2 or more isopods on the map, whoever placed them, they all curl up at once and swarm the enemy with the most health for {swarmfor}s. Each bump hits every enemy close by for {swarmhit} damage and knocks them back, and now and then knocks loose {coin} gold. When it falls they roll on to the next."});
 for(const P of PLANT)if(P.tier==='secret')P.limit||=1;
 const SOAK=3,SPLASH=1.5;
@@ -1816,7 +1816,7 @@ const v=P.run*quick,ahead=Math.min(4,Math.hypot(e.at[0]-t.px,e.at[1]-t.py)/v),[x
 if(walk(t,X,Y,v))h.a+=1.5+Math.random()*3;t.pose=POSE.run;if(Math.hypot(t.px-x0,t.py-y0)<.01)return;
 t.stride=(t.stride||0)+TICK*quick;if(t.stride<P.cd)return;t.stride-=P.cd;
 S.hits.push({t:S.t,dmg,stun:P.stun,P:{hit:'around',v:P.v},r:P.blast,o:{x:t.px,y:t.py},x:t.px,y:t.py,met:new Set()});S.shots.push([t.id,-50,Math.round(t.px),Math.round(t.py)])}
-const DRIFT=.5,SWARM_MIN=2,SWARM_V=420,SWARM_LOOT=.1;
+const DRIFT=.5,SWARM_MIN=2,SWARM_V=420,SWARM_LOOT=.3;
 const toughest=live=>live.reduce((a,e)=>!a||e.hp>a.hp?e:a,null);
 function swarmOn(live,P){const J=S.swarm||={next:S.t+P.swarm[0]*.5,until:0,on:0,tick:-1};
 if(J.tick===S.t)return J.until>S.t?J:null;J.tick=S.t;
@@ -3567,7 +3567,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-99-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='14dd',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='ef39',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
