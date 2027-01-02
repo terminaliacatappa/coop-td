@@ -73,7 +73,7 @@ const challenges=[
 ];
 function challengeAt(week,i){
   const [rule,title,desc]=challenges[(week*3+i)%7];
-  return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
+  return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:250+i*125,sap:20+i*10}
 }
 function thisWeek(time){
   const week=weekNo(time);

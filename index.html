@@ -3171,10 +3171,10 @@ if(b.ember&&!h.burn&&h.dmg>0){const hot=h.dmg*.2*b.ember;if(!burning(e)||hot>e.b
 if(b.rain&&!h.slow&&h.dmg>0){const s=15*b.rain*(KIND[e.k].tough?TOUGH.slow:1);if(S.t>=(e.slowT||0)||s>=e.slow){e.slow=s;e.slowT=S.t+1}}
 return n*m
 }
-const amberPay=w=>w%RUN_LEG?0:w/RUN_LEG;
-const wavePay=w=>w<=10?5:w<=20?8:w<=30?11:14;
-const MILES=[[5,50,0],[10,100,0],[15,150,5],[20,250,10],[25,350,10],[30,450,15],[40,600,20],[50,800,30]];
-const MISSION=[150,10];
+const amberPay=w=>w%RUN_LEG?0:2*w/RUN_LEG;
+const wavePay=w=>w<=10?10:w<=20?16:w<=30?22:28;
+const MILES=[[5,100,0],[10,200,0],[15,300,10],[20,500,20],[25,700,20],[30,900,30],[40,1200,40],[50,1600,60]];
+const MISSION=[300,25];
 const teamRows=()=>team.map(k=>PLANT[k]);
 const MISSIONS={
 waves:{n:'Long haul',d:'Clear 40 waves in all.',need:40,add:()=>1},
@@ -3312,7 +3312,7 @@ const next=MILES.findIndex((_,i)=>!(G.miles&1<<i));
 show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll">'+(owed?'<div class="haul">'+gainRow('First-time bonuses × '+owed,num(owed*TEN),0)+'</div>':'')+'<p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
 '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]:'Not played')+'<br>Bonus at '+(tensPaid(q)+10)+'</small></span></button>').join('')+'</div>'+
 '<h3>First-time bonuses</h3><p>'+seedPic+' Wave 20, 30, 40… on each map: +'+num(TEN)+'</p><h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
-'<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
+'<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +2, +4, +6…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
 '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div>'+(mode==='guest'?'<p class="hostWait">The host picks</p>':'<button class="main" id="mS">'+(roomy()?'Choose for the room':'Start')+'</button>')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
 if(owed)keep();
 $('veil').firstChild.classList.add('wide');
@@ -3356,7 +3356,7 @@ toll:{n:'Toll',d:'Every lap takes 30% of your gold.'},
 open:{n:'Overheats',d:'+50% damage taken for 4s after its power.'}};
 const TRAIT=Object.keys(TRAITS);
 const huntTraits=w=>[TRAIT[w%5],TRAIT[5+(w+Math.floor(w/6))%6]],huntOf=w=>w%GIANTS.length;
-const HUNT_PRIZE=[[25,50,75,100],[[50,0],[100,0],[150,0],[300,10]],[[75,0],[125,0],[200,0],[400,20]],[[100,0],[200,0],[300,0],[600,40]]],HUNT_AGAIN=40;
+const HUNT_PRIZE=[[25,50,75,100],[[100,0],[200,0],[300,0],[600,20]],[[150,0],[250,0],[400,0],[800,40]],[[200,0],[400,0],[600,0],[1200,80]]],HUNT_AGAIN=100;
 const huntWeek=()=>(mode==='guest'?V.hunt:S?.hunt?.week)??weekNo(Date.now());
 const newHunt=()=>({week:weekNo(Date.now()),laps:0,low:1,hit:[],turn:0,out:false});
 const giantOf=()=>S.en.find(e=>KIND[e.k].giant);
@@ -3578,7 +3578,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='c518',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='ae2e',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3918,7 +3918,7 @@ return T.run={id,co:false,units:[],e:0,c:0,g:0,f:false,w:0,a:0,t:[],...prior}
 const TEN=10*PULL;
 function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i||s.i.length>20||d<0||d>1000000)return false;
 const R=runOf(s.i);if(!R.e){R.e=Math.max(N,d);return true}if(d<=R.e)return false;
-const previous=R.e,part=w=>Math.floor(q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
+const previous=R.e,part=w=>Math.floor(2*q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
 const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,previous,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;R.t.push(m);ten=true}
 if(ten)queueAuto();return true}
 function saveCheckpoint(s){
@@ -6371,7 +6371,7 @@ const challenges=[
 ];
 function challengeAt(week,i){
 const [rule,title,desc]=challenges[(week*3+i)%7];
-return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:100+i*50,sap:10+i*5}
+return {week,i,bit:1<<i,stage:1+(week+i*2)%7,rule,title,desc,seeds:250+i*125,sap:20+i*10}
 }
 function thisWeek(time){
 const week=weekNo(time);
@@ -6781,7 +6781,7 @@ $('veil').firstChild.classList.add('wide');$('tiles').scrollTop=y;$('mK').onclic
 $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)modUnit(+b.dataset.k)};
 const w=save.mods.offer.length?kOf(save.mods.offer[0]):-1;if(w>=0&&owned(w)&&$('sheet').hidden)modUnit(w)}
 function modOdds(){const T=GRADES.map(G=>MODS.filter(m=>m&&GRADES[m.g]===G).reduce((t,m)=>t+m.w,0)),pc=x=>+x.toFixed(1)+'%';
-pop('<h2>Buffs and odds</h2><div class="scroll"><table class="modT"><tr><td>Perfect guaranteed</td><td>'+save.mods.dry+' / '+SURE+' rolls</td></tr><tr><td>'+amberPic+' Monsoon wave 5, 10, 15…</td><td>+1, +2, +3…</td></tr></table>'+[...GRADES].reverse().map(G=>{const g=GRADES.indexOf(G);
+pop('<h2>Buffs and odds</h2><div class="scroll"><table class="modT"><tr><td>Perfect guaranteed</td><td>'+save.mods.dry+' / '+SURE+' rolls</td></tr><tr><td>'+amberPic+' Monsoon wave 5, 10, 15…</td><td>+2, +4, +6…</td></tr></table>'+[...GRADES].reverse().map(G=>{const g=GRADES.indexOf(G);
 return'<table class="modT"><tr style="color:'+G.c+'"><th>'+G.n+'</th><th>'+sapPic+G.w+'%</th><th>'+amberPic+G.storm+'%</th></tr>'+MODS.map((m,i)=>m&&m.g===g?'<tr><td><b>'+m.n+'</b><br>'+modText(0,m)+(m.twin?' (Secret+)':'')+'</td><td>'+pc(G.w*m.w/T[g])+'</td><td>'+pc(G.storm*m.w/T[g])+'</td></tr>':'').join('')+'</table>'}).join('')+'</div>',[['Close']],'tall')}
 function modUnit(k){
 const G=save.mods,P=PLANT[k],a=P.a,has=G.on[a]|0,offer=G.offer[0]===a?G.offer[1]:0;

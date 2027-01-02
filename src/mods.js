@@ -26,7 +26,7 @@ function modify(){
   $('tiles').onclick=e=>{const b=e.target.closest('button');if(b)modUnit(+b.dataset.k)};
   const w=save.mods.offer.length?kOf(save.mods.offer[0]):-1;if(w>=0&&owned(w)&&$('sheet').hidden)modUnit(w)}
 function modOdds(){const T=GRADES.map(G=>MODS.filter(m=>m&&GRADES[m.g]===G).reduce((t,m)=>t+m.w,0)),pc=x=>+x.toFixed(1)+'%';
-  pop('<h2>Buffs and odds</h2><div class="scroll"><table class="modT"><tr><td>Perfect guaranteed</td><td>'+save.mods.dry+' / '+SURE+' rolls</td></tr><tr><td>'+amberPic+' Monsoon wave 5, 10, 15…</td><td>+1, +2, +3…</td></tr></table>'+[...GRADES].reverse().map(G=>{const g=GRADES.indexOf(G);
+  pop('<h2>Buffs and odds</h2><div class="scroll"><table class="modT"><tr><td>Perfect guaranteed</td><td>'+save.mods.dry+' / '+SURE+' rolls</td></tr><tr><td>'+amberPic+' Monsoon wave 5, 10, 15…</td><td>+2, +4, +6…</td></tr></table>'+[...GRADES].reverse().map(G=>{const g=GRADES.indexOf(G);
     return'<table class="modT"><tr style="color:'+G.c+'"><th>'+G.n+'</th><th>'+sapPic+G.w+'%</th><th>'+amberPic+G.storm+'%</th></tr>'+MODS.map((m,i)=>m&&m.g===g?'<tr><td><b>'+m.n+'</b><br>'+modText(0,m)+(m.twin?' (Secret+)':'')+'</td><td>'+pc(G.w*m.w/T[g])+'</td><td>'+pc(G.storm*m.w/T[g])+'</td></tr>':'').join('')+'</table>'}).join('')+'</div>',[['Close']],'tall')}
 /* One unit: what it has, and the roll. */
 function modUnit(k){

@@ -44,7 +44,7 @@ const TRAITS={
   open:{n:'Overheats',d:'+50% damage taken for 4s after its power.'}};
 const TRAIT=Object.keys(TRAITS);
 const huntTraits=w=>[TRAIT[w%5],TRAIT[5+(w+Math.floor(w/6))%6]],huntOf=w=>w%GIANTS.length;
-const HUNT_PRIZE=[[25,50,75,100],[[50,0],[100,0],[150,0],[300,10]],[[75,0],[125,0],[200,0],[400,20]],[[100,0],[200,0],[300,0],[600,40]]],HUNT_AGAIN=40;   // share of its health, then [Seeds, Sap] per level. Once a week each; later wins pay HUNT_AGAIN
+const HUNT_PRIZE=[[25,50,75,100],[[100,0],[200,0],[300,0],[600,20]],[[150,0],[250,0],[400,0],[800,40]],[[200,0],[400,0],[600,0],[1200,80]]],HUNT_AGAIN=100;   // share of its health, then [Seeds, Sap] per level. Once a week each; later wins pay HUNT_AGAIN
 const huntWeek=()=>(mode==='guest'?V.hunt:S?.hunt?.week)??weekNo(Date.now());
 const newHunt=()=>({week:weekNo(Date.now()),laps:0,low:1,hit:[],turn:0,out:false});
 const giantOf=()=>S.en.find(e=>KIND[e.k].giant);

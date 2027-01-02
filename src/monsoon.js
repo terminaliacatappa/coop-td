@@ -277,10 +277,10 @@ function runHit(e,h,n){
    save.monsoon  week; best: most waves cleared in one run this week; miles: milestones paid, as bits; prog: each mission's count; got: missions paid, as bits;
                  top: the most waves ever, per map. A wave counts for whoever was there: joining at wave 20 starts from nothing. */
 /* Amber, for Modification: the last wave of a leg pays 1 for the first leg, 2 for the second and so on */
-const amberPay=w=>w%RUN_LEG?0:w/RUN_LEG;
-const wavePay=w=>w<=10?5:w<=20?8:w<=30?11:14;
-const MILES=[[5,50,0],[10,100,0],[15,150,5],[20,250,10],[25,350,10],[30,450,15],[40,600,20],[50,800,30]];
-const MISSION=[150,10];
+const amberPay=w=>w%RUN_LEG?0:2*w/RUN_LEG;
+const wavePay=w=>w<=10?10:w<=20?16:w<=30?22:28;
+const MILES=[[5,100,0],[10,200,0],[15,300,10],[20,500,20],[25,700,20],[30,900,30],[40,1200,40],[50,1600,60]];
+const MISSION=[300,25];
 const teamRows=()=>team.map(k=>PLANT[k]);
 /* need: how much it takes. add(c): what a cleared wave adds, given {w: the wave, n: waves cleared in this run, map, lives}. most: keeps the highest instead of adding up */
 const MISSIONS={
@@ -433,7 +433,7 @@ function monsoon(){
   show('monsoon','<div class="card" id="team"><h2><span>Monsoon</span><span>Best this week: '+G.best+'</span></h2><div class="scroll">'+(owed?'<div class="haul">'+gainRow('First-time bonuses × '+owed,num(owed*TEN),0)+'</div>':'')+'<p>An endless run. Pick a boon every five waves and see how far you get.</p>'+
     '<div id="maps">'+RUNS.map((q,i)=>'<button data-m="'+(i+1)+'" aria-pressed="'+(i+1===runMap)+'">'+mapPic(q)+'<span><strong>'+q.n+'</strong><small>'+(G.top[q.n]?'Best: '+G.top[q.n]:'Not played')+'<br>Bonus at '+(tensPaid(q)+10)+'</small></span></button>').join('')+'</div>'+
     '<h3>First-time bonuses</h3><p>'+seedPic+' Wave 20, 30, 40… on each map: +'+num(TEN)+'</p><h3>Missions</h3>'+ids.map((id,i)=>{const Q=MISSIONS[id],got=G.got&1<<i,v=got?Q.need:missionDone(id,G.prog[i]);return'<div class="trip"><b>'+Q.n+(got?' ✓':'')+'</b><p>'+missionText(id,G.week)+'</p><div class="bar2"><i style="width:'+100*v/Q.need+'%"></i></div><small>'+(got?'Done':v+' of '+Q.need)+' · '+MISSION[0]+' Seeds, '+MISSION[1]+' Sap</small></div>'}).join('')+
-    '<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +1, +2, +3…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
+    '<h3>Weekly milestones</h3><p>Waves cleared in one run</p><p>'+amberPic+' Wave 5, 10, 15…: +2, +4, +6…</p><ul class="miles">'+MILES.map(([at,seeds,sap],i)=>'<li class="'+(G.miles&1<<i?'got':i===next?'next':'')+'"><b>'+at+'</b>'+seeds+' Seeds'+(sap?', '+sap+' Sap':'')+(G.miles&1<<i?' ✓':'')+'</li>').join('')+'</ul>'+
     '<small>Missions and milestones start over in '+days+(days===1?' day':' days')+'.</small></div></div>'+(mode==='guest'?'<p class="hostWait">The host picks</p>':'<button class="main" id="mS">'+(roomy()?'Choose for the room':'Start')+'</button>')+'<div class="row2"><button class="small" id="mT">Edit team</button><button class="small" id="mB">Back</button></div>');
   if(owed)keep();
   $('veil').firstChild.classList.add('wide');

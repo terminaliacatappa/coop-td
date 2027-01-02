@@ -3041,7 +3041,7 @@ const runOf=id=>{
 const TEN=10*PULL;
 function endless(s){const q=M,N=q?.waves|0,d=Math.min(s.d|0,s.w|0);if(!q||!N||typeof s.i!=='string'||!s.i||s.i.length>20||d<0||d>1000000)return false;
   const R=runOf(s.i);if(!R.e){R.e=Math.max(N,d);return true}if(d<=R.e)return false;
-  const previous=R.e,part=w=>Math.floor(q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
+  const previous=R.e,part=w=>Math.floor(2*q.seeds*(w-N)/N),got=part(d)-part(R.e);save.seeds+=got;R.w+=got;R.a||=R.e+1;R.e=d;
   const T=save.stats.tens;let m=Math.floor(Math.max(T[q.n]|0,previous,N)/10)*10+10,ten=false;for(;m<=d;m+=10){save.seeds+=TEN;T[q.n]=m;R.t.push(m);ten=true}
   if(ten)queueAuto();return true}
 function saveCheckpoint(s){
