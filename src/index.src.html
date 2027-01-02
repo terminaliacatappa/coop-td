@@ -1769,7 +1769,7 @@ function rentOf(t,w){const[a,b]=rowOn(t,w).rent[t.l-1];return w>t.since?a+b*(w-t
    damage, SAPLING[4] of the range and SAPLING[5] of the size. A tree keeps SAPLING[6] saplings at most and a player SAPLING[7]. A sapling (t.seed = its tree's id) drops none, can't be
    raised, sells for nothing, earns nothing and counts towards no limit. Trees (saplings too, anyone's) within ROOT[0] of each other share roots: ROOT[1]% quicker attacks
    for each, ROOT[2] at most. */
-const SAPLING=[5,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
+const SAPLING=[3,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
 const treeK=k=>{const P=PLANT[k];return !!P&&P.a.startsWith('t_')&&!P.pet&&!P.deck&&!P.autumn};
 const seeder=t=>treeK(t.k)&&!t.seed;
 function seedOut(w){for(const t of [...S.towers]){if(!seeder(t)||w<=t.since||(w-t.since)%SAPLING[0])continue;

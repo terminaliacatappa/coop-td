@@ -1538,7 +1538,7 @@ S.gold[p]+=n;
 for(const q of players)if(q!==p&&S.gold[q]!=null)S.gold[q]=Math.round((S.gold[q]+(t&&PLANT[t.k].pearl?n:share))*24)/24
 }
 function rentOf(t,w){const[a,b]=rowOn(t,w).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
-const SAPLING=[5,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
+const SAPLING=[3,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
 const treeK=k=>{const P=PLANT[k];return !!P&&P.a.startsWith('t_')&&!P.pet&&!P.deck&&!P.autumn};
 const seeder=t=>treeK(t.k)&&!t.seed;
 function seedOut(w){for(const t of [...S.towers]){if(!seeder(t)||w<=t.since||(w-t.since)%SAPLING[0])continue;
@@ -3559,7 +3559,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='ed81',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='d756',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;

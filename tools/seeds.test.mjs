@@ -28,17 +28,17 @@ const wash=()=>thaw(JSON.parse(JSON.stringify(freeze(S,1))));
 `+body,c)
 }
 
-test('a tree drops a free sapling every five whole waves, two at most, and saplings stay small',()=>simulate(`
+test('a tree drops a free sapling every three whole waves, two at most, and saplings stay small',()=>simulate(`
   stageOf({world:1});const k=kOf('t_saga');crew[0]=[k];const t=put('t_saga',400,800);t.since=1;
-  seedOut(5);assert.equal(S.towers.length,1,'not yet');
-  seedOut(6);const s1=S.towers.filter(o=>o.seed===t.id);assert.equal(s1.length,1);const s=s1[0];
+  seedOut(SAPLING[0]);assert.equal(S.towers.length,1,'not yet');
+  seedOut(1+SAPLING[0]);const s1=S.towers.filter(o=>o.seed===t.id);assert.equal(s1.length,1);const s=s1[0];
   assert.equal(s.k,k);assert.equal(s.p,0);assert.equal(s.l,1);assert.ok(S.fresh);
   const d=Math.hypot(s.x-t.x,(s.y-t.y)*K);assert.ok(d>=SAPLING[1]-1&&d<=SAPLING[2]+1,'d '+d);
   assert.equal(blocked(s.x,s.y,k,S.towers.filter(o=>o!==s)),'');
   assert.ok(Math.abs(reach(s)/reach(t)-SAPLING[4])<1e-9);
   assert.equal(sellFor(s),0);assert.equal(act(0,s.id,'up'),'Saplings stay small');assert.ok(!canRaise(0,s));
   assert.equal(enough(0,k,S.towers),enough(0,k,[t]),'no limit counts it');
-  seedOut(11);seedOut(16);assert.equal(S.towers.filter(o=>o.seed===t.id).length,SAPLING[6]);
+  seedOut(1+2*SAPLING[0]);seedOut(1+3*SAPLING[0]);assert.equal(S.towers.filter(o=>o.seed===t.id).length,SAPLING[6]);
   assert.ok(!S.towers.some(o=>o.seed&&o.seed!==t.id),'saplings drop none');
   const back=unpack(JSON.parse(JSON.stringify(pack())));assert.equal(back.filter(o=>o.seed===t.id).length,SAPLING[6]);assert.ok(!back.find(o=>o.id===t.id).seed);
   assert.equal(thaw(JSON.parse(JSON.stringify(freeze(S)))).towers.filter(o=>o.seed).length,2);
@@ -48,7 +48,7 @@ test('a tree drops a free sapling every five whole waves, two at most, and sapli
 `));
 
 test('animals drop no saplings, and trees near each other share roots',()=>simulate(`
-  stageOf({world:1});const cat=put('a_kampung',400,760);cat.since=0;seedOut(5);assert.equal(S.towers.length,1);
+  stageOf({world:1});const cat=put('a_kampung',400,760);cat.since=0;seedOut(SAPLING[0]);assert.equal(S.towers.length,1);
   const a=put('t_saga',300,1200),b=put('t_bungor',300+ROOT[0]-20,1200),c=put('t_saga',300,1200+260/K);
   const m=rootsOf(S.towers);assert.equal(rootBonus(m,a),ROOT[1]);assert.equal(rootBonus(m,b),ROOT[1]);assert.equal(rootBonus(m,c),0);assert.ok(!m.has(cat));
   for(const a of [1.9,2.7,3.5,4.3])put('t_saga',300+Math.cos(a)*95,1200+Math.sin(a)*95/K);
