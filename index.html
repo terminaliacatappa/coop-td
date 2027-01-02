@@ -1049,11 +1049,11 @@ return P.hit==='column'?u>=0&&u<=r&&v<=P.wide/2:d<=r&&Math.atan2(v,u)<=P.arc*Mat
 const HARD=[1,3.15,5.5,8.5],GROW=1.2;
 const BREAK=30;
 const START=250,SPEEDS=[1,2,3,5,7];  // gold each player begins with; what the host's speed button steps through
-const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)*(M.run?runReach(t):1)*(1+bondOf(t,'up')/100)};
+const TOP=3,power=l=>Math.pow(1.6,l-1),reach=t=>{const P=row(t);return (t.seed?SAPLING[4]:1)*(M.world===5?ridgeBonus(t.x,t.y,P):1)*(t.status===1?.8:1)*P.up*Math.pow(1.08,t.l-1)*(P.boost||P.haste||P.pet?1:1+farAt(t)/100)*(M.run?runReach(t):1)*(1+bondOf(t,'up')/100)};
 let yard=[];
 function farAt(t){let m=0;for(const b of yard){if(b.status===2||b===t||b.id===t.id||!PLANT[b.k].wake?.far)continue;const B=row(b);if(B.trick&&B.trick.far[b.l-1]>m&&Math.hypot(b.x-t.x,b.y-t.y)<=B.up*Math.pow(1.08,b.l-1))m=B.trick.far[b.l-1]}return m}
 const upCost=t=>Math.round(row(t).cost*(M?.run?runCost(t.p??me):1)*.8*t.l/5)*5;
-const sellFor=t=>{let c=row(t).cost*(M?.run?runCost(t.p??me):1);for(let l=1;l<t.l;l++)c+=upCost({k:t.k,q:t.q,l,p:t.p});return Math.floor(c*.7)};
+const sellFor=t=>{if(t.seed)return 0;let c=row(t).cost*(M?.run?runCost(t.p??me):1);for(let l=1;l<t.l;l++)c+=upCost({k:t.k,q:t.q,l,p:t.p});return Math.floor(c*.7)};
 const KIND=[
 {a:'auntie',sp:74,hp:40,pay:6,w:28,lose:1},{a:'jogger',sp:122,hp:32,pay:6,w:28,lose:1},{a:'picnicker',sp:58,hp:95,pay:10,w:34,lose:1},{a:'cyclist',sp:148,hp:48,pay:8,w:32,lose:1},{a:'blower',sp:52,hp:200,pay:17,w:32,lose:2},
 {a:'surveyor',sp:78,hp:44,pay:6,w:28,lose:1},{a:'forklift',sp:128,hp:46,pay:7,w:34,lose:1},{a:'builder',sp:62,hp:100,pay:10,w:28,lose:1},{a:'chainsaw',sp:88,hp:78,pay:9,w:28,lose:1},{a:'barrow',sp:50,hp:220,pay:18,w:34,lose:2},
@@ -1131,7 +1131,7 @@ function at(d,a=seg(d)){d=Math.max(0,Math.min(cum[cum.length-1],d));const b=a+1,
 return[path[a][0]+(path[b][0]-path[a][0])*f,path[a][1]+(path[b][1]-path[a][1])*f]}
 function laneDist(x,y){let m=1e9;for(const s of strips)for(let i=1;i<s.length;i++){const[ax,ay]=s[i-1],[bx,by]=s[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
 const t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(x-ax-t*dx,y-ay-t*dy))}return m}
-const merchantCount=(p,list)=>list.reduce((n,t)=>n+Number((t.p??p)===p&&!!isMerchant(PLANT[t.k])),0);
+const merchantCount=(p,list)=>list.reduce((n,t)=>n+Number((t.p??p)===p&&!t.seed&&!!isMerchant(PLANT[t.k])),0);
 const merchantNote=()=> (mode==='host'||mode==='guest')&&team.some(k=>isMerchant(PLANT[k]))?
 '<small class="merchantNote">Co-op · '+MERCHANT_CAP+' Merchants per player. Teammates split a 25% gold bonus.</small>':'';
 const enough=(p,k,list)=>{
@@ -1139,7 +1139,7 @@ if((mode==='host'||mode==='guest')&&isMerchant(PLANT[k])){
 if(merchantCount(p,list)>=MERCHANT_CAP)return MERCHANT_CAP+' Merchants deployed. Sell one to deploy another.'
 }
 const most=limitOf(k,pots[p]?.[k]|0);
-return most&&list.filter(t=>t.k===k&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
+return most&&list.filter(t=>t.k===k&&!t.seed&&(t.p??p)===p).length>=most?'Only '+most+' '+PLANT[k].n.replace(/^The /,'')+' per player':'';}
 const OFF={pond:'That is water',river:'That is water',sea:'That is water',pit:'That is a deep pit',front:'A building is in the way'};
 function within([k,x0,y0,x1,y1],x,y,r){y0/=K;y1/=K;if(k!=='pond')return x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;return Math.hypot((x-(x0+x1)/2)/((x1-x0)/2+r),(y-(y0+y1)/2)/((y1-y0)/2+r))<1}
 const WATER=['pond','river','sea'];
@@ -1537,7 +1537,17 @@ S.gold[p]+=n;
 for(const q of players)if(q!==p&&S.gold[q]!=null)S.gold[q]=Math.round((S.gold[q]+(t&&PLANT[t.k].pearl?n:share))*24)/24
 }
 function rentOf(t,w){const[a,b]=rowOn(t,w).rent[t.l-1];return w>t.since?a+b*(w-t.since-1):0}
-function collect(w){for(const t of S.towers)if(PLANT[t.k].rent){const n=rentOf(t,w);if(n){earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);moult(t)}}}
+const SAPLING=[5,55,115,.4,.75,.6,2,8],ROOT=[150,5,3];
+const treeK=k=>{const P=PLANT[k];return !!P&&P.a.startsWith('t_')&&!P.pet&&!P.deck&&!P.autumn};
+const seeder=t=>treeK(t.k)&&!t.seed;
+function seedOut(w){for(const t of [...S.towers]){if(!seeder(t)||w<=t.since||(w-t.since)%SAPLING[0])continue;
+if(S.towers.filter(o=>o.seed===t.id).length>=SAPLING[6]||S.towers.filter(o=>o.seed&&o.p===t.p).length>=SAPLING[7])continue;
+for(let i=0;i<16;i++){const a=t.id*2.4+w*1.7+i*.79,d=SAPLING[1]+(SAPLING[2]-SAPLING[1])*((i*7+t.id)%5)/4,x=t.x+Math.cos(a)*d,y=t.y+Math.sin(a)*d/K;
+if(blocked(x,y,t.k,S.towers)||M.world===4&&flooded(S.wave,x,y))continue;
+const o={id:nid++,p:t.p,k:t.k,q:t.q,l:1,o:t.o,x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:w,seed:t.id};S.towers.push(o);S.shots.push([o.id,-90,Math.round(o.x),Math.round(o.y)]);S.fresh=1;break}}}
+function rootsOf(list){const m=new Map(),T=list.filter(t=>treeK(t.k)&&t.status!==2);for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j];if(Math.hypot(a.x-b.x,(a.y-b.y)*K)>ROOT[0])continue;for(const[u,v]of[[a,b],[b,a]]){const l=m.get(u)||[];l.push(v);m.set(u,l)}}return m}
+const rootBonus=(m,t)=>Math.min(ROOT[2],(m.get(t)||[]).length)*ROOT[1];
+function collect(w){for(const t of S.towers)if(PLANT[t.k].rent&&!t.seed){const n=rentOf(t,w);if(n){earn(t.p,n,t);S.shots.push([t.id,0,Math.round(t.x),Math.round(t.y),n]);moult(t)}}}
 function moult(t){const m=row(t).trick?.moult;if(!m||(t.n|0)>=m[0])return;t.n=(t.n|0)+1;S.fresh=1;if(t.n<m[0])return;
 Object.assign(t,{out:0,on:0,prey:0,nap:0,cd:0});S.shots.push([t.id,-52,Math.round(t.px),Math.round(t.py)])}
 const LIVES=20;
@@ -1590,7 +1600,7 @@ const q=pots[p]?.[k]|0,P=grown(k,q),no=ruleBlock(k,S.towers,p)||(M.world===4&&!P
 const paid=price(P,p);S.gold[p]-=paid;S.placed[p]++;if(S.report)combatRow({p,k}).spent+=paid;const t={id:nid++,p,k,q,l:1,o:instinct(PLANT[k]),x:Math.round(x*10)/10,y:Math.round(y*10)/10,cd:0,since:S.wave};if(P.deck)t.n=S.deckUsed||0;if(PLANT[k].nine)t.n=S.nine[p]|0;if(PLANT[k].autumn)t.n=leafOf(p,PLANT[k]);if(PLANT[k].pet)settle(t);S.towers.push(t);S.lock[p]=true;return{t}}
 const owns=(p,t)=>t.p===p||(p===hostP&&!links.some(l=>l.pid===t.p));
 // Bulk orders spend only the requesting player's gold on their own units.
-const canRaise=(p,t)=>t.p===p&&t.l<TOP&&!PLANT[t.k].deck;
+const canRaise=(p,t)=>t.p===p&&t.l<TOP&&!PLANT[t.k].deck&&!t.seed;
 function upgradeTotal(p,towers){
 let total=0;
 for(const t of towers)if(canRaise(p,t))total+=upCost(t);
@@ -1609,7 +1619,7 @@ return ''
 }
 function act(p,id,what,to){const t=S.towers.find(t=>t.id===id);if(!t||S.over)return'';if(!owns(p,t))return'That one belongs to '+NAME[t.p];
 if(what==='sell'){S.gold[p]+=sellFor(t);S.towers.splice(S.towers.indexOf(t),1)}
-else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';if(S.report)combatRow(t).spent+=upCost(t);S.gold[p]-=upCost(t);t.l++}
+else if(what==='up'){if(PLANT[t.k].deck)return 'Cannot upgrade';if(t.seed)return 'Saplings stay small';if(t.l>=TOP)return'Already at the top level';if(S.gold[p]<upCost(t))return'Not enough gold';if(S.report)combatRow(t).spent+=upCost(t);S.gold[p]-=upCost(t);t.l++}
 else if(what==='aim'&&ordersOf(row(t)).includes(to)){t.o=to;t.prey=0}
 return''}
 // Keep the attacker's immutable row on delayed hits. freeze() already knows these rows.
@@ -3445,9 +3455,9 @@ const a=combatRow(t);a.time++;if(points.get(t)>0)a.active++
 }
 if(boxes.length)deckTick(boxes,crossings,points);
 pairUp();const surge=surging();if(surge)for(const t of S.towers)if(!duetOf(t))hasten(t);
-const buffs=boosters(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers)),grove=[0,1,2,3].map(p=>groveOf(p,S.towers));
+const buffs=boosters(S.towers),roots=rootsOf(S.towers),rain=buffs.some(t=>PLANT[t.k].haste),pride=[0,1,2,3].map(p=>prideOf(p,S.towers)),grove=[0,1,2,3].map(p=>groveOf(p,S.towers));
 const groomed=new Map();for(const b of S.towers)if(PLANT[b.k].groom){let best=null,m=0;for(const o of S.towers)if(o!==b&&!groomed.has(o)&&!PLANT[o.k].groom&&Math.hypot(o.x-b.x,o.y-b.y)<=reach(b)){const R=row(o),v=PLANT[o.k].cost*power(o.l);if(v>m){m=v;best=o}}if(best)groomed.set(best,1+row(b).groom[b.l-1]/100)}
-for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=(P.drinks&&M.mist&&misty(t.x,t.y)?1+P.drinks:1)*(P.frenzy?1+P.frenzy[0]*(S.t<(t.mad||0)?t.n||0:t.n=0):1)*symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(groomed.get(t)||1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(grove[t.p]&&inGrove(t)?1+grove[t.p]/100:1)*(lift?DUET.haste:1)*(S.run?runQuick(t):1)*(1+bondOf(t,'rate')/100)*(M.coral||M.world>=6?wildSpeed(t):1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet&&!P.autumn)continue;const r=reach(t),T=P.trick||{},dmg=P.dmg*(P.band?1+P.band[0]*Math.min(P.band[1],S.towers.filter(o=>o!==t&&o.k===t.k&&Math.hypot(o.x-t.x,o.y-t.y)<=r).length):1)*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1)*(S.run?runDmg(t):1)*(1+bondOf(t,'dmg')/100);
+for(const t of S.towers){const lift=surge&&!duetOf(t);if(t.status===2&&!duetOf(t)){if(PLANT[t.k].pet){t.ox=t.px;t.oy=t.py;t.oz=t.z}continue}const P=row(t),sp=points.get(t)||0,quick=(P.drinks&&M.mist&&misty(t.x,t.y)?1+P.drinks:1)*(P.frenzy?1+P.frenzy[0]*(S.t<(t.mad||0)?t.n||0:t.n=0):1)*symSpeed(P,sp)*(rain?1+boostAt(t.x,t.y,buffs,t,'haste')/100:1)*(groomed.get(t)||1)*(pride[t.p]&&isCat(t)?1+pride[t.p]/100:1)*(grove[t.p]&&inGrove(t)?1+grove[t.p]/100:1)*(lift?DUET.haste:1)*(S.run?runQuick(t):1)*(1+bondOf(t,'rate')/100)*(1+rootBonus(roots,t)/100)*(M.coral||M.world>=6?wildSpeed(t):1);t.cd-=TICK*quick;if(t.cd>0&&!P.pet&&!P.autumn)continue;const r=reach(t),T=P.trick||{},dmg=(t.seed?SAPLING[3]:1)*P.dmg*(P.band?1+P.band[0]*Math.min(P.band[1],S.towers.filter(o=>o!==t&&o.k===t.k&&Math.hypot(o.x-t.x,o.y-t.y)<=r).length):1)*symDamage(P,sp)*power(t.l)*(1+boostAt(t.x,t.y,buffs,t)/100)*(T.grow?1+T.grow[0]*(t.n||0):1)*(P.feast?1+P.feast[0]*(t.n||0):1)*(T.house?1+T.house[0]*Math.min(T.house[1],S.wave):1)*dawn(t,T)*(M.world>=4?habitatPower(t,P):1)*(lift?DUET.power:1)*(S.run?runDmg(t):1)*(1+bondOf(t,'dmg')/100);
 if(P.deck){deckAttack(t,P,r,dmg,quick,sp);continue}
 const startHit=S.hits.length;
 if(P.autumn){const bare=season(t,P,r,dmg);tagHits(startHit,P,t);if(bare||t.cd>0)continue}
@@ -3490,7 +3500,7 @@ const gone=S.en.filter(e=>e.hp<=0).length;if(gone)redden(gone);
 S.en=S.en.filter(e=>{if(e.hp<=0){for(const t of S.towers){const F=PLANT[t.k].frenzy;if(F&&Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t)){t.n=Math.min(F[1],(S.t<(t.mad||0)?t.n||0:0)+1);t.mad=S.t+F[2]}}pay(KIND[e.k].pay*(S.run?runPay(e):1));for(const t of lucky)if(Math.hypot(e.at[0]-t.x,e.at[1]-t.y)<=reach(t))t.n=Math.min((t.n||0)+1,row(t).trick.grow[1]);return false}if(togo(e.d)<=0&&!e.drag&&!(S.hunt&&huntLap(e))&&!rescue(e)){if(M.dest)S.breach=M.dest[ways.indexOf(wayAt(e.d))];S.lives=Math.max(0,S.lives-(S.run?runLose(e):KIND[e.k].lose));return false}return true});
 if(!S.lives&&S.run)runWind();
 const was=S.open.length;if(S.lives)S.fresh||=lucky.length&&S.open.some(w=>!S.queue.some(o=>o.w===w)&&!S.en.some(e=>e.w===w));
-if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay((30+w*3)*(S.run&&runSky().wave||1));collect(w);feed(w);if(S.run)runWaveCleared(w);return false});
+if(S.lives)S.open=S.open.filter(w=>{if(S.queue.some(o=>o.w===w)||S.en.some(e=>e.w===w))return true;pay((30+w*3)*(S.run&&runSky().wave||1));collect(w);seedOut(w);feed(w);if(S.run)runWaveCleared(w);return false});
 if(was!==S.open.length)S.clearedWave=S.open.length?Math.min(...S.open)-1:S.wave;
 if(was>S.open.length)regrow(was-S.open.length);
 if(was!==S.open.length)for(const t of boxes)if(t.foster&&!S.open.includes(t.fosterWave))changeFoster(t,null);
@@ -3548,7 +3558,7 @@ const digest=await crypto.subtle.digest('SHA-256',bytes);
 return Array.from(new Uint8Array(digest,0,16),b=>b.toString(16).padStart(2,'0')).join('')
 }
 const PRE='samsara-coop-td-101-', ABC='BCDFGHJKLMNPQRSTVWXZ';
-const VER=+PRE.match(/\d+/)[0],BUILD='6b0b',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
+const VER=+PRE.match(/\d+/)[0],BUILD='579f',inTime=(ms,p)=>Promise.race([p,new Promise((_,no)=>{let was=now();
 const i=setInterval(()=>{const n=now();ms-=Math.min(500,n-was);was=n;if(ms<=0){clearInterval(i);no()}},100)})]);
 const liveRoom=()=>inTime(3000,fetch('room.json',{cache:'no-store'}).then(r=>r.json())).then(o=>o.room|0,()=>0);
 async function update(v,then){waiting('Getting the newest version of the game…');const g=gen;
@@ -3615,7 +3625,7 @@ else if(m.k==='act'){const no=act(l.pid,m.id,m.do,m.to);if(no)send(l,{k:'no',no}
 else if(m.k==='spill'){const no=spill(l.pid,m.i);if(no==='Nobody to wash away')send(l,{k:'no',no})}
 else if(m.k==='cur')l.cur=Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y]:null;
 else if(m.k==='cam'&&Array.isArray(m.c)&&m.c.length===4&&m.c.every(Number.isFinite))l.cam=m.c}
-const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.foster?[t.n||0,t.foster]:t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n,f])=>({foster:PLANT[k]?.deck&&fosterPool.includes(f-1)?f:0,n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:qIn(q)}));
+const pack=()=>S.towers.map(t=>[t.id,t.p,t.x,t.y,t.k,t.l,t.o,t.since,t.q,...(t.seed?[t.n||0,t.foster||0,t.seed]:t.foster?[t.n||0,t.foster]:t.n?[t.n]:[])]), unpack=a=>a.map(([id,p,x,y,k,l,o,since,q,n,f,sd])=>({...(sd>0?{seed:sd|0}:{}),foster:PLANT[k]?.deck&&fosterPool.includes(f-1)?f:0,n:n|0,id,p:p&3,x,y,k:PLANT[k]?k:0,l:Math.max(1,Math.min(TOP,l|0)),o:AIM[o]?o:0,since:since|0,q:qIn(q)}));
 function shareTowers(skip){for(const l of links)if(l!==skip)send(l,{k:'towers',towers:pack()})}
 function drop(l,bye){const i=links.indexOf(l);if(i<0)return;flush();links.splice(i,1);try{l.conn.close()}catch{}
 if(mode==='host'){if(on)toast(playerLabel(l.pid)+' left');else gateHold=now()+GATE_HOLD;shareLobby();if(on&&S){keepAll();if(!links.length&&!leftBy.has(l.who))orphan()}}
@@ -5064,11 +5074,13 @@ function spr(name,x,y,f=0,m=1,z=1,sway=0){const F=ART[name],q=F[f%F.length],X=ox
 cx.save();cx.translate(x,y);if(sway)cx.transform(1,0,sway,1,0,0);cx.scale(m*z/2,z/2);drawFrame(cx,sheet(name),q[0],q[1],q[2],q[3],-q[4],-q[5],q[2],q[3]);cx.restore()}
 function spr0(n){const q=ART[n][0];drawFrame(cx,sheet(n),q[0],q[1],q[2],q[3],-q[2]/4,-q[3]/4,q[2]/2,q[3]/2)}
 function oval(x,y,r,fill,line,w=2.5){cx.beginPath();cx.ellipse(x,y,r,r*K,0,0,7);if(fill){cx.fillStyle=fill;cx.fill()}if(line){cx.strokeStyle=line;cx.lineWidth=w;cx.stroke()}}
-const size=t=>1+.1*(t.l-1)+(PLANT[t.k].feast?.008*(t.n||0):0)+(PLANT[t.k].wake?.house&&cur&&row(t).trick?.03*Math.min(PLANT[t.k].wake.house[1],cur.wave||0):0)+(isGiant(t)?.6:0);
+const size=t=>(t.seed?SAPLING[5]:1)*(1+.1*(t.l-1))+(PLANT[t.k].feast?.008*(t.n||0):0)+(PLANT[t.k].wake?.house&&cur&&row(t).trick?.03*Math.min(PLANT[t.k].wake.house[1],cur.wave||0):0)+(isGiant(t)?.6:0);
 const aim=new Map(),aimed=new Map(),swing=new Map(),fade=new Map();
 const seasonOf=n=>(n|0)<=10?Math.ceil((n|0)/2):[6,7,8,9,9][n-11]||0;
 function plant(t,time){if(t.p===me&&masterRank(t.k)>=4)masterSprite(t,time);else normalPlant(t,time)}
 function normalPlant(t,time){if(PLANT[t.k].pet)return animal(t,time);const y=t.y*K,a=(time-(swing.get(t.id)||-1e9))/330,f=a<.33?1:a<.66?2:a<1?1:0;if(PLANT[t.k].autumn)return spr(PLANT[t.k].a,t.x,y,seasonOf(t.n)*2+(f>0?1:0),aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018);spr(PLANT[t.k].a,t.x,y,f,aim.get(t.id)||1,size(t),Math.sin(time/620+t.id)*.018)}
+function drawRoots(m,time){cx.save();cx.lineCap='round';for(const[a,l]of m)for(const b of l){if(a.id>b.id)continue;const x0=a.x,y0=a.y*K,x1=b.x,y1=b.y*K,dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,w=Math.sin(a.id+b.id)*10;
+for(const[c,lw]of[['rgba(70,45,25,.45)',6],['rgba(170,120,70,.55)',2.5]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.moveTo(x0,y0);cx.bezierCurveTo(x0+dx*.33+nx*w,y0+dy*.33+ny*w,x0+dx*.66-nx*w,y0+dy*.66-ny*w,x1,y1);cx.stroke()}}cx.restore()}
 const trails=new Map(),looks=new Map(),facing=t=>{let m=looks.get(t.id);if(!m||m[1]!==stage)looks.set(t.id,m=[laneSpot(t.x,t.y)[0]<t.x-4?-1:1,stage]);return m[0]};
 const strayOf=(o,i)=>PLANT[o.k].deck?(o.foster?{...strayHome(o,i),id:strayId(o,i),k:o.foster-1,l:1,p:o.p,q:0,visitor:true}:null):({...o,...strayHome(o,i),id:strayId(o,i),...(PLANT[o.k].gang?{art:palArt(o.k,i),face:gangOf(o.k)[i-1][2]}:{l:o.l-1,art:'a_stray'+i})});
 const spotOf=t=>cur&&cur.pets&&cur.pets.get(t.id)||{x:t.x,y:t.y,z:0,pose:0,m:1};
@@ -5447,6 +5459,7 @@ fly.push(i===5?{L,P,on:0,x,y,h:300,bx:x,by:y,end:0,t,ms:s*1000/v,z:1,turn:0}:{L,
 '-47'(o,P,x,y){const q={z:1.1,m:o.m||1};claws(x,y-22,q,3,30,2.8,'#fff6df');claws(x,y-22,{...q,m:-q.m},2,26,2.4,'#b08d5e');spray('fur',3,x,y-14,55,{vh:30,g:120})},
 '-41'(o,P,x,y,m,t,v){bits.push({x,y,t,ms:P.poop[4]*1000/v,z:1,omen:22,poop:1});spray('puff',4,x,y,50,{vh:6,g:0,spin:0,rot:0})},
 '-42'(o,P,x,y){const q={z:1.3,m:1};claws(x,y-26,q,5,44,3.8,'#fff6df');claws(x,y-26,{...q,m:-1},5,44,3.8,'#e8873a');bit('paw',x,y-34,{ms:2000,vh:0,z:1.4});cry('a_poppy',.9)},
+'-90'(o,P,x,y){for(const d of[-1,0,1])bit('root',x+d*9,y+2,{ms:900,rise:1,rot:-d*.3,z:.6});spray('leafG',6,x,y-14,60,{h:14})},
 '-43'(o,P,x,y){const q={z:1.8,m:1};claws(x,y-26,q,6,70,5,'#fff6df');claws(x,y-26,{...q,m:-1},5,62,4.4,'#e8873a');bit('bonk',x,y-30,{ms:320,z:1.4,grow:1});spray('puff',8,x,y,130,{vh:10,g:0,spin:0,rot:0})},
 '-2'(o,P,x,y){bits.push({a:'drain',x,y,t:now(),ms:900,h:0,vx:0,vy:0,vh:0,g:0,rot:0,spin:0,z:1});spray('drop',6,x,y,70,{h:4})},
 '-3'(o,P,x,y,d,t,v){if(!P.pet)t+=air(P,Math.hypot(x-o.x,y/K-o.y))*1000/v;const[far,sp]=P.trick.roll,end=Math.max(wayAt(d)[0],d-far);bits.push({x:0,y:0,z:1,t,ms:(d-end)/sp*1000/v,roll:{d,end,a:P.pet?'coconut':'pandan'}})},
@@ -5920,9 +5933,9 @@ const lifted=new Set([...v.pets?.values()||[]].map(p=>p.fx).filter(Number.isFini
 for(const e of v.en)if(!lifted.has(e.id))L.push([e.y,()=>{if(e.mark&32)return huntMound(e,t);const w=KIND[e.k].w;if(e.held>0&&e.held<100)oval(e.x,e.y,w*.8,'rgba(242,170,40,.75)','#a8690f',2);else footShade(e.x,e.y,Math.min(w*.55,28+w*.2));
 if(e.mark)enemyMark(e,w,t);if(e.hex){oval(e.x,e.y,w*.72+3,null,'#2b2233',6);oval(e.x,e.y,w*.72+3,null,'#ff5a3c',3)}
 spr(KIND[e.k].a,e.x,e.y,Math.floor(Math.abs(e.d)/KIND[e.k].sp/.065+e.id),e.held>100&&!dragged(e.held)?-e.m:e.m,e.k===kind.pup?.58:1,dragged(e.held)?e.m*.3:0);if(e.k===kind.bodyguard||e.k===kind.dancer)escortBadge(e,t);if(dragged(e.held))tow(e,t);if(e.stink||e.itch)woes(e,t);if(e.burn){const w=KIND[e.k].w;cx.save();cx.translate(e.x,e.y);FIRE.burning(cx,t/1000+e.id,w*.9,w*.75,2);cx.restore()}}]);
-const buffs=boosters(v.towers);
+const buffs=boosters(v.towers),roots=rootsOf(v.towers);drawRoots(roots,t);
 for(const o of v.towers){const B=pic(o),hid=!PLANT[o.k].pet&&v.en.some(e=>e.y<o.y*K&&e.y>B[1]+12&&e.x>B[0]&&e.x<B[2]);let a=fade.get(o.id)??1;a+=((hid?.5:1)-a)*.12;fade.set(o.id,a);
-base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,buffs,o)||boostAt(o.x,o.y,buffs,o,'haste')||isCat(o)&&prideOf(o.p,v.towers)||inGrove(o)&&groveOf(o.p,v.towers)||HOLY.lifts(o))mark(o);const pet=PLANT[o.k].pet;if(pet==='gulp')L.push([-1e6,()=>slither(o)]);if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
+base(o);if(row(o).trick)glory(o,t);if(boostAt(o.x,o.y,buffs,o)||boostAt(o.x,o.y,buffs,o,'haste')||isCat(o)&&prideOf(o.p,v.towers)||inGrove(o)&&groveOf(o.p,v.towers)||HOLY.lifts(o)||roots.has(o))mark(o);const pet=PLANT[o.k].pet;if(pet==='gulp')L.push([-1e6,()=>slither(o)]);if(pet!=='god')if(o.id!==sel||pet)L.push([pet?spotOf(o).y*K+.4:o.y*K,()=>{cx.globalAlpha=pet?1:a;plant(o,t);cx.globalAlpha=1}]);
 if(pet)for(const i of numbers(palsOf(o))){const q=strayOf(o,i);L.push([spotOf(q).y*K+.4,()=>animal(q,t)])}}
 for(const p of V.pend.values())L.push([p.y*K,()=>{oval(p.x,p.y*K,PLANT[p.k].r,null,'#fff6df',3);cx.globalAlpha=.55;spr(PLANT[p.k].a,p.x,p.y*K);cx.globalAlpha=1}]);
 flash=flash.filter(f=>{const k=(t-f.t)/300;if(k>1)return false;cx.globalAlpha=.32*(1-k);area(f.P,f.r,f.o,f.x,f.y);cx.fillStyle=f.P.c;cx.fill();cx.globalAlpha=1;return true});
@@ -6091,8 +6104,8 @@ const bondLine=t=>{const B=BONDS[BONDOF[t.k]],n=B&&bondOf(t,B.up);return n?', bo
 function panel(v,t){const on=!!t&&!v.over;$('sel').hidden=!on;$('pal').hidden=on;if(!on){sel=0;$('aims').hidden=true;return}
 const L=isGiant(t)?row(t):PLANT[t.k];
 const mine=mode==='guest'?t.p===me:owns(0,t),c=upCost(t),top=PLANT[t.k].deck||t.l>=TOP,up=boostAt(t.x,t.y,v.towers,t),fast=Math.round(((1+boostAt(t.x,t.y,v.towers,t,'haste')/100)*(1+(isCat(t)?prideOf(t.p,v.towers):inGrove(t)?groveOf(t.p,v.towers):0)/100)-1)*100),html=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+'level '+t.l+(row(t).trick?', awakened':t.q&7?', P'+(t.q&7):'')+(modOf(t.q)?', '+modOf(t.q).n:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+bondLine(t)+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
-html($('sUp'),top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=top||v.gold-owed()<c;html($('sSell'),'<b>Sell</b>'+sellFor(t)+' gold');
+html($('sName'),PLANT[t.k].n+'<br><span class="tgs">'+shape(L)+typeOf(L)+classOf(L).map(crest).join('')+'</span>'+(mine?'':NAME[t.p]+"'s, ")+(t.seed?'sapling':'level '+t.l)+(row(t).trick?', awakened':t.q&7?', P'+(t.q&7):'')+(modOf(t.q)?', '+modOf(t.q).n:'')+(PLANT[t.k].deck?(t.n===9?' · Feeding Time':' · '+(9-(t.n||0))+'/9 lives')+(t.foster?' · '+PLANT[t.foster-1].n:''):PLANT[t.k].nine?', '+(PLANT[t.k].nine-(t.n|0))+' of 9 lives left':growthText(t))+(up?', +'+up+'%':'')+(fast?', '+fast+'% faster':'')+(isWet(t)?', on water':'')+bondLine(t)+(PLANT[t.k].rent?'<br>next pays '+rentOf(t,Math.max(t.since+1,v.busy?v.wave:v.wave+1)):''));$('sUp').hidden=!mine||!!PLANT[t.k].deck;$('sSell').hidden=!mine;
+html($('sUp'),t.seed?'<b>Sapling</b>stays small':top?'<b>Top level</b>':'<b>Upgrade</b>'+c+' gold');$('sUp').disabled=!!t.seed||top||v.gold-owed()<c;html($('sSell'),t.seed?'<b>Remove</b>free':'<b>Sell</b>'+sellFor(t)+' gold');
 const can=mine?ordersOf(row(t)):[],sym=row(t).symbiosis;
 $('symRead').hidden=!sym;
 if(sym){
@@ -8108,6 +8121,7 @@ async function redeem(raw){const code=raw.toUpperCase().replace(/[^A-Z0-9]/g,'')
 let list,h;try{const r=await fetch('codes.json',{cache:'no-store'});if(!r.ok)throw 0;list=(await r.json()).codes}catch{return{err:"Couldn't reach the code list. Check your internet and try again."}}
 try{h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return{err:'This browser cannot check codes here.'}}
 const g=Object.hasOwn(list,h)&&list[h];if(!g)return{err:"That code isn't valid."};if(save.codes.includes(h))return{err:'You have already used this code.'};
+if(g.who){let me='';try{me=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(account?.player?.id||'')))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}if(me!==g.who)return{err:'This code belongs to another Catappa account.'}}
 const got=[];if(g.unit){const k=kOf(g.unit),q=potIn(g.pot);if(k<0)return{err:'This code is for a unit your copy of the game does not have yet. Reload the page and try again.'};
 const it=save.inv[g.unit],had=it?it.c:0;if(had>q&&!g.seeds&&!g.sap)return{err:'You already have '+PLANT[k].n+(q?' at potential '+(had-1):'')+'.'};
 if(had<=q){save.inv[g.unit]={got:Date.now(),...it,c:q+1};got.push({k,q})}}
