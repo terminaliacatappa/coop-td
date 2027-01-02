@@ -961,9 +961,9 @@ const GANG=[[-28,-16,1],[1,-21,-1],[31,-15,-1],[-46,-2,1],[-15,-9,1],[17,-8,-1],
    autumn  need = [humans defeated before every leaf is red, how many more each time after that], shed = [times its damage, percent slower, seconds],
            grow = seconds it stands bare, then has young leaves, then flowers. nuts = [volleys, fruits in each, seconds between, times its damage, reach],
            wait = [humans in range it holds the fruit for, seconds until any will do]. A miniboss or boss will do at once. See season(). */
-PLANT.push({n:'Ketapang',a:'t_catappa',tier:'secret',cost:700,r:36,up:420,dmg:105,cd:2.2,v:620,hit:'around',grove:[1,2,3,4],face:8,
-  autumn:{need:[80,30],shed:[2,40,4],grow:[1.6,1.6,1.8],nuts:[20,2,.4,2,64],wait:[6,8]},c:'#d9542b',
-  d:"Pulse — Hit all enemies in range.|Grove — Your other trees attack {shade}% faster for each different tree on your team, {grove}% while deployed.|Autumn — Every enemy defeated while it stands turns its leaves redder. Once red, it sheds them, hitting all enemies in range for {shed}× damage and slowing them by 40% for 4s.|Fruiting — It regrows and flowers, then rains 40 sea almonds on enemies in range. Each deals {nuts}× splash damage. Each autumn takes longer than the last."});
+PLANT.push({n:'Ketapang',a:'t_catappa',tier:'secret',cost:700,r:36,up:3000,dmg:105,cd:2.2,v:620,hit:'around',grove:[1,2,3,4],face:8,
+  autumn:{need:[40,0],shed:[2,40,4],grow:[1.6,1.6,1.8],nuts:[20,2,.4,2,64],wait:[6,8]},c:'#d9542b',
+  d:"Pulse — Hit all enemies in range.|Grove — Your other trees attack {shade}% faster for each different tree on your team, {grove}% while deployed.|Autumn — Every enemy defeated while it stands turns its leaves redder. Once red, it sheds them, hitting all enemies in range for {shed}× damage and slowing them by 40% for 4s.|Fruiting — It regrows and flowers, then rains 40 sea almonds on enemies in range. Each deals {nuts}× splash damage. Its range covers the whole map."});
 /* Infernal, with a pull roll of its own like Candy's. A live 3D model (`live`, see src/fred3d.js), out of place on purpose. See stomp() for what he does.
    cd = seconds between two steps, blast = how far each shockwave runs, v = how fast.
    mew = [seconds between meows, seconds humans are blown back, how fast (300 = three times their walk), seconds before any meow can move the same human again]. */
