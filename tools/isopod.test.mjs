@@ -29,7 +29,7 @@ function simulate(body){
 
 test('an Infernal Merchant with its own pull roll, three to a player, 100 gold',()=>simulate(`
   assert.equal(P.tier,'infernal');assert.equal(P.cost,100);assert.equal(P.limit,3);assert.ok(P.own&&P.live);assert.ok(isMerchant(P));
-  assert.ok(ownRolls().includes(iso));assert.equal(groupOf(P),'Wildlife');assert.ok(BONDOF[iso]>=0);
+  assert.ok(ownRolls().includes(iso));assert.equal(groupOf(P),'Small creatures');assert.ok(BONDOF[iso]>=0);
   for(const side of ['pods','lures'])for(const t of RANK)if(t!=='infernal')assert.ok(!pool(t,side).includes(iso));
   S.wave=1;const a=put(),b=put(),c=put();assert.ok(a&&b&&c);assert.match(place(0,...spots.at(-1),iso).no||'',/Only 3/)
 `));
