@@ -33,6 +33,12 @@ test('an Infernal Merchant with its own pull roll, three to a player, 100 gold',
   for(const side of ['pods','lures'])for(const t of RANK)if(t!=='infernal')assert.ok(!pool(t,side).includes(iso));
   S.wave=1;const a=put(),b=put(),c=put();assert.ok(a&&b&&c);assert.match(place(0,...spots.at(-1),iso).no||'',/Only 3/)
 `));
+test('it turns up half as often as the Clowder, before and after World 3 adds a Secret',()=>simulate(`
+  const one=1/SECRET_EVERY/secrets().length;assert.ok(Math.abs(ownOdds(iso)*2-one)<1e-12);assert.equal(ownOdds(kOf('a_fred3d')),RATE.own);
+  assert.ok(SECRET_EVERY>150&&SECRET_EVERY<200,String(SECRET_EVERY));
+  let n=0,x=5;Math.random=()=>(x=(x*16807)%2147483647)/2147483647;const N=4e6;for(let i=0;i<N;i++)if(Math.random()<ownOdds(iso))n++;
+  assert.ok(Math.abs(n/N-one/2)<one/2*.1,n/N+' vs '+one/2)
+`));
 test('it digs every 5s while humans are about, for gold or nothing, and never when none are',()=>simulate(`
   S.wave=1;const t=put();run(30);assert.equal(S.report[iso*4].income||0,0,'nothing to dig for before the humans come');
   let x=3;Math.random=()=>(x=(x*16807)%2147483647)/2147483647;

@@ -232,11 +232,13 @@ function sound(k,after=0,g=1,rate=1,fight=false){if(!ears||!level())return;captu
   effects.gain.value=level();if(ears.state!=='running')ears.resume().catch(()=>{});rest=Math.max(rest,now()+after*1000+b.duration*1000+1500);
   const s=ears.createBufferSource(),v=ears.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g*(LONG[k]?2.2:1);s.connect(v);v.connect(fight?crowded:effects);s.start(ears.currentTime+after);return s}
 /* The rule for fights: the same sound isn't heard twice within a third of a second, at most three start close together, and each is softer for every other one just before */
-function fray(k,g=1,after=0){if(!ears||!level())return;if(!takes.has(k)){wanted.add(k);return}
+function fray(k,g=1,after=0,pitch=1){if(!ears||!level())return;if(!takes.has(k)){wanted.add(k);return}
   const t=ears.currentTime+after;if(Math.abs(t-(started[k]??-9))<.34)return;recent=recent.filter(q=>t-q<.18);if(recent.length>2)return;
-  started[k]=t;sound(k,after,.62*g/(1+recent.length*.55),rand(.96,1.04),true);recent.push(t)}
+  started[k]=t;sound(k,after,.62*g/(1+recent.length*.55),pitch*rand(.96,1.04),true);recent.push(t)}
+/* Each hit of one isopod's roll bonks a little higher than the one before: the count starts over once it has been quiet for 1.5s */
+const bounces=new Map(),bounce=id=>{const t=now(),b=bounces.get(id),n=b&&t-b.t<1500?b.n+1:0;bounces.set(id,{n,t});return 1+.06*Math.min(9,n)};
 /* A unit attacks */
-const strike=P=>fray(P.a);
+const strike=(P,id)=>P.pet==='dig'&&id!=null?fray(P.a,1,0,bounce(id)):fray(P.a);
 /* An animal calls. There is one clock for all of them, so a map full of animals is no noisier than one with two. */
 function cry(a,g=.55,after=0){if(!CALLS[a])return;lastCall=a;nextCall=now()+rand(7000,14000);sound('call '+a,after,g,rand(.97,1.03),true)}
 function chatter(v,t){if(v.over||t<nextCall)return;const all=v.towers.filter(o=>CALLS[PLANT[o.k].a]),seen=all.filter(o=>{const p=spotOf(o),[x,y]=toS(p.x,p.y);return x>0&&y>0&&x<vw&&y<vh}),kinds=[...new Set((seen.length?seen:all).map(o=>PLANT[o.k].a))];
@@ -275,5 +277,9 @@ Object.assign(SFX,{a_candy:SFX.a_kampung,
 Object.assign(CALLS,{a_candy:meow(640,780,540,{wob:[20,.04]})});
 /* Freddie: a heavy paw and the rumble of its shockwave. His meow is the smallest of all the cats', and shorter */
 Object.assign(SFX,{a_fred3d:[['s',95,30,.34,1,0,{fall:9}],['n',420,90,.3,.5,.02,{fall:8}]],eyesinfernal:SFX.eyessecret,lureinfernal:SFX.luresecret});Object.assign(CALLS,{a_fred3d:[['v',1130,960,.19,.6,0,{mid:1360,m:MEW}]]});
-/* The isopod: a soft, low thump when its ball hits someone, and the same, smaller, when it digs */
-Object.assign(SFX,{a_isopod:[['s',170,80,.13,.7,0,{fall:12}],['n',650,180,.1,.3,0,{fall:14}]]});
+/* The isopod: no meow, all of it low and soft. Its call is the patter of fourteen little legs, a dig is three scrapes in the soil, rolling up is a fwump and a
+   breath of air, and each hit of the ball a round bonk, a little higher on every hit of a roll (isohit, with the rate) */
+Object.assign(SFX,{a_isopod:[['s',165,88,.12,.75,0,{fall:12}],['n',600,220,.08,.35,0,{fall:16}],['t',240,200,.04,.25,.005,{fall:30}]],
+  isodig:rep(3,.13,(i,a)=>[['n',900-i*80,480,.08,.55,a,{in:.01,fall:16}],['s',150,110,.06,.35,a+.01,{fall:20}]]),
+  isocurl:[['s',130,75,.2,.8,0,{in:.02,fall:7}],['n',380,900,.3,.3,.08,{in:.1,fall:4}]]});
+Object.assign(CALLS,{a_isopod:rep(6,.045,(i,a)=>[['n',1100+i%2*200,700,.025,.4,a,{fall:40}],['s',210-i%2*30,180,.02,.2,a,{fall:40}]])});
