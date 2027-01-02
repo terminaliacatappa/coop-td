@@ -2105,7 +2105,7 @@ function stomp(t,P,dmg,quick){const live=S.en.filter(e=>e.hp>0&&!e.aloft);if(!li
    Every swarm[0] seconds, with SWARM_MIN isopods on the map and a human about, they all curl up and for swarm[1] seconds keep bumping into the human with
    the most health left, hitting everyone within swarm[3] of it for swarm[2] times their damage and knocking them back. When it falls they go for the next.
    One placed while a swarm goes on joins the next. Its own clock is apart from the rolls'. t.sw = {go: when it's off, out: where it backs off to between bumps} */
-const DRIFT=.5,SWARM_MIN=2,SWARM_V=320,SWARM_LOOT=.1;
+const DRIFT=.5,SWARM_MIN=2,SWARM_V=420,SWARM_LOOT=.1;
 const toughest=live=>live.reduce((a,e)=>!a||e.hp>a.hp?e:a,null);
 function swarmOn(live,P){const J=S.swarm||={next:S.t+P.swarm[0]*.5,until:0,on:0,tick:-1};
   if(J.tick===S.t)return J.until>S.t?J:null;J.tick=S.t;
@@ -2121,7 +2121,7 @@ function bump(t,P,dmg,quick,J,live){const s=t.sw;t.pose=POSE.ball;if(S.t<s.go)re
   if(!walk(t,e.at[0],e.at[1],SWARM_V*quick,POSE.ball))return;
   const R=P.swarm,on=live.filter(o=>withinRadius(o.at[0]-e.at[0],o.at[1]-e.at[1],R[3])),gold=Math.random()<SWARM_LOOT?P.coin[t.l-1]:0;
   S.hits.push({t:S.t,dmg:dmg*R[2],on,back:[.25,150]});if(gold)earn(t.p,gold,t);S.shots.push([t.id,e.id,Math.round(e.at[0]),Math.round(e.at[1]),gold]);
-  const a=Math.random()*7,d=55+Math.random()*40;s.out=[Math.max(30,Math.min(W-30,e.at[0]+Math.cos(a)*d)),Math.max(60,Math.min(H-30,e.at[1]+Math.sin(a)*d))]}
+  const a=Math.random()*7,d=80+Math.random()*60;s.out=[Math.max(30,Math.min(W-30,e.at[0]+Math.cos(a)*d)),Math.max(60,Math.min(H-30,e.at[1]+Math.sin(a)*d))]}
 function aimRoll(live,b){const all=live.length>1?live.filter(e=>e.id!==b.last):live,fresh=all.filter(e=>!b.hit.has(e.id)),from=fresh.length?fresh:all;
   let best=null,m=-1;for(const e of from){const d=Math.hypot(e.at[0]-b.x,e.at[1]-b.y);if(d>m){m=d;best=e}}return best}
 function unroll(t,R){t.ball=null;t.rollT=S.t+R[0];t.busy=S.t+.45;t.pose=POSE.sit;t.hunt=null}
